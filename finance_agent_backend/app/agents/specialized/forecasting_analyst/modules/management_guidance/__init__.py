@@ -5,6 +5,7 @@ from app.agents.specialized.forecasting_analyst.modules.management_guidance.calc
     is_outlook_sentence,
     is_quantified_guidance,
     margin_evidence_chunk_ids,
+    outlook_chunk_ids,
     split_sentences,
 )
 from app.agents.specialized.forecasting_analyst.modules.management_guidance.schema import GuidanceSentence, MdnaAssessment
@@ -16,5 +17,6 @@ __all__ = [
     "is_outlook_sentence",
     "is_quantified_guidance",
     "margin_evidence_chunk_ids",
+    "outlook_chunk_ids",
     "split_sentences",
 ]

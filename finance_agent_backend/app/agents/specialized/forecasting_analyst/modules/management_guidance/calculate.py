@@ -129,3 +129,8 @@ def margin_evidence_chunk_ids(chunks: Sequence) -> Set[str]:
         for chunk in chunks
         if any(is_outlook_sentence(s) and MARGIN_LANGUAGE.search(s) for s in split_sentences(chunk.content))
     }
+
+
+def outlook_chunk_ids(chunks: Sequence) -> Set[str]:
+    """Chunks with at least one forward-looking (non-boilerplate) sentence: kept whole when Item 7 is over budget."""
+    return {chunk.chunk_id for chunk in chunks if any(is_outlook_sentence(s) for s in split_sentences(chunk.content))}
