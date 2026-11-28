@@ -23,7 +23,6 @@ __all__ = [
 
 
 class ValuationDataQuality(BaseModel):
-    forecast_source: Literal["forecasting_analyst"]
     market_data_source: str
     share_price_source: str
     warnings: List[str] = Field(default_factory=list)

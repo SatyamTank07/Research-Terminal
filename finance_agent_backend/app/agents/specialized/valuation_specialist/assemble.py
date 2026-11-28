@@ -76,7 +76,6 @@ def assemble_valuation(
         equity_bridge_markdown=dcf.equity_bridge_markdown,
         scenario_table_markdown=scenarios.scenario_table_markdown,
         data_quality=ValuationDataQuality(
-            forecast_source="forecasting_analyst",
             market_data_source=market.market_data_source,
             share_price_source=market.share_price_source if price is not None else "unavailable",
             warnings=[*capital.warnings, *intrinsic.warnings, *implied.warnings],

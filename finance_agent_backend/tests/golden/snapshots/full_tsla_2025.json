@@ -1073,7 +1073,6 @@
    "commentary_source": "template",
    "current_share_price": 250.0,
    "data_quality": {
-    "forecast_source": "forecasting_analyst",
     "market_data_source": "yfinance_live",
     "share_price_source": "yfinance_live",
     "warnings": [

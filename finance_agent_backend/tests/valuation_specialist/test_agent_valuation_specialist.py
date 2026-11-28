@@ -479,6 +479,10 @@ class TestValuationWarningOrder(unittest.TestCase):
         self.assertGreater(roll, 1)
         self.assertFalse(any("placeholder" in x for x in w))
 
+    def test_data_quality_has_no_forecast_source(self):
+        out = make_valuation_output()
+        self.assertNotIn("forecast_source", out.data_quality.model_dump())
+
 
 if __name__ == "__main__":
     unittest.main()
