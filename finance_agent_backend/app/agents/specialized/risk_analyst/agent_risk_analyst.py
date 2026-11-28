@@ -1,19 +1,19 @@
 """Risk & Red Flag Analyst Agent (evidence-first).
 
-Code reads the complete Item 1A of the target 10-K (and the prior-year Item 1A for a
-disclosure diff) before the LLM runs. The LLM proposes a ranked risk inventory with verbatim
-quotes and likelihood / impact ratings; code then verifies every quote against the retrieved
-chunks, drops unsupported claims, applies materiality and boilerplate screens, merges
-duplicates, derives severity from a fixed likelihood x impact matrix, re-points the primary
-threat when needed, and renders the verified risk matrix and evidence table.
+Code reads the complete Item 1A of the target 10-K (and the prior-year Item 1A for a disclosure diff), or searches the
+filing once per risk vector when Item 1A cannot be located, and reads the pending legal matters (Item 3 or the legal
+note) before the LLM runs. One tool-free judge call proposes a ranked risk inventory with verbatim quotes and
+likelihood / impact ratings; code then verifies every quote against the gathered chunks, drops unsupported claims,
+applies materiality and boilerplate screens, merges duplicates, derives severity from a fixed likelihood x impact
+matrix, re-points the primary threat when needed, and renders the verified risk matrix and evidence table. A focused
+repair call proposes risks for material figures the inventory left uncited.
 """
 
 import logging
-from typing import Any, Dict, List, Optional, Tuple
+from dataclasses import dataclass
+from typing import Any, List, Optional, Tuple
 
-from app.agents.base import StructuredAgent
 from app.agents.pipeline.contract import RunContext, StatusLine, Upstream
-from app.agents.shared.filing.narrative_search import retrieve_10k_narrative_tool
 from app.agents.shared.filing.sections import build_section_context
 from app.agents.shared.llm_call import complete_once, parse_json_content
 from app.agents.shared.prompts import render_prompt
@@ -24,8 +24,8 @@ from app.agents.specialized.risk_analyst.context import (
     locate_item1a,
     locate_legal_proceedings,
     resolve_prior_year,
+    retrieve_risk_passages,
     section_not_provided,
-    tool_chunks,
 )
 from app.agents.specialized.risk_analyst.modules.disclosure_changes import (
     RiskDisclosureDiff,
@@ -41,7 +41,7 @@ from app.agents.specialized.risk_analyst.modules.quantified_exposures import (
     extract_quantified_disclosures,
     repair_targets,
 )
-from app.agents.specialized.risk_analyst.modules.risk_inventory import sanitize_risk, verify_inventory
+from app.agents.specialized.risk_analyst.modules.risk_inventory import read_risk_proposals, sanitize_risk, verify_inventory
 from app.agents.specialized.risk_analyst.modules.risk_profile import rank_risks, resolve_primary_threat
 from app.agents.specialized.risk_analyst.state_risk_analyst import (
     RiskAuditOutput,
@@ -51,22 +51,32 @@ from app.agents.specialized.risk_analyst.state_risk_analyst import (
 
 logger = logging.getLogger("finance_agent.agents.risk_analyst")
 
+LLM_MAX_RETRIES = 5
+LLM_OUTPUT_MISSING_NOTE = "llm_output_missing: the model returned no parsable risk inventory."
+NO_RISK_TEXT_NOTE = "No Item 1A text or retrieved risk passages were found, so the judge was not called."
 
-class RiskAnalystAgent(StructuredAgent[RiskAuditOutput]):
+
+@dataclass
+class GatheredEvidence:
+    """What code read before the judge: the chunks a quote may cite, the data-quality record so far, the figure
+    checklist and the prior-year comparison."""
+
+    pool: Pool
+    data_quality: RiskDataQuality
+    quantified: List[QuantifiedDisclosure]
+    prior_index: Optional[SentenceIndex]
+    diff: Optional[RiskDisclosureDiff]
+
+
+class RiskAnalystAgent:
     """Evidence-first qualitative agent analyzing Item 1A risk disclosures and existential threats."""
 
-    prompt_name = "risk_analyst"
-    tools = [retrieve_10k_narrative_tool]
-    output_schema = RiskAuditOutput
-    default_recursion_limit = 25
+    def __init__(self, model_name: str = "openai:gpt-4o-mini"):
+        self.model_name = model_name
 
-    def __init__(self, model_name: str = "openai:gpt-4o-mini", recursion_limit: Optional[int] = None):
-        super().__init__(model_name=model_name, recursion_limit=recursion_limit)
-        self._run: Dict[str, Any] = {}
+    def get_system_prompt(self) -> str:
+        return render_prompt("risk_analyst", "prompt_risk_analyst.j2")
 
-    # ------------------------------------------------------------------
-    # Public entry point
-    # ------------------------------------------------------------------
     def analyze(
         self,
         ticker: str,
@@ -78,7 +88,6 @@ class RiskAnalystAgent(StructuredAgent[RiskAuditOutput]):
         ticker = ticker.upper()
         current, located_by = locate_item1a(ticker, fiscal_year)
         if located_by != "not_found" and section_not_provided(current):
-            self._run = {}
             logger.info(f"RiskAnalyst {ticker} FY{fiscal_year}: Item 1A not provided; LLM skipped")
             return assemble_not_provided(ticker, fiscal_year, current, located_by)
 
@@ -87,10 +96,10 @@ class RiskAnalystAgent(StructuredAgent[RiskAuditOutput]):
         if prior and section_not_provided(prior):
             prior = []
 
-        if current:
-            context, mode, chars = build_section_context(current)
-        else:
-            context, mode, chars = "", "rag_fallback", 0
+        retrieved = [] if current else retrieve_risk_passages(ticker, fiscal_year)
+        context, mode, chars = build_section_context(current or retrieved)
+        if not current:
+            mode = "rag_fallback"
 
         diff = None
         if current and prior:
@@ -116,20 +125,16 @@ class RiskAnalystAgent(StructuredAgent[RiskAuditOutput]):
         )
 
         pool: Pool = {}
-        for chunk in [*current, *legal.chunks]:
+        for chunk in [*current, *retrieved, *legal.chunks]:
             pool.setdefault(chunk.chunk_id, chunk.model_dump())
-        self._run = {
-            "pool": pool,
-            "prior_index": build_prior_index(prior) if diff else None,
-            "diff": diff,
-            "quantified": quantified,
-            "data_quality": data_quality,
-            "llm_output_missing": False,
-        }
+        evidence = GatheredEvidence(pool, data_quality, quantified, build_prior_index(prior) if diff else None, diff)
         logger.info(
-            f"RiskAnalyst {ticker} FY{fiscal_year}: mode={mode}, chunks={len(current)}, chars={chars}, "
+            f"RiskAnalyst {ticker} FY{fiscal_year}: mode={mode}, chunks={len(current or retrieved)}, chars={chars}, "
             f"prior={prior_year if diff else None}, legal={legal.source} ({len(legal.chunks)} chunks)"
         )
+        if not context:
+            data_quality.notes.append(NO_RISK_TEXT_NOTE)
+            return audit_proposal(evidence, RiskAuditOutput(ticker=ticker, fiscal_year=fiscal_year))[0]
 
         query = render_prompt(
             "risk_analyst", "prompt_risk_analyst_query.j2",
@@ -141,15 +146,28 @@ class RiskAnalystAgent(StructuredAgent[RiskAuditOutput]):
             quantified=quantified,
             legal=legal,
         )
-        output = self.execute_structured(query, ticker=ticker, fiscal_year=fiscal_year, callbacks=callbacks)
-        return self._repair_coverage(output, ticker, fiscal_year, callbacks)
+        proposals = read_risk_proposals(parse_json_content(self._run_judgement_llm(query, callbacks)))
+        data_quality.risks_proposed = proposals.proposed
+        if proposals.malformed:
+            data_quality.notes.append(f"{proposals.malformed} malformed risk entries discarded (missing title or summary).")
+        if proposals.missing:
+            data_quality.notes.append(LLM_OUTPUT_MISSING_NOTE)
+        proposal = RiskAuditOutput(
+            ticker=ticker,
+            fiscal_year=fiscal_year,
+            identified_risks=proposals.risks,
+            primary_threat_risk_id=proposals.primary_threat_risk_id,
+            primary_existential_threat=proposals.primary_existential_threat,
+        )
+        output, coverage = audit_proposal(evidence, proposal)
+        return self._repair_coverage(output, proposal, coverage, evidence, ticker, fiscal_year, callbacks)
 
-    # ------------------------------------------------------------------
-    # Coverage repair pass
-    # ------------------------------------------------------------------
     def _repair_coverage(
         self,
         output: RiskAuditOutput,
+        proposal: RiskAuditOutput,
+        coverage: QuantifiedCoverage,
+        evidence: GatheredEvidence,
         ticker: str,
         fiscal_year: int,
         callbacks: Optional[List[Any]],
@@ -157,15 +175,13 @@ class RiskAnalystAgent(StructuredAgent[RiskAuditOutput]):
         """Asks the model, in a small focused call, for risks covering material checklist figures it left uncited.
 
         The proposed risks are added to the model's original proposals and the whole inventory is
-        re-enforced, so repaired risks pass exactly the same verification, screens and ranking.
+        re-audited, so repaired risks pass exactly the same verification, screens and ranking.
         """
-        run = self._ensure_run()
-        targets = repair_targets(run.get("uncovered", []))
-        snapshot = run.get("pre_enforcement")
-        if not targets or snapshot is None:
+        targets = repair_targets(coverage.uncovered)
+        if not targets:
             return output
 
-        pool = run["pool"]
+        pool = evidence.pool
         chunk_ids = list(dict.fromkeys(d.chunk_id for d in targets))
         prompt = render_prompt(
             "risk_analyst", "prompt_risk_analyst_repair.j2",
@@ -193,76 +209,33 @@ class RiskAnalystAgent(StructuredAgent[RiskAuditOutput]):
             output.data_quality.notes.append("Coverage repair pass proposed no usable risks; uncited quantified disclosures remain.")
             return output
 
-        base_output, result = snapshot
-        combined = base_output.model_copy(deep=True)
+        combined = proposal.model_copy(deep=True)
         combined.identified_risks = list(combined.identified_risks) + repaired
-        run["data_quality"].risks_proposed += len(proposals)
-        run["data_quality"].notes.append(
+        evidence.data_quality.risks_proposed += len(proposals)
+        evidence.data_quality.notes.append(
             f"Coverage repair pass proposed {len(repaired)} risk(s) for {len(targets)} uncited quantified disclosure(s)."
         )
-        return self._post_process_output(combined, result)
+        return audit_proposal(evidence, combined)[0]
+
+    def _run_judgement_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
+        """The judge: one tool-free JSON completion proposing the risk inventory."""
+        return complete_once(
+            self.model_name, prompt, system_prompt=self.get_system_prompt(), max_retries=LLM_MAX_RETRIES,
+            json_mode=True, callbacks=callbacks,
+        )
 
     def _run_repair_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
         """Single tool-free completion for the coverage repair pass."""
-        return complete_once(self.model_name, prompt, max_retries=5, callbacks=callbacks)
+        return complete_once(self.model_name, prompt, max_retries=LLM_MAX_RETRIES, callbacks=callbacks)
 
-    # ------------------------------------------------------------------
-    # Setup helpers
-    # ------------------------------------------------------------------
-    def _ensure_run(self) -> Dict[str, Any]:
-        if not self._run:
-            self._run = {
-                "pool": {},
-                "prior_index": None,
-                "diff": None,
-                "quantified": [],
-                "data_quality": RiskDataQuality(),
-                "llm_output_missing": False,
-            }
-        return self._run
 
-    # ------------------------------------------------------------------
-    # Stage 1: sanitize raw LLM output so it validates
-    # ------------------------------------------------------------------
-    def _pre_validate_data(self, data: Dict[str, Any], result: Dict[str, Any], **kwargs) -> Dict[str, Any]:
-        run = self._ensure_run()
-        raw = data.get("identified_risks")
-        if not isinstance(raw, list):
-            run["llm_output_missing"] = True
-            raw = []
-        sanitized = [r for r in (sanitize_risk(item, idx) for idx, item in enumerate(raw)) if r]
-        dq: RiskDataQuality = run["data_quality"]
-        dq.risks_proposed = len(raw)
-        if len(sanitized) < len(raw):
-            dq.notes.append(f"{len(raw) - len(sanitized)} malformed risk entries discarded (missing title or summary).")
-
-        primary_id = data.get("primary_threat_risk_id")
-        threat = data.get("primary_existential_threat")
-        return {
-            "ticker": data.get("ticker"),
-            "fiscal_year": data.get("fiscal_year"),
-            "identified_risks": sanitized,
-            "primary_threat_risk_id": str(primary_id) if primary_id not in (None, "") else None,
-            "primary_existential_threat": threat.strip() if isinstance(threat, str) else "",
-        }
-
-    # ------------------------------------------------------------------
-    # Stage 2: deterministic enforcement on the validated model
-    # ------------------------------------------------------------------
-    def _post_process_output(self, output: RiskAuditOutput, result: Dict[str, Any], **kwargs) -> RiskAuditOutput:
-        run = self._ensure_run()
-        run["pre_enforcement"] = (output.model_copy(deep=True), result)
-        dq: RiskDataQuality = run["data_quality"].model_copy(deep=True)
-        if run["llm_output_missing"]:
-            dq.notes.append("llm_output_missing: the model returned no parsable risk inventory.")
-
-        pool: Dict[str, Dict[str, Any]] = dict(run["pool"])
-        for cid, chunk in tool_chunks(result.get("messages", [])).items():
-            pool.setdefault(cid, chunk)
-
-        output, coverage = build_risk_audit(output, pool, dq, run["quantified"], run["prior_index"], run["diff"])
-        run["uncovered"] = coverage.uncovered
-        return output
+def audit_proposal(evidence: GatheredEvidence, proposal: RiskAuditOutput) -> Tuple[RiskAuditOutput, QuantifiedCoverage]:
+    """Runs the checklist on a copy of the proposal and of the data-quality record, so the repair pass can re-audit
+    the original proposals with its risks added."""
+    return build_risk_audit(
+        proposal.model_copy(deep=True), evidence.pool, evidence.data_quality.model_copy(deep=True),
+        evidence.quantified, evidence.prior_index, evidence.diff,
+    )
 
 
 def build_risk_audit(

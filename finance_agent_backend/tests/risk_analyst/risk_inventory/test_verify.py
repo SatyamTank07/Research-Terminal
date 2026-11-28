@@ -1,4 +1,4 @@
-"""Risk inventory verify: raw proposals sanitized, quotes matched to the filing, exposure / mitigation / impact
+"""Risk inventory verify: the judge's reply read, raw proposals sanitized, quotes matched to the filing, exposure / mitigation / impact
 screens, and duplicates folded into the higher-ranked risk."""
 
 import unittest
@@ -9,6 +9,7 @@ from app.agents.specialized.risk_analyst.modules.risk_inventory import (
     coerce_category,
     is_boilerplate,
     merge_duplicates,
+    read_risk_proposals,
     sanitize_risk,
     states_immaterial,
     substantiates_high_impact,
@@ -144,6 +145,30 @@ class TestMergeDuplicates(unittest.TestCase):
         c = _risk("Google antitrust ruling on licensing payments", [("c2", "patent lawsuit in Texas")])
         self.assertEqual(len(merge_duplicates([a, b])[0]), 1)
         self.assertEqual(len(merge_duplicates([_risk("Google licensing revenue", [("c1", CUSTOMER_QUOTE)]), c])[0]), 2)
+
+
+
+class TestReadRiskProposals(unittest.TestCase):
+    def test_reads_valid_risks_and_counts_the_malformed(self):
+        raw = {
+            "identified_risks": [
+                {"risk_title": "Customer concentration", "risk_summary": "Two customers drive a third of revenue.",
+                 "likelihood": "High", "impact": "High", "evidence": [{"chunk_id": "c1", "quote": CUSTOMER_QUOTE}]},
+                {"risk_title": "", "risk_summary": "no title"},
+                "not a dict",
+            ],
+            "primary_threat_risk_id": 1,
+            "primary_existential_threat": "  Concentration.  ",
+        }
+        proposals = read_risk_proposals(raw)
+        self.assertEqual([r.risk_title for r in proposals.risks], ["Customer concentration"])
+        self.assertEqual((proposals.proposed, proposals.malformed, proposals.missing), (3, 2, False))
+        self.assertEqual((proposals.primary_threat_risk_id, proposals.primary_existential_threat), ("1", "Concentration."))
+
+    def test_a_reply_without_a_risk_list_reads_as_missing(self):
+        proposals = read_risk_proposals({"identified_risks": "none", "primary_threat_risk_id": ""})
+        self.assertEqual((proposals.risks, proposals.proposed, proposals.missing), ([], 0, True))
+        self.assertIsNone(proposals.primary_threat_risk_id)
 
 
 if __name__ == "__main__":

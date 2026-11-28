@@ -16,8 +16,8 @@ T = TypeVar("T", bound=BaseModel)
 
 
 class StructuredAgent(Generic[T]):
-    """Tool-loop base for the agents that still run a LangChain tool loop (Financial Auditor, Risk Analyst): the
-    loop, structured-output extraction with pre/post hooks, and tool-message citations."""
+    """Tool-loop base for the agent that still runs a LangChain tool loop (Financial Auditor): the loop,
+    structured-output extraction with pre/post hooks, and tool-message citations."""
 
     prompt_name: Optional[str] = None
     tools: List[Any] = []
