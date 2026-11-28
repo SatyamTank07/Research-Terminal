@@ -4,7 +4,10 @@ from typing import Any, Dict, List, Optional, Sequence, Set
 
 from app.agents.shared.filing.narrative_search import NarrativeChunkResult
 from app.agents.specialized.forecasting_analyst.modules.audited_baseline import ForecastBaseline
-from app.agents.specialized.forecasting_analyst.modules.management_guidance import MdnaAssessment
+from app.agents.specialized.forecasting_analyst.modules.management_guidance import (
+    MIN_FORWARD_LOOKING_SENTENCES,
+    MdnaAssessment,
+)
 from app.agents.specialized.forecasting_analyst.modules.revenue_and_margin_drivers import DriverAdjustment, ForecastDrivers
 from app.agents.specialized.forecasting_analyst.state_forecasting_analyst import ForecastBuild, ForecastOutput, GuidanceSource
 
@@ -61,9 +64,15 @@ def _reinvestment_rationale(baseline: ForecastBaseline, drivers: ForecastDrivers
 
 
 def mdna_fade_reason(mdna: MdnaAssessment) -> str:
+    """Why the forecast faded without the LLM: too little outlook, or outlook that quantifies no operating driver."""
+    if mdna.forward_looking_count < MIN_FORWARD_LOOKING_SENTENCES:
+        return (
+            f"Item 7 gave {mdna.forward_looking_count} forward-looking statement(s), too few to anchor a guided "
+            f"forecast, so growth fades linearly from the historical trend."
+        )
     return (
-        f"Item 7 gave {mdna.forward_looking_count} forward-looking statement(s), too few to anchor a guided "
-        f"forecast, so growth fades linearly from the historical trend."
+        f"None of Item 7's {mdna.forward_looking_count} forward-looking statements quantifies an operating driver, "
+        f"so growth fades linearly from the historical trend."
     )
 
 

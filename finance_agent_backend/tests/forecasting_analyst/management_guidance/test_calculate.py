@@ -7,6 +7,7 @@ from app.agents.specialized.forecasting_analyst.modules.management_guidance impo
     is_outlook_sentence,
     is_quantified_guidance,
     margin_evidence_chunk_ids,
+    outlook_chunk_ids,
     split_sentences,
 )
 from tests.forecast_fixtures import (
@@ -122,6 +123,10 @@ class TestMdnaGuidance(unittest.TestCase):
         ]
         self.assertEqual(margin_evidence_chunk_ids(chunks), {"m1"})
         self.assertEqual(margin_evidence_chunk_ids([]), set())
+
+    def test_outlook_chunks_are_the_ones_with_forward_looking_sentences(self):
+        chunks = [make_chunk("g", GUIDANCE_CHUNK), make_chunk("h", HISTORY_CHUNK), make_chunk("b", BOILERPLATE_CHUNK)]
+        self.assertEqual(outlook_chunk_ids(chunks), {"g"})
 
     def test_none_content_is_safe(self):
         chunk = make_chunk("n1", "")

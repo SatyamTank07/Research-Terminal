@@ -15,6 +15,11 @@ from app.agents.specialized.forecasting_analyst.agent_forecasting_analyst import
     NO_ACCEPTED_DRIVERS_WARNING,
     PROPOSE_TOOL_NAME,
 )
+from app.agents.specialized.forecasting_analyst.context import (
+    HEADING_BOUNDARY_WARNING,
+    SEARCH_FALLBACK_WARNING,
+    render_mdna_excerpts,
+)
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.valuation_specialist import DCFValuationOutput, ValuationSpecialistAgent
 from app.agents.specialized.forecasting_analyst.modules.audited_baseline import build_forecast_baseline
@@ -30,6 +35,7 @@ from tests.forecast_fixtures import (
 )
 from tests.valuation_fixtures import make_market
 
+LOCATE = "app.agents.specialized.forecasting_analyst.context.locate_section_chunks"
 RETRIEVE = "app.agents.specialized.forecasting_analyst.context.retrieve_10k_narrative"
 INFORMATIVE = [make_chunk("c1", GUIDANCE_CHUNK), make_chunk("c2", HISTORY_CHUNK)]
 BOILERPLATE = [make_chunk("b1", BOILERPLATE_CHUNK)]
@@ -72,7 +78,7 @@ class TestForecastingAnalystAgent(unittest.TestCase):
     def _run(self, proposals, final_content=json.dumps(RATIONALES), **kwargs):
         forecaster = ForecastingAnalystAgent()
         llm = _mock_llm(forecaster, proposals, final_content)
-        with patch(RETRIEVE, return_value=INFORMATIVE), \
+        with patch(LOCATE, return_value=(INFORMATIVE, "item_label")), \
                 patch.object(ForecastingAnalystAgent, "_get_or_create_agent", return_value=llm):
             return forecaster.forecast(ticker="AAPL", fiscal_year=2025, financial_audit=self.audit, terminal_growth=DEFAULT_TERMINAL_GROWTH, **kwargs)
 
@@ -91,7 +97,7 @@ class TestForecastingAnalystAgent(unittest.TestCase):
         )
         query = ForecastingAnalystAgent()._render_query(
             "AAPL", 2025, build_forecast_baseline(self.audit), assess_mdna_guidance(INFORMATIVE),
-            INFORMATIVE, None, risk, 0.025,
+            render_mdna_excerpts(INFORMATIVE, keep_whole=set())[0], None, risk, 0.025,
         )
         self.assertIn("416,161", query)
         self.assertIn("We expect capital expenditures of approximately $14 billion", query)
@@ -102,7 +108,7 @@ class TestForecastingAnalystAgent(unittest.TestCase):
 
     def test_boilerplate_mdna_skips_the_llm(self):
         forecaster = ForecastingAnalystAgent()
-        with patch(RETRIEVE, return_value=BOILERPLATE), \
+        with patch(LOCATE, return_value=(BOILERPLATE, "item_label")), \
                 patch.object(ForecastingAnalystAgent, "_get_or_create_agent") as get_agent:
             out = forecaster.forecast(ticker="AAPL", fiscal_year=2025, financial_audit=self.audit, terminal_growth=DEFAULT_TERMINAL_GROWTH)
         get_agent.assert_not_called()
@@ -161,7 +167,7 @@ class TestForecastingAnalystAgent(unittest.TestCase):
 
         llm = MagicMock()
         llm.invoke.side_effect = invoke
-        with patch(RETRIEVE, return_value=INFORMATIVE), \
+        with patch(LOCATE, return_value=(INFORMATIVE, "item_label")), \
                 patch.object(ForecastingAnalystAgent, "_get_or_create_agent", return_value=llm):
             return forecaster.forecast(ticker="AAPL", fiscal_year=2025, financial_audit=self.audit, terminal_growth=DEFAULT_TERMINAL_GROWTH)
 
@@ -180,7 +186,7 @@ class TestForecastingAnalystAgent(unittest.TestCase):
 
     def test_high_risk_profile_deepens_bear_case(self):
         forecaster = ForecastingAnalystAgent()
-        with patch(RETRIEVE, return_value=BOILERPLATE):
+        with patch(LOCATE, return_value=(BOILERPLATE, "item_label")):
             calm = forecaster.forecast(ticker="AAPL", fiscal_year=2025, financial_audit=self.audit, terminal_growth=DEFAULT_TERMINAL_GROWTH)
             risky = forecaster.forecast(
                 ticker="AAPL", fiscal_year=2025, financial_audit=self.audit, terminal_growth=DEFAULT_TERMINAL_GROWTH,
@@ -191,7 +197,7 @@ class TestForecastingAnalystAgent(unittest.TestCase):
 
     @patch.object(ValuationSpecialistAgent, "_run_commentary_llm", side_effect=RuntimeError("offline"))
     def test_forecast_feeds_valuation(self, _llm):
-        with patch(RETRIEVE, return_value=BOILERPLATE):
+        with patch(LOCATE, return_value=(BOILERPLATE, "item_label")):
             forecast = ForecastingAnalystAgent().forecast(
                 ticker="AAPL", fiscal_year=2025, financial_audit=self.audit, terminal_growth=DEFAULT_TERMINAL_GROWTH,
             )
@@ -203,6 +209,47 @@ class TestForecastingAnalystAgent(unittest.TestCase):
         self.assertEqual(val.projected_fcfs, forecast.projected_fcfs)
         self.assertEqual(len(val.scenario_valuations), len(forecast.scenarios))
         self.assertGreater(val.implied_fair_value_per_share, 50.0)
+
+
+class TestForecasterReadsItem7(unittest.TestCase):
+    def setUp(self):
+        self.audit = make_aapl_audit()
+
+    def _forecast(self):
+        return ForecastingAnalystAgent().forecast(
+            ticker="AAPL", fiscal_year=2025, financial_audit=self.audit, terminal_growth=DEFAULT_TERMINAL_GROWTH,
+        )
+
+    def test_prompt_carries_whole_chunks_not_a_700_char_cut(self):
+        tail = "Management expects the Services mix to lift operating margin through fiscal 2027."
+        long_chunk = make_chunk("c3", "Net sales increased in every segment. " * 30 + tail)
+        with patch(LOCATE, return_value=(INFORMATIVE + [long_chunk], "item_label")), \
+                patch.object(ForecastingAnalystAgent, "execute_structured", side_effect=RuntimeError("stop")) as run:
+            self._forecast()
+        self.assertIn(tail, run.call_args.args[0])
+
+    def test_heading_located_section_warns_on_the_fade_path(self):
+        with patch(LOCATE, return_value=(BOILERPLATE, "heading_boundary")):
+            out = self._forecast()
+        self.assertEqual(out.guidance_source, "historical_fade")
+        self.assertIn(HEADING_BOUNDARY_WARNING, out.diagnostics.warnings)
+
+    def test_heading_located_section_warns_on_the_llm_path(self):
+        forecaster = ForecastingAnalystAgent()
+        llm = _mock_llm(forecaster, [GOOD_PROPOSAL], json.dumps(RATIONALES))
+        with patch(LOCATE, return_value=(INFORMATIVE, "heading_boundary")), \
+                patch.object(ForecastingAnalystAgent, "_get_or_create_agent", return_value=llm):
+            out = forecaster.forecast(
+                ticker="AAPL", fiscal_year=2025, financial_audit=self.audit, terminal_growth=DEFAULT_TERMINAL_GROWTH,
+            )
+        self.assertEqual(out.guidance_source, "mdna_informed")
+        self.assertIn(HEADING_BOUNDARY_WARNING, out.diagnostics.warnings)
+
+    def test_unlocated_section_reads_the_search_excerpts_and_warns(self):
+        with patch(LOCATE, return_value=([], "not_found")), patch(RETRIEVE, return_value=BOILERPLATE):
+            out = self._forecast()
+        self.assertEqual(out.mdna_assessment.chunk_count, 1)
+        self.assertIn(SEARCH_FALLBACK_WARNING.format(ticker="AAPL", fiscal_year=2025), out.diagnostics.warnings)
 
 
 class TestForecastSpec(unittest.TestCase):

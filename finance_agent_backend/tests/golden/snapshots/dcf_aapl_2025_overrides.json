@@ -1720,7 +1720,7 @@
    "guidance_source": "historical_fade",
    "margin_rationale": "Operating margin moves from the reported base of 31.97% to 31.97% by year 5.",
    "mdna_assessment": {
-    "chunk_count": 6,
+    "chunk_count": 13,
     "forward_looking_count": 1,
     "is_informative": false,
     "quantified_guidance": []
