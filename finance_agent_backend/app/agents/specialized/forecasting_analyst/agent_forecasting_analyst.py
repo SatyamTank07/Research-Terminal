@@ -22,7 +22,7 @@ from pydantic import ValidationError
 
 from app.agents.base import StructuredAgent
 from app.agents.pipeline.contract import RunContext, StatusLine, Upstream
-from app.agents.shared.filing.narrative_search import NarrativeChunkResult, retrieve_10k_narrative_tool
+from app.agents.shared.filing.narrative_search import retrieve_10k_narrative_tool
 from app.agents.shared.filing.table_search import retrieve_10k_tables_tool
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.business_strategist.state_business_strategist import BusinessMoatOutput
@@ -33,11 +33,20 @@ from app.agents.specialized.forecasting_analyst.assemble import (
     mdna_fade_reason,
     resolve_forecast_citations,
 )
-from app.agents.specialized.forecasting_analyst.context import fetch_mdna_chunks
+from app.agents.specialized.forecasting_analyst.context import (
+    mdna_coverage_warnings,
+    read_mdna_section,
+    render_mdna_excerpts,
+)
 from app.agents.specialized.forecasting_analyst.modules.audited_baseline import ForecastBaseline, build_forecast_baseline, render_history_table
 from app.agents.specialized.forecasting_analyst.modules.forecast_consistency import compute_diagnostics
 from app.agents.specialized.forecasting_analyst.modules.free_cash_flow_schedule import run_schedule
-from app.agents.specialized.forecasting_analyst.modules.management_guidance import MdnaAssessment, assess_mdna_guidance, margin_evidence_chunk_ids
+from app.agents.specialized.forecasting_analyst.modules.management_guidance import (
+    MdnaAssessment,
+    assess_mdna_guidance,
+    margin_evidence_chunk_ids,
+    outlook_chunk_ids,
+)
 from app.agents.specialized.forecasting_analyst.modules.reinvestment_path import apply_reinvestment_path
 from app.agents.specialized.forecasting_analyst.modules.revenue_and_margin_drivers import (
     DriverAdjustment,
@@ -55,7 +64,6 @@ from app.agents.specialized.risk_analyst import RiskAuditOutput
 logger = logging.getLogger("finance_agent.agents.forecasting_analyst")
 
 PROPOSE_TOOL_NAME = "propose_forecast_drivers_tool"
-EXCERPT_CHARS = 700
 MAX_PROMPT_RISKS = 3
 RISK_TRANSMISSIONS = {"Revenue", "Gross Margin", "Operating Expenses"}
 RATIONALE_KEYS = ("growth_rationale", "margin_rationale")
@@ -155,7 +163,8 @@ class ForecastingAnalystAgent(StructuredAgent[ForecastOutput]):
     ) -> ForecastOutput:
         ticker = ticker.upper()
         baseline = build_forecast_baseline(financial_audit)
-        chunks = fetch_mdna_chunks(ticker, fiscal_year)
+        section = read_mdna_section(ticker, fiscal_year)
+        chunks = list(section.chunks)
         mdna = assess_mdna_guidance(chunks)
         risk_profile = risk_audit.overall_risk_profile if risk_audit is not None else None
 
@@ -170,18 +179,21 @@ class ForecastingAnalystAgent(StructuredAgent[ForecastOutput]):
                 build=build_forecast(baseline, drivers, terminal_growth, risk_profile),
                 guidance_source="historical_fade", mdna=mdna, terminal_growth=terminal_growth,
                 rationales=fallback_rationales(baseline, drivers, terminal_growth, mdna_fade_reason(mdna)),
+                extra_warnings=mdna_coverage_warnings(section.located_by, None, ticker, fiscal_year),
             )
 
+        excerpts, coverage = render_mdna_excerpts(chunks, outlook_chunk_ids(chunks))
         self._configure_tools(
             baseline, {c.chunk_id for c in chunks}, margin_evidence_chunk_ids(chunks), terminal_growth, risk_profile
         )
-        query = self._render_query(ticker, fiscal_year, baseline, mdna, chunks, business_moat, risk_audit, terminal_growth)
+        query = self._render_query(ticker, fiscal_year, baseline, mdna, excerpts, business_moat, risk_audit, terminal_growth)
         context = {
             "baseline": baseline,
             "mdna": mdna,
             "chunks": chunks,
             "terminal_growth": terminal_growth,
             "risk_profile": risk_profile,
+            "coverage_warnings": mdna_coverage_warnings(section.located_by, coverage, ticker, fiscal_year),
         }
         try:
             return self.execute_structured(
@@ -205,7 +217,7 @@ class ForecastingAnalystAgent(StructuredAgent[ForecastOutput]):
         fiscal_year: int,
         baseline: ForecastBaseline,
         mdna: MdnaAssessment,
-        chunks: Sequence[NarrativeChunkResult],
+        excerpts: Sequence[Dict[str, str]],
         business_moat: Optional[BusinessMoatOutput],
         risk_audit: Optional[RiskAuditOutput],
         terminal_growth: float,
@@ -222,10 +234,7 @@ class ForecastingAnalystAgent(StructuredAgent[ForecastOutput]):
             risk_profile=risk_audit.overall_risk_profile if risk_audit is not None else None,
             risk_lines=_risk_lines(risk_audit),
             mdna=mdna,
-            excerpts=[
-                {"chunk_id": c.chunk_id, "breadcrumb": c.breadcrumb, "text": " ".join(c.content.split())[:EXCERPT_CHARS]}
-                for c in chunks
-            ],
+            excerpts=list(excerpts),
         )
 
     def _configure_tools(
@@ -326,6 +335,7 @@ class ForecastingAnalystAgent(StructuredAgent[ForecastOutput]):
         extra_warnings: Sequence[str] = (),
     ) -> ForecastOutput:
         """Assembles the output from the accepted drivers, or the historical fade when none were accepted."""
+        extra_warnings = [*ctx["coverage_warnings"], *extra_warnings]
         baseline, terminal_growth = ctx["baseline"], ctx["terminal_growth"]
         common = dict(
             ticker=ticker, fiscal_year=fiscal_year, baseline=baseline, mdna=ctx["mdna"],

@@ -19,7 +19,7 @@ from tests.forecast_fixtures import (
     make_chunk,
 )
 
-RETRIEVE = "app.agents.specialized.forecasting_analyst.context.retrieve_10k_narrative"
+LOCATE = "app.agents.specialized.forecasting_analyst.context.locate_section_chunks"
 CHUNKS = [make_chunk("c1", GUIDANCE_CHUNK), make_chunk("m1", MARGIN_OUTLOOK_CHUNK)]
 REVERSAL = {"revenue_growth_pct": [6.0, 5.5, 5.0, 4.0, 3.0], "operating_margin_pct": [31.0, 29.0, 27.0, 26.0, 25.0]}
 FINAL = json.dumps({"growth_rationale": "g", "margin_rationale": "m", "citations": []})
@@ -39,7 +39,7 @@ def _run(proposals: List[Dict[str, Any]], chunks=CHUNKS):
 
     llm = MagicMock()
     llm.invoke.side_effect = invoke
-    with patch(RETRIEVE, return_value=chunks), \
+    with patch(LOCATE, return_value=(chunks, "item_label")), \
             patch.object(ForecastingAnalystAgent, "_get_or_create_agent", return_value=llm):
         return forecaster.forecast(ticker="AAPL", fiscal_year=2025, financial_audit=make_aapl_audit(), terminal_growth=DEFAULT_TERMINAL_GROWTH)
 
@@ -71,7 +71,7 @@ class TestForecasterMarginEvidence(unittest.TestCase):
 
     def test_amzn_style_guidance_does_not_trigger_the_llm(self):
         forecaster = ForecastingAnalystAgent()
-        with patch(RETRIEVE, return_value=[make_chunk("a1", AMZN_GUIDANCE_CHUNK)]), \
+        with patch(LOCATE, return_value=([make_chunk("a1", AMZN_GUIDANCE_CHUNK)], "item_label")), \
                 patch.object(ForecastingAnalystAgent, "_get_or_create_agent") as get_agent:
             out = forecaster.forecast(ticker="AMZN", fiscal_year=2025, financial_audit=make_aapl_audit(), terminal_growth=DEFAULT_TERMINAL_GROWTH)
         get_agent.assert_not_called()

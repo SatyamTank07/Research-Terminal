@@ -56,10 +56,6 @@ def search_mdna_chunks(ticker: str, fiscal_year: int) -> List[NarrativeChunkResu
         return []
 
 
-# Kept until the agent switches to read_mdna_section.
-fetch_mdna_chunks = search_mdna_chunks
-
-
 def read_mdna_section(ticker: str, fiscal_year: int) -> MdnaSection:
     """The whole located Item 7; the outlook search only when the section cannot be located."""
     try:
