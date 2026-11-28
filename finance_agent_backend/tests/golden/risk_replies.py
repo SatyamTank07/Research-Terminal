@@ -1,13 +1,15 @@
 """Canned Risk Analyst judgements for the golden filings.
 
-Every quote is copied from the filing's Item 1A as ingested in the golden DB, so the Risk Analyst's verify rules
-run on real evidence. Together the replies reach each rule: a verified risk, a quote under the wrong chunk id, a
-near-verbatim quote, an invented quote (risk dropped), a malformed entry, defaulted and aliased ratings, a coerced
+Every quote is copied from the filing (Item 1A, or the legal note for TSLA) as ingested in the golden DB, so the
+Risk Analyst's verify rules run on real evidence. Together the replies reach each rule: a verified risk, a quote
+under the wrong chunk id, a near-verbatim quote, an invented quote (risk dropped), a malformed entry, defaulted and aliased ratings, a coerced
 category, impact capped for immateriality / for no stated magnitude / for boilerplate, a High impact kept by a
 realized effect, an exposure removed for having no unit and one for unsupported figures, mitigation kept and
 removed, a title duplicate and a shared-chunk duplicate merged, the cap of 8 risks, fewer than 5 risks, a primary
 threat kept / re-pointed to a more severe risk / re-pointed after it failed verification, New / Expanded /
-Unchanged against the prior year (AAPL, AMZN), and the coverage repair pass adding and merging risks (NVDA).
+Unchanged against the prior year (AAPL, AMZN), the coverage repair pass adding and merging risks (NVDA), and a quote
+from the legal note of the financial statements with its damages figure, capped at Medium because the note calls the
+accrual immaterial (TSLA).
 
 Quotes cite the chunk ids of the golden DB as ingested on 2026-11-01. If the golden filings are re-ingested, the ids
 change: re-pick the chunk ids (the quotes stay) or the claimed-chunk cases turn into rejections, which the golden
@@ -322,11 +324,17 @@ TSLA_2025: Dict[str, Any] = {
         _risk(
             "R4", "Regulatory & Legal", "Claims and scrutiny over driver assistance",
             "The company faces claims and regulatory scrutiny over its technologies.", "High", "High",
-            [_ev("45a19053-3a2e-41e8-b6cd-1f1622eaa6be",
-                 "We have experienced, and we expect to continue to face, claims and regulatory scrutiny arising from "
-                 "or related to misuse or claimed failures or alleged misrepresentations of the technologies that we "
-                 "are pioneering.")],
+            [
+                _ev("45a19053-3a2e-41e8-b6cd-1f1622eaa6be",
+                    "We have experienced, and we expect to continue to face, claims and regulatory scrutiny arising "
+                    "from or related to misuse or claimed failures or alleged misrepresentations of the technologies "
+                    "that we are pioneering."),
+                _ev("53295bb0-94a0-4d4d-b770-0e1bef698e41",  # Item 8 legal note: verdict, immaterial accrual
+                    "The jury awarded $ 129 million in total compensatory damages, finding the driver 67 % at fault "
+                    "and the Company 33 % at fault. The jury also awarded $ 200 million in punitive damages."),
+            ],
             transmission=["Operating Expenses", "Revenue"],
+            exposure="$ 129 million compensatory and $ 200 million punitive damages awarded in Benavides v. Tesla",
         ),
         _risk(
             "R5", "Competitive & Demand", "Loss of EV incentives",
