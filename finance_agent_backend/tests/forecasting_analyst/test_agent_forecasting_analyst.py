@@ -36,6 +36,8 @@ from tests.valuation_fixtures import make_market
 LOCATE = "app.agents.specialized.forecasting_analyst.context.locate_section_chunks"
 RETRIEVE = "app.agents.specialized.forecasting_analyst.context.retrieve_10k_narrative"
 JUDGE = "_run_judgement_llm"
+WRITE = "_run_write_llm"
+OFFLINE = RuntimeError("offline")
 INFORMATIVE = [make_chunk("c1", GUIDANCE_CHUNK), make_chunk("c2", HISTORY_CHUNK)]
 BOILERPLATE = [make_chunk("b1", BOILERPLATE_CHUNK)]
 GOOD_PROPOSAL: Dict[str, Any] = {
@@ -46,6 +48,11 @@ GOOD_PROPOSAL: Dict[str, Any] = {
     "evidence_chunk_ids": ["c1", "bogus"],
 }
 SHORT_PROPOSAL = {**GOOD_PROPOSAL, "revenue_growth_pct": [7.0, 6.0, 5.0, 4.0]}
+RATIONALES: Dict[str, Any] = {
+    "growth_rationale": "Management expects Services to outgrow Products; growth fades from 7.00% to 4.00%.",
+    "margin_rationale": "Margin rises to 33.00% on Services mix.",
+    "citations": [{"chunk_id": "c2"}, {"chunk_id": "bogus"}],
+}
 
 
 def _replies(*replies: Union[Dict[str, Any], str, Exception]) -> List[Any]:
@@ -57,14 +64,16 @@ class TestForecastingAnalystAgent(unittest.TestCase):
     def setUp(self):
         self.audit = make_aapl_audit()
 
-    def _run(self, *replies, chunks=INFORMATIVE, **kwargs):
+    def _run(self, *replies, write=OFFLINE, chunks=INFORMATIVE, **kwargs):
         with patch(LOCATE, return_value=(chunks, "item_label")), \
-                patch.object(ForecastingAnalystAgent, JUDGE, side_effect=_replies(*replies)) as judge:
+                patch.object(ForecastingAnalystAgent, JUDGE, side_effect=_replies(*replies)) as judge, \
+                patch.object(ForecastingAnalystAgent, WRITE, side_effect=_replies(write)) as writer:
             out = ForecastingAnalystAgent().forecast(
                 ticker="AAPL", fiscal_year=2025, financial_audit=self.audit, terminal_growth=DEFAULT_TERMINAL_GROWTH,
                 **kwargs,
             )
         self.prompts = [c.args[0] for c in judge.call_args_list]
+        self.write_prompts = [c.args[0] for c in writer.call_args_list]
         return out
 
     def test_system_prompt_asks_for_the_driver_json_without_tools(self):
@@ -118,6 +127,25 @@ class TestForecastingAnalystAgent(unittest.TestCase):
         self.assertTrue(out.growth_rationale.startswith("Revenue growth runs from 7.00%"))
         self.assertEqual([c["chunk_id"] for c in out.citations], ["c1"])
         self.assertTrue(out.mdna_assessment.is_informative)
+
+    def test_write_step_rationale_and_citations_describe_the_screened_drivers(self):
+        out = self._run(GOOD_PROPOSAL, write=RATIONALES)
+        self.assertEqual(len(self.write_prompts), 1)
+        self.assertIn("Y1 7.00%", self.write_prompts[0])
+        self.assertEqual(out.growth_rationale, RATIONALES["growth_rationale"])
+        self.assertEqual(out.margin_rationale, RATIONALES["margin_rationale"])
+        self.assertTrue(out.reinvestment_rationale.startswith("CapEx starts at"))
+        self.assertEqual([c["chunk_id"] for c in out.citations], ["c2", "c1"])
+
+    def test_failed_write_keeps_the_screened_forecast_with_code_rationales(self):
+        out = self._run(GOOD_PROPOSAL)
+        self.assertEqual(out.guidance_source, "mdna_informed")
+        self.assertTrue(out.growth_rationale.startswith("Revenue growth runs from 7.00%"))
+        self.assertTrue(out.margin_rationale.startswith("Operating margin moves from"))
+
+    def test_fade_paths_make_no_write_call(self):
+        self._run(SHORT_PROPOSAL, SHORT_PROPOSAL)
+        self.assertEqual(self.write_prompts, [])
 
     def test_out_of_band_drivers_are_clamped_and_logged_without_a_repair_call(self):
         out = self._run({**GOOD_PROPOSAL, "revenue_growth_pct": [40.0, 8.0, 7.0, 6.0, 5.0]})
@@ -210,7 +238,8 @@ class TestForecasterReadsItem7(unittest.TestCase):
 
     def test_heading_located_section_warns_on_the_llm_path(self):
         with patch(LOCATE, return_value=(INFORMATIVE, "heading_boundary")), \
-                patch.object(ForecastingAnalystAgent, JUDGE, side_effect=_replies(GOOD_PROPOSAL)):
+                patch.object(ForecastingAnalystAgent, JUDGE, side_effect=_replies(GOOD_PROPOSAL)), \
+                patch.object(ForecastingAnalystAgent, WRITE, side_effect=OFFLINE):
             out = self._forecast()
         self.assertEqual(out.guidance_source, "mdna_informed")
         self.assertIn(HEADING_BOUNDARY_WARNING, out.diagnostics.warnings)

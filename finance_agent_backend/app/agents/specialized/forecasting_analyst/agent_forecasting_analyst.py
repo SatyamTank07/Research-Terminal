@@ -11,6 +11,8 @@ Deterministic-first operating forecast:
    terminal growth with no LLM call.
 3. Code builds the schedule, bull/base/bear scenarios and reinvestment diagnostics from the screened
    drivers, so no LLM-typed number reaches the output.
+4. One more call (write) turns the screened drivers into the growth and margin rationale; a figure check
+   removes sentences citing numbers the screen did not apply.
 """
 
 import logging
@@ -54,6 +56,7 @@ from app.agents.specialized.forecasting_analyst.modules.revenue_and_margin_drive
 )
 from app.agents.specialized.forecasting_analyst.modules.scenarios import build_scenarios
 from app.agents.specialized.forecasting_analyst.state_forecasting_analyst import ForecastBuild, ForecastOutput
+from app.agents.specialized.forecasting_analyst.write import render_write_prompt, write_driver_rationales
 from app.agents.specialized.risk_analyst import RiskAuditOutput
 
 logger = logging.getLogger("finance_agent.agents.forecasting_analyst")
@@ -61,6 +64,7 @@ logger = logging.getLogger("finance_agent.agents.forecasting_analyst")
 MAX_PROMPT_RISKS = 3
 RISK_TRANSMISSIONS = {"Revenue", "Gross Margin", "Operating Expenses"}
 JUDGEMENT_MAX_TOKENS = 1_500
+WRITE_MAX_TOKENS = 800
 REPAIR_PASSES = 1
 NO_DRIVERS_REASON = "No screened LLM drivers were accepted, so growth fades linearly from the historical trend."
 NO_ACCEPTED_DRIVERS_WARNING = (
@@ -193,9 +197,17 @@ class ForecastingAnalystAgent:
             return fade(NO_DRIVERS_REASON, [*coverage_warnings, NO_ACCEPTED_DRIVERS_WARNING])
 
         screen, build = screened
+        rationales, cited = write_driver_rationales(
+            render_write_prompt(
+                ticker=ticker, fiscal_year=fiscal_year, baseline=baseline, build=build, screen=screen, mdna=mdna,
+                chunks=chunks, terminal_growth=terminal_growth,
+            ),
+            lambda prompt: self._run_write_llm(prompt, callbacks),
+        )
         return assemble_forecast(
-            **common, build=build, guidance_source="mdna_informed", adjustments=screen.adjustments,
-            citations=resolve_forecast_citations(None, chunks, screen.evidence_chunk_ids),
+            **common, build=build, guidance_source="mdna_informed", rationales=rationales,
+            adjustments=screen.adjustments,
+            citations=resolve_forecast_citations(cited, chunks, screen.evidence_chunk_ids),
             extra_warnings=coverage_warnings,
         )
 
@@ -223,6 +235,12 @@ class ForecastingAnalystAgent:
         return complete_once(
             self.model_name, prompt, system_prompt=self.get_system_prompt(),
             max_tokens=JUDGEMENT_MAX_TOKENS, max_retries=3, json_mode=True, callbacks=callbacks,
+        )
+
+    def _run_write_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
+        """Single tool-free completion returning the growth and margin rationale as JSON text."""
+        return complete_once(
+            self.model_name, prompt, max_tokens=WRITE_MAX_TOKENS, max_retries=3, json_mode=True, callbacks=callbacks,
         )
 
     def _render_query(

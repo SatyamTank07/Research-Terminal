@@ -22,7 +22,8 @@ REVERSAL = {"revenue_growth_pct": [6.0, 5.5, 5.0, 4.0, 3.0], "operating_margin_p
 
 def _run(proposal: Dict[str, Any], chunks=CHUNKS):
     with patch(LOCATE, return_value=(chunks, "item_label")), \
-            patch.object(ForecastingAnalystAgent, "_run_judgement_llm", return_value=json.dumps(proposal)):
+            patch.object(ForecastingAnalystAgent, "_run_judgement_llm", return_value=json.dumps(proposal)), \
+            patch.object(ForecastingAnalystAgent, "_run_write_llm", side_effect=RuntimeError("offline")):
         return ForecastingAnalystAgent().forecast(
             ticker="AAPL", fiscal_year=2025, financial_audit=make_aapl_audit(), terminal_growth=DEFAULT_TERMINAL_GROWTH,
         )
