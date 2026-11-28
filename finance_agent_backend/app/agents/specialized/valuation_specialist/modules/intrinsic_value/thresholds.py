@@ -1,4 +1,4 @@
-"""Cut-offs for intrinsic value: DCF input bounds, terminal-value sanity bands, the RONIC cap and the placeholder forecast."""
+"""Cut-offs for intrinsic value: DCF input bounds, terminal-value sanity bands and the RONIC cap."""
 
 TV_CONCENTRATION_WARNING_PCT = 85.0
 STALE_ROLL_FORWARD_YEARS = 1.5
@@ -18,6 +18,4 @@ MIN_TERMINAL_GROWTH_RATE = -0.02
 TERMINAL_GROWTH_WARNING_RATE = 0.035
 
 RONIC_CAP = 0.30
-NAIVE_FALLBACK_GROWTH = 0.05
-NAIVE_FALLBACK_YEARS = 5
 DAYS_PER_YEAR = 365.25

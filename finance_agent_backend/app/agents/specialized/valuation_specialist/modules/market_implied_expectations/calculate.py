@@ -83,7 +83,7 @@ def solve_reverse_dcf(
 
 
 def _reverse_dcf(
-    forecast: Optional["ForecastOutput"],
+    forecast: "ForecastOutput",
     price: Optional[float],
     terminal_growth_rate: float,
     dcf_kwargs: dict,
@@ -96,9 +96,6 @@ def _reverse_dcf(
         market_implied_growth_pct=None, modeled_revenue_cagr_pct=None, reverse_dcf_horizon_years=None,
         market_implied_margin_shift_pp=None, modeled_final_margin_pct=None,
     )
-    if forecast is None or not forecast.applied_drivers.revenue_growth:
-        return {**empty, "reverse_dcf_status": "forecast_unavailable",
-                "reverse_dcf_summary": "No forecast schedule, so no market-implied growth was solved."}
     horizon = len(forecast.applied_drivers.revenue_growth)
     modeled = forecast.revenue_cagr_pct
     baseline, drivers = forecast.assumptions, forecast.applied_drivers
@@ -192,16 +189,13 @@ def _implied_discount_rate(
 
 
 def solve_market_implied_expectations(
-    forecast: Optional["ForecastOutput"], intrinsic: IntrinsicValue, capital: CostOfCapital, price: Optional[float]
+    forecast: "ForecastOutput", intrinsic: IntrinsicValue, capital: CostOfCapital, price: Optional[float]
 ) -> MarketImpliedExpectations:
     """Implied growth, implied margin shift and implied discount rate, on the same WACC, terminal value and bridge
-    as the headline DCF. A placeholder forecast gives no reverse DCF."""
+    as the headline DCF."""
     warnings: List[str] = []
     g = intrinsic.terms.terminal_growth_rate
-    reverse = _reverse_dcf(
-        forecast if intrinsic.forecast_source == "forecasting_analyst" else None, price, g,
-        intrinsic.terms.as_kwargs(), warnings, capital.marginal_tax_rate,
-    )
+    reverse = _reverse_dcf(forecast, price, g, intrinsic.terms.as_kwargs(), warnings, capital.marginal_tax_rate)
     implied_wacc = _implied_discount_rate(
         intrinsic.projected_fcfs, price, g,
         {**intrinsic.terms.as_kwargs(without=("wacc", "terminal_growth_rate")), "terminal_nopat": intrinsic.terminal_nopat},

@@ -10,7 +10,6 @@ if TYPE_CHECKING:
     from app.agents.specialized.forecasting_analyst.state_forecasting_analyst import ForecastDiagnostics, ForecastYear
 
 TerminalMethod = Literal["value_driver", "last_fcf_growth"]
-ForecastSource = Literal["forecasting_analyst", "naive_5pct_fallback"]
 
 
 @dataclass(frozen=True)
@@ -101,8 +100,6 @@ class IntrinsicValueInputs:
     """What the base-case DCF values, read from the forecast and the audited balance sheet."""
 
     projected_fcfs: List[float]
-    forecast_source: ForecastSource
-    cash_flow_warnings: Tuple[str, ...]         # placeholder-forecast warning
     final_year: Optional["ForecastYear"]
     forecast_diagnostics: Optional["ForecastDiagnostics"]
     net_debt: float
@@ -121,9 +118,7 @@ class IntrinsicValue:
     dcf: DCFValue
     terms: DCFTerms
     projected_fcfs: List[float]
-    forecast_source: ForecastSource
     terminal_nopat: Optional[float]             # final-year NOPAT re-taxed at the marginal rate
     balance_sheet_date: Optional[date]
     implied_ev_ebitda: Optional[float]          # EV / audited base-year EBITDA
-    cash_flow_warnings: Tuple[str, ...]
     warnings: Tuple[str, ...]                   # roll-forward, terminal RONIC, DCF sanity, in that order

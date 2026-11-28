@@ -455,10 +455,8 @@ def estimate_intrinsic_value(
         dcf=dcf,
         terms=terms,
         projected_fcfs=inputs.projected_fcfs,
-        forecast_source=inputs.forecast_source,
         terminal_nopat=terminal_nopat,
         balance_sheet_date=inputs.balance_sheet_date,
         implied_ev_ebitda=round(dcf.enterprise_value / ebitda, 2) if ebitda is not None and ebitda > 0 else None,
-        cash_flow_warnings=inputs.cash_flow_warnings,
         warnings=tuple(warnings),
     )

@@ -23,7 +23,7 @@ __all__ = [
 
 
 class ValuationDataQuality(BaseModel):
-    forecast_source: Literal["forecasting_analyst", "naive_5pct_fallback"]
+    forecast_source: Literal["forecasting_analyst"]
     market_data_source: str
     share_price_source: str
     warnings: List[str] = Field(default_factory=list)
@@ -93,7 +93,7 @@ class ValuationBuild(BaseModel):
     reverse_dcf_status: ReverseDCFStatus = Field(
         "price_unavailable",
         description="'solved'; 'price_above_range' / 'price_below_range' (no growth in -20%..60% reaches the price); "
-        "'no_solution' (no finite DCF values); 'price_unavailable'; 'forecast_unavailable'",
+        "'no_solution' (no finite DCF values); 'price_unavailable'",
     )
     reverse_dcf_summary: str = Field("", description="One-line reverse-DCF result or the reason there is none")
     market_implied_wacc_pct: Optional[float] = Field(

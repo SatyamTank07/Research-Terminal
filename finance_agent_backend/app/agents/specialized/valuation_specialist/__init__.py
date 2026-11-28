@@ -15,9 +15,8 @@ AGENT = AgentSpec(
     output_key="dcf_valuation",
     run=value_equity,
     milestone=summarize_valuation,
-    needs=frozenset({"financial_audit"}),
-    uses=frozenset({"forecast"}),
-    skip_message="Valuation skipped: no audited financial statements were available.",
+    needs=frozenset({"financial_audit", "forecast"}),
+    skip_message="Valuation skipped: no cash-flow forecast was available to value.",
 )
 
 __all__ = [

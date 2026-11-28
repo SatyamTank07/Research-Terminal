@@ -129,7 +129,7 @@ class TestValuationSpecialistAgent(unittest.TestCase):
     def test_03_indebted_firm_deducts_nci_and_derives_kd(self, _llm):
         audit = _indebted_audit()
         out = ValuationSpecialistAgent().value(
-            ticker="IND", fiscal_year=2025, financial_audit=audit, forecast=None,
+            ticker="IND", fiscal_year=2025, financial_audit=audit, forecast=make_forecast_output("IND", 2025, audit=audit),
             market=make_market(share_price=45.0, beta=1.2), terminal_growth_rate=0.025,
             valuation_date=VALUATION_DATE, balance_sheet_date=None,
         )
@@ -143,11 +143,7 @@ class TestValuationSpecialistAgent(unittest.TestCase):
         self.assertEqual(out.wacc_audit.cost_of_debt_source, "derived_from_10k_interest_expense")
         self.assertAlmostEqual(out.wacc_audit.cost_of_debt_pre_tax_pct, 5.25, places=2)
 
-        # No forecast => flagged naive fallback, no scenarios; no D&A => no EV/EBITDA
-        self.assertEqual(out.data_quality.forecast_source, "naive_5pct_fallback")
-        self.assertEqual(out.scenario_valuations, [])
-        self.assertIsNone(out.probability_weighted_fair_value)
-        self.assertEqual(out.terminal_method, "last_fcf_growth")
+        # No D&A => no EV/EBITDA
         self.assertIsNone(out.implied_ev_ebitda)
 
     def test_04_wacc_override_keeps_capm_components(self):
@@ -254,6 +250,30 @@ class TestValuationSpecWiring(unittest.TestCase):
         self.assertEqual(mock_forecast.call_args.kwargs["terminal_growth"], valuation_kwargs["terminal_growth_rate"])
         self.assertAlmostEqual(valuation_kwargs["terminal_growth_rate"], 0.031)
 
+    def test_needs_the_audit_and_the_forecast(self):
+        from app.agents.specialized.valuation_specialist import AGENT
+
+        self.assertEqual(AGENT.needs, frozenset({"financial_audit", "forecast"}))
+        self.assertEqual(AGENT.uses, frozenset())
+        self.assertEqual(AGENT.skip_message, "Valuation skipped: no cash-flow forecast was available to value.")
+
+    def test_missing_forecast_skips_with_a_note(self):
+        import asyncio
+        from types import SimpleNamespace
+
+        from app.agents.pipeline.contract import RunNote
+        from app.agents.pipeline.node import make_agent_node
+        from app.agents.specialized.valuation_specialist import AGENT
+        from tests.pipeline.fixtures import make_run_context
+
+        state = {"run": SimpleNamespace(run_context=make_run_context()),
+                 "outputs": {"financial_audit": make_aapl_audit(), "forecast": None}, "notes": []}
+        with patch.object(ValuationSpecialistAgent, "value", side_effect=AssertionError("must not run")):
+            update = asyncio.run(make_agent_node(AGENT)(state))
+        self.assertEqual(update["outputs"], {"dcf_valuation": None})
+        self.assertEqual(update["notes"], [RunNote(agent="valuation_specialist", kind="skipped",
+                                                   message="Valuation skipped: no cash-flow forecast was available to value.")])
+
 
 class TestBuildValuationEdges(unittest.TestCase):
     def test_low_ronic_is_floored_at_wacc_and_warned(self):
@@ -281,7 +301,7 @@ class TestCommentaryCallSettings(unittest.TestCase):
 
 
 REVERSE_STATUSES = {
-    "solved", "price_above_range", "price_below_range", "no_solution", "price_unavailable", "forecast_unavailable",
+    "solved", "price_above_range", "price_below_range", "no_solution", "price_unavailable",
 }
 
 
@@ -366,12 +386,6 @@ class TestReverseDcfInBuildValuation(unittest.TestCase):
         self.assertEqual(v.modeled_revenue_cagr_pct, self.forecast.revenue_cagr_pct)
         self.assertIn("No share price", v.reverse_dcf_summary)
 
-    def test_no_forecast_means_no_reverse_dcf(self):
-        v = _value(self.audit, None, make_market())
-        self.assertEqual(v.reverse_dcf_status, "forecast_unavailable")
-        self.assertIsNone(v.market_implied_growth_pct)
-        self.assertIsNone(v.modeled_revenue_cagr_pct)
-
     def test_unreachable_prices_return_none_with_warning(self):
         high = _value(self.audit, self.forecast, make_market(share_price=50_000.0))
         self.assertEqual((high.reverse_dcf_status, high.market_implied_growth_pct), ("price_above_range", None))
@@ -453,18 +467,17 @@ class TestValuationCompanyProfiles(unittest.TestCase):
 
 
 class TestValuationWarningOrder(unittest.TestCase):
-    def test_no_forecast_warning_order_is_placeholder_then_capital_then_value(self):
+    def test_warning_order_is_capital_then_value(self):
         out = build_valuation(
-            "AAPL", 2025, make_aapl_audit(), None, MarketInputs(),
+            "AAPL", 2025, make_aapl_audit(), make_forecast_output(), MarketInputs(),
             terminal_growth_rate=0.025, valuation_date=VALUATION_DATE, balance_sheet_date=None,
         )
         w = out.data_quality.warnings
-        self.assertTrue(w[0].startswith("No forecast available"))
-        self.assertTrue(w[1].startswith("No beta available"))
-        self.assertTrue(w[2].startswith("Risk-free rate"))
+        self.assertTrue(w[0].startswith("No beta available"))
+        self.assertTrue(w[1].startswith("Risk-free rate"))
         roll = next(i for i, x in enumerate(w) if x.startswith("Balance-sheet date unknown"))
-        self.assertGreater(roll, 2)
-        self.assertEqual(out.data_quality.forecast_source, "naive_5pct_fallback")
+        self.assertGreater(roll, 1)
+        self.assertFalse(any("placeholder" in x for x in w))
 
 
 if __name__ == "__main__":

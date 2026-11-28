@@ -1,5 +1,5 @@
-"""Assembles the module results into ValuationBuild. Warnings keep today's order: placeholder cash flows,
-cost of capital, intrinsic value, reverse DCF."""
+"""Assembles the module results into ValuationBuild. Warnings keep today's order: cost of capital, intrinsic
+value, reverse DCF."""
 
 from datetime import date
 from typing import Optional
@@ -76,9 +76,9 @@ def assemble_valuation(
         equity_bridge_markdown=dcf.equity_bridge_markdown,
         scenario_table_markdown=scenarios.scenario_table_markdown,
         data_quality=ValuationDataQuality(
-            forecast_source=intrinsic.forecast_source,
+            forecast_source="forecasting_analyst",
             market_data_source=market.market_data_source,
             share_price_source=market.share_price_source if price is not None else "unavailable",
-            warnings=[*intrinsic.cash_flow_warnings, *capital.warnings, *intrinsic.warnings, *implied.warnings],
+            warnings=[*capital.warnings, *intrinsic.warnings, *implied.warnings],
         ),
     )
