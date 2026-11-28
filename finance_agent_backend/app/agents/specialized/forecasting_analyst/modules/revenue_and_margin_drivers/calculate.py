@@ -1,5 +1,6 @@
 """How fast will revenue grow, and where will margins go? Code-built paths: the historical fade (default and
-fallback), the 10-year fade extension, the growth anchor and the margin corridor for unsupported paths.
+fallback), the 10-year fade extension, the growth anchor, the year-1 growth band and the margin corridor for
+unsupported paths.
 
 `ForecastDrivers` holds decimals. The LLM's whole-percent proposal is screened in `verify.py`.
 """
@@ -14,8 +15,12 @@ from app.agents.specialized.forecasting_analyst.modules.revenue_and_margin_drive
     FADE_EXTENSION_THRESHOLD,
     FALLBACK_GROWTH_CAP,
     FALLBACK_GROWTH_FLOOR,
+    GROWTH_MAX,
+    GROWTH_MIN,
     MARGIN_NOISE_BAND,
     UNSUPPORTED_TREND_ALLOWANCE,
+    YEAR1_BAND_MIN,
+    YEAR1_BAND_RELATIVE,
 )
 
 
@@ -67,6 +72,19 @@ def baseline_intensities(baseline: ForecastBaseline) -> dict:
 
 def growth_anchor(baseline: ForecastBaseline) -> Optional[float]:
     return next((g for g in (baseline.latest_revenue_growth, baseline.historical_cagr) if g is not None), None)
+
+
+def year1_growth_band(baseline: ForecastBaseline, terminal_growth: float) -> Optional[Tuple[float, float]]:
+    """(low, high) year-1 growth allowed around the latest audited growth, widened toward terminal growth so that
+    deceleration after a spike (or recovery after a collapse) is never forced back toward the anchor; None without
+    audited growth."""
+    anchor = growth_anchor(baseline)
+    if anchor is None:
+        return None
+    band = max(YEAR1_BAND_MIN, YEAR1_BAND_RELATIVE * abs(anchor))
+    low = max(GROWTH_MIN, min(anchor - band, terminal_growth - YEAR1_BAND_MIN))
+    high = min(GROWTH_MAX, max(anchor + band, terminal_growth + YEAR1_BAND_MIN))
+    return low, high
 
 
 def unsupported_margin_corridor(baseline: ForecastBaseline) -> Tuple[float, float, str]:

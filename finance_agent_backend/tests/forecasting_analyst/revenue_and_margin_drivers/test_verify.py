@@ -52,6 +52,11 @@ class TestReadDriverProposal(unittest.TestCase):
             self.assertIsNone(proposal, raw)
             self.assertIn(f"({field})", errors[0])
 
+    def test_every_malformed_field_is_reported_at_once(self):
+        _, errors = read_driver_proposal({"revenue_growth_pct": ["fast"] * 5, "operating_margin_pct": "flat"})
+        self.assertEqual(len(errors), 6)
+        self.assertIn("(operating_margin_pct)", errors[-1])
+
     def test_wrong_length_and_non_finite_values_are_left_to_the_screen(self):
         aapl = build_forecast_baseline(make_aapl_audit())
         for raw in (

@@ -51,7 +51,7 @@ SHORT_PROPOSAL = {**GOOD_PROPOSAL, "revenue_growth_pct": [7.0, 6.0, 5.0, 4.0]}
 RATIONALES: Dict[str, Any] = {
     "growth_rationale": "Management expects Services to outgrow Products; growth fades from 7.00% to 4.00%.",
     "margin_rationale": "Margin rises to 33.00% on Services mix.",
-    "citations": [{"chunk_id": "c2"}, {"chunk_id": "bogus"}],
+    "citations": [{"chunk_id": "c2"}, {"chunk_id": "bogus"}, {"chunk_id": "c1"}],
 }
 
 
@@ -99,6 +99,7 @@ class TestForecastingAnalystAgent(unittest.TestCase):
         self.assertIn("R1 [Severe] China demand slowdown (hits: Revenue)", query)
         self.assertIn("[c2]", query)
         self.assertIn("2.50%", query)
+        self.assertIn("Year-1 growth band: ", query)
         self.assertNotIn("%%", query)
         self.assertNotIn("rejected", query)
 
@@ -135,7 +136,8 @@ class TestForecastingAnalystAgent(unittest.TestCase):
         self.assertEqual(out.growth_rationale, RATIONALES["growth_rationale"])
         self.assertEqual(out.margin_rationale, RATIONALES["margin_rationale"])
         self.assertTrue(out.reinvestment_rationale.startswith("CapEx starts at"))
-        self.assertEqual([c["chunk_id"] for c in out.citations], ["c2", "c1"])
+        # c2 is an Item 7 chunk the write prompt never showed, so the rationale may not cite it.
+        self.assertEqual([c["chunk_id"] for c in out.citations], ["c1"])
 
     def test_failed_write_keeps_the_screened_forecast_with_code_rationales(self):
         out = self._run(GOOD_PROPOSAL)

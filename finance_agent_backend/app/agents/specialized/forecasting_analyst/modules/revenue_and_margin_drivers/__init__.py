@@ -5,6 +5,7 @@ from app.agents.specialized.forecasting_analyst.modules.revenue_and_margin_drive
     historical_fade_drivers,
     linear_fade,
     unsupported_margin_corridor,
+    year1_growth_band,
 )
 from app.agents.specialized.forecasting_analyst.modules.revenue_and_margin_drivers.schema import (
     DriverAdjustment,
@@ -28,4 +29,5 @@ __all__ = [
     "read_driver_proposal",
     "screen_forecast_drivers",
     "unsupported_margin_corridor",
+    "year1_growth_band",
 ]

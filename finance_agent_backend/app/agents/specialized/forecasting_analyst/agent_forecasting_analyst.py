@@ -53,6 +53,7 @@ from app.agents.specialized.forecasting_analyst.modules.revenue_and_margin_drive
     read_driver_proposal,
     screen_forecast_drivers,
     unsupported_margin_corridor,
+    year1_growth_band,
 )
 from app.agents.specialized.forecasting_analyst.modules.scenarios import build_scenarios
 from app.agents.specialized.forecasting_analyst.state_forecasting_analyst import ForecastBuild, ForecastOutput
@@ -70,7 +71,7 @@ NO_DRIVERS_REASON = "No screened LLM drivers were accepted, so growth fades line
 NO_ACCEPTED_DRIVERS_WARNING = (
     "The LLM did not submit accepted drivers; growth fades from the historical trend to terminal growth."
 )
-LLM_STEP_FAILED_WARNING = "The LLM driver call failed; the forecast was built in code from the historical trend."
+LLM_STEP_FAILED_WARNING = "The LLM driver call failed before returning a proposal."
 
 ScreenedDrivers = Tuple[DriverScreenResult, ForecastBuild]
 
@@ -190,19 +191,21 @@ class ForecastingAnalystAgent:
             screened = self._judge(render, verify, callbacks)
         except Exception as e:
             # A failed LLM call must not fail the pipeline: fade from history.
-            logger.warning(f"Forecast {ticker} FY{fiscal_year}: LLM driver call failed ({e!r}); fading in code.")
+            logger.warning(
+                f"Forecast {ticker} FY{fiscal_year}: LLM driver call failed ({e!r}); fading in code.", exc_info=True,
+            )
             return fade(NO_DRIVERS_REASON, [*coverage_warnings, LLM_STEP_FAILED_WARNING, NO_ACCEPTED_DRIVERS_WARNING])
         if screened is None:
             logger.warning(f"{ticker} FY{fiscal_year}: {NO_ACCEPTED_DRIVERS_WARNING}")
             return fade(NO_DRIVERS_REASON, [*coverage_warnings, NO_ACCEPTED_DRIVERS_WARNING])
 
         screen, build = screened
+        write_prompt, shown_ids = render_write_prompt(
+            ticker=ticker, fiscal_year=fiscal_year, baseline=baseline, build=build, screen=screen, mdna=mdna,
+            chunks=chunks, terminal_growth=terminal_growth,
+        )
         rationales, cited = write_driver_rationales(
-            render_write_prompt(
-                ticker=ticker, fiscal_year=fiscal_year, baseline=baseline, build=build, screen=screen, mdna=mdna,
-                chunks=chunks, terminal_growth=terminal_growth,
-            ),
-            lambda prompt: self._run_write_llm(prompt, callbacks),
+            write_prompt, shown_ids, lambda prompt: self._run_write_llm(prompt, callbacks),
         )
         return assemble_forecast(
             **common, build=build, guidance_source="mdna_informed", rationales=rationales,
@@ -263,6 +266,7 @@ class ForecastingAnalystAgent:
             baseline=baseline,
             history_table=render_history_table(baseline.historical_rows),
             margin_corridor=unsupported_margin_corridor(baseline),
+            growth_band=year1_growth_band(baseline, terminal_growth),
             terminal_growth=terminal_growth,
             moat=business_moat,
             risk_profile=risk_audit.overall_risk_profile if risk_audit is not None else None,

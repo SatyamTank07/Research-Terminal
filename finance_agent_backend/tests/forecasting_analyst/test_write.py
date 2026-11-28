@@ -26,11 +26,12 @@ def _prompt(**proposal):
         }),
         baseline, {"c1", "c2"}, DEFAULT_TERMINAL_GROWTH,
     )
-    return render_write_prompt(
+    prompt, _ = render_write_prompt(
         ticker="AAPL", fiscal_year=2025, baseline=baseline,
         build=build_forecast(baseline, screen.drivers, DEFAULT_TERMINAL_GROWTH), screen=screen,
         mdna=assess_mdna_guidance(CHUNKS), chunks=CHUNKS, terminal_growth=DEFAULT_TERMINAL_GROWTH,
     )
+    return prompt
 
 
 class TestRenderWritePrompt(unittest.TestCase):
@@ -55,23 +56,23 @@ class TestWriteDriverRationales(unittest.TestCase):
         reply = {
             "growth_rationale": "Growth starts at 21.43% and fades to 5.00%. Management targets 40% growth.",
             "margin_rationale": "Margins reach 33.00%.",
-            "citations": [{"chunk_id": "c1"}],
+            "citations": [{"chunk_id": "c1"}, {"chunk_id": "c2"}, "c1"],
         }
-        rationales, citations = write_driver_rationales(prompt, lambda _: json.dumps(reply))
+        rationales, citations = write_driver_rationales(prompt, {"c1"}, lambda _: json.dumps(reply))
         self.assertEqual(rationales["growth_rationale"], "Growth starts at 21.43% and fades to 5.00%.")
         self.assertEqual(rationales["margin_rationale"], "Margins reach 33.00%.")
         self.assertEqual(citations, [{"chunk_id": "c1"}])
 
     def test_empty_or_fully_removed_fields_are_left_to_the_code_rationale(self):
         reply = {"growth_rationale": "Management targets 40% growth.", "margin_rationale": "  ", "citations": "c1"}
-        self.assertEqual(write_driver_rationales(_prompt(), lambda _: json.dumps(reply)), ({}, []))
+        self.assertEqual(write_driver_rationales(_prompt(), {"c1"}, lambda _: json.dumps(reply)), ({}, []))
 
     def test_a_failed_or_unparseable_call_returns_nothing(self):
         def fail(_):
             raise RuntimeError("API down")
 
-        self.assertEqual(write_driver_rationales("p", fail), ({}, []))
-        self.assertEqual(write_driver_rationales("p", lambda _: "not json"), ({}, []))
+        self.assertEqual(write_driver_rationales("p", {"c1"}, fail), ({}, []))
+        self.assertEqual(write_driver_rationales("p", {"c1"}, lambda _: "not json"), ({}, []))
 
 
 if __name__ == "__main__":

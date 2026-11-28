@@ -6,7 +6,7 @@ Audited history:
 
 Baseline built by code:
 - Base year FY{{ baseline.base_year }} revenue: ${{ "{:,.0f}".format(baseline.base_revenue) }}M
-- Latest revenue growth: {{ pct(baseline.latest_revenue_growth) }} | {{ baseline.history_years }}-year revenue CAGR: {{ pct(baseline.historical_cagr) }}
+- Latest revenue growth: {{ pct(baseline.latest_revenue_growth) }} | {{ baseline.history_years }}-year revenue CAGR: {{ pct(baseline.historical_cagr) }}{% if growth_band %} | Year-1 growth band: {{ pct(growth_band[0]) }} to {{ pct(growth_band[1]) }}{% endif %}
 - Base operating margin ({{ baseline.margin_source }}): {{ pct(baseline.base_operating_margin) }}
 - Tax rate ({{ baseline.tax_source }}): {{ pct(baseline.tax_rate) }}
 - Audited margin trend: {{ baseline.margin_trend }}{% if baseline.historical_average_margin is not none %} (audited average {{ pct(baseline.historical_average_margin) }}){% endif %} | Margin range allowed without a margin citation: {{ pct(margin_corridor[0]) }} to {{ pct(margin_corridor[1]) }}
