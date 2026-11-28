@@ -220,6 +220,18 @@ class TestAgentLeadSynthesizer(unittest.TestCase):
         self.assertIsNone(report.implied_fair_value_per_share)
         self.assertIsNone(report.valuation_stance)
 
+    def test_12b_dcf_route_without_a_valuation_shows_the_audit_in_the_full_layout(self):
+        note = "Valuation skipped: no cash-flow forecast was available to value."
+        report = self._synth(
+            failing_llm(), financial_audit=mock_audit(), query_type="dcf_valuation_only", pipeline_notes=[note],
+        )
+        md = report.full_markdown_report
+        self.assertIn("# Institutional Equity Research Report: Apple Inc. (AAPL)", md)
+        self.assertNotIn("# DCF Valuation & Intrinsic Sensitivity", md)
+        self.assertIn("**Table A — Multi-Year Performance ($M)**", md)
+        self.assertIn("- " + note, md)
+        self.assertIsNone(report.implied_fair_value_per_share)
+
     def test_13_financial_audit_route_embeds_statements(self):
         md = self._synth(
             mock_llm(FULL_PROSE), financial_audit=mock_audit(), query_type="financial_audit_only",

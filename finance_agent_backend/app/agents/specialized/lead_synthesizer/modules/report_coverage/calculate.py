@@ -11,6 +11,7 @@ FULL_REPORT = "full_10k_report"
 REPORT_LAYOUTS = (FULL_REPORT, "dcf_valuation_only", "financial_audit_only", "business_moat_only", "risk_factors_only")
 # A single-topic report without its one topic has nothing to show: it falls back to the full layout with notes.
 TOPIC_OUTPUT_OF_ROUTE = {
+    "dcf_valuation_only": "dcf_valuation",
     "financial_audit_only": "financial_audit",
     "business_moat_only": "business_moat",
     "risk_factors_only": "risk_audit",

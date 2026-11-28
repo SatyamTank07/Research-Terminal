@@ -28,31 +28,30 @@ def _scenario_terminal_nopat(forecast: "ForecastOutput", scenario, tax: float) -
 
 
 def value_scenarios(
-    forecast: Optional["ForecastOutput"], intrinsic: IntrinsicValue, capital: CostOfCapital, price: Optional[float]
+    forecast: "ForecastOutput", intrinsic: IntrinsicValue, capital: CostOfCapital, price: Optional[float]
 ) -> ScenarioValues:
     """Values each forecast scenario on the base case's terms. Scenario DCF warnings are not reported: the
     headline DCF already carries the sanity checks."""
     valued: List[ScenarioValuation] = []
-    if forecast is not None:
-        for sc in forecast.scenarios:
-            if sc.name == "base":
-                ev, per_share = intrinsic.dcf.enterprise_value, intrinsic.dcf.fair_value_per_share
-            else:
-                res = calculate_dcf(
-                    projected_fcfs=sc.projected_fcfs,
-                    terminal_nopat=_scenario_terminal_nopat(forecast, sc, capital.marginal_tax_rate),
-                    **intrinsic.terms.as_kwargs(),
-                )
-                ev, per_share = res.enterprise_value, res.fair_value_per_share
-            valued.append(ScenarioValuation(
-                name=sc.name,
-                probability=SCENARIO_PROBABILITIES.get(sc.name, sc.probability),
-                revenue_cagr_pct=sc.revenue_cagr_pct,
-                cumulative_fcf=sc.cumulative_fcf,
-                enterprise_value=ev,
-                fair_value_per_share=per_share,
-                upside_downside_pct=upside_pct(per_share, price),
-            ))
+    for sc in forecast.scenarios:
+        if sc.name == "base":
+            ev, per_share = intrinsic.dcf.enterprise_value, intrinsic.dcf.fair_value_per_share
+        else:
+            res = calculate_dcf(
+                projected_fcfs=sc.projected_fcfs,
+                terminal_nopat=_scenario_terminal_nopat(forecast, sc, capital.marginal_tax_rate),
+                **intrinsic.terms.as_kwargs(),
+            )
+            ev, per_share = res.enterprise_value, res.fair_value_per_share
+        valued.append(ScenarioValuation(
+            name=sc.name,
+            probability=SCENARIO_PROBABILITIES.get(sc.name, sc.probability),
+            revenue_cagr_pct=sc.revenue_cagr_pct,
+            cumulative_fcf=sc.cumulative_fcf,
+            enterprise_value=ev,
+            fair_value_per_share=per_share,
+            upside_downside_pct=upside_pct(per_share, price),
+        ))
     by_name = {s.name: s for s in valued}
     weighted = (
         round(sum(s.probability * s.fair_value_per_share for s in valued), 2)

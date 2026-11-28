@@ -15,14 +15,10 @@ class TestReportCoverage(unittest.TestCase):
 
     def test_a_single_topic_route_without_its_topic_uses_the_full_layout(self):
         for route, missing in (("financial_audit_only", "financial_audit"), ("business_moat_only", "business_moat"),
-                               ("risk_factors_only", "risk_audit")):
+                               ("risk_factors_only", "risk_audit"), ("dcf_valuation_only", "dcf_valuation")):
             with self.assertLogs("finance_agent.agents.lead_synthesizer", "WARNING"):
                 coverage = assess_report_coverage(route, {**ALL_OUTPUTS, missing: None}, [])
             self.assertEqual((coverage.route, coverage.layout), ("full_10k_report", "full_10k_report"))
-
-    def test_the_dcf_route_keeps_its_layout_without_a_valuation(self):
-        coverage = assess_report_coverage("dcf_valuation_only", {**ALL_OUTPUTS, "dcf_valuation": None}, [])
-        self.assertEqual((coverage.route, coverage.layout), ("dcf_valuation_only", "dcf_valuation_only"))
 
     def test_an_unknown_route_uses_the_full_layout_but_keeps_its_name(self):
         coverage = assess_report_coverage("peer_comparison", ALL_OUTPUTS, [])
