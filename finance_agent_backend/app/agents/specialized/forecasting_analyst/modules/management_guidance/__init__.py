@@ -9,8 +9,10 @@ from app.agents.specialized.forecasting_analyst.modules.management_guidance.calc
     split_sentences,
 )
 from app.agents.specialized.forecasting_analyst.modules.management_guidance.schema import GuidanceSentence, MdnaAssessment
+from app.agents.specialized.forecasting_analyst.modules.management_guidance.thresholds import MIN_FORWARD_LOOKING_SENTENCES
 
 __all__ = [
+    "MIN_FORWARD_LOOKING_SENTENCES",
     "GuidanceSentence",
     "MdnaAssessment",
     "assess_mdna_guidance",

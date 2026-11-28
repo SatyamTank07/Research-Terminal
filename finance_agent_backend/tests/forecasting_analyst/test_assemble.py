@@ -4,7 +4,11 @@ import unittest
 
 from app.agents.specialized.supervisor import DEFAULT_TERMINAL_GROWTH
 from app.agents.specialized.forecasting_analyst.agent_forecasting_analyst import build_forecast
-from app.agents.specialized.forecasting_analyst.assemble import assemble_forecast, resolve_forecast_citations
+from app.agents.specialized.forecasting_analyst.assemble import (
+    assemble_forecast,
+    mdna_fade_reason,
+    resolve_forecast_citations,
+)
 from app.agents.specialized.forecasting_analyst.modules.audited_baseline import build_forecast_baseline
 from app.agents.specialized.forecasting_analyst.modules.management_guidance import MdnaAssessment
 from app.agents.specialized.forecasting_analyst.modules.revenue_and_margin_drivers import historical_fade_drivers
@@ -44,6 +48,17 @@ class TestResolveForecastCitations(unittest.TestCase):
         )
         self.assertEqual([c["chunk_id"] for c in cited], ["t9", "c1"])
         self.assertEqual(cited[1], {"chunk_id": "c1", "item": "Item 7", "breadcrumb": "Item 7 > MD&A"})
+
+
+class TestMdnaFadeReason(unittest.TestCase):
+    def test_too_few_outlook_statements_says_so(self):
+        reason = mdna_fade_reason(MdnaAssessment(chunk_count=13, forward_looking_count=1))
+        self.assertIn("Item 7 gave 1 forward-looking statement(s), too few to anchor a guided forecast", reason)
+
+    def test_many_unquantified_statements_name_the_real_cause(self):
+        reason = mdna_fade_reason(MdnaAssessment(chunk_count=24, forward_looking_count=12))
+        self.assertNotIn("too few", reason)
+        self.assertIn("None of Item 7's 12 forward-looking statements quantifies an operating driver", reason)
 
 
 if __name__ == "__main__":
