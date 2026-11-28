@@ -16,6 +16,8 @@ logger = logging.getLogger("finance_agent.agents.forecasting_analyst")
 MDNA_SECTION_ITEM = "Item 7"
 MDNA_QUERY = "outlook expect demand growth pricing margins costs capital expenditures guidance"
 MDNA_CHUNK_LIMIT = 6
+MDNA_SEARCH_CANDIDATES = 20
+MDNA_SEARCH_EXCLUDED_ITEMS = frozenset({"Item 1A", "Item 7A"})
 MDNA_CHAR_BUDGET = 60_000
 MDNA_LEAD_CHARS = 700
 
@@ -24,8 +26,8 @@ HEADING_BOUNDARY_WARNING = (
     "consider re-ingesting this filing."
 )
 SEARCH_FALLBACK_WARNING = (
-    "Item 7 could not be located in the {ticker} FY{fiscal_year} 10-K; MD&A excerpts were retrieved by search "
-    "and may miss management's outlook."
+    "Item 7 could not be located in the {ticker} FY{fiscal_year} 10-K; outlook excerpts were retrieved by search "
+    "across the filing (excluding Items 1A and 7A) and may miss management's outlook."
 )
 NO_CONTEXT_WARNING = "No Item 7 text could be retrieved for {ticker} FY{fiscal_year}; the forecast relies on history."
 BUDGETED_SECTION_WARNING = (
@@ -45,15 +47,21 @@ class MdnaSection:
 
 
 def search_mdna_chunks(ticker: str, fiscal_year: int) -> List[NarrativeChunkResult]:
-    """Top Item 7 excerpts for the outlook query; an empty list when retrieval fails."""
+    """Top outlook excerpts from across the filing, without risk-factor and market-risk text (their hypothetical
+    "could" / "a 10% change would" sentences are not management's outlook); an empty list when retrieval fails.
+
+    Searched filing-wide because this only runs when no chunk carries the Item 7 label: an item filter there
+    would match only Item 7A.
+    """
     try:
-        return retrieve_10k_narrative(
+        hits = retrieve_10k_narrative(
             ticker=ticker, fiscal_year=fiscal_year, query=MDNA_QUERY,
-            section_item="Item 7", limit=MDNA_CHUNK_LIMIT,
+            section_item=None, limit=MDNA_SEARCH_CANDIDATES,
         )
     except Exception as e:
         logger.warning(f"MD&A retrieval failed for {ticker} FY{fiscal_year}: {e}")
         return []
+    return [hit for hit in hits if hit.item not in MDNA_SEARCH_EXCLUDED_ITEMS][:MDNA_CHUNK_LIMIT]
 
 
 def read_mdna_section(ticker: str, fiscal_year: int) -> MdnaSection:

@@ -10,6 +10,7 @@ from app.agents.specialized.forecasting_analyst.context import (
     MDNA_CHUNK_LIMIT,
     MDNA_LEAD_CHARS,
     MDNA_QUERY,
+    MDNA_SEARCH_CANDIDATES,
     MDNA_SECTION_ITEM,
     NO_CONTEXT_WARNING,
     SEARCH_FALLBACK_WARNING,
@@ -40,14 +41,24 @@ class TestReadMdnaSection(unittest.TestCase):
         retrieve.assert_not_called()
         self.assertEqual(section.located_by, "heading_boundary")
 
-    def test_unlocated_section_falls_back_to_the_outlook_search(self):
+    def test_unlocated_section_falls_back_to_a_filing_wide_outlook_search(self):
         with patch(LOCATE, return_value=([], "not_found")), patch(RETRIEVE, return_value=SECTION) as retrieve:
             section = read_mdna_section("AAPL", 2025)
         retrieve.assert_called_once_with(
-            ticker="AAPL", fiscal_year=2025, query=MDNA_QUERY, section_item="Item 7", limit=MDNA_CHUNK_LIMIT,
+            ticker="AAPL", fiscal_year=2025, query=MDNA_QUERY, section_item=None, limit=MDNA_SEARCH_CANDIDATES,
         )
         self.assertEqual(section.chunks, tuple(SECTION))
         self.assertEqual(section.located_by, "search_fallback")
+
+    def test_search_drops_market_risk_and_risk_factor_chunks(self):
+        hits = [
+            make_chunk("r1", GUIDANCE_CHUNK, item="Item 1A"),
+            make_chunk("m1", GUIDANCE_CHUNK, item="Item 7A"),
+            *[make_chunk(f"b{i}", GUIDANCE_CHUNK, item="Item 1") for i in range(MDNA_CHUNK_LIMIT + 2)],
+        ]
+        with patch(RETRIEVE, return_value=hits):
+            found = search_mdna_chunks("AAPL", 2025)
+        self.assertEqual([c.chunk_id for c in found], [f"b{i}" for i in range(MDNA_CHUNK_LIMIT)])
 
     def test_lookup_failure_falls_back_to_the_search(self):
         with patch(LOCATE, side_effect=RuntimeError("db down")), patch(RETRIEVE, return_value=SECTION):
