@@ -1,5 +1,5 @@
 """Item 1A for the Risk Analyst: locate it, recognise a filing that provides none, pick the prior-year filing,
-note how the section was read, and pool the chunks the tool loop retrieved."""
+note how the section was read, read the pending legal matters, and pool the chunks the tool loop retrieved."""
 
 import json
 import logging
@@ -8,10 +8,13 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from app.agents.shared.filing.narrative_search import NarrativeChunkResult
 from app.agents.shared.filing.sections import locate_section_chunks
+from app.agents.specialized.risk_analyst.modules.legal_proceedings import LegalProceedings, gather_legal_proceedings
 
 logger = logging.getLogger("finance_agent.agents.risk_analyst")
 
 RISK_SECTION_ITEM = "Item 1A"
+LEGAL_SECTION_ITEM = "Item 3"
+STATEMENT_NOTE_ITEMS = ("Item 8", "Item 15")
 NOT_PROVIDED_MAX_CHARS = 2_500
 
 _NOT_PROVIDED = re.compile(
@@ -46,10 +49,29 @@ def locate_item1a(ticker: str, fiscal_year: int) -> Tuple[List[NarrativeChunkRes
         return [], "not_found"
 
 
+def locate_legal_proceedings(ticker: str, fiscal_year: int) -> LegalProceedings:
+    """Pending legal matters from Item 3, or from the legal note of the financial statements (Item 8, or Item 15
+    where the statements are filed as an exhibit); a lookup failure reads as none found."""
+    try:
+        item3 = locate_section_chunks(ticker, fiscal_year, LEGAL_SECTION_ITEM)[0]
+        notes = [c for item in STATEMENT_NOTE_ITEMS for c in locate_section_chunks(ticker, fiscal_year, item)[0]]
+    except Exception as e:
+        logger.warning(f"Legal proceedings lookup failed for {ticker} FY{fiscal_year}: {e}")
+        return LegalProceedings()
+    return gather_legal_proceedings(item3, notes)
+
+
 def coverage_notes(
-    ticker: str, fiscal_year: int, coverage_mode: str, located_by: str, prior_year: Optional[int], has_diff: bool
+    ticker: str,
+    fiscal_year: int,
+    coverage_mode: str,
+    located_by: str,
+    prior_year: Optional[int],
+    has_diff: bool,
+    legal_source: str,
 ) -> List[str]:
-    """Data-quality notes on how Item 1A was read and whether the prior year could be compared."""
+    """Data-quality notes on how Item 1A was read, whether the prior year could be compared and where the pending
+    legal matters were read."""
     notes: List[str] = []
     if coverage_mode == "rag_fallback":
         notes.append(
@@ -65,6 +87,8 @@ def coverage_notes(
         notes.append("Item 1A exceeded the context budget; non-summary paragraphs were truncated to their lead text.")
     if prior_year and not has_diff:
         notes.append(f"Prior-year (FY{prior_year}) Item 1A unavailable; year-over-year change not assessed.")
+    if legal_source == "none":
+        notes.append("Neither Item 3 nor a legal-proceedings note was found; litigation risks rest on Item 1A alone.")
     return notes
 
 

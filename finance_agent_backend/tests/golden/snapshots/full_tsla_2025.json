@@ -3369,6 +3369,8 @@
     "chars_read": 86213,
     "coverage_mode": "full_section",
     "item1a_chunks": 58,
+    "legal_chunks": 4,
+    "legal_source": "legal_note",
     "notes": [],
     "prior_fiscal_year": null,
     "quantified_disclosures": 0,

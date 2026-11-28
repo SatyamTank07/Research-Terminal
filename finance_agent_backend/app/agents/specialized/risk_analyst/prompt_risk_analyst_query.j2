@@ -17,6 +17,18 @@ ITEM 1A — RISK FACTORS (FY{{ fiscal_year }}, {{ "complete section" if coverage
 </item_1a>
 {% endif %}
 
+{% if legal.chunks %}
+LEGAL PROCEEDINGS ({{ "Item 3" if legal.source == "item_3" else "the legal-proceedings note of the financial statements, which Item 3 points to" }}; whole chunks):
+<legal_proceedings>
+{% for c in legal.chunks %}
+[chunk:{{ c.chunk_id }}] {{ c.content }}
+
+{% endfor %}
+</legal_proceedings>
+{% else %}
+LEGAL PROCEEDINGS: neither Item 3 nor a legal-proceedings note was found; rate litigation from Item 1A alone.
+{% endif %}
+
 {% if quantified %}
 QUANTIFIED DISCLOSURES CHECKLIST (code-extracted Item 1A sentences that state a figure; cover every material one with a risk that quotes it):
 {% for q in quantified %}
@@ -40,4 +52,4 @@ Passages present in FY{{ diff.prior_fiscal_year }} but removed in FY{{ fiscal_ye
 DISCLOSURE CHANGES: no prior-year Item 1A available; year-over-year change is not assessed.
 {% endif %}
 
-Follow the protocol: map the disclosed risks, select 5 to 8 company-specific risks, rate likelihood and impact, support each with verbatim quotes and their chunk ids, use the legal follow-up only if Item 1A cross-references pending proceedings, choose the primary existential threat, and return the JSON object only.
+Follow the protocol: map the disclosed risks, select 5 to 8 company-specific risks, rate likelihood and impact, support each with verbatim quotes and their chunk ids, add a legal risk only for a material pending matter in LEGAL PROCEEDINGS, choose the primary existential threat, and return the JSON object only.

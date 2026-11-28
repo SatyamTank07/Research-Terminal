@@ -22,6 +22,7 @@ from app.agents.specialized.risk_analyst.context import (
     RISK_SECTION_ITEM,
     coverage_notes,
     locate_item1a,
+    locate_legal_proceedings,
     resolve_prior_year,
     section_not_provided,
     tool_chunks,
@@ -99,6 +100,7 @@ class RiskAnalystAgent(StructuredAgent[RiskAuditOutput]):
                 logger.warning(f"Item 1A diff failed for {ticker} FY{fiscal_year} vs FY{prior_year}: {e}")
 
         quantified = extract_quantified_disclosures(current)
+        legal = locate_legal_proceedings(ticker, fiscal_year)
         data_quality = RiskDataQuality(
             coverage_mode=mode,
             section_located_by=located_by,
@@ -106,11 +108,18 @@ class RiskAnalystAgent(StructuredAgent[RiskAuditOutput]):
             chars_read=chars,
             prior_fiscal_year=prior_year if diff else None,
             quantified_disclosures=len(quantified),
+            legal_source=legal.source,
+            legal_chunks=len(legal.chunks),
         )
-        data_quality.notes.extend(coverage_notes(ticker, fiscal_year, mode, located_by, prior_year, diff is not None))
+        data_quality.notes.extend(
+            coverage_notes(ticker, fiscal_year, mode, located_by, prior_year, diff is not None, legal.source)
+        )
 
+        pool: Pool = {}
+        for chunk in [*current, *legal.chunks]:
+            pool.setdefault(chunk.chunk_id, chunk.model_dump())
         self._run = {
-            "pool": {c.chunk_id: c.model_dump() for c in current},
+            "pool": pool,
             "prior_index": build_prior_index(prior) if diff else None,
             "diff": diff,
             "quantified": quantified,
@@ -119,7 +128,7 @@ class RiskAnalystAgent(StructuredAgent[RiskAuditOutput]):
         }
         logger.info(
             f"RiskAnalyst {ticker} FY{fiscal_year}: mode={mode}, chunks={len(current)}, chars={chars}, "
-            f"prior={prior_year if diff else None}"
+            f"prior={prior_year if diff else None}, legal={legal.source} ({len(legal.chunks)} chunks)"
         )
 
         query = render_prompt(
@@ -130,6 +139,7 @@ class RiskAnalystAgent(StructuredAgent[RiskAuditOutput]):
             section_context=context,
             diff=diff,
             quantified=quantified,
+            legal=legal,
         )
         output = self.execute_structured(query, ticker=ticker, fiscal_year=fiscal_year, callbacks=callbacks)
         return self._repair_coverage(output, ticker, fiscal_year, callbacks)

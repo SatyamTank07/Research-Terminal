@@ -9,6 +9,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 from app.agents.specialized.risk_analyst.context import (
     coverage_notes,
     locate_item1a,
+    locate_legal_proceedings,
     resolve_prior_year,
     section_not_provided,
     tool_chunks,
@@ -53,22 +54,41 @@ class TestLocateItem1a(unittest.TestCase):
 
 class TestCoverageNotes(unittest.TestCase):
     def test_full_section_with_a_prior_year_needs_no_note(self):
-        self.assertEqual(coverage_notes("TEST", 2026, "full_section", "item_label", 2025, True), [])
+        self.assertEqual(coverage_notes("TEST", 2026, "full_section", "item_label", 2025, True, "item_3"), [])
 
     def test_retrieval_fallback_and_missing_prior_year_are_noted_in_order(self):
-        notes = coverage_notes("TEST", 2026, "rag_fallback", "not_found", 2025, False)
+        notes = coverage_notes("TEST", 2026, "rag_fallback", "not_found", 2025, False, "legal_note")
         self.assertEqual(len(notes), 2)
         self.assertIn("could not be located in the TEST FY2026 10-K", notes[0])
         self.assertIn("Prior-year (FY2025) Item 1A unavailable", notes[1])
 
     def test_heading_location_note_replaces_the_budget_note(self):
-        notes = coverage_notes("TEST", 2026, "budgeted_section", "heading_boundary", None, False)
+        notes = coverage_notes("TEST", 2026, "budgeted_section", "heading_boundary", None, False, "item_3")
         self.assertEqual(len(notes), 1)
         self.assertIn("section headings", notes[0])
 
     def test_budgeted_section_is_noted(self):
-        notes = coverage_notes("TEST", 2026, "budgeted_section", "item_label", None, False)
+        notes = coverage_notes("TEST", 2026, "budgeted_section", "item_label", None, False, "item_3")
         self.assertEqual(notes, ["Item 1A exceeded the context budget; non-summary paragraphs were truncated to their lead text."])
+
+    def test_no_legal_source_is_noted_last(self):
+        notes = coverage_notes("TEST", 2026, "full_section", "item_label", 2025, False, "none")
+        self.assertIn("Prior-year (FY2025)", notes[0])
+        self.assertEqual(notes[1], "Neither Item 3 nor a legal-proceedings note was found; litigation risks rest on Item 1A alone.")
+
+
+class TestLocateLegalProceedings(unittest.TestCase):
+    def test_reads_item_3_then_the_statement_notes(self):
+        note = item1a_chunk("n1", "A class action lawsuit alleges damages; the court and the plaintiffs " * 4, 9, item="Item 15")
+        found = {"Item 3": [], "Item 8": [], "Item 15": [note]}
+        with patch(LOCATE_PATH, side_effect=lambda t, fy, item: (found[item], "item_label")) as locate:
+            legal = locate_legal_proceedings("TEST", 2026)
+        self.assertEqual([c.args[2] for c in locate.call_args_list], ["Item 3", "Item 8", "Item 15"])
+        self.assertEqual((legal.source, [c.chunk_id for c in legal.chunks]), ("legal_note", ["n1"]))
+
+    def test_a_failed_lookup_reads_as_none_found(self):
+        with patch(LOCATE_PATH, side_effect=RuntimeError("db down")):
+            self.assertEqual(locate_legal_proceedings("TEST", 2026).source, "none")
 
 
 class TestToolChunks(unittest.TestCase):

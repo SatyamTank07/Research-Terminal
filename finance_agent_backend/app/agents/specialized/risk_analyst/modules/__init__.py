@@ -3,6 +3,7 @@
 MODULES = (
     "disclosure_changes",
     "quantified_exposures",
+    "legal_proceedings",
     "risk_inventory",
     "risk_profile",
 )

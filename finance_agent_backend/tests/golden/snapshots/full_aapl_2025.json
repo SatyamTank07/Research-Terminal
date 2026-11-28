@@ -3150,6 +3150,8 @@
     "chars_read": 70162,
     "coverage_mode": "full_section",
     "item1a_chunks": 47,
+    "legal_chunks": 4,
+    "legal_source": "item_3",
     "notes": [
      "Only 4 risks survived evidence verification (target 5-8)."
     ],

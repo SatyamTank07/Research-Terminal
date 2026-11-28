@@ -4429,6 +4429,8 @@
     "chars_read": 62620,
     "coverage_mode": "full_section",
     "item1a_chunks": 40,
+    "legal_chunks": 2,
+    "legal_source": "legal_note",
     "notes": [
      "Primary threat re-pointed to R1: the model's choice did not survive verification."
     ],

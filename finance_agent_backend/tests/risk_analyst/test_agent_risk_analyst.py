@@ -30,10 +30,11 @@ from app.agents.specialized.risk_analyst.modules.disclosure_changes import diff_
 LOCATE_PATH = "app.agents.specialized.risk_analyst.context.locate_section_chunks"
 
 
-def _as_locator(fetch, located_by: str = "item_label"):
-    """Adapts a (ticker, fiscal_year, item) -> chunks stub to locate_section_chunks' (chunks, located_by)."""
+def _as_locator(fetch, located_by: str = "item_label", legal: Optional[Dict[str, List[NarrativeChunkResult]]] = None):
+    """Adapts a (ticker, fiscal_year, item) -> chunks stub to locate_section_chunks' (chunks, located_by): the stub
+    answers for Item 1A, `legal` maps Item 3 / Item 8 / Item 15 to their chunks (none by default)."""
     def locate(ticker, fiscal_year, item="Item 1A"):
-        chunks = fetch(ticker, fiscal_year, item)
+        chunks = fetch(ticker, fiscal_year, item) if item == "Item 1A" else (legal or {}).get(item, [])
         return chunks, (located_by if chunks else "not_found")
     return locate
 
@@ -75,6 +76,12 @@ LEGAL_ITEM_15 = {
     ),
     "chunk_index": 237,
 }
+LAWSUIT_NOTE = (
+    "Legal Proceedings. A purported class action lawsuit alleges that our driver-assistance features were defective. "
+    "On August 1, 2025, a jury in the U.S. District Court found the Company partially liable and awarded $243 million "
+    "in damages to the plaintiffs. The Company has filed post-trial motions and intends to appeal the verdict. Other "
+    "complaints allege similar claims; the proceedings are at an early stage and no settlement has been reached."
+)
 
 
 def _chunk(chunk_id: str, content: str, idx: int, fy: int = 2026, item: str = "Item 1A") -> NarrativeChunkResult:
@@ -159,13 +166,14 @@ EMPTY_REPAIR = '{"identified_risks": []}'
 
 
 def _run_agent(result: Dict[str, Any], fetch_side_effect, available_fiscal_years=None, fiscal_year: int = 2026,
-               repair_response: Any = EMPTY_REPAIR, return_repair_mock: bool = False, located_by: str = "item_label"):
+               repair_response: Any = EMPTY_REPAIR, return_repair_mock: bool = False, located_by: str = "item_label",
+               legal: Optional[Dict[str, List[NarrativeChunkResult]]] = None):
     """Runs analyze() with section location, the ReAct agent and the coverage-repair completion mocked."""
     agent = RiskAnalystAgent()
     mock_active = MagicMock()
     mock_active.invoke.return_value = result
     repair_kwargs = {"side_effect": repair_response} if isinstance(repair_response, Exception) else {"return_value": repair_response}
-    with patch(LOCATE_PATH, side_effect=_as_locator(fetch_side_effect, located_by)), \
+    with patch(LOCATE_PATH, side_effect=_as_locator(fetch_side_effect, located_by, legal)), \
             patch.object(RiskAnalystAgent, "_get_or_create_agent", return_value=mock_active), \
             patch.object(RiskAnalystAgent, "_run_repair_llm", **repair_kwargs) as repair_mock:
         output = agent.analyze("test", fiscal_year, available_fiscal_years=available_fiscal_years)
@@ -198,6 +206,28 @@ class TestRiskAnalystSetup(unittest.TestCase):
         self.assertNotIn("RETRIEVAL FALLBACK", query)
         self.assertEqual(output.data_quality.coverage_mode, "full_section")
         self.assertEqual(output.data_quality.item1a_chunks, 6)
+        self.assertIn("LEGAL PROCEEDINGS: neither Item 3 nor a legal-proceedings note was found", query)
+        self.assertEqual((output.data_quality.legal_source, output.data_quality.legal_chunks), ("none", 0))
+
+    def test_legal_note_is_read_and_its_quotes_verify(self):
+        cross_reference = _chunk("i3", "For a description of our material pending legal proceedings, see Note 13.", 40, item="Item 3")
+        note = _chunk("n13", LAWSUIT_NOTE, 200, item="Item 8")
+        payload = {"identified_risks": [
+            _risk("R1", "Regulatory & Legal", "Product liability verdict under appeal", "High", "High",
+                  [{"chunk_id": "n13", "quote": "a jury in the U.S. District Court found the Company partially liable and awarded $243 million in damages"}],
+                  quantified_exposure="$243 million in damages"),
+        ]}
+        output, query = _run_agent(_llm_result(payload), _current_only, [2026],
+                                   legal={"Item 3": [cross_reference], "Item 8": [note]})
+        self.assertIn("LEGAL PROCEEDINGS (the legal-proceedings note of the financial statements, which Item 3 points to", query)
+        self.assertIn(f"[chunk:n13] {LAWSUIT_NOTE}", query)
+        self.assertNotIn("[chunk:i3]", query)
+        risk = output.identified_risks[0]
+        self.assertTrue(risk.evidence[0].verified)
+        self.assertEqual(risk.evidence[0].item, "Item 8")
+        self.assertEqual(risk.quantified_exposure, "$243 million in damages")
+        self.assertEqual((output.data_quality.legal_source, output.data_quality.legal_chunks), ("legal_note", 1))
+        self.assertEqual(next(c for c in output.citations if c["chunk_id"] == "n13")["item"], "Item 8")
 
 
 class TestRiskAnalystEnforcement(unittest.TestCase):

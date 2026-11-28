@@ -3542,6 +3542,8 @@
     "chars_read": 118395,
     "coverage_mode": "full_section",
     "item1a_chunks": 75,
+    "legal_chunks": 3,
+    "legal_source": "legal_note",
     "notes": [
      "1 malformed risk entries discarded (missing title or summary).",
      "Coverage repair pass proposed 2 risk(s) for 3 uncited quantified disclosure(s).",
