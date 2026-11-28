@@ -87,14 +87,11 @@ def resolve_forecast_citations(
     llm_citations: Any,
     chunks: Sequence[NarrativeChunkResult],
     evidence_ids: Sequence[str],
-    message_citations: Sequence[Dict[str, Any]],
 ) -> List[Dict[str, Any]]:
-    """Keeps only citations that point at a chunk the agent actually saw (MD&A excerpts or tool results)."""
+    """Keeps only citations that point at an Item 7 chunk the model was shown, in order, without duplicates."""
     known: Dict[str, Dict[str, Any]] = {
         c.chunk_id: {"chunk_id": c.chunk_id, "item": c.item, "breadcrumb": c.breadcrumb} for c in chunks
     }
-    for cit in message_citations:
-        known.setdefault(cit["chunk_id"], cit)
     ordered = [c.get("chunk_id") for c in (llm_citations or []) if isinstance(c, dict)] + list(evidence_ids)
     seen: Set[str] = set()
     out: List[Dict[str, Any]] = []

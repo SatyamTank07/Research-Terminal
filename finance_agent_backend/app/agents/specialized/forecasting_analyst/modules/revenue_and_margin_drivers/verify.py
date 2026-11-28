@@ -14,7 +14,9 @@ With accepted margin evidence, only the 3 pp per-year step limit applies.
 """
 
 import math
-from typing import AbstractSet, List, Optional, Set, Tuple
+from typing import Any, AbstractSet, Dict, List, Optional, Set, Tuple
+
+from pydantic import ValidationError
 
 from app.agents.specialized.forecasting_analyst.modules.audited_baseline import MARGIN_FLOOR, ForecastBaseline
 from app.agents.specialized.forecasting_analyst.modules.revenue_and_margin_drivers.calculate import (
@@ -40,6 +42,23 @@ from app.agents.specialized.forecasting_analyst.modules.revenue_and_margin_drive
     YEAR1_BAND_MIN,
     YEAR1_BAND_RELATIVE,
 )
+
+
+PROPOSAL_FIELDS = tuple(ForecastDriverProposal.model_fields)
+EMPTY_REPLY_ERROR = "The reply had no revenue_growth_pct and operating_margin_pct; return the driver JSON object."
+
+
+def read_driver_proposal(raw: Dict[str, Any]) -> Tuple[Optional[ForecastDriverProposal], List[str]]:
+    """The judge's JSON as a proposal, or the errors to send back. Unknown keys are ignored; a null list is empty."""
+    if not raw.get("revenue_growth_pct") and not raw.get("operating_margin_pct"):
+        return None, [EMPTY_REPLY_ERROR]
+    fields = {k: raw[k] for k in PROPOSAL_FIELDS if raw.get(k) is not None}
+    try:
+        return ForecastDriverProposal.model_validate(fields), []
+    except ValidationError as e:
+        first = e.errors()[0]
+        where = ".".join(str(p) for p in first["loc"])
+        return None, [f"Invalid driver inputs ({where}): {first['msg']}"]
 
 
 def screen_forecast_drivers(

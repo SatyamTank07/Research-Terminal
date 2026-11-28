@@ -1,5 +1,5 @@
 {% macro pct(value) %}{{ "n/a" if value is none else "{:.2f}%".format(value * 100) }}{% endmacro %}
-Forecast {{ ticker }} from its FY{{ fiscal_year }} 10-K: choose 5-year revenue growth and operating margin drivers and submit them with propose_forecast_drivers_tool.
+Forecast {{ ticker }} from its FY{{ fiscal_year }} 10-K: choose 5-year revenue growth and operating margin drivers.
 
 Audited history:
 {{ history_table }}
@@ -38,4 +38,14 @@ Item 7 excerpts:
 {{ ex.text }}
 
 {% endfor %}
-Steps: 1) read the excerpts; 2) call propose_forecast_drivers_tool; 3) reply with the JSON object described in your instructions.
+{% if previous_reply is not none %}
+Your previous reply was rejected by the screen:
+{{ previous_reply }}
+
+Errors to fix:
+{% for e in errors %}
+- {{ e }}
+{% endfor %}
+
+{% endif %}
+Reply with the JSON object described in your instructions.
