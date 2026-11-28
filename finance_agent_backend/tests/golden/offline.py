@@ -5,7 +5,7 @@ that dates the valuation. The fakes patch library classes (langchain_openai, yfi
 modules, so snapshots keep working while app code moves between files. Two things track app code:
 - CLOCK_TARGETS: update it when a module that reads today's date moves.
 - CANNED_REPLIES: chat models answer "{}" except the judgements listed there (the Strategist's judgement, the Risk
-  Analyst's inventory and its coverage repair), which get the canned reply for their (ticker, year), found by the
+  Analyst's inventory and its coverage repair, the Forecaster's drivers and their rationale), which get the canned reply for their (ticker, year), found by the
   opening line of their prompt. If such a line changes, that call gets "{}" again and the golden diff shows it (moat
   falling back to "not_assessed", no verified risks).
 """
@@ -24,6 +24,7 @@ from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
+from tests.golden.forecast_replies import FORECAST_REPLIES, FORECAST_WRITE_REPLIES
 from tests.golden.risk_replies import RISK_REPAIR_REPLIES, RISK_REPLIES
 from tests.golden.strategist_replies import STRATEGIST_REPLIES
 
@@ -36,10 +37,14 @@ RISK_PROMPT = re.compile(r"Build the risk inventory for (\w+) from its fiscal ye
 RISK_REPAIR_PROMPT = re.compile(
     r"You are a Chief Risk Officer completing a risk inventory for (\w+) from its fiscal year (\d+) "
 )
+FORECAST_PROMPT = re.compile(r"Forecast (\w+) from its FY(\d+) 10-K: choose ")
+FORECAST_WRITE_PROMPT = re.compile(r"Write the growth and margin rationale for the (\w+) FY(\d+) forecast\.")
 CANNED_REPLIES = (
     (STRATEGIST_PROMPT, STRATEGIST_REPLIES),
     (RISK_PROMPT, RISK_REPLIES),
     (RISK_REPAIR_PROMPT, RISK_REPAIR_REPLIES),
+    (FORECAST_PROMPT, FORECAST_REPLIES),
+    (FORECAST_WRITE_PROMPT, FORECAST_WRITE_REPLIES),
 )
 
 MARKET: Dict[str, Dict[str, float]] = {

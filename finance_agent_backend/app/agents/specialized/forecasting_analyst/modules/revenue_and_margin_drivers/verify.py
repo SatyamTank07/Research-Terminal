@@ -14,13 +14,16 @@ With accepted margin evidence, only the 3 pp per-year step limit applies.
 """
 
 import math
-from typing import AbstractSet, List, Optional, Set, Tuple
+from typing import Any, AbstractSet, Dict, List, Optional, Set, Tuple
+
+from pydantic import ValidationError
 
 from app.agents.specialized.forecasting_analyst.modules.audited_baseline import MARGIN_FLOOR, ForecastBaseline
 from app.agents.specialized.forecasting_analyst.modules.revenue_and_margin_drivers.calculate import (
     baseline_intensities,
     growth_anchor,
     unsupported_margin_corridor,
+    year1_growth_band,
 )
 from app.agents.specialized.forecasting_analyst.modules.revenue_and_margin_drivers.schema import (
     DriverAdjustment,
@@ -37,9 +40,24 @@ from app.agents.specialized.forecasting_analyst.modules.revenue_and_margin_drive
     GROWTH_MIN,
     MARGIN_STEP_MAX,
     NWC_OVERRIDE_BOUND,
-    YEAR1_BAND_MIN,
-    YEAR1_BAND_RELATIVE,
 )
+
+
+PROPOSAL_FIELDS = tuple(ForecastDriverProposal.model_fields)
+EMPTY_REPLY_ERROR = "The reply had no revenue_growth_pct and operating_margin_pct; return the driver JSON object."
+
+
+def read_driver_proposal(raw: Dict[str, Any]) -> Tuple[Optional[ForecastDriverProposal], List[str]]:
+    """The judge's JSON as a proposal, or the errors to send back. Unknown keys are ignored; a null list is empty."""
+    if not raw.get("revenue_growth_pct") and not raw.get("operating_margin_pct"):
+        return None, [EMPTY_REPLY_ERROR]
+    fields = {k: raw[k] for k in PROPOSAL_FIELDS if raw.get(k) is not None}
+    try:
+        return ForecastDriverProposal.model_validate(fields), []
+    except ValidationError as e:
+        return None, [
+            f"Invalid driver inputs ({'.'.join(str(p) for p in err['loc'])}): {err['msg']}" for err in e.errors()
+        ]
 
 
 def screen_forecast_drivers(
@@ -122,17 +140,15 @@ def _looks_like_decimals(values: List[float], reference: float, margin: float) -
 def _screen_growth(
     growth: List[float], baseline: ForecastBaseline, terminal_growth: float, adjustments: List[DriverAdjustment]
 ) -> List[float]:
-    """Year 1 is banded around the latest audited growth, widened toward terminal growth so that
-    deceleration after a spike (or recovery after a collapse) is never forced back toward the anchor."""
+    """Year 1 is held to `year1_growth_band`; every year to the GROWTH_MIN..GROWTH_MAX bound."""
     anchor = growth_anchor(baseline)
+    year1_band = year1_growth_band(baseline, terminal_growth)
     out: List[float] = []
     for year, g in enumerate(growth, start=1):
         lo, hi = GROWTH_MIN, GROWTH_MAX
         reason = f"outside the {GROWTH_MIN * 100:.0f}% to {GROWTH_MAX * 100:.0f}% bound"
-        if year == 1 and anchor is not None:
-            band = max(YEAR1_BAND_MIN, YEAR1_BAND_RELATIVE * abs(anchor))
-            lo = max(lo, min(anchor - band, terminal_growth - YEAR1_BAND_MIN))
-            hi = min(hi, max(anchor + band, terminal_growth + YEAR1_BAND_MIN))
+        if year == 1 and year1_band is not None:
+            lo, hi = year1_band
             reason = (
                 f"outside the year-1 band of {lo * 100:.2f}% to {hi * 100:.2f}% around the latest audited growth "
                 f"of {anchor * 100:.2f}%"

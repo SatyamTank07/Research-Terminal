@@ -1,12 +1,12 @@
 {% macro pct(value) %}{{ "n/a" if value is none else "{:.2f}%".format(value * 100) }}{% endmacro %}
-Forecast {{ ticker }} from its FY{{ fiscal_year }} 10-K: choose 5-year revenue growth and operating margin drivers and submit them with propose_forecast_drivers_tool.
+Forecast {{ ticker }} from its FY{{ fiscal_year }} 10-K: choose 5-year revenue growth and operating margin drivers.
 
 Audited history:
 {{ history_table }}
 
 Baseline built by code:
 - Base year FY{{ baseline.base_year }} revenue: ${{ "{:,.0f}".format(baseline.base_revenue) }}M
-- Latest revenue growth: {{ pct(baseline.latest_revenue_growth) }} | {{ baseline.history_years }}-year revenue CAGR: {{ pct(baseline.historical_cagr) }}
+- Latest revenue growth: {{ pct(baseline.latest_revenue_growth) }} | {{ baseline.history_years }}-year revenue CAGR: {{ pct(baseline.historical_cagr) }}{% if growth_band %} | Year-1 growth band: {{ pct(growth_band[0]) }} to {{ pct(growth_band[1]) }}{% endif %}
 - Base operating margin ({{ baseline.margin_source }}): {{ pct(baseline.base_operating_margin) }}
 - Tax rate ({{ baseline.tax_source }}): {{ pct(baseline.tax_rate) }}
 - Audited margin trend: {{ baseline.margin_trend }}{% if baseline.historical_average_margin is not none %} (audited average {{ pct(baseline.historical_average_margin) }}){% endif %} | Margin range allowed without a margin citation: {{ pct(margin_corridor[0]) }} to {{ pct(margin_corridor[1]) }}
@@ -38,4 +38,14 @@ Item 7 excerpts:
 {{ ex.text }}
 
 {% endfor %}
-Steps: 1) read the excerpts; 2) call propose_forecast_drivers_tool; 3) reply with the JSON object described in your instructions.
+{% if previous_reply is not none %}
+Your previous reply was rejected by the screen:
+{{ previous_reply }}
+
+Errors to fix:
+{% for e in errors %}
+- {{ e }}
+{% endfor %}
+
+{% endif %}
+Reply with the JSON object described in your instructions.

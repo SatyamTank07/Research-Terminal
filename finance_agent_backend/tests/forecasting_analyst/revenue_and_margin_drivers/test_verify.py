@@ -1,4 +1,5 @@
-"""Tests for the LLM driver screen: year-1 growth band, margin steps and corridor, cited overrides, decimal reading."""
+"""Tests for the LLM driver screen: reading the judge's JSON, year-1 growth band, margin steps and corridor, cited
+overrides, decimal reading."""
 
 import unittest
 
@@ -6,9 +7,11 @@ from app.agents.specialized.forecasting_analyst.modules.audited_baseline import 
 from app.agents.specialized.supervisor import DEFAULT_TERMINAL_GROWTH
 from app.agents.specialized.forecasting_analyst.modules.revenue_and_margin_drivers import (
     ForecastDriverProposal,
+    read_driver_proposal,
     screen_forecast_drivers,
     unsupported_margin_corridor,
 )
+from app.agents.specialized.forecasting_analyst.modules.revenue_and_margin_drivers.verify import EMPTY_REPLY_ERROR
 from tests.forecast_fixtures import make_aapl_audit
 
 ALLOWED = {"c1", "c2"}
@@ -20,6 +23,49 @@ def _proposal(**overrides) -> ForecastDriverProposal:
         operating_margin_pct=[32.0, 32.5, 33.0, 33.0, 33.0],
     )
     return ForecastDriverProposal(**{**base, **overrides})
+
+
+class TestReadDriverProposal(unittest.TestCase):
+    def test_reads_whole_percent_paths_and_ignores_unknown_keys(self):
+        proposal, errors = read_driver_proposal({
+            "revenue_growth_pct": [7, 6.5, 6, 5, 4], "operating_margin_pct": [32] * 5,
+            "capex_pct_of_revenue": None, "evidence_chunk_ids": None, "growth_rationale": "ignored",
+        })
+        self.assertEqual(errors, [])
+        self.assertEqual(proposal.revenue_growth_pct, [7.0, 6.5, 6.0, 5.0, 4.0])
+        self.assertIsNone(proposal.capex_pct_of_revenue)
+        self.assertEqual(proposal.evidence_chunk_ids, [])
+
+    def test_a_reply_without_drivers_asks_for_the_json_object(self):
+        for raw in ({}, {"growth_rationale": "done"}):
+            self.assertEqual(read_driver_proposal(raw), (None, [EMPTY_REPLY_ERROR]))
+
+    def test_malformed_values_name_the_field_to_fix(self):
+        for raw, field in (
+            ({"revenue_growth_pct": [None, 1, 2, 3, 4], "operating_margin_pct": [30] * 5}, "revenue_growth_pct.0"),
+            ({"revenue_growth_pct": ["fast"] * 5, "operating_margin_pct": [30] * 5}, "revenue_growth_pct.0"),
+            ({"revenue_growth_pct": [5] * 5, "operating_margin_pct": [30] * 5, "margin_citation_chunk_id": 123},
+             "margin_citation_chunk_id"),
+            ({"revenue_growth_pct": 5, "operating_margin_pct": [30] * 5}, "revenue_growth_pct"),
+        ):
+            proposal, errors = read_driver_proposal(raw)
+            self.assertIsNone(proposal, raw)
+            self.assertIn(f"({field})", errors[0])
+
+    def test_every_malformed_field_is_reported_at_once(self):
+        _, errors = read_driver_proposal({"revenue_growth_pct": ["fast"] * 5, "operating_margin_pct": "flat"})
+        self.assertEqual(len(errors), 6)
+        self.assertIn("(operating_margin_pct)", errors[-1])
+
+    def test_wrong_length_and_non_finite_values_are_left_to_the_screen(self):
+        aapl = build_forecast_baseline(make_aapl_audit())
+        for raw in (
+            {"revenue_growth_pct": [5] * 5, "operating_margin_pct": [30] * 3},
+            {"revenue_growth_pct": [float("inf")] * 5, "operating_margin_pct": [30] * 5},
+        ):
+            proposal, errors = read_driver_proposal(raw)
+            self.assertEqual(errors, [])
+            self.assertFalse(screen_forecast_drivers(proposal, aapl, ALLOWED, DEFAULT_TERMINAL_GROWTH).accepted)
 
 
 class TestScreenForecastDrivers(unittest.TestCase):

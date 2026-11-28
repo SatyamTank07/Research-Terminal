@@ -40,13 +40,12 @@ class TestAssembleForecast(unittest.TestCase):
 
 
 class TestResolveForecastCitations(unittest.TestCase):
-    def test_keeps_only_chunks_the_agent_saw_in_order_without_duplicates(self):
-        chunks = [make_chunk("c1", GUIDANCE_CHUNK)]
+    def test_keeps_only_chunks_the_model_was_shown_in_order_without_duplicates(self):
+        chunks = [make_chunk("c1", GUIDANCE_CHUNK), make_chunk("c2", GUIDANCE_CHUNK)]
         cited = resolve_forecast_citations(
-            [{"chunk_id": "t9"}, {"chunk_id": "bogus"}, {"chunk_id": "c1"}],
-            chunks, ["c1", "t9"], [{"chunk_id": "t9", "item": "Item 8"}],
+            [{"chunk_id": "c2"}, {"chunk_id": "bogus"}, "c9", {"chunk_id": "c1"}], chunks, ["c1", "t9"],
         )
-        self.assertEqual([c["chunk_id"] for c in cited], ["t9", "c1"])
+        self.assertEqual([c["chunk_id"] for c in cited], ["c2", "c1"])
         self.assertEqual(cited[1], {"chunk_id": "c1", "item": "Item 7", "breadcrumb": "Item 7 > MD&A"})
 
 

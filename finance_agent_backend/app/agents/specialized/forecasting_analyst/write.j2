@@ -1,0 +1,38 @@
+{% macro pct(value) %}{{ "n/a" if value is none else "{:.2f}%".format(value * 100) }}{% endmacro %}
+Write the growth and margin rationale for the {{ ticker }} FY{{ fiscal_year }} forecast. Code already screened and applied every driver below; describe these applied numbers only.
+
+FACTS (applied by code)
+- Revenue growth by year: {% for g in drivers.revenue_growth %}Y{{ loop.index }} {{ pct(g) }}{% if not loop.last %}, {% endif %}{% endfor %}
+
+- Operating margin by year: {% for m in drivers.operating_margin %}Y{{ loop.index }} {{ pct(m) }}{% if not loop.last %}, {% endif %}{% endfor %}
+
+- Revenue CAGR over {{ horizon_years }} years: {{ "{:.2f}%".format(revenue_cagr_pct) }} | terminal growth {{ pct(terminal_growth) }}
+- Latest audited growth {{ pct(baseline.latest_revenue_growth) }}; {{ baseline.history_years }}-year CAGR {{ pct(baseline.historical_cagr) }}
+- Base operating margin ({{ baseline.margin_source }}) {{ pct(baseline.base_operating_margin) }}; audited margin trend {{ baseline.margin_trend }}
+{% if adjustments %}
+- The screen changed the proposal: {% for a in adjustments %}{{ a.driver }}{% if a.year %} year {{ a.year }}{% endif %} {{ a.action }} to {{ pct(a.applied) }}{% if not loop.last %}; {% endif %}{% endfor %}
+
+{% endif %}
+{% if guidance %}
+
+Quantified MD&A guidance:
+{% for g in guidance %}
+- [{{ g.chunk_id }}] {{ g.sentence }}
+{% endfor %}
+{% endif %}
+{% if evidence %}
+
+Cited Item 7 excerpts:
+{% for c in evidence %}
+[{{ c.chunk_id }}] {{ c.content }}
+
+{% endfor %}
+{% endif %}
+
+Reply with ONLY this JSON object:
+{
+  "growth_rationale": "2-4 sentences: the evidence for the growth path and its year-1 and final-year rates",
+  "margin_rationale": "2-3 sentences: the margin path versus the base margin and what drives it",
+  "citations": [{"chunk_id": "a chunk_id shown above"}]
+}
+Use only figures from FACTS, the guidance or the excerpts; a sentence with any other number is deleted. State forecast values only from FACTS; a figure from the guidance or the excerpts must be attributed to management (for example "management expects ..."), never presented as the forecast. Do not mention drivers that were screened out.
