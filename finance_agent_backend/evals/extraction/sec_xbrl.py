@@ -8,6 +8,8 @@ from typing import Any, Dict, List, Optional
 
 import requests
 
+from evals.extraction.field import XbrlField
+
 TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 COMPANY_FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
 
@@ -28,6 +30,12 @@ def _cik(ticker: str, user_agent: str) -> int:
     raise SystemExit(f"{ticker} is not in the SEC ticker list.")
 
 
+def us_gaap_facts(ticker: str, user_agent: str) -> Dict[str, Any]:
+    """Every us-gaap fact the company has filed, keyed by tag."""
+    company = _sec_get(COMPANY_FACTS_URL.format(cik=_cik(ticker, user_agent)), user_agent)
+    return company.get("facts", {}).get("us-gaap", {})
+
+
 def _annual_facts(facts: List[Dict[str, Any]], period_end: str) -> List[Dict[str, Any]]:
     matches = []
     for fact in facts:
@@ -39,11 +47,9 @@ def _annual_facts(facts: List[Dict[str, Any]], period_end: str) -> List[Dict[str
     return matches
 
 
-def sec_annual_fact(ticker: str, tags: List[str], period_end: str, user_agent: str) -> Optional[Dict[str, Any]]:
-    """The annual fact for the fiscal year ending on `period_end` under the first tag that has one, in $ millions."""
-    company = _sec_get(COMPANY_FACTS_URL.format(cik=_cik(ticker, user_agent)), user_agent)
-    us_gaap = company.get("facts", {}).get("us-gaap", {})
-    for tag in tags:
+def annual_fact(us_gaap: Dict[str, Any], field: XbrlField, period_end: str) -> Optional[Dict[str, Any]]:
+    """The field's annual fact for the fiscal year ending on `period_end`, in $ millions, with its tag."""
+    for tag in field.tags:
         facts = _annual_facts(us_gaap.get(tag, {}).get("units", {}).get("USD", []), period_end)
         if facts:
             # The same period is repeated in later 10-Ks as a comparative; the latest filing holds any restatement.

@@ -1,7 +1,7 @@
-"""Compares the Financial Auditor's extracted revenue for one filing with the SEC's XBRL answer key.
+"""Compares the Financial Auditor's extracted fields for one filing with the SEC's XBRL answer key.
 
-Reads the revenue our extraction produces from the ingested 10-K and the annual revenue fact the company
-tagged for the same period end, and prints both with their percent difference.
+For every field in every group, reads the value our extraction produces from the ingested 10-K and the
+fact the company tagged for the same period end, and prints both with their percent difference.
 
 Usage (inside the backend container):
     docker exec -e SEC_USER_AGENT="Your Name you@example.com" finance_agent \
@@ -10,9 +10,9 @@ Usage (inside the backend container):
 
 import argparse
 import os
-from typing import Optional
 
 from app.agents.specialized.financial_auditor.context.extract import (
+    ExtractionResult,
     build_statement_grids,
     extract_audit_inputs,
     percent_difference,
@@ -20,8 +20,12 @@ from app.agents.specialized.financial_auditor.context.extract import (
 from app.agents.specialized.financial_auditor.context.fetch import fetch_statement_tables
 from app.database import SessionLocal
 from app.models import Document
-from evals.extraction.free_cash_flow.fields import REVENUE_TAGS
-from evals.extraction.sec_xbrl import sec_annual_fact
+from evals.extraction.free_cash_flow import fields as free_cash_flow
+from evals.extraction.sec_xbrl import annual_fact, us_gaap_facts
+
+GROUPS = {
+    "free_cash_flow": free_cash_flow.FIELDS,
+}
 
 
 def _filing_period_end(ticker: str, fiscal_year: int) -> str:
@@ -39,11 +43,10 @@ def _filing_period_end(ticker: str, fiscal_year: int) -> str:
     return doc.period_end_date
 
 
-def our_revenue(ticker: str, fiscal_year: int) -> Optional[float]:
-    """Revenue in $ millions, extracted exactly as the Financial Auditor does it."""
+def our_extraction(ticker: str, fiscal_year: int) -> ExtractionResult:
+    """The filing's fields in $ millions, extracted exactly as the Financial Auditor does it."""
     tables = fetch_statement_tables(ticker, fiscal_year, [fiscal_year])
-    extraction = extract_audit_inputs(build_statement_grids(tables), fiscal_year)
-    return extraction.annual.get(fiscal_year, {}).get("revenue")
+    return extract_audit_inputs(build_statement_grids(tables), fiscal_year)
 
 
 def main() -> None:
@@ -58,17 +61,22 @@ def main() -> None:
 
     ticker = args.ticker.upper()
     period_end = _filing_period_end(ticker, args.fiscal_year)
-    ours = our_revenue(ticker, args.fiscal_year)
-    sec = sec_annual_fact(ticker, REVENUE_TAGS, period_end, user_agent)
+    ours_by_field = our_extraction(ticker, args.fiscal_year).annual.get(args.fiscal_year, {})
+    us_gaap = us_gaap_facts(ticker, user_agent)
 
-    print(f"{ticker} FY{args.fiscal_year} (period end {period_end}), revenue in $ millions")
-    print(f"  ours: {ours:,.1f}" if ours is not None else "  ours: not extracted")
-    if sec is None:
-        print(f"  sec:  no annual fact under {', '.join(REVENUE_TAGS)}")
-    else:
-        print(f"  sec:  {sec['value']:,.1f}  ({sec['tag']}, accession {sec['accession']}, filed {sec['filed']})")
-    if ours is not None and sec is not None:
-        print(f"  diff: {percent_difference(ours, sec['value']):.3f}%")
+    for fields in GROUPS.values():
+        for field in fields:
+            ours = ours_by_field.get(field.name)
+            sec = annual_fact(us_gaap, field, period_end)
+
+            print(f"{ticker} FY{args.fiscal_year} (period end {period_end}), {field.name} in $ millions")
+            print(f"  ours: {ours:,.1f}" if ours is not None else "  ours: not extracted")
+            if sec is None:
+                print(f"  sec:  no annual fact under {', '.join(field.tags)}")
+            else:
+                print(f"  sec:  {sec['value']:,.1f}  ({sec['tag']}, accession {sec['accession']}, filed {sec['filed']})")
+            if ours is not None and sec is not None:
+                print(f"  diff: {percent_difference(ours, sec['value']):.3f}%")
 
 
 if __name__ == "__main__":
