@@ -1,7 +1,8 @@
 """Compares the Financial Auditor's extracted fields for one filing with the SEC's XBRL answer key.
 
 For every field in every group, reads the value our extraction produces from the ingested 10-K and the
-fact the company tagged for the same period end, and prints both with their percent difference.
+fact the company tagged for the same period end, and prints both with the signed difference and its band
+(PASS / MINOR / MAJOR / CRITICAL, or NO KEY when the SEC has no fact under the field's tags).
 
 The SEC files are cached under evals/.cache/sec/ after the first download; --refresh-sec downloads them again.
 SEC_USER_AGENT is needed only when a file is downloaded.
@@ -13,16 +14,17 @@ Usage (inside the backend container):
 
 import argparse
 import os
+from typing import Optional
 
 from app.agents.specialized.financial_auditor.context.extract import (
     ExtractionResult,
     build_statement_grids,
     extract_audit_inputs,
-    percent_difference,
 )
 from app.agents.specialized.financial_auditor.context.fetch import fetch_statement_tables
 from app.database import SessionLocal
 from app.models import Document
+from evals.extraction.compare import grade
 from evals.extraction.free_cash_flow import fields as free_cash_flow
 from evals.extraction.sec_xbrl import annual_fact, us_gaap_facts
 
@@ -52,6 +54,30 @@ def our_extraction(ticker: str, fiscal_year: int) -> ExtractionResult:
     return extract_audit_inputs(build_statement_grids(tables), fiscal_year)
 
 
+def _musd(value: Optional[float], signed: bool = False) -> str:
+    if value is None:
+        return "-"
+    return f"{value:+,.1f}" if signed else f"{value:,.1f}"
+
+
+def _pct(value: Optional[float]) -> str:
+    return "-" if value is None else f"{value:+.2f}%"
+
+
+def _print_table(header: list, rows: list) -> None:
+    """Field rows under a header; a one-cell row is a group title. Numbers are right-aligned."""
+    table = [header] + [row for row in rows if len(row) > 1]
+    widths = [max(len(row[i]) for row in table) for i in range(len(header))]
+
+    def line(row: list) -> str:
+        cells = [row[0].ljust(widths[0])] + [cell.rjust(width) for cell, width in zip(row[1:-1], widths[1:-1])]
+        return "  ".join(cells + [row[-1]])
+
+    print(line(header))
+    for row in rows:
+        print(row[0] if len(row) == 1 else line(row))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--ticker", required=True)
@@ -65,20 +91,30 @@ def main() -> None:
     us_gaap, downloaded_on = us_gaap_facts(ticker, os.getenv("SEC_USER_AGENT"), refresh=args.refresh_sec)
 
     print(f"SEC answer key downloaded {downloaded_on.isoformat()} (--refresh-sec to download again)")
+    print(f"{ticker} FY{args.fiscal_year} (period end {period_end}), $ millions")
 
-    for fields in GROUPS.values():
+    rows, sources = [], []
+    for group, fields in GROUPS.items():
+        rows.append([f"[{group}]"])
         for field in fields:
             ours = ours_by_field.get(field.name)
             sec = annual_fact(us_gaap, field, period_end)
-
-            print(f"{ticker} FY{args.fiscal_year} (period end {period_end}), {field.name} in $ millions")
-            print(f"  ours: {ours:,.1f}" if ours is not None else "  ours: not extracted")
+            result = grade(ours, sec["value"] if sec else None)
+            band = result.band.value + (f" ({result.reason})" if result.reason else "")
+            rows.append([
+                field.name, _musd(ours), _musd(sec["value"] if sec else None),
+                _musd(result.diff_musd, signed=True), _pct(result.diff_pct), band,
+            ])
             if sec is None:
-                print(f"  sec:  no annual fact under {', '.join(field.tags)}")
+                sources.append(f"  {field.name}: no annual fact under {', '.join(field.tags)}")
             else:
-                print(f"  sec:  {sec['value']:,.1f}  ({sec['tag']}, accession {sec['accession']}, filed {sec['filed']})")
-            if ours is not None and sec is not None:
-                print(f"  diff: {percent_difference(ours, sec['value']):.3f}%")
+                sources.append(f"  {field.name}: {sec['tag']}, accession {sec['accession']}, filed {sec['filed']}")
+
+    print()
+    _print_table(["field", "ours", "SEC", "$ diff", "% diff", "band"], rows)
+    print()
+    print("SEC facts used:")
+    print("\n".join(sources))
 
 
 if __name__ == "__main__":
