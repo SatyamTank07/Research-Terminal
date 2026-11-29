@@ -202,7 +202,7 @@ def describe_refinement(audit: Dict[str, Any]) -> List[str]:
             effect = "added back" if adj["direction"] == "depressed_reported_earnings" else "removed"
             log.append(
                 f"Normalized FY{adj['fiscal_year']} {adj['affects']}: {effect} '{adj['label']}' "
-                f"({adj['amount']:,.1f}M, {adj['direction']}) — {adj.get('rationale') or 'no rationale given'}."
+                f"({adj['amount']:,.1f}M, {adj['direction']}) — {(adj.get('rationale') or 'no rationale given').rstrip('.')}."
             )
     return log
 

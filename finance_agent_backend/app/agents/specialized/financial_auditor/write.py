@@ -23,6 +23,7 @@ SUMMARY_LABELS = (
     "Balance Sheet & Returns",
     "Forensic Findings & Monitoring",
 )
+MAX_LISTED_FINDINGS = 5
 
 
 def render_write_prompt(
@@ -63,7 +64,9 @@ def write_auditor_summary(prompt: str, complete: Callable[[str], str]) -> Option
 
 
 def _money(value: Optional[float]) -> str:
-    return "n/a" if value is None else f"${value:,.0f}M"
+    if value is None:
+        return "n/a"
+    return f"-${-value:,.0f}M" if value < 0 else f"${value:,.0f}M"
 
 
 def _pct(value: Optional[float]) -> str:
@@ -80,12 +83,16 @@ def code_summary(audit: Dict[str, Any]) -> str:
     returns = audit["profitability_and_return_ratios"]
     solvency = audit["solvency_and_liquidity_ratios"]
 
-    adjustments = len(quality.get("adjustments") or [])
+    labels = [a["label"] for a in quality.get("adjustments") or []]
+    normalized = (
+        f"After removing {', '.join(labels)}, normalized operating income is "
+        f"{_money(quality.get('normalized_operating_income'))} and normalized net income "
+        f"{_money(quality.get('normalized_net_income'))}."
+        if labels else "No one-off items were normalized."
+    )
     earnings = (
         f"FY{year} operating income was {_money(latest['operating_income'])} and net income "
-        f"{_money(latest['net_income'])}; after {adjustments} one-off adjustment(s), normalized operating income is "
-        f"{_money(quality.get('normalized_operating_income'))} and normalized net income "
-        f"{_money(quality.get('normalized_net_income'))}. Accruals were {_money(quality.get('accruals'))}, "
+        f"{_money(latest['net_income'])}. {normalized} Accruals were {_money(quality.get('accruals'))}, "
         f"non-operating income {_pct(quality.get('non_operating_to_operating_income_pct'))} of operating income, "
         f"and the effective tax rate {_pct(returns.get('effective_tax_rate_pct'))}."
     )
@@ -111,8 +118,10 @@ def code_summary(audit: Dict[str, Any]) -> str:
         f"{_pct(returns.get('roe_pct'))}."
     )
     severe = [f for f in audit["forensic_findings"] if f.get("severity") in ("high", "medium")]
+    listed = "; ".join(f"{f['code']} ({f['severity']}, FY{f.get('fiscal_year')})" for f in severe[:MAX_LISTED_FINDINGS])
+    more = f"; and {len(severe) - MAX_LISTED_FINDINGS} more" if len(severe) > MAX_LISTED_FINDINGS else ""
     findings = (
-        "High / medium findings: " + "; ".join(f"{f['code']} ({f['severity']}): {f['message']}" for f in severe)
+        f"High / medium findings, most severe first: {listed}{more}. See the findings table for each one's evidence."
         if severe else "No high or medium forensic findings; see the full findings table."
     )
     return "\n\n".join(
