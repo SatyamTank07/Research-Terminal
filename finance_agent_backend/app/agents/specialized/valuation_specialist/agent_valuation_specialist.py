@@ -26,6 +26,7 @@ from app.agents.specialized.valuation_specialist.modules import (
 )
 from app.agents.specialized.valuation_specialist.state_valuation_specialist import DCFValuationOutput, ValuationBuild
 from app.agents.specialized.valuation_specialist.write import write_valuation_summary
+from app.services.ai_gateway import DEFAULT_CHAT_MODEL
 
 
 logger = logging.getLogger("finance_agent.agents.valuation_specialist")
@@ -78,7 +79,7 @@ def build_valuation(
 class ValuationSpecialistAgent:
     """Code-built DCF valuation with one LLM call for commentary."""
 
-    def __init__(self, model_name: str = "openai:gpt-4o-mini"):
+    def __init__(self, model_name: str = DEFAULT_CHAT_MODEL):
         self.model_name = model_name
 
     def get_system_prompt(self) -> str:

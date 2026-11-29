@@ -186,7 +186,7 @@ def _current_only(ticker, fiscal_year, item="Item 1A"):
 
 class TestRiskAnalystSetup(unittest.TestCase):
     def test_default_model_and_system_prompt(self):
-        self.assertEqual(RiskAnalystAgent().model_name, "openai:gpt-4o-mini")
+        self.assertEqual(RiskAnalystAgent().model_name, "openai/gpt-4o-mini")
 
         prompt = render_prompt("risk_analyst", "prompt_risk_analyst.j2")
         self.assertEqual(RiskAnalystAgent().get_system_prompt(), prompt)

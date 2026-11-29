@@ -489,7 +489,7 @@ class TestMilestone6FullPipeline(unittest.TestCase):
                 )
                 mock_orchestrator_cls.return_value = mock_agent
 
-                with patch.dict("os.environ", {"OPENAI_API_KEY": "test-mock-key"}):
+                with patch.dict("os.environ", {"VERCEL_AI_GATEWAY_API_KEY": "test-mock-key"}):
                     response: ChatResponse = process_chat(request=req, user=user, db=db)
 
             self.assertIsInstance(response, ChatResponse)

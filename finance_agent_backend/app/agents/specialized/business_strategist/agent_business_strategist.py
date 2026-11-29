@@ -49,6 +49,7 @@ from app.agents.specialized.business_strategist.modules.revenue_mix import (
     top_level_line_names,
 )
 from app.agents.specialized.business_strategist.state_business_strategist import BusinessMoatOutput, StrategistDataQuality
+from app.services.ai_gateway import DEFAULT_CHAT_MODEL
 
 logger = logging.getLogger("finance_agent.agents.business_strategist")
 
@@ -58,7 +59,7 @@ JUDGEMENT_MAX_TOKENS = 2_000
 class BusinessStrategistAgent:
     """Deterministic-first business model, segment and moat analysis with one verified LLM judgement."""
 
-    def __init__(self, model_name: str = "openai:gpt-4o-mini"):
+    def __init__(self, model_name: str = DEFAULT_CHAT_MODEL):
         self.model_name = model_name
 
     def get_system_prompt(self) -> str:

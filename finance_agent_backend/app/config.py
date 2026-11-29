@@ -8,8 +8,7 @@ load_dotenv()
 class Settings:
     PROJECT_NAME: str = "Finance Agent API"
 
-    # API Keys
-    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
+    # API Keys (the AI gateway key and base URL are read per client by app/services/ai_gateway.py)
     TAVILY_API_KEY: str = os.getenv("TAVILY_API_KEY", "")
 
     # Langfuse Observability

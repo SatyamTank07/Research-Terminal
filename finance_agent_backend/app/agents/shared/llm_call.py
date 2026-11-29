@@ -5,9 +5,9 @@ import json
 import re
 from typing import Any, Dict, List, Optional
 
-from dotenv import load_dotenv
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
-from langchain_openai import ChatOpenAI
+
+from app.services.ai_gateway import chat_model
 
 
 def complete_once(
@@ -21,8 +21,7 @@ def complete_once(
     callbacks: Optional[List[Any]] = None,
 ) -> str:
     """Sends one prompt (optionally after a system prompt) and returns the reply text."""
-    load_dotenv(override=True)
-    llm_kwargs: Dict[str, Any] = {"model": model_name.replace("openai:", ""), "temperature": 0, "max_retries": max_retries}
+    llm_kwargs: Dict[str, Any] = {"temperature": 0, "max_retries": max_retries}
     if max_tokens is not None:
         llm_kwargs["max_tokens"] = max_tokens
     if json_mode:
@@ -30,7 +29,7 @@ def complete_once(
     messages: List[BaseMessage] = [SystemMessage(content=system_prompt)] if system_prompt is not None else []
     messages.append(HumanMessage(content=user_prompt))
     config = {"callbacks": callbacks} if callbacks else {}
-    return ChatOpenAI(**llm_kwargs).invoke(messages, config=config).content
+    return chat_model(model_name, **llm_kwargs).invoke(messages, config=config).content
 
 
 def parse_json_content(raw_content: Any) -> Dict[str, Any]:

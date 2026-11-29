@@ -1,27 +1,22 @@
 import logging
 from typing import List
-from langchain_openai import OpenAIEmbeddings
-from app.config import settings
+from app.services.ai_gateway import API_KEY_ENV, EMBEDDING_MODEL, embeddings, gateway_api_key
 
 logger = logging.getLogger("finance_agent.ingestion.embedder")
 
 
 class SECBatchEmbedder:
-    """Generates batch embeddings using OpenAI text-embedding-3-small (1536 dims)."""
+    """Generates batch embeddings using OpenAI text-embedding-3-small (1536 dims) via the AI gateway."""
 
-    def __init__(self, model_name: str = "text-embedding-3-small", batch_size: int = 64):
+    def __init__(self, model_name: str = EMBEDDING_MODEL, batch_size: int = 64):
         self.model_name = model_name
         self.batch_size = batch_size
-        self.api_key = settings.OPENAI_API_KEY
 
-        if not self.api_key:
-            logger.warning("OPENAI_API_KEY is not set in settings/environment. Real embeddings cannot be generated.")
+        if not gateway_api_key():
+            logger.warning(f"{API_KEY_ENV} is not set in the environment. Real embeddings cannot be generated.")
             self.client = None
         else:
-            self.client = OpenAIEmbeddings(
-                model=self.model_name,
-                openai_api_key=self.api_key,
-            )
+            self.client = embeddings(self.model_name)
 
     def embed_texts(self, texts: List[str], on_batch_progress=None) -> List[List[float]]:
         """Computes embeddings in batches for a list of strings."""
