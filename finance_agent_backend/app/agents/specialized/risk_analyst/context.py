@@ -1,18 +1,32 @@
 """Item 1A for the Risk Analyst: locate it, recognise a filing that provides none, pick the prior-year filing,
-note how the section was read, and pool the chunks the tool loop retrieved."""
+search the filing per risk vector when Item 1A cannot be located, note how the section was read, and read the pending
+legal matters."""
 
-import json
 import logging
 import re
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
-from app.agents.shared.filing.narrative_search import NarrativeChunkResult
+from app.agents.shared.filing.narrative_search import NarrativeChunkResult, retrieve_10k_narrative
 from app.agents.shared.filing.sections import locate_section_chunks
+from app.agents.specialized.risk_analyst.modules.legal_proceedings import LegalProceedings, gather_legal_proceedings
 
 logger = logging.getLogger("finance_agent.agents.risk_analyst")
 
 RISK_SECTION_ITEM = "Item 1A"
+LEGAL_SECTION_ITEM = "Item 3"
+STATEMENT_NOTE_ITEMS = ("Item 8", "Item 15")
 NOT_PROVIDED_MAX_CHARS = 2_500
+FALLBACK_RESULTS_PER_QUERY = 6
+FALLBACK_QUERIES = (
+    "customer concentration revenue share major customers distributors",
+    "supplier dependence sole source manufacturing capacity facilities",
+    "competition competitors pricing pressure substitute products market share",
+    "demand fluctuations inventory purchase commitments product transitions",
+    "government regulation export controls licensing legal proceedings investigations",
+    "international operations tariffs trade restrictions foreign currency geopolitical",
+    "cybersecurity data privacy intellectual property technology change",
+    "indebtedness liquidity capital requirements taxation impairment",
+)
 
 _NOT_PROVIDED = re.compile(
     r"not\s+applicable|smaller\s+reporting\s+compan|not\s+required\s+to\s+(?:provide|include)|\bomitted\b",
@@ -46,10 +60,46 @@ def locate_item1a(ticker: str, fiscal_year: int) -> Tuple[List[NarrativeChunkRes
         return [], "not_found"
 
 
+def retrieve_risk_passages(ticker: str, fiscal_year: int) -> List[NarrativeChunkResult]:
+    """Item 1A could not be located: one hybrid search per risk vector, each chunk once, in filing order. A failed
+    search is skipped."""
+    found: Dict[str, NarrativeChunkResult] = {}
+    for query in FALLBACK_QUERIES:
+        try:
+            chunks = retrieve_10k_narrative(
+                ticker, fiscal_year, query, section_item=RISK_SECTION_ITEM, limit=FALLBACK_RESULTS_PER_QUERY
+            )
+        except Exception as e:
+            logger.warning(f"Risk fallback search failed for {ticker} FY{fiscal_year} ({query!r}): {e}")
+            continue
+        for chunk in chunks:
+            found.setdefault(chunk.chunk_id, chunk)
+    return sorted(found.values(), key=lambda c: c.chunk_index)
+
+
+def locate_legal_proceedings(ticker: str, fiscal_year: int) -> LegalProceedings:
+    """Pending legal matters from Item 3, or from the legal note of the financial statements (Item 8, or Item 15
+    where the statements are filed as an exhibit); a lookup failure reads as none found."""
+    try:
+        item3 = locate_section_chunks(ticker, fiscal_year, LEGAL_SECTION_ITEM)[0]
+        notes = [c for item in STATEMENT_NOTE_ITEMS for c in locate_section_chunks(ticker, fiscal_year, item)[0]]
+    except Exception as e:
+        logger.warning(f"Legal proceedings lookup failed for {ticker} FY{fiscal_year}: {e}")
+        return LegalProceedings()
+    return gather_legal_proceedings(item3, notes)
+
+
 def coverage_notes(
-    ticker: str, fiscal_year: int, coverage_mode: str, located_by: str, prior_year: Optional[int], has_diff: bool
+    ticker: str,
+    fiscal_year: int,
+    coverage_mode: str,
+    located_by: str,
+    prior_year: Optional[int],
+    has_diff: bool,
+    legal_source: str,
 ) -> List[str]:
-    """Data-quality notes on how Item 1A was read and whether the prior year could be compared."""
+    """Data-quality notes on how Item 1A was read, whether the prior year could be compared and where the pending
+    legal matters were read."""
     notes: List[str] = []
     if coverage_mode == "rag_fallback":
         notes.append(
@@ -65,21 +115,7 @@ def coverage_notes(
         notes.append("Item 1A exceeded the context budget; non-summary paragraphs were truncated to their lead text.")
     if prior_year and not has_diff:
         notes.append(f"Prior-year (FY{prior_year}) Item 1A unavailable; year-over-year change not assessed.")
+    if legal_source == "none":
+        notes.append("Neither Item 3 nor a legal-proceedings note was found; litigation risks rest on Item 1A alone.")
     return notes
 
-
-def tool_chunks(messages: Sequence[Any]) -> Dict[str, Dict[str, Any]]:
-    """Collects chunks (with content) returned by narrative-retrieval tool calls."""
-    chunks: Dict[str, Dict[str, Any]] = {}
-    for msg in messages:
-        raw = getattr(msg, "content", "")
-        if not isinstance(raw, str) or '"chunk_id"' not in raw or '"content"' not in raw:
-            continue
-        try:
-            parsed = json.loads(raw)
-        except Exception:
-            continue
-        for item in parsed if isinstance(parsed, list) else [parsed]:
-            if isinstance(item, dict) and item.get("chunk_id") and isinstance(item.get("content"), str):
-                chunks.setdefault(str(item["chunk_id"]), item)
-    return chunks

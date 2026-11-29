@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 from app.agents.specialized.risk_analyst.modules.disclosure_changes import DisclosurePassage, RiskDisclosureDiff
+from app.agents.specialized.risk_analyst.modules.legal_proceedings import LegalSource
 from app.agents.specialized.risk_analyst.modules.risk_inventory import (
     FINANCIAL_TRANSMISSIONS,
     RISK_CATEGORIES,
@@ -35,6 +36,10 @@ class RiskDataQuality(BaseModel):
     quantified_uncovered: List[str] = Field(
         default_factory=list, description="Checklist sentences not cited by any verified risk"
     )
+    legal_source: LegalSource = Field(
+        "none", description="Where pending legal matters were read: Item 3, the financial statements' legal note, or nowhere"
+    )
+    legal_chunks: int = 0
     notes: List[str] = Field(default_factory=list)
 
 

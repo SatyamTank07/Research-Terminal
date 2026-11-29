@@ -1,20 +1,27 @@
 Build the risk inventory for {{ ticker | upper }} from its fiscal year {{ fiscal_year }} SEC 10-K.
 
 {% if coverage_mode == "rag_fallback" %}
-RETRIEVAL FALLBACK: Item 1A for {{ ticker | upper }} FY{{ fiscal_year }} could not be pre-fetched. Call `retrieve_10k_narrative_tool` (ticker="{{ ticker | upper }}", fiscal_year={{ fiscal_year }}, section_item="Item 1A", limit=6) once per risk vector below, then cite only chunks returned by those calls:
-1. "customer concentration revenue share major customers distributors"
-2. "supplier dependence sole source manufacturing capacity facilities"
-3. "competition competitors pricing pressure substitute products market share"
-4. "demand fluctuations inventory purchase commitments product transitions"
-5. "government regulation export controls licensing legal proceedings investigations"
-6. "international operations tariffs trade restrictions foreign currency geopolitical"
-7. "cybersecurity data privacy intellectual property technology change"
-8. "indebtedness liquidity capital requirements taxation impairment"
+RETRIEVAL FALLBACK: Item 1A for {{ ticker | upper }} FY{{ fiscal_year }} could not be located. The passages below were retrieved from the filing by one search per risk vector (customer concentration, suppliers, competition, demand, regulation and legal, international and trade, technology and cybersecurity, financing and tax); cite only these chunks:
+<retrieved_passages>
+{{ section_context }}
+</retrieved_passages>
 {% else %}
 ITEM 1A — RISK FACTORS (FY{{ fiscal_year }}, {{ "complete section" if coverage_mode == "full_section" else "budgeted: summary chunks in full, other paragraphs truncated to their lead text" }}):
 <item_1a>
 {{ section_context }}
 </item_1a>
+{% endif %}
+
+{% if legal.chunks %}
+LEGAL PROCEEDINGS ({{ "Item 3" if legal.source == "item_3" else "the legal-proceedings note of the financial statements" }}; whole chunks):
+<legal_proceedings>
+{% for c in legal.chunks %}
+[chunk:{{ c.chunk_id }}] {{ c.content }}
+
+{% endfor %}
+</legal_proceedings>
+{% else %}
+LEGAL PROCEEDINGS: neither Item 3 nor a legal-proceedings note was found; rate litigation from Item 1A alone.
 {% endif %}
 
 {% if quantified %}
@@ -40,4 +47,4 @@ Passages present in FY{{ diff.prior_fiscal_year }} but removed in FY{{ fiscal_ye
 DISCLOSURE CHANGES: no prior-year Item 1A available; year-over-year change is not assessed.
 {% endif %}
 
-Follow the protocol: map the disclosed risks, select 5 to 8 company-specific risks, rate likelihood and impact, support each with verbatim quotes and their chunk ids, use the legal follow-up only if Item 1A cross-references pending proceedings, choose the primary existential threat, and return the JSON object only.
+Follow the protocol: map the disclosed risks, select 5 to 8 company-specific risks, rate likelihood and impact, support each with verbatim quotes and their chunk ids, add a legal risk only for a material pending matter in LEGAL PROCEEDINGS, choose the primary existential threat, and return the JSON object only.

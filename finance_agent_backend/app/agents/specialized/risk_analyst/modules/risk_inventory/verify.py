@@ -108,6 +108,36 @@ def substantiates_high_impact(quotes: Sequence[str], quantified_exposure: Option
 # ------------------------------------------------------------------
 # Sanitize: raw judge output into valid risk fields
 # ------------------------------------------------------------------
+@dataclass(frozen=True)
+class RiskProposals:
+    """The judge's reply read as valid risks, its primary-threat choice, and how much of it had to be discarded."""
+
+    risks: List[RiskItem]
+    primary_threat_risk_id: Optional[str]
+    primary_existential_threat: str
+    proposed: int
+    malformed: int
+    missing: bool
+
+
+def read_risk_proposals(raw: Dict[str, Any]) -> RiskProposals:
+    """The judge's JSON reply as risks; a reply with no `identified_risks` list reads as missing."""
+    items = raw.get("identified_risks")
+    missing = not isinstance(items, list)
+    items = [] if missing else items
+    risks = [RiskItem.model_validate(r) for r in (sanitize_risk(item, idx) for idx, item in enumerate(items)) if r]
+    primary = raw.get("primary_threat_risk_id")
+    threat = raw.get("primary_existential_threat")
+    return RiskProposals(
+        risks=risks,
+        primary_threat_risk_id=str(primary) if primary not in (None, "") else None,
+        primary_existential_threat=threat.strip() if isinstance(threat, str) else "",
+        proposed=len(items),
+        malformed=len(items) - len(risks),
+        missing=missing,
+    )
+
+
 def sanitize_risk(item: Any, idx: int) -> Optional[Dict[str, Any]]:
     """One proposed risk as RiskItem fields, or None when it has no title or summary."""
     if not isinstance(item, dict):

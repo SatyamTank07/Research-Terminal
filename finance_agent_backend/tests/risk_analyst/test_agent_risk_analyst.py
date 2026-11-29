@@ -1,7 +1,7 @@
 """Unit and Integration Tests for the evidence-first Risk & Red Flag Analyst Agent.
 
-Validates (with the LLM mocked and Item 1A pre-fetch patched):
-1. Registration, prompt rendering, and the full-section / retrieval-fallback query templates.
+Validates (with the judge call mocked and section location patched):
+1. Registration, prompt rendering, the full-section / retrieval-fallback query templates and the legal block.
 2. Deterministic enforcement on an NVDA-shaped regression run:
    - quote verification against chunk text, dropping risks with no verified quote;
    - citations carrying the true filing section of each chunk (Item 15, not "Item 3");
@@ -19,8 +19,6 @@ import unittest
 from typing import Any, Dict, List, Optional
 from unittest.mock import MagicMock, patch
 
-from langchain_core.messages import AIMessage, ToolMessage
-
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.risk_analyst import RiskAnalystAgent, RiskAuditOutput, RiskEvidence, RiskItem
 from app.agents.shared.filing.narrative_search import NarrativeChunkResult, retrieve_10k_narrative_tool
@@ -28,12 +26,14 @@ from app.agents.shared.filing.sections import fetch_section_chunks, locate_secti
 from app.agents.specialized.risk_analyst.modules.disclosure_changes import diff_risk_disclosures
 
 LOCATE_PATH = "app.agents.specialized.risk_analyst.context.locate_section_chunks"
+SEARCH_PATH = "app.agents.specialized.risk_analyst.context.retrieve_10k_narrative"
 
 
-def _as_locator(fetch, located_by: str = "item_label"):
-    """Adapts a (ticker, fiscal_year, item) -> chunks stub to locate_section_chunks' (chunks, located_by)."""
+def _as_locator(fetch, located_by: str = "item_label", legal: Optional[Dict[str, List[NarrativeChunkResult]]] = None):
+    """Adapts a (ticker, fiscal_year, item) -> chunks stub to locate_section_chunks' (chunks, located_by): the stub
+    answers for Item 1A, `legal` maps Item 3 / Item 8 / Item 15 to their chunks (none by default)."""
     def locate(ticker, fiscal_year, item="Item 1A"):
-        chunks = fetch(ticker, fiscal_year, item)
+        chunks = fetch(ticker, fiscal_year, item) if item == "Item 1A" else (legal or {}).get(item, [])
         return chunks, (located_by if chunks else "not_found")
     return locate
 
@@ -61,20 +61,29 @@ ITEM_1A = {
     ),
     "a6": "Adverse economic conditions, including inflation and market volatility, may harm our business and results.",
 }
-LEGAL_ITEM_15 = {
-    "chunk_id": "l1",
-    "ticker": "TEST",
-    "fiscal_year": 2026,
-    "item": "Item 15",
-    "breadcrumb": "TEST CORP (TEST) > 10-K FY2026 > PART IV > Item 15: Exhibits and Financial Statement Schedules",
-    "sub_section": "Exhibits and Financial Statement Schedules",
-    "content": (
+LEGAL_ITEM_15 = NarrativeChunkResult(
+    chunk_id="l1",
+    document_id="doc-2026",
+    ticker="TEST",
+    fiscal_year=2026,
+    item="Item 15",
+    breadcrumb="TEST CORP (TEST) > 10-K FY2026 > PART IV > Item 15: Exhibits and Financial Statement Schedules",
+    sub_section="Exhibits and Financial Statement Schedules",
+    content=(
         "A putative securities class action lawsuit alleges misleading statements regarding channel inventory and the "
-        "impact of cryptocurrency mining. We believe the ultimate outcome will not have a material adverse effect on "
-        "our operating results, liquidity, or financial position."
+        "impact of cryptocurrency mining. The plaintiffs seek damages; the court dismissed the complaint and the "
+        "plaintiffs appealed, and the proceedings remain pending with no settlement reached. We believe the ultimate "
+        "outcome will not have a material adverse effect on our operating results, liquidity, or financial position."
     ),
-    "chunk_index": 237,
-}
+    chunk_index=237,
+)
+NVDA_LEGAL = {"Item 15": [LEGAL_ITEM_15]}
+LAWSUIT_NOTE = (
+    "Legal Proceedings. A purported class action lawsuit alleges that our driver-assistance features were defective. "
+    "On August 1, 2025, a jury in the U.S. District Court found the Company partially liable and awarded $243 million "
+    "in damages to the plaintiffs. The Company has filed post-trial motions and intends to appeal the verdict. Other "
+    "complaints allege similar claims; the proceedings are at an early stage and no settlement has been reached."
+)
 
 
 def _chunk(chunk_id: str, content: str, idx: int, fy: int = 2026, item: str = "Item 1A") -> NarrativeChunkResult:
@@ -147,29 +156,25 @@ def _nvda_shaped_payload() -> Dict[str, Any]:
     }
 
 
-def _llm_result(payload: Optional[Dict[str, Any]], tool_chunks: Optional[List[Dict[str, Any]]] = None, raw: Optional[str] = None) -> Dict[str, Any]:
-    messages: List[Any] = []
-    if tool_chunks:
-        messages.append(ToolMessage(name="retrieve_10k_narrative_tool", content=json.dumps(tool_chunks), tool_call_id="call_legal_1"))
-    messages.append(AIMessage(content=raw if raw is not None else json.dumps(payload)))
-    return {"messages": messages}
+def _reply(payload: Optional[Dict[str, Any]] = None, raw: Optional[str] = None) -> str:
+    """The judge's reply text: `raw` as given, else the payload as JSON."""
+    return raw if raw is not None else json.dumps(payload)
 
 
 EMPTY_REPAIR = '{"identified_risks": []}'
 
 
-def _run_agent(result: Dict[str, Any], fetch_side_effect, available_fiscal_years=None, fiscal_year: int = 2026,
-               repair_response: Any = EMPTY_REPAIR, return_repair_mock: bool = False, located_by: str = "item_label"):
-    """Runs analyze() with section location, the ReAct agent and the coverage-repair completion mocked."""
+def _run_agent(reply: str, fetch_side_effect, available_fiscal_years=None, fiscal_year: int = 2026,
+               repair_response: Any = EMPTY_REPAIR, return_repair_mock: bool = False, located_by: str = "item_label",
+               legal: Optional[Dict[str, List[NarrativeChunkResult]]] = None):
+    """Runs analyze() with section location, the judge call and the coverage-repair completion mocked."""
     agent = RiskAnalystAgent()
-    mock_active = MagicMock()
-    mock_active.invoke.return_value = result
     repair_kwargs = {"side_effect": repair_response} if isinstance(repair_response, Exception) else {"return_value": repair_response}
-    with patch(LOCATE_PATH, side_effect=_as_locator(fetch_side_effect, located_by)), \
-            patch.object(RiskAnalystAgent, "_get_or_create_agent", return_value=mock_active), \
+    with patch(LOCATE_PATH, side_effect=_as_locator(fetch_side_effect, located_by, legal)), \
+            patch.object(RiskAnalystAgent, "_run_judgement_llm", return_value=reply) as judge, \
             patch.object(RiskAnalystAgent, "_run_repair_llm", **repair_kwargs) as repair_mock:
         output = agent.analyze("test", fiscal_year, available_fiscal_years=available_fiscal_years)
-    query = mock_active.invoke.call_args[0][0]["messages"][0]["content"]
+    query = judge.call_args[0][0]
     if return_repair_mock:
         return output, query, repair_mock
     return output, query
@@ -185,25 +190,48 @@ class TestRiskAnalystSetup(unittest.TestCase):
 
         prompt = render_prompt("risk_analyst", "prompt_risk_analyst.j2")
         self.assertEqual(RiskAnalystAgent().get_system_prompt(), prompt)
-        for needle in ("Chief Risk Officer", "retrieve_10k_narrative_tool", "RiskAuditOutput", "BOILERPLATE FILTER",
+        for needle in ("Chief Risk Officer", "RiskAuditOutput", "BOILERPLATE FILTER", "LEGAL PROCEEDINGS",
                        "character-for-character", "primary_threat_risk_id", "Competitive & Demand"):
             self.assertIn(needle, prompt)
         self.assertNotIn("digital markets act", prompt.lower())
+        self.assertNotIn("retrieve_10k_narrative_tool", prompt)
 
     def test_full_section_query_embeds_item_1a(self):
-        output, query = _run_agent(_llm_result(_nvda_shaped_payload(), [LEGAL_ITEM_15]), _current_only, [2026])
+        output, query = _run_agent(_reply(_nvda_shaped_payload()), _current_only, [2026])
         self.assertIn("ITEM 1A — RISK FACTORS (FY2026, complete section)", query)
         self.assertIn("[chunk:a1] We receive a significant amount of our revenue", query)
         self.assertIn("no prior-year Item 1A available", query)
         self.assertNotIn("RETRIEVAL FALLBACK", query)
         self.assertEqual(output.data_quality.coverage_mode, "full_section")
         self.assertEqual(output.data_quality.item1a_chunks, 6)
+        self.assertIn("LEGAL PROCEEDINGS: neither Item 3 nor a legal-proceedings note was found", query)
+        self.assertEqual((output.data_quality.legal_source, output.data_quality.legal_chunks), ("none", 0))
+
+    def test_legal_note_is_read_and_its_quotes_verify(self):
+        cross_reference = _chunk("i3", "For a description of our material pending legal proceedings, see Note 13.", 40, item="Item 3")
+        note = _chunk("n13", LAWSUIT_NOTE, 200, item="Item 8")
+        payload = {"identified_risks": [
+            _risk("R1", "Regulatory & Legal", "Product liability verdict under appeal", "High", "High",
+                  [{"chunk_id": "n13", "quote": "a jury in the U.S. District Court found the Company partially liable and awarded $243 million in damages"}],
+                  quantified_exposure="$243 million in damages"),
+        ]}
+        output, query = _run_agent(_reply(payload), _current_only, [2026],
+                                   legal={"Item 3": [cross_reference], "Item 8": [note]})
+        self.assertIn("LEGAL PROCEEDINGS (the legal-proceedings note of the financial statements; whole chunks)", query)
+        self.assertIn(f"[chunk:n13] {LAWSUIT_NOTE}", query)
+        self.assertNotIn("[chunk:i3]", query)
+        risk = output.identified_risks[0]
+        self.assertTrue(risk.evidence[0].verified)
+        self.assertEqual(risk.evidence[0].item, "Item 8")
+        self.assertEqual(risk.quantified_exposure, "$243 million in damages")
+        self.assertEqual((output.data_quality.legal_source, output.data_quality.legal_chunks), ("legal_note", 1))
+        self.assertEqual(next(c for c in output.citations if c["chunk_id"] == "n13")["item"], "Item 8")
 
 
 class TestRiskAnalystEnforcement(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.output, _ = _run_agent(_llm_result(_nvda_shaped_payload(), [LEGAL_ITEM_15]), _current_only, [2026])
+        cls.output, _ = _run_agent(_reply(_nvda_shaped_payload()), _current_only, [2026], legal=NVDA_LEGAL)
         cls.by_title = {r.risk_title: r for r in cls.output.identified_risks}
 
     def test_unverified_risk_dropped_and_counted(self):
@@ -310,7 +338,7 @@ class TestRiskAnalystDisclosureChange(unittest.TestCase):
             "primary_threat_risk_id": "R2",
             "primary_existential_threat": "Export licensing could close the China market.",
         }
-        output, query = _run_agent(_llm_result(payload), fetch, [2026, 2025])
+        output, query = _run_agent(_reply(payload), fetch, [2026, 2025])
 
         self.assertIn("DISCLOSURE CHANGES vs FY2025 Item 1A", query)
         changes = {r.risk_title: r.disclosure_change for r in output.identified_risks}
@@ -332,7 +360,7 @@ class TestRiskAnalystDisclosureChange(unittest.TestCase):
         self.assertTrue(any("1 of 3 quantified Item 1A disclosures" in n for n in output.data_quality.notes))
 
     def test_missing_prior_year_noted(self):
-        output, _ = _run_agent(_llm_result({"identified_risks": []}), _current_only, [2026, 2025])
+        output, _ = _run_agent(_reply({"identified_risks": []}), _current_only, [2026, 2025])
         self.assertIsNone(output.disclosure_changes)
         self.assertTrue(any("FY2025" in n and "not assessed" in n for n in output.data_quality.notes))
 
@@ -358,7 +386,7 @@ class TestRiskAnalystCoverageRepair(unittest.TestCase):
     ]})
 
     def test_repair_adds_missing_concentration_risk(self):
-        output, _, repair = _run_agent(_llm_result(self.FIRST_PASS), _current_only, [2026],
+        output, _, repair = _run_agent(_reply(self.FIRST_PASS), _current_only, [2026],
                                        repair_response=self.REPAIR, return_repair_mock=True)
         repair.assert_called_once()
         prompt = repair.call_args[0][0]
@@ -386,12 +414,12 @@ class TestRiskAnalystCoverageRepair(unittest.TestCase):
         self.assertTrue(any(c["chunk_id"] == "a1" for c in output.citations))
 
     def test_repair_skipped_when_material_figures_are_covered(self):
-        _, _, repair = _run_agent(_llm_result(_nvda_shaped_payload(), [LEGAL_ITEM_15]), _current_only, [2026],
+        _, _, repair = _run_agent(_reply(_nvda_shaped_payload()), _current_only, [2026], legal=NVDA_LEGAL,
                                   repair_response=self.REPAIR, return_repair_mock=True)
         repair.assert_not_called()
 
     def test_repair_failure_keeps_first_pass(self):
-        output, _ = _run_agent(_llm_result(self.FIRST_PASS), _current_only, [2026], repair_response=RuntimeError("timeout"))
+        output, _ = _run_agent(_reply(self.FIRST_PASS), _current_only, [2026], repair_response=RuntimeError("timeout"))
         self.assertEqual(len(output.identified_risks), 2)
         self.assertTrue(any("Coverage repair pass failed" in n for n in output.data_quality.notes))
         self.assertTrue(any("22% of total revenue" in t for t in output.data_quality.quantified_uncovered))
@@ -402,7 +430,7 @@ class TestRiskAnalystCoverageRepair(unittest.TestCase):
                   [{"chunk_id": "a1", "quote": "one customer represented 45% of total revenue in fiscal 2026"}],
                   quantified_exposure="45%"),
         ]})
-        output, _ = _run_agent(_llm_result(self.FIRST_PASS), _current_only, [2026], repair_response=bad)
+        output, _ = _run_agent(_reply(self.FIRST_PASS), _current_only, [2026], repair_response=bad)
         self.assertNotIn("Customer Concentration", [r.risk_title for r in output.identified_risks])
         self.assertEqual(output.data_quality.risks_dropped_unverified, 1)
         self.assertTrue(any("22% of total revenue" in t for t in output.data_quality.quantified_uncovered))
@@ -412,12 +440,11 @@ class TestRiskAnalystSectionLocation(unittest.TestCase):
     def test_item_1a_not_provided_skips_llm(self):
         statement = _chunk("n1", "Item 1A. Risk Factors. Not applicable. As a smaller reporting company, we are not required to provide this information.", 0)
         agent = RiskAnalystAgent()
-        mock_active = MagicMock()
         with patch(LOCATE_PATH, return_value=([statement], "heading_boundary")), \
-                patch.object(RiskAnalystAgent, "_get_or_create_agent", return_value=mock_active), \
+                patch.object(RiskAnalystAgent, "_run_judgement_llm") as judge, \
                 patch.object(RiskAnalystAgent, "_run_repair_llm") as repair:
             output = agent.analyze("test", 2026, available_fiscal_years=[2026])
-        mock_active.invoke.assert_not_called()
+        judge.assert_not_called()
         repair.assert_not_called()
         self.assertEqual(output.identified_risks, [])
         self.assertEqual(output.overall_risk_profile, "Not Assessed")
@@ -430,7 +457,7 @@ class TestRiskAnalystSectionLocation(unittest.TestCase):
         self.assertEqual(output.citations[0]["chunk_id"], "n1")
 
     def test_heading_boundary_location_is_noted(self):
-        output, query = _run_agent(_llm_result(_nvda_shaped_payload(), [LEGAL_ITEM_15]), _current_only, [2026],
+        output, query = _run_agent(_reply(_nvda_shaped_payload()), _current_only, [2026], legal=NVDA_LEGAL,
                                    located_by="heading_boundary")
         self.assertIn("[chunk:a1]", query)
         self.assertEqual(output.data_quality.section_located_by, "heading_boundary")
@@ -447,18 +474,23 @@ class TestRiskAnalystEdgeCases(unittest.TestCase):
                   [{"chunk_id": "m1", "quote": "Our manufacturing lead times can exceed 12 months"}],
                   quantified_exposure="12 months"),
         ]}
-        output, _ = _run_agent(_llm_result(payload), lambda t, fy, item="Item 1A": chunks, [2026])
+        output, _ = _run_agent(_reply(payload), lambda t, fy, item="Item 1A": chunks, [2026])
         risk = output.identified_risks[0]
         self.assertIsNone(risk.quantified_exposure)
         self.assertIn("Quantified exposure removed: not stated as a percentage or currency amount.", risk.adjustments)
 
     def test_rag_fallback_when_item_1a_missing(self):
-        tool_chunk = dict(LEGAL_ITEM_15, chunk_id="t1", item="Item 1A",
-                          content="Competition may intensify as customers design their own custom silicon accelerators for data centers.")
+        found = _chunk("t1", "Competition may intensify as customers design their own custom silicon accelerators for data centers.", 30)
+        earlier = _chunk("t0", "We depend on a limited number of suppliers for wafers and on third-party assembly and test partners.", 12)
         payload = {"identified_risks": [_risk("R1", "competition", "Custom Silicon Competition", "Medium", "High",
                                               [{"chunk_id": "t1", "quote": "customers design their own custom silicon accelerators"}])]}
-        output, query = _run_agent(_llm_result(payload, [tool_chunk]), lambda *a, **k: [], [2026])
+        with patch(SEARCH_PATH, side_effect=[[found], [earlier, found]] + [[]] * 6) as search:
+            output, query = _run_agent(_reply(payload), lambda *a, **k: [], [2026])
+        self.assertEqual(search.call_count, 8)
+        self.assertEqual(search.call_args.kwargs, {"section_item": "Item 1A", "limit": 6})
         self.assertIn("RETRIEVAL FALLBACK", query)
+        self.assertLess(query.index("[chunk:t0]"), query.index("[chunk:t1]"))
+        self.assertEqual(query.count("[chunk:t1]"), 1)
         self.assertEqual(output.data_quality.coverage_mode, "rag_fallback")
         self.assertEqual(output.data_quality.section_located_by, "not_found")
         self.assertTrue(any("could not be located" in n for n in output.data_quality.notes))
@@ -468,6 +500,17 @@ class TestRiskAnalystEdgeCases(unittest.TestCase):
         self.assertEqual(output.identified_risks[0].impact, "Medium")
         self.assertEqual(output.identified_risks[0].severity, "Moderate")
         self.assertTrue(any("no filing-stated magnitude" in a for a in output.identified_risks[0].adjustments))
+
+    def test_no_risk_text_skips_the_judge(self):
+        agent = RiskAnalystAgent()
+        with patch(LOCATE_PATH, side_effect=_as_locator(lambda *a, **k: [])), patch(SEARCH_PATH, return_value=[]), \
+                patch.object(RiskAnalystAgent, "_run_judgement_llm") as judge:
+            output = agent.analyze("test", 2026, available_fiscal_years=[2026])
+        judge.assert_not_called()
+        self.assertEqual(output.identified_risks, [])
+        self.assertEqual(output.data_quality.coverage_mode, "rag_fallback")
+        self.assertIn("No Item 1A text or retrieved risk passages were found, so the judge was not called.",
+                      output.data_quality.notes)
 
     def test_high_impact_requires_magnitude_or_realized_effect(self):
         chunks = [
@@ -480,7 +523,7 @@ class TestRiskAnalystEdgeCases(unittest.TestCase):
             _risk("R2", "Supply Chain & Concentration", "Recurring Supply Constraints", "High", "High",
                   [{"chunk_id": "h2", "quote": "We have experienced supply constraints in the past, which resulted in delayed shipments"}]),
         ]}
-        output, query = _run_agent(_llm_result(payload), lambda t, fy, item="Item 1A": chunks, [2026])
+        output, query = _run_agent(_reply(payload), lambda t, fy, item="Item 1A": chunks, [2026])
         by_title = {r.risk_title: r for r in output.identified_risks}
         self.assertEqual(by_title["Cyber Breach Disruption"].severity, "Moderate")
         self.assertEqual(by_title["Recurring Supply Constraints"].severity, "Severe")
@@ -488,14 +531,14 @@ class TestRiskAnalystEdgeCases(unittest.TestCase):
         self.assertNotIn("QUANTIFIED DISCLOSURES CHECKLIST", query)
 
     def test_query_lists_quantified_checklist(self):
-        _, query = _run_agent(_llm_result({"identified_risks": []}), _current_only, [2026])
+        _, query = _run_agent(_reply({"identified_risks": []}), _current_only, [2026])
         self.assertIn("QUANTIFIED DISCLOSURES CHECKLIST", query)
         self.assertIn("- [chunk:a1] For fiscal year 2026, sales to one direct customer represented 22% of total revenue", query)
         self.assertIn("- [chunk:a2] We incurred a $4.5 billion charge", query)
         self.assertNotIn("- [chunk:a5]", query)
 
     def test_empty_llm_output_reports_failure(self):
-        output, _ = _run_agent(_llm_result(None, raw="I was unable to complete the analysis."), _current_only, [2026])
+        output, _ = _run_agent(_reply(raw="I was unable to complete the analysis."), _current_only, [2026])
         self.assertEqual(output.identified_risks, [])
         self.assertIsNone(output.primary_threat_risk_id)
         self.assertEqual(output.overall_risk_profile, "Not Assessed")
@@ -512,7 +555,7 @@ class TestRiskAnalystEdgeCases(unittest.TestCase):
             _risk(f"R{i + 1}", "Operational", titles[i], "Medium", "Medium", [{"chunk_id": cid, "quote": text[:80]}])
             for i, (cid, text) in enumerate(many.items())
         ]}
-        output, _ = _run_agent(_llm_result(payload), lambda t, fy, item="Item 1A": chunks, [2026])
+        output, _ = _run_agent(_reply(payload), lambda t, fy, item="Item 1A": chunks, [2026])
         self.assertEqual(len(output.identified_risks), 8)
         self.assertTrue(any("2 lower-ranked verified risks omitted" in n for n in output.data_quality.notes))
 
@@ -524,7 +567,7 @@ class TestRiskAnalystEdgeCases(unittest.TestCase):
             {"risk_title": "", "risk_summary": "missing title"},
             "not a dict",
         ]}
-        output, _ = _run_agent(_llm_result(payload), _current_only, [2026])
+        output, _ = _run_agent(_reply(payload), _current_only, [2026])
         risk = output.identified_risks[0]
         self.assertEqual(risk.likelihood, "High")
         self.assertEqual(risk.impact, "Medium")
@@ -532,23 +575,6 @@ class TestRiskAnalystEdgeCases(unittest.TestCase):
         self.assertEqual(risk.financial_transmission, ["Revenue"])
         self.assertTrue(any("Impact not rated" in a for a in risk.adjustments))
         self.assertTrue(any("2 malformed risk entries" in n for n in output.data_quality.notes))
-
-    def test_structured_response_path_is_enforced(self):
-        structured = RiskAuditOutput(
-            ticker="TEST",
-            fiscal_year=2026,
-            identified_risks=[RiskItem(
-                risk_category="Operational", risk_title="Invented Risk", risk_summary="Not in the filing at all.",
-                likelihood="High", impact="High", severity="Severe",
-                evidence=[RiskEvidence(chunk_id="a1", quote="this sentence does not exist anywhere in the filing")],
-            )],
-            primary_threat_risk_id="R1",
-            primary_existential_threat="Invented.",
-        )
-        output, _ = _run_agent({"messages": [], "structured_response": structured}, _current_only, [2026])
-        self.assertEqual(output.identified_risks, [])
-        self.assertEqual(output.data_quality.risks_dropped_unverified, 1)
-        self.assertIsNone(output.primary_threat_risk_id)
 
 
 class TestRiskAnalystDatabase(unittest.TestCase):
@@ -593,7 +619,15 @@ class TestRiskAnalystDatabase(unittest.TestCase):
         self.assertTrue(diff.new_passages)
 
 
-class TestRepairCallSettings(unittest.TestCase):
+class TestLlmCallSettings(unittest.TestCase):
+    def test_judge_call_is_one_json_completion_with_the_system_prompt(self):
+        agent = RiskAnalystAgent()
+        with patch("app.agents.specialized.risk_analyst.agent_risk_analyst.complete_once", return_value="{}") as call:
+            agent._run_judgement_llm("p", None)
+        call.assert_called_once_with(
+            agent.model_name, "p", system_prompt=agent.get_system_prompt(), max_retries=5, json_mode=True, callbacks=None
+        )
+
     def test_repair_call_has_no_system_prompt_and_five_retries(self):
         agent = RiskAnalystAgent()
         with patch("app.agents.specialized.risk_analyst.agent_risk_analyst.complete_once", return_value="{}") as call:
