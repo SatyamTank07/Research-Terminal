@@ -11,7 +11,6 @@ from unittest.mock import MagicMock, patch
 from app.agents.shared.filing.narrative_search import (
     NarrativeChunkResult,
     retrieve_10k_narrative,
-    retrieve_10k_narrative_tool,
 )
 
 
@@ -166,31 +165,6 @@ class TestRAGNarrativeTools(unittest.TestCase):
             search_mode="hybrid",
         )
         self.assertGreater(len(hybrid_res), 0, "Hybrid search should return results")
-
-    def test_07_langchain_tool_decorator(self):
-        """Verify retrieve_10k_narrative_tool LangChain tool wrapper returns serialized dicts."""
-        tool_output = retrieve_10k_narrative_tool.invoke({
-            "ticker": "AAPL",
-            "fiscal_year": 2025,
-            "query": "iPhone products and services overview",
-            "section_item": "Item 1",
-            "limit": 2,
-        })
-        self.assertIsInstance(tool_output, list)
-        self.assertEqual(len(tool_output), 2)
-
-        first = tool_output[0]
-        self.assertIsInstance(first, dict)
-        self.assertIn("chunk_id", first)
-        self.assertIn("document_id", first)
-        self.assertIn("ticker", first)
-        self.assertIn("fiscal_year", first)
-        self.assertIn("item", first)
-        self.assertIn("breadcrumb", first)
-        self.assertIn("content", first)
-        self.assertIn("relevance_score", first)
-        self.assertEqual(first["ticker"], "AAPL")
-        self.assertEqual(first["fiscal_year"], 2025)
 
     def test_08_invalid_search_mode_guard(self):
         """Verify passing an unrecognized search_mode raises ValueError with clear guidance."""

@@ -1,20 +1,71 @@
-"""Screens the auditor's proposed input corrections: only known fields on an existing record are applied."""
+"""Screens the auditor's proposed input corrections: a correction must print its value in a table the judge was
+shown, and only known fields on an existing record are applied."""
 
 import copy
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Mapping, Optional, Tuple
 
+from app.agents.shared.figures import collect_known_figures
 from app.agents.specialized.financial_auditor.context.audit_inputs import (
     AnnualFinancialInput,
     BalanceSheetInput,
     PriorBalanceSheetInput,
 )
 from app.agents.specialized.financial_auditor.modules.statement_integrity.schema import InputCorrection
+from app.agents.specialized.financial_auditor.modules.statement_integrity.thresholds import (
+    CITED_FIGURE_TOLERANCE_ABS,
+    CITED_FIGURE_TOLERANCE_RATIO,
+)
 
 _CORRECTION_MODELS = {
     "annual": AnnualFinancialInput,
     "balance_sheet": BalanceSheetInput,
     "prior_balance_sheet": PriorBalanceSheetInput,
 }
+# Inputs are in $ millions; a table in thousands prints the same value x 1,000.
+_TABLE_SCALES = (1.0, 1000.0)
+
+
+def cites_figure(value: float, text: str) -> bool:
+    """Whether `value` ($ millions) is printed in `text`, as shown or x 1,000 for a table in thousands.
+
+    Zero always passes: tables print it as a dash."""
+    if value == 0:
+        return True
+    known = collect_known_figures(text)
+    for scale in _TABLE_SCALES:
+        target = abs(value) * scale
+        tolerance = max(CITED_FIGURE_TOLERANCE_ABS, CITED_FIGURE_TOLERANCE_RATIO * target)
+        if any(abs(k - target) <= tolerance for k in known):
+            return True
+    return False
+
+
+def citation_rejection(value: float, source_chunk_id: Optional[str], pool: Mapping[str, str]) -> Optional[str]:
+    """Why a cited figure is not supported (no cite, a table the judge was not shown, value not printed), else None."""
+    if not source_chunk_id:
+        return "no source table cited"
+    text = pool.get(source_chunk_id)
+    if text is None:
+        return f"cites chunk {source_chunk_id}, which was not among the tables shown"
+    if not cites_figure(value, text):
+        return f"{value:,.2f} is not printed in the cited table {source_chunk_id}"
+    return None
+
+
+def screen_cited_corrections(
+    corrections: Optional[List[InputCorrection]],
+    pool: Mapping[str, str],
+) -> Tuple[List[InputCorrection], List[Dict[str, Any]]]:
+    """Corrections whose value is printed in the table they cite; the rest are rejected with the reason."""
+    accepted: List[InputCorrection] = []
+    rejected: List[Dict[str, Any]] = []
+    for corr in corrections or []:
+        reason = citation_rejection(corr.value, corr.source_chunk_id, pool)
+        if reason:
+            rejected.append({**corr.model_dump(), "rejection": reason})
+        else:
+            accepted.append(corr)
+    return accepted, rejected
 
 
 def apply_input_corrections(

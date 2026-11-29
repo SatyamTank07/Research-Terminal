@@ -448,7 +448,7 @@
    "year_substituted": false
   },
   "financial_audit": {
-   "auditor_summary": "Auditor narrative unavailable; refer to the deterministic analytics and findings.",
+   "auditor_summary": "**Earnings Quality** FY2024 operating income was $123,216M and net income $93,736M. No one-off items were normalized. Accruals were -$24,518M, non-operating income 0.22% of operating income, and the effective tax rate 24.09%.\n\n**Cash Flow Durability** Operating cash flow was $118,254M against net income of $93,736M; free cash flow was $108,807M versus $99,584M in FY2023, and SBC-adjusted free cash flow $97,119M.\n\n**Margins & Cost Structure** Gross margin was 46.21% and operating margin 31.51%, against 29.82% in FY2023; revenue growth was 2.02%.\n\n**Balance Sheet & Returns** Liquid cash (cash plus marketable securities) was $156,650M against total debt of $106,629M, a net cash position of $50,021M. The current ratio is 0.87x; ROIC is 1035.58% on average capital and ROE 157.41%.\n\n**Forensic Findings & Monitoring** No high or medium forensic findings; see the full findings table.",
    "balance_sheet": {
     "cash_and_equivalents": 29943.0,
     "current_assets": 152987.0,
@@ -1204,7 +1204,6 @@
     "reconciliation_log": [
      "No refinement requested by the auditor; deterministic baseline retained."
     ],
-    "summary_may_be_stale": false,
     "warnings": []
    },
    "earnings_quality": [

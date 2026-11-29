@@ -44,9 +44,6 @@ class AuditDataQuality(BaseModel):
         default_factory=dict, description="FY<year>.<field> -> source statement, row labels, chunk_id"
     )
     warnings: List[str] = Field(default_factory=list)
-    summary_may_be_stale: bool = Field(
-        False, description="True when inputs were corrected after the LLM wrote the auditor summary"
-    )
 
 
 class InputCorrection(BaseModel):

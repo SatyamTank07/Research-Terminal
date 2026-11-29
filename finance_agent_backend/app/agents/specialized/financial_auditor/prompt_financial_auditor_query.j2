@@ -3,27 +3,31 @@ EXTRACTION MODE: {{ extraction_mode }}
 Audit window: {{ audit_years | join(', ') }}
 {% if available_years_str %}Filings in the database catalog: {{ available_years_str }}
 {% endif %}
-{% if extraction_mode == "deterministic" %}
-The statements below were machine-parsed and the baseline audit was computed in code. Follow the deterministic-mode protocol:
-verify, normalize non-recurring / non-core items (refine_financial_audit_tool, at most once), review restatements, then write the auditor_summary.
+
+Follow the protocol: verify the inputs, propose cited one-off adjustments and explain the cross-filing differences.
+{% if extraction_json %}
 
 [EXTRACTION DIAGNOSTICS]
 {{ extraction_json }}
+{% endif %}
+
+[AUDIT INPUTS]
+{{ inputs_json }}
 
 [BASELINE AUDIT (authoritative numbers)]
 {{ baseline_json }}
-{% for statement, table in clean_tables.items() %}
+{% for table in statements %}
 
-[{{ statement | upper }} — parsed table]
-{{ table }}
+[STATEMENT TABLE: {{ table.statement | upper }}] [chunk:{{ table.chunk_id }}]
+{{ table.text }}
 {% endfor %}
-{% else %}
-The statements could not be machine-parsed{% if extraction_json %} completely (partial diagnostics below){% endif %}. Follow the llm_fallback protocol:
-retrieve the three primary statements, transcribe EVERY available line item for {{ audit_years | join(', ') }} plus the latest and prior balance sheets,
-call audit_financial_metrics_tool exactly once, then write the auditor_summary.
-{% if extraction_json %}
+{% for table in footnotes %}
 
-[PARTIAL EXTRACTION DIAGNOSTICS]
-{{ extraction_json }}
-{% endif %}
+[FOOTNOTE TABLE: {{ table.title }}] [chunk:{{ table.chunk_id }}]
+{{ table.text }}
+{% endfor %}
+{% if not footnotes %}
+
+[FOOTNOTE TABLES]
+No footnote tables on one-off items were found; propose adjustments only from the statement tables.
 {% endif %}

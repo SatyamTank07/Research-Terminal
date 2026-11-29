@@ -2229,7 +2229,7 @@
    "year_substituted": false
   },
   "financial_audit": {
-   "auditor_summary": "Auditor narrative unavailable; refer to the deterministic analytics and findings.",
+   "auditor_summary": "**Earnings Quality** FY2025 operating income was $79,975M and net income $77,670M. No one-off items were normalized. Accruals were -$61,844M, non-operating income 21.68% of operating income, and the effective tax rate 19.61%.\n\n**Cash Flow Durability** Operating cash flow was $139,514M against net income of $77,670M; free cash flow was $7,695M versus $32,878M in FY2024, and SBC-adjusted free cash flow -$11,772M.\n\n**Margins & Cost Structure** Gross margin was 50.29% and operating margin 11.16%, against 10.75% in FY2024; revenue growth was 12.38%.\n\n**Balance Sheet & Returns** Liquid cash (cash plus marketable securities) was $123,029M against total debt of $65,648M, a net cash position of $57,381M. The current ratio is 1.05x; ROIC is 21.75% on average capital and ROE 22.29%.\n\n**Forensic Findings & Monitoring** High / medium findings, most severe first: NON_CORE_INCOME_DEPENDENCE (medium, FY2025); SBC_INTENSITY (medium, FY2024); SBC_INTENSITY (medium, FY2023); TAX_ANOMALY (medium, FY2022); SBC_INTENSITY (medium, FY2022); and 2 more. See the findings table for each one's evidence.",
    "balance_sheet": {
     "cash_and_equivalents": 86810.0,
     "current_assets": 229083.0,
@@ -3535,7 +3535,6 @@
     "reconciliation_log": [
      "No refinement requested by the auditor; deterministic baseline retained."
     ],
-    "summary_may_be_stale": false,
     "warnings": [
      "FY2023: income tax line is presented benefit-positive; normalized to expense-positive (7,120.0).",
      "FY2024: income tax line is presented benefit-positive; normalized to expense-positive (9,265.0).",

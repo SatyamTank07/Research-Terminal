@@ -150,14 +150,12 @@ def record_data_quality(
     integrity: Optional[StatementIntegrity],
     mode: str,
     log: List[str],
-    stale: bool,
 ) -> AuditDataQuality:
     if extraction is None or integrity is None:
         return AuditDataQuality(
             extraction_mode=mode,
             reconciliation_log=log,
             warnings=["Primary statements could not be retrieved or parsed; inputs transcribed by the LLM."],
-            summary_may_be_stale=stale,
         )
     return AuditDataQuality(
         extraction_mode=mode,
@@ -168,7 +166,6 @@ def record_data_quality(
         reconciliation_log=log,
         field_provenance=extraction.field_provenance,
         warnings=extraction.warnings,
-        summary_may_be_stale=stale,
     )
 
 

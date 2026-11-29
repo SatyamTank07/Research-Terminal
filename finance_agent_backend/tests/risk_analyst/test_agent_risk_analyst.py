@@ -21,7 +21,7 @@ from unittest.mock import MagicMock, patch
 
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.risk_analyst import RiskAnalystAgent, RiskAuditOutput, RiskEvidence, RiskItem
-from app.agents.shared.filing.narrative_search import NarrativeChunkResult, retrieve_10k_narrative_tool
+from app.agents.shared.filing.narrative_search import NarrativeChunkResult, retrieve_10k_narrative
 from app.agents.shared.filing.sections import fetch_section_chunks, locate_section_chunks
 from app.agents.specialized.risk_analyst.modules.disclosure_changes import diff_risk_disclosures
 
@@ -585,15 +585,15 @@ class TestRiskAnalystDatabase(unittest.TestCase):
         mock_embedder = MagicMock()
         mock_embedder.embed_query.return_value = [0.01] * 1536
         mock_get_embedder.return_value = mock_embedder
-        chunks = retrieve_10k_narrative_tool.invoke({
-            "ticker": "AAPL", "fiscal_year": 2025, "query": "supplier reliance single source components",
-            "section_item": "Item 1A", "limit": 3,
-        })
+        chunks = retrieve_10k_narrative(
+            ticker="AAPL", fiscal_year=2025, query="supplier reliance single source components",
+            section_item="Item 1A", limit=3,
+        )
         if not chunks:
             self.skipTest("AAPL FY2025 not ingested")
         for c in chunks:
-            self.assertEqual(c["ticker"], "AAPL")
-            self.assertTrue(c["chunk_id"])
+            self.assertEqual(c.ticker, "AAPL")
+            self.assertTrue(c.chunk_id)
 
     def test_heading_boundary_recovers_mislabeled_item_1a(self):
         chunks, located_by = locate_section_chunks("AMZN", 2025, "Item 1A")

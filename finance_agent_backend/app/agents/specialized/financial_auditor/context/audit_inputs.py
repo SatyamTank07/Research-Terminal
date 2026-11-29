@@ -1,7 +1,7 @@
 """The audit inputs every module reads: annual line items, the latest and prior balance sheets, and the window guards.
 
-All dollar amounts in $ millions, shares in millions, CapEx as a positive magnitude. The field names, aliases
-and descriptions form the `audit_financial_metrics_tool` schema the LLM transcribes into in llm_fallback mode.
+All dollar amounts in $ millions, shares in millions, CapEx as a positive magnitude. The field names and aliases
+are what the llm_fallback transcription may return (`context/transcribe.j2`).
 """
 
 from typing import Any, Dict, List, Optional, Tuple

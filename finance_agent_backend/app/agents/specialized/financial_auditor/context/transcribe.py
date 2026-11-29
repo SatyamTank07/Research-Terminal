@@ -1,15 +1,46 @@
-"""llm_fallback reconciliation: line items the LLM left out of its transcription are filled from parsed statements."""
+"""llm_fallback: the transcription prompt over the fetched statement tables, and the reconciliation that fills line
+items the LLM left out from the parsed statements."""
 
-from typing import Any, Dict, List
+import json
+from typing import Any, Dict, List, Optional
 
+from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.financial_auditor.context.audit_inputs import (
     AnnualFinancialInput,
     BalanceSheetInput,
     PriorBalanceSheetInput,
+    validate_audit_inputs,
 )
 from app.agents.specialized.financial_auditor.context.extract import ExtractionResult
 
 GAP_FILL_DISAGREEMENT_PCT = 1.0
+
+
+def render_transcription_prompt(
+    *,
+    ticker: str,
+    audit_years: List[int],
+    tables: Dict[str, List[Dict[str, Any]]],
+    extraction_diagnostics: Optional[Dict[str, Any]],
+) -> str:
+    """The transcription prompt: every fetched statement table (target and prior filings) with its chunk id."""
+    return render_prompt(
+        "financial_auditor", "context/transcribe.j2",
+        ticker=ticker,
+        audit_years=audit_years,
+        tables={st: items for st, items in tables.items() if items},
+        extraction_json=json.dumps(extraction_diagnostics, default=str) if extraction_diagnostics else None,
+    )
+
+
+def canonical_inputs(inputs: Dict[str, Any]) -> Dict[str, Any]:
+    """Validated audit inputs as plain dicts keyed by field name (aliases resolved); raises on invalid inputs."""
+    annual, balance_sheet, prior = validate_audit_inputs(inputs)
+    return {
+        "annual_financials": [a.model_dump(exclude_none=True) for a in annual],
+        "balance_sheet": balance_sheet.model_dump(exclude_none=True),
+        "prior_balance_sheet": prior.model_dump(exclude_none=True) if prior else None,
+    }
 
 
 def gap_fill_transcribed_inputs(args: Dict[str, Any], extraction: ExtractionResult) -> Dict[str, Any]:

@@ -1,0 +1,129 @@
+"""The agent's write step: one LLM call writes the five-paragraph auditor summary over the final audit.
+
+The write prompt shows the final numbers (after the judge's proposals were screened and the audit re-run) and what
+was applied or rejected, so the summary can never describe a number that changed after it was written. Code checks
+the prose: a sentence whose figures are absent from the write prompt is removed. An empty or failed reply takes the
+code-written summary.
+"""
+
+import json
+import logging
+from typing import Any, Callable, Dict, List, Optional
+
+from app.agents.shared.figures import collect_known_figures, strip_unverified_sentences
+from app.agents.shared.llm_call import parse_json_content
+from app.agents.shared.prompts import render_prompt
+
+logger = logging.getLogger("finance_agent.agents.financial_auditor")
+
+SUMMARY_LABELS = (
+    "Earnings Quality",
+    "Cash Flow Durability",
+    "Margins & Cost Structure",
+    "Balance Sheet & Returns",
+    "Forensic Findings & Monitoring",
+)
+MAX_LISTED_FINDINGS = 5
+
+
+def render_write_prompt(
+    *,
+    ticker: str,
+    fiscal_year: int,
+    extraction_mode: str,
+    audit: Dict[str, Any],
+    reconciliation_log: List[str],
+    restatement_notes: List[str],
+) -> str:
+    return render_prompt(
+        "financial_auditor", "write.j2",
+        ticker=ticker,
+        fiscal_year=fiscal_year,
+        extraction_mode=extraction_mode,
+        audit_json=json.dumps(audit, default=str),
+        reconciliation_log=reconciliation_log,
+        restatement_notes=restatement_notes,
+        labels=SUMMARY_LABELS,
+    )
+
+
+def write_auditor_summary(prompt: str, complete: Callable[[str], str]) -> Optional[str]:
+    """The verified summary, or None when the reply is empty, fails or loses every sentence. Never raises."""
+    try:
+        raw = parse_json_content(complete(prompt))
+    except Exception as e:
+        logger.warning(f"Auditor summary LLM failed: {e}; using the code-written summary.")
+        return None
+    text = raw.get("auditor_summary")
+    if not isinstance(text, str) or not text.strip():
+        return None
+    kept, removed = strip_unverified_sentences(text.strip(), collect_known_figures(prompt))
+    if removed:
+        logger.warning(f"Auditor summary: removed {removed} sentence(s) citing figures absent from the final audit.")
+    return kept.strip() or None
+
+
+def _money(value: Optional[float]) -> str:
+    if value is None:
+        return "n/a"
+    return f"-${-value:,.0f}M" if value < 0 else f"${value:,.0f}M"
+
+
+def _pct(value: Optional[float]) -> str:
+    return "n/a" if value is None else f"{value:.2f}%"
+
+
+def code_summary(audit: Dict[str, Any]) -> str:
+    """Five labelled paragraphs written from the final audit's own figures."""
+    history = audit["multi_year_history"]
+    latest, prior = history[-1], (history[-2] if len(history) > 1 else None)
+    year = latest["fiscal_year"]
+    quality = next((q for q in audit["earnings_quality"] if q["fiscal_year"] == year), {})
+    bs = audit["balance_sheet"]
+    returns = audit["profitability_and_return_ratios"]
+    solvency = audit["solvency_and_liquidity_ratios"]
+
+    labels = [a["label"] for a in quality.get("adjustments") or []]
+    normalized = (
+        f"After removing {', '.join(labels)}, normalized operating income is "
+        f"{_money(quality.get('normalized_operating_income'))} and normalized net income "
+        f"{_money(quality.get('normalized_net_income'))}."
+        if labels else "No one-off items were normalized."
+    )
+    earnings = (
+        f"FY{year} operating income was {_money(latest['operating_income'])} and net income "
+        f"{_money(latest['net_income'])}. {normalized} Accruals were {_money(quality.get('accruals'))}, "
+        f"non-operating income {_pct(quality.get('non_operating_to_operating_income_pct'))} of operating income, "
+        f"and the effective tax rate {_pct(returns.get('effective_tax_rate_pct'))}."
+    )
+    cash = (
+        f"Operating cash flow was {_money(latest['operating_cash_flow'])} against net income of "
+        f"{_money(latest['net_income'])}; free cash flow was {_money(latest['free_cash_flow'])}"
+        + (f" versus {_money(prior['free_cash_flow'])} in FY{prior['fiscal_year']}" if prior else "")
+        + f", and SBC-adjusted free cash flow {_money(quality.get('sbc_adjusted_fcf'))}."
+    )
+    margins = (
+        f"Gross margin was {_pct(latest.get('gross_margin_pct'))} and operating margin "
+        f"{_pct(latest['operating_margin_pct'])}"
+        + (f", against {_pct(prior['operating_margin_pct'])} in FY{prior['fiscal_year']}" if prior else "")
+        + f"; revenue growth was {_pct(latest.get('revenue_growth_pct'))}."
+    )
+    position = "net cash" if bs["net_cash_position"] else "net debt"
+    current_ratio = solvency.get("current_ratio")
+    balance = (
+        f"Liquid cash (cash plus marketable securities) was {_money(bs['total_liquid_cash'])} against total debt of "
+        f"{_money(bs['total_debt'])}, a {position} position of {_money(abs(bs['net_debt']))}. The current ratio is "
+        f"{'n/a' if current_ratio is None else f'{current_ratio:.2f}x'}; ROIC is "
+        f"{_pct(returns.get('roic_pct'))} on {returns.get('capital_basis')} capital and ROE "
+        f"{_pct(returns.get('roe_pct'))}."
+    )
+    severe = [f for f in audit["forensic_findings"] if f.get("severity") in ("high", "medium")]
+    listed = "; ".join(f"{f['code']} ({f['severity']}, FY{f.get('fiscal_year')})" for f in severe[:MAX_LISTED_FINDINGS])
+    more = f"; and {len(severe) - MAX_LISTED_FINDINGS} more" if len(severe) > MAX_LISTED_FINDINGS else ""
+    findings = (
+        f"High / medium findings, most severe first: {listed}{more}. See the findings table for each one's evidence."
+        if severe else "No high or medium forensic findings; see the full findings table."
+    )
+    return "\n\n".join(
+        f"**{label}** {text}" for label, text in zip(SUMMARY_LABELS, (earnings, cash, margins, balance, findings))
+    )

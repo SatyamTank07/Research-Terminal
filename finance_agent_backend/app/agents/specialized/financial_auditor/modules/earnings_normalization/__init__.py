@@ -8,12 +8,16 @@ from app.agents.specialized.financial_auditor.modules.earnings_normalization.sch
     NormalizationAdjustment,
     NormalizedYear,
 )
-from app.agents.specialized.financial_auditor.modules.earnings_normalization.verify import screen_normalization_adjustments
+from app.agents.specialized.financial_auditor.modules.earnings_normalization.verify import (
+    screen_cited_adjustments,
+    screen_normalization_adjustments,
+)
 
 __all__ = [
     "NormalizationAdjustment",
     "NormalizedYear",
     "normalize_earnings",
+    "screen_cited_adjustments",
     "screen_earnings_normalization",
     "screen_normalization_adjustments",
 ]

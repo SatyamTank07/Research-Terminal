@@ -4,6 +4,10 @@ from app.agents.specialized.financial_auditor.context.extract import REQUIRED_AN
 
 IDENTITY_TOLERANCE_PCT = 0.5
 
+# A cited value matches a printed figure within 0.2% (or $0.5M): the judge may round a table in thousands.
+CITED_FIGURE_TOLERANCE_RATIO = 0.002
+CITED_FIGURE_TOLERANCE_ABS = 0.5
+
 # Fields that an institutional audit expects to find; drives the completeness score.
 EXPECTED_LATEST_FIELDS = REQUIRED_ANNUAL_FIELDS + [
     "gross_profit_or_cost_of_revenue",

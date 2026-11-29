@@ -1,9 +1,11 @@
-"""Screens the auditor's proposed one-off adjustments: only discrete, non-recurring items are accepted."""
+"""Screens the auditor's proposed one-off adjustments: the amount must be printed in a table the judge was shown,
+and only discrete, non-recurring items are accepted."""
 
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from app.agents.specialized.financial_auditor.context.audit_inputs import AnnualFinancialInput
+from app.agents.specialized.financial_auditor.modules.statement_integrity import citation_rejection
 from app.agents.specialized.financial_auditor.modules.earnings_normalization.schema import NormalizationAdjustment
 from app.agents.specialized.financial_auditor.modules.earnings_normalization.thresholds import SUBTOTAL_MATCH_TOLERANCE_RATIO
 
@@ -19,6 +21,22 @@ _DISCRETE_TAX_EVENT = re.compile(
     r"valuation[- ]allowance|remeasure|re-measure|settlement|tax (?:act|reform|law)|tax cuts|tcja|enact|"
     r"repatriat|transition tax|one[- ]time|discrete|intra[- ]entity|ip transfer|uncertain tax|statute"
 )
+
+
+def screen_cited_adjustments(
+    adjustments: Optional[List[NormalizationAdjustment]],
+    pool: Mapping[str, str],
+) -> Tuple[List[NormalizationAdjustment], List[Dict[str, Any]]]:
+    """Adjustments whose amount is printed in the table they cite; the rest are rejected with the reason."""
+    accepted: List[NormalizationAdjustment] = []
+    rejected: List[Dict[str, Any]] = []
+    for adj in adjustments or []:
+        reason = citation_rejection(adj.amount, adj.source_chunk_id, pool)
+        if reason:
+            rejected.append({**adj.model_dump(), "rejection": reason})
+        else:
+            accepted.append(adj)
+    return accepted, rejected
 
 
 def screen_normalization_adjustments(

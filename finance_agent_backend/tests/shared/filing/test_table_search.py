@@ -10,7 +10,6 @@ from app.agents.shared.filing.table_search import (
     TableChunkResult,
     retrieve_10k_tables,
     retrieve_multiyear_financial_series,
-    retrieve_10k_tables_tool,
 )
 
 
@@ -160,21 +159,6 @@ class TestRAGTableTools(unittest.TestCase):
         )
         self.assertGreater(len(results), 0, "Should find equity schedule via keyword filter")
         self.assertIn("shareholders’ equity", results[0].table_markdown.lower())
-
-    def test_09_langchain_tool_wrapper(self):
-        """Verify LangChain @tool wrapper executes cleanly and returns serializable dicts."""
-        tool_output = retrieve_10k_tables_tool.invoke({
-            "ticker": "AAPL",
-            "fiscal_year": 2025,
-            "statement_type": "income_statement",
-            "section_item": "Item 8",
-        })
-        self.assertIsInstance(tool_output, list)
-        self.assertGreater(len(tool_output), 0)
-        self.assertIn("chunk_id", tool_output[0])
-        self.assertIn("table_markdown", tool_output[0])
-        self.assertIn("breadcrumb", tool_output[0])
-
 
     def test_10_nvda_2026_income_statement_fallback(self):
         """Verify NVDA FY2026 Income Statement retrieval via automatic section fallback from Item 8."""

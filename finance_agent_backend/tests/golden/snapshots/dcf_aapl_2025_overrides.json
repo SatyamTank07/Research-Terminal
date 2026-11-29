@@ -426,7 +426,7 @@
    "year_substituted": false
   },
   "financial_audit": {
-   "auditor_summary": "Auditor narrative unavailable; refer to the deterministic analytics and findings.",
+   "auditor_summary": "**Earnings Quality** Operating income rose 7.98% to $133,050M and net income reached $112,010M; no one-off items were normalized, accruals were $528M and the effective tax rate was 15.61%. Non-operating income was -0.24% of operating income, so reported earnings are core earnings.\n\n**Cash Flow Durability** Operating cash flow of $111,482M ran slightly below net income of $112,010M. Free cash flow fell 9.23% to $98,767M as operating cash flow dropped $6,772M and capex rose $3,268M; SBC-adjusted free cash flow was $85,904M.\n\n**Margins & Cost Structure** Gross margin widened 70 bps to 46.91% and operating margin 46 bps to 31.97%, although operating expenses grew 8.15% against revenue growth of 6.43%. The cash conversion cycle was -71.1 days.\n\n**Balance Sheet & Returns** Liquid cash of $132,420M exceeds total debt of $98,657M, a net cash position of $33,763M, with a current ratio of 0.89x. ROIC is 478.82% on average capital and ROE 171.42%, both inflated by a small equity base; diluted shares fell 2.62%.\n\n**Forensic Findings & Monitoring** EARNINGS_QUALITY_DIVERGENCE (high): net income rose 19.50% while operating cash flow fell 5.73%. Monitor whether operating cash flow catches up with earnings next year.",
    "balance_sheet": {
     "cash_and_equivalents": 35934.0,
     "current_assets": 147957.0,
@@ -1320,7 +1320,6 @@
     "reconciliation_log": [
      "No refinement requested by the auditor; deterministic baseline retained."
     ],
-    "summary_may_be_stale": false,
     "warnings": []
    },
    "earnings_quality": [
