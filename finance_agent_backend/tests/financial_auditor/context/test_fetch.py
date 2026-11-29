@@ -4,7 +4,10 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from app.agents.specialized.financial_auditor.context.fetch import (
+    FOOTNOTE_CHAR_BUDGET,
+    FOOTNOTE_KEYWORDS,
     STATEMENT_TYPES,
+    fetch_footnote_tables,
     fetch_statement_tables,
     resolve_audit_window,
 )
@@ -44,6 +47,43 @@ class TestFetchStatementTables(unittest.TestCase):
         with patch("app.database.SessionLocal"), patch(RETRIEVE, side_effect=RuntimeError("db down")):
             self.assertEqual(fetch_statement_tables("AAPL", 2025, [2025]), {})
 
+
+def _table(chunk_id, chars=100):
+    hit = MagicMock()
+    hit.chunk_id = chunk_id
+    hit.table_markdown = "x" * chars
+    hit.model_dump.return_value = {"chunk_id": chunk_id}
+    return hit
+
+
+class TestFetchFootnoteTables(unittest.TestCase):
+    def _fetch(self, side_effect, exclude=()):
+        with patch("app.database.SessionLocal"), patch(RETRIEVE, side_effect=side_effect) as retrieve:
+            tables = fetch_footnote_tables("TSLA", 2025, exclude)
+        return [t["chunk_id"] for t in tables], retrieve
+
+    def test_one_search_per_keyword_on_the_target_filing(self):
+        _, retrieve = self._fetch(lambda *a, **k: [])
+        self.assertEqual([c.kwargs["keyword_filter"] for c in retrieve.call_args_list], list(FOOTNOTE_KEYWORDS))
+        self.assertEqual({c.args[:2] for c in retrieve.call_args_list}, {("TSLA", 2025)})
+
+    def test_each_table_once_in_keyword_order_and_statement_tables_skipped(self):
+        hits = {"restructuring": [_table("r1"), _table("is")], "impairment": [_table("r1"), _table("i1")]}
+        ids, _ = self._fetch(lambda *a, keyword_filter, **k: hits.get(keyword_filter, []), exclude={"is"})
+        self.assertEqual(ids, ["r1", "i1"])
+
+    def test_whole_tables_are_kept_while_they_fit_the_budget(self):
+        hits = {"restructuring": [_table("big", FOOTNOTE_CHAR_BUDGET - 50), _table("too_big", 100), _table("fits", 50)]}
+        ids, _ = self._fetch(lambda *a, keyword_filter, **k: hits.get(keyword_filter, []))
+        self.assertEqual(ids, ["big", "fits"])
+
+    def test_a_failed_search_is_skipped(self):
+        def search(*a, keyword_filter, **k):
+            if keyword_filter == "restructuring":
+                raise RuntimeError("timeout")
+            return [_table("i1")] if keyword_filter == "impairment" else []
+        ids, _ = self._fetch(search)
+        self.assertEqual(ids, ["i1"])
 
 if __name__ == "__main__":
     unittest.main()

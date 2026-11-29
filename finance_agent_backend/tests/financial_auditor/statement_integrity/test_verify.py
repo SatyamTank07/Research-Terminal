@@ -3,7 +3,12 @@
 import unittest
 
 from app.agents.specialized.financial_auditor.context import build_statement_grids, extract_audit_inputs
-from app.agents.specialized.financial_auditor.modules.statement_integrity import InputCorrection, apply_input_corrections
+from app.agents.specialized.financial_auditor.modules.statement_integrity import (
+    InputCorrection,
+    apply_input_corrections,
+    cites_figure,
+    screen_cited_corrections,
+)
 from tests.statement_fixtures import tsla_payloads
 
 
@@ -47,6 +52,51 @@ class TestApplyInputCorrections(unittest.TestCase):
         ])
         self.assertEqual(out["rejected"][0]["rejection"], "no prior_balance_sheet record for FY2025")
 
+
+TABLE_IN_MILLIONS = "| Short-term investments | 27,546 | 20,424 |\n| Total current liabilities | $ | 31,714 |"
+TABLE_IN_THOUSANDS = "| (in thousands) |\n| Restructuring charges | (1,993,456) | 850,000 |"
+
+
+class TestCitesFigure(unittest.TestCase):
+    def test_a_value_printed_in_a_table_in_millions(self):
+        self.assertTrue(cites_figure(27546.0, TABLE_IN_MILLIONS))
+
+    def test_a_table_in_thousands_prints_the_value_times_1000_and_may_be_rounded(self):
+        self.assertTrue(cites_figure(1993.5, TABLE_IN_THOUSANDS))
+        self.assertTrue(cites_figure(850.0, TABLE_IN_THOUSANDS))
+
+    def test_a_negative_value_matches_a_figure_in_parentheses(self):
+        self.assertTrue(cites_figure(-1993.456, TABLE_IN_THOUSANDS))
+
+    def test_a_value_the_table_does_not_print_fails(self):
+        self.assertFalse(cites_figure(27000.0, TABLE_IN_MILLIONS))
+
+    def test_zero_passes_because_tables_print_it_as_a_dash(self):
+        self.assertTrue(cites_figure(0.0, TABLE_IN_MILLIONS))
+
+
+class TestScreenCitedCorrections(unittest.TestCase):
+    POOL = {"bs": TABLE_IN_MILLIONS}
+
+    def _correction(self, value, chunk):
+        return InputCorrection(target="balance_sheet", fiscal_year=2025, field="current_liabilities",
+                               value=value, reason="Balance sheet row", source_chunk_id=chunk)
+
+    def test_a_value_printed_in_the_cited_table_is_accepted(self):
+        accepted, rejected = screen_cited_corrections([self._correction(31714.0, "bs")], self.POOL)
+        self.assertEqual((len(accepted), rejected), (1, []))
+
+    def test_a_correction_without_a_cite_is_rejected(self):
+        _, rejected = screen_cited_corrections([self._correction(31714.0, None)], self.POOL)
+        self.assertEqual(rejected[0]["rejection"], "no source table cited")
+
+    def test_a_cite_to_a_table_the_judge_was_not_shown_is_rejected(self):
+        _, rejected = screen_cited_corrections([self._correction(31714.0, "other")], self.POOL)
+        self.assertIn("not among the tables shown", rejected[0]["rejection"])
+
+    def test_a_value_the_cited_table_does_not_print_is_rejected(self):
+        _, rejected = screen_cited_corrections([self._correction(30000.0, "bs")], self.POOL)
+        self.assertEqual(rejected[0]["rejection"], "30,000.00 is not printed in the cited table bs")
 
 if __name__ == "__main__":
     unittest.main()

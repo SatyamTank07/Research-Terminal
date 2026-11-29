@@ -15,7 +15,12 @@ from app.agents.specialized.financial_auditor.modules.statement_integrity.schema
     InputCorrection,
     StatementIntegrity,
 )
-from app.agents.specialized.financial_auditor.modules.statement_integrity.verify import apply_input_corrections
+from app.agents.specialized.financial_auditor.modules.statement_integrity.verify import (
+    apply_input_corrections,
+    citation_rejection,
+    cites_figure,
+    screen_cited_corrections,
+)
 
 __all__ = [
     "AuditDataQuality",
@@ -25,9 +30,12 @@ __all__ = [
     "apply_input_corrections",
     "assess_statement_integrity",
     "check_accounting_identities",
+    "citation_rejection",
+    "cites_figure",
     "flag_data_quality",
     "note_restatements",
     "record_data_quality",
     "score_completeness",
+    "screen_cited_corrections",
     "summarize_for_judge",
 ]

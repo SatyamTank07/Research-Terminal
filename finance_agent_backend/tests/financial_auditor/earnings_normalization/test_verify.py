@@ -5,6 +5,7 @@ import unittest
 from app.agents.specialized.financial_auditor.context.audit_inputs import AnnualFinancialInput
 from app.agents.specialized.financial_auditor.modules.earnings_normalization import (
     NormalizationAdjustment,
+    screen_cited_adjustments,
     screen_normalization_adjustments,
 )
 
@@ -39,6 +40,25 @@ class TestScreenNormalizationAdjustments(unittest.TestCase):
     def test_an_amount_equal_to_the_whole_non_operating_subtotal_is_rejected(self):
         self.assertIn("non-operating income subtotal", _screen("Gain on sale", amount=10.0)["rejected"][0]["rejection"])
 
+
+class TestScreenCitedAdjustments(unittest.TestCase):
+    POOL = {"credits": "| Automotive regulatory credits | 1,993 | 2,763 | 1,790 |"}
+
+    def _adjustment(self, amount, chunk):
+        return NormalizationAdjustment(fiscal_year=2025, label="Automotive regulatory credits", amount=amount,
+                                       direction="inflated_reported_earnings", source_chunk_id=chunk)
+
+    def test_an_amount_printed_in_the_cited_table_is_accepted(self):
+        accepted, rejected = screen_cited_adjustments([self._adjustment(1993.0, "credits")], self.POOL)
+        self.assertEqual((len(accepted), rejected), (1, []))
+
+    def test_an_amount_the_cited_table_does_not_print_is_rejected(self):
+        _, rejected = screen_cited_adjustments([self._adjustment(2000.0, "credits")], self.POOL)
+        self.assertIn("is not printed in the cited table credits", rejected[0]["rejection"])
+
+    def test_an_uncited_adjustment_is_rejected(self):
+        _, rejected = screen_cited_adjustments([self._adjustment(1993.0, None)], self.POOL)
+        self.assertEqual(rejected[0]["rejection"], "no source table cited")
 
 if __name__ == "__main__":
     unittest.main()

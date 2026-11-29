@@ -1,7 +1,8 @@
-"""Which filings the audit reads: the audit window and the Item 8 primary statements behind it."""
+"""Which filings the audit reads: the audit window, the Item 8 primary statements behind it and the footnote
+tables that disclose one-off items."""
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Collection, Dict, List, Optional
 
 from app.agents.shared.filing.table_search import retrieve_10k_tables
 
@@ -9,6 +10,22 @@ logger = logging.getLogger("finance_agent.agents.financial_auditor")
 
 STATEMENT_TYPES = ("income_statement", "balance_sheet", "cash_flow")
 MAX_FILINGS = 3
+
+# One search per kind of one-off item an analyst strips from reported earnings, plus the tax note.
+FOOTNOTE_KEYWORDS = (
+    "restructuring",
+    "impairment",
+    "valuation allowance",
+    "income tax",
+    "other income",
+    "gain on",
+    "loss on",
+    "litigation",
+    "regulatory credits",
+    "discontinued",
+)
+FOOTNOTE_RESULTS_PER_KEYWORD = 4
+FOOTNOTE_CHAR_BUDGET = 20_000
 
 
 def resolve_audit_window(fiscal_year: int, available_fiscal_years: Optional[List[int]]) -> List[int]:
@@ -44,6 +61,45 @@ def fetch_statement_tables(
     except Exception as e:
         logger.warning(f"Statement pre-fetch failed for {ticker} FY{fiscal_year}: {e}")
         return {}
+    finally:
+        if db is not None:
+            db.close()
+    return tables
+
+
+def fetch_footnote_tables(
+    ticker: str,
+    fiscal_year: int,
+    exclude_chunk_ids: Collection[str] = (),
+) -> List[Dict[str, Any]]:
+    """The target filing's footnote tables: one search per `FOOTNOTE_KEYWORDS` entry, in that order, each table once,
+    statement tables skipped, whole tables while they fit `FOOTNOTE_CHAR_BUDGET`. A failed search is skipped."""
+    from app.database import SessionLocal
+
+    seen = set(exclude_chunk_ids)
+    tables: List[Dict[str, Any]] = []
+    used = 0
+    db = None
+    try:
+        db = SessionLocal()
+        for keyword in FOOTNOTE_KEYWORDS:
+            try:
+                hits = retrieve_10k_tables(
+                    ticker, fiscal_year, keyword_filter=keyword, limit=FOOTNOTE_RESULTS_PER_KEYWORD, db=db
+                )
+            except Exception as e:
+                logger.warning(f"Footnote search '{keyword}' failed for {ticker} FY{fiscal_year}: {e}")
+                continue
+            for hit in hits:
+                if hit.chunk_id in seen:
+                    continue
+                seen.add(hit.chunk_id)
+                if used + len(hit.table_markdown) > FOOTNOTE_CHAR_BUDGET:
+                    continue
+                used += len(hit.table_markdown)
+                tables.append(hit.model_dump())
+    except Exception as e:
+        logger.warning(f"Footnote fetch failed for {ticker} FY{fiscal_year}: {e}")
     finally:
         if db is not None:
             db.close()

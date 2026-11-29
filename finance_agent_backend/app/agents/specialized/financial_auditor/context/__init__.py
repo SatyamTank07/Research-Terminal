@@ -1,4 +1,5 @@
-"""What the Financial Auditor reads before any module runs: the audit window, the Item 8 statements and their line items."""
+"""What the Financial Auditor reads before any module runs: the audit window, the Item 8 statements and their line
+items, and the footnote tables the judge reads."""
 
 from app.agents.specialized.financial_auditor.context.audit_inputs import (
     AnnualFinancialInput,
@@ -14,6 +15,7 @@ from app.agents.specialized.financial_auditor.context.extract import (
 )
 from app.agents.specialized.financial_auditor.context.fetch import (
     STATEMENT_TYPES,
+    fetch_footnote_tables,
     fetch_statement_tables,
     resolve_audit_window,
 )
@@ -28,6 +30,7 @@ __all__ = [
     "build_statement_grids",
     "check_audit_window",
     "extract_audit_inputs",
+    "fetch_footnote_tables",
     "fetch_statement_tables",
     "gap_fill_transcribed_inputs",
     "resolve_audit_window",
