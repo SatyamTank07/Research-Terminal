@@ -1,9 +1,6 @@
 """Output assembly: the authoritative audit overwrites LLM numbers; data quality, tables and citations come from code."""
 
-import json
 import unittest
-
-from langchain_core.messages import ToolMessage
 
 from app.agents.specialized.financial_auditor.assemble import (
     assemble_audit,
@@ -26,8 +23,8 @@ def _finding(code, severity, year=2025):
 
 def _assemble(data, audit=None, extraction=None, tables=None, mode="deterministic"):
     integrity = assess_statement_integrity(extraction) if extraction is not None else None
-    return assemble_audit(data, audit=audit, log=["log line"], stale=False, extraction=extraction, integrity=integrity,
-                          extraction_mode=mode, prefetched_tables=tables, messages=[])
+    return assemble_audit(data, audit=audit or {}, log=["log line"], stale=False, extraction=extraction, integrity=integrity,
+                          extraction_mode=mode, prefetched_tables=tables)
 
 
 class TestAssembleAudit(unittest.TestCase):
@@ -72,12 +69,11 @@ class TestCleanTables(unittest.TestCase):
         raw = "| not | a statement |\n| --- | --- |\n| x | y |"
         tables = {"income_statement": [{"fiscal_year": 2024, "table_markdown": "old"},
                                        {"fiscal_year": 2025, "table_markdown": raw}]}
-        self.assertEqual(clean_tables(None, tables, []), {"income_statement": raw})
+        self.assertEqual(clean_tables(None, tables), {"income_statement": raw})
 
-    def test_tables_the_llm_retrieved_are_used_too(self):
-        msg = ToolMessage(name="retrieve_10k_tables_tool", tool_call_id="t", content=json.dumps(
-            [{"statement_type": "cash_flow", "fiscal_year": 2025, "table_markdown": "cf"}]))
-        self.assertEqual(clean_tables(None, {}, [msg]), {"cash_flow": "cf"})
+    def test_a_fetched_table_without_markdown_is_skipped(self):
+        tables = {"cash_flow": [{"fiscal_year": 2025, "table_markdown": ""}]}
+        self.assertEqual(clean_tables(None, tables), {})
 
 
 class TestMergeCitations(unittest.TestCase):

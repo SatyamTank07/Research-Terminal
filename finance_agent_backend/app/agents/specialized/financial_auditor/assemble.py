@@ -1,7 +1,6 @@
 """Assembles the Financial Auditor's output: the rows several modules feed, then the authoritative audit, data
 quality, statement tables and citations."""
 
-import json
 from typing import Any, Dict, List, Optional
 
 from app.agents.specialized.financial_auditor.context import STATEMENT_TYPES, ExtractionResult, build_statement_grids
@@ -99,27 +98,25 @@ def assemble_earnings_quality(
 def assemble_audit(
     data: Dict[str, Any],
     *,
-    audit: Optional[Dict[str, Any]],
+    audit: Dict[str, Any],
     log: List[str],
     stale: bool,
     extraction: Optional[ExtractionResult],
     integrity: Optional[StatementIntegrity],
     extraction_mode: str,
     prefetched_tables: Optional[Dict[str, List[Dict[str, Any]]]],
-    messages: List[Any],
 ) -> Dict[str, Any]:
     """Overlays the authoritative deterministic audit, data-quality record, tables and restatements."""
-    if audit is not None:
-        for key in ANALYTIC_KEYS:
-            if key in audit:
-                data[key] = audit[key]
+    for key in ANALYTIC_KEYS:
+        if key in audit:
+            data[key] = audit[key]
 
     dq = record_data_quality(extraction, integrity, extraction_mode, log, stale)
     data["data_quality"] = dq.model_dump()
     if "forensic_findings" in data:
         data["forensic_findings"] = merge_data_quality_findings(data["forensic_findings"], dq)
 
-    tables = clean_tables(extraction, prefetched_tables, messages)
+    tables = clean_tables(extraction, prefetched_tables)
     for statement, field in (
         ("income_statement", "income_statement_markdown_table"),
         ("balance_sheet", "balance_sheet_markdown_table"),
@@ -147,25 +144,13 @@ def merge_data_quality_findings(findings: List[Any], dq: AuditDataQuality) -> Li
 def clean_tables(
     extraction: Optional[ExtractionResult],
     prefetched_tables: Optional[Dict[str, List[Dict[str, Any]]]],
-    messages: List[Any],
 ) -> Dict[str, str]:
-    """Clean markdown statement tables from the parsed grids, else from the newest retrieved table."""
+    """Clean markdown statement tables from the parsed grids, else from the newest fetched table."""
     if extraction is not None and extraction.clean_tables:
         return extraction.clean_tables
     payloads: Dict[str, List[Dict[str, Any]]] = {st: [] for st in STATEMENT_TYPES}
     for st, items in (prefetched_tables or {}).items():
-        payloads.setdefault(st, []).extend(items)
-    for msg in messages:
-        name = getattr(msg, "name", "") or ""
-        if "retrieve_10k_tables" not in name and "retrieve_multiyear" not in name:
-            continue
-        try:
-            parsed = json.loads(getattr(msg, "content", "") or "[]")
-        except Exception:
-            continue
-        for item in parsed if isinstance(parsed, list) else []:
-            if isinstance(item, dict) and item.get("statement_type") in payloads and item.get("table_markdown"):
-                payloads[item["statement_type"]].append(item)
+        payloads.setdefault(st, []).extend(item for item in items if item.get("table_markdown"))
     tables: Dict[str, str] = {}
     for st, items in payloads.items():
         if not items:

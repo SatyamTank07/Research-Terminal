@@ -15,7 +15,6 @@ import unittest
 
 from app.agents.specialized.financial_auditor import NormalizationAdjustment
 from app.agents.specialized.financial_auditor.agent_financial_auditor import (
-    audit_financial_metrics_tool,
     build_audit,
     build_audit_from_inputs,
 )
@@ -343,7 +342,7 @@ class TestBuildAudit(unittest.TestCase):
         self.assertIn("must be strictly positive", str(ctx_neg.exception))
 
     def test_06_alias_flexibility_and_langchain_tool(self):
-        """Confirm Pydantic AliasChoices parse synonyms and the LangChain @tool decorator executes cleanly."""
+        """Confirm Pydantic AliasChoices parse synonyms and the plain-dict audit entry point runs cleanly."""
         raw_annual_dict = [
             {
                 "year": 2024,
@@ -374,8 +373,7 @@ class TestBuildAudit(unittest.TestCase):
             "shares_outstanding": 100.0,
         }
 
-        # Validate through LangChain @tool wrapper
-        result = audit_financial_metrics_tool.invoke({
+        result = build_audit_from_inputs({
             "annual_financials": raw_annual_dict,
             "balance_sheet": raw_bs_dict,
         })
@@ -665,8 +663,7 @@ class TestBuildAudit(unittest.TestCase):
             },
         }
 
-        # Must execute cleanly via LangChain tool .invoke
-        result = audit_financial_metrics_tool.invoke(tool_input)
+        result = build_audit_from_inputs(tool_input)
 
         self.assertIn("multi_year_history", result)
         self.assertIn("balance_sheet", result)

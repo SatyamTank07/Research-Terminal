@@ -1,89 +1,118 @@
 """Tests for the deterministic-first Financial Auditor Agent (mocked LLM, zero external API calls).
 
 Validates:
-1. Registration, prompt contract and per-run tool binding.
-2. Cross-filing retrieval tool against the ingested catalog.
-3. Deterministic mode: parsed statements produce the baseline audit even when the LLM never calls a tool.
-4. Deterministic mode: the LAST refine tool result is authoritative and every refinement is logged.
-5. LLM fallback: inputs the LLM omitted (e.g. short-term investments) are gap-filled from parsed rows.
-6. LLM fallback without any parsed statements.
-7. Audit window expansion across contiguous filings.
+1. The judge's system prompt contract and the LLM call settings.
+2. Deterministic mode: parsed statements produce the baseline audit when the judge proposes nothing, or fails.
+3. Cited proposals: corrections and one-offs printed in a shown table are applied and logged; the rest are rejected.
+4. The judge reads the target statements and the footnote tables, each with its chunk id.
+5. LLM fallback: the transcription is gap-filled from parsed rows, or used alone when nothing parsed.
+6. No statement tables, or an invalid transcription: the agent fails.
 """
 
 import json
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
-from langchain_core.messages import AIMessage, ToolMessage
-
-from app.agents.shared.filing.table_search import retrieve_multiyear_financial_series_tool
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.financial_auditor import FinancialAuditOutput, FinancialAuditorAgent
-from app.agents.specialized.financial_auditor.agent_financial_auditor import build_audit_from_inputs
-from app.agents.specialized.financial_auditor.context import build_statement_grids, extract_audit_inputs
+from app.agents.specialized.financial_auditor.agent_financial_auditor import JUDGE_FAILED_SUMMARY, LLM_MAX_RETRIES
 from tests.statement_fixtures import tsla_payloads
 
-FETCH = "app.agents.specialized.financial_auditor.agent_financial_auditor.fetch_statement_tables"
+AGENT_MODULE = "app.agents.specialized.financial_auditor.agent_financial_auditor"
+FETCH = f"{AGENT_MODULE}.fetch_statement_tables"
+FOOTNOTES = f"{AGENT_MODULE}.fetch_footnote_tables"
+COMPLETE = f"{AGENT_MODULE}.complete_once"
 
-SUMMARY_JSON = json.dumps({
-    "auditor_summary": (
-        "**Earnings Quality** Operating income fell to $4,355M.\n\n**Cash Flow Durability** FCF $6,220M.\n\n"
-        "**Margins & Cost Structure** Operating margin 4.59%.\n\n**Balance Sheet & Returns** Net cash $35,683M.\n\n"
-        "**Forensic Findings & Monitoring** Share count +16.64%."
-    ),
-    "restatement_notes": [],
-    "citations": [],
-})
+SUMMARY = (
+    "**Earnings Quality** Operating income fell to $4,355M.\n\n**Cash Flow Durability** FCF $6,220M.\n\n"
+    "**Margins & Cost Structure** Operating margin 4.59%.\n\n**Balance Sheet & Returns** Net cash $35,683M.\n\n"
+    "**Forensic Findings & Monitoring** Share count +16.64%."
+)
+CREDITS = {"fiscal_year": 2025, "label": "Automotive regulatory credits", "amount": 1993.0,
+           "direction": "inflated_reported_earnings", "affects": "operating_income",
+           "rationale": "Non-core credit sales", "source_chunk_id": "tsla-is"}
+RESTRUCTURING_NOTE = {"chunk_id": "tsla-restructuring", "item": "Item 8", "sub_section": "Restructuring",
+                      "table_markdown": "| Restructuring and other | 684 | 447 |"}
+
+TSLA_TRANSCRIPTION = {
+    "annual_financials": [
+        {"fiscal_year": 2024, "revenue": 97690.0, "operating_income": 7076.0, "net_income": 7091.0,
+         "operating_cash_flow": 14923.0, "capital_expenditures": 11342.0},
+        {"fiscal_year": 2025, "revenue": 94827.0, "operating_income": 4355.0, "net_income": 3794.0,
+         "operating_cash_flow": 14747.0, "capital_expenditures": 8527.0},
+    ],
+    "balance_sheet": {"fiscal_year": 2025, "cash_and_equivalents": 16513.0, "marketable_securities": 0.0,
+                      "short_term_debt": 1640.0, "long_term_debt": 6736.0,
+                      "stockholders_equity": 82137.0, "weighted_diluted_shares": 3528.0},
+}
+MINIMAL_TRANSCRIPTION = {
+    "annual_financials": [
+        {"fiscal_year": 2025, "revenue": 1000.0, "operating_income": 200.0, "net_income": 150.0,
+         "operating_cash_flow": 180.0, "capital_expenditures": 40.0},
+    ],
+    "balance_sheet": {"fiscal_year": 2025, "cash_and_equivalents": 100.0, "stockholders_equity": 500.0,
+                      "period_end_shares_outstanding": 50.0},
+}
 
 
-def _mock_agent(messages):
-    active = MagicMock()
-    active.invoke.return_value = {"messages": messages}
-    return active
+def _reply(**fields):
+    return json.dumps({"auditor_summary": SUMMARY, "restatement_notes": [], **fields})
 
 
-def _tsla_baseline_inputs():
-    return extract_audit_inputs(build_statement_grids(tsla_payloads()), 2025, [2023, 2024, 2025]).to_tool_kwargs()
+def _unparsable_tables():
+    """Statement tables without an income statement: nothing can be parsed, so the audit is transcribed."""
+    tables = tsla_payloads()
+    tables["income_statement"] = []
+    return tables
 
 
-class TestFinancialAuditorAgent(unittest.TestCase):
+def _run(reply=None, tables=None, footnotes=(), transcription=None, judge_error=None, **audit_kwargs):
+    """Runs the agent with fetched tables and mocked LLM calls; returns (output, judge mock, transcription mock)."""
+    judge_kwargs = {"side_effect": judge_error} if judge_error else {"return_value": reply or _reply()}
+    with patch(FETCH, return_value=tsla_payloads() if tables is None else tables), \
+            patch(FOOTNOTES, return_value=list(footnotes)), \
+            patch.object(FinancialAuditorAgent, "_run_judgement_llm", **judge_kwargs) as judge, \
+            patch.object(FinancialAuditorAgent, "_run_transcription_llm",
+                         return_value=json.dumps(transcription or {})) as transcribe:
+        output = FinancialAuditorAgent().audit(
+            ticker=audit_kwargs.pop("ticker", "tsla"), fiscal_year=2025, **audit_kwargs
+        )
+    return output, judge, transcribe
 
-    def test_01_initialization_prompt_and_tool_binding(self):
-        agent = FinancialAuditorAgent()
-        self.assertEqual(agent.model_name, "openai:gpt-4o-mini")
 
-        prompt = render_prompt("financial_auditor", "prompt_financial_auditor.j2")
-        for marker in ["Senior Forensic CPA", "refine_financial_audit_tool", "audit_financial_metrics_tool",
-                       "<auditor_summary_contract>", "normalization_adjustments", "**Earnings Quality**"]:
+class TestPromptAndCalls(unittest.TestCase):
+    def test_the_system_prompt_is_the_judge_contract_without_tools(self):
+        prompt = FinancialAuditorAgent().get_system_prompt()
+        for marker in ["Senior Forensic CPA", "You have no tools", "<auditor_summary_contract>",
+                       "normalization_adjustments", "source_chunk_id", "**Earnings Quality**"]:
             self.assertIn(marker, prompt)
+        for tool in ["refine_financial_audit_tool", "audit_financial_metrics_tool", "retrieve_10k_tables_tool"]:
+            self.assertNotIn(tool, prompt)
+        self.assertEqual(prompt, render_prompt("financial_auditor", "prompt_financial_auditor.j2"))
 
-        agent._configure_tools("deterministic", _tsla_baseline_inputs())
-        self.assertIn("refine_financial_audit_tool", [t.name for t in agent.get_tools()])
-        self.assertNotIn("audit_financial_metrics_tool", [t.name for t in agent.get_tools()])
-        agent._configure_tools("llm_fallback", None)
-        self.assertIn("audit_financial_metrics_tool", [t.name for t in agent.get_tools()])
+    def test_the_judge_is_one_json_call_with_the_system_prompt(self):
+        agent = FinancialAuditorAgent()
+        with patch(COMPLETE, return_value="{}") as complete:
+            agent._run_judgement_llm("query", None)
+        self.assertEqual(complete.call_args.kwargs["system_prompt"], agent.get_system_prompt())
+        self.assertTrue(complete.call_args.kwargs["json_mode"])
+        self.assertEqual(complete.call_args.kwargs["max_retries"], LLM_MAX_RETRIES)
 
-    def test_02_cross_filing_retrieval_tool(self):
-        results = retrieve_multiyear_financial_series_tool.invoke({
-            "ticker": "AAPL",
-            "statement_type": "income_statement",
-            "limit": 3,
-        })
-        self.assertGreaterEqual(len(results), 2, "Should return at least 2 distinct filings for AAPL (FY25 & FY24)")
-        years = [r["fiscal_year"] for r in results]
-        self.assertIn(2025, years)
-        self.assertIn(2024, years)
+    def test_the_transcription_is_one_json_call_without_the_judge_prompt(self):
+        with patch(COMPLETE, return_value="{}") as complete:
+            FinancialAuditorAgent()._run_transcription_llm("tables", None)
+        self.assertTrue(complete.call_args.kwargs["json_mode"])
+        self.assertNotIn("system_prompt", complete.call_args.kwargs)
 
-    @patch(FETCH, return_value=tsla_payloads())
-    @patch.object(FinancialAuditorAgent, "_get_or_create_agent")
-    def test_03_deterministic_baseline_without_tool_calls(self, mock_get_agent, _prefetch):
-        mock_get_agent.return_value = _mock_agent([AIMessage(content=SUMMARY_JSON)])
 
-        result = FinancialAuditorAgent().audit(ticker="tsla", fiscal_year=2025)
+class TestDeterministicMode(unittest.TestCase):
+    def test_parsed_statements_give_the_baseline_when_the_judge_proposes_nothing(self):
+        result, _, transcribe = _run()
 
         self.assertIsInstance(result, FinancialAuditOutput)
         self.assertEqual(result.ticker, "TSLA")
         self.assertEqual([h.fiscal_year for h in result.multi_year_history], [2023, 2024, 2025])
+        transcribe.assert_not_called()
 
         bs = result.balance_sheet
         self.assertEqual(bs.marketable_securities, 27546.0)
@@ -101,7 +130,7 @@ class TestFinancialAuditorAgent(unittest.TestCase):
         self.assertEqual(dq.extraction_mode, "deterministic")
         self.assertEqual(dq.completeness_score, 1.0)
         self.assertFalse(dq.summary_may_be_stale)
-        self.assertTrue(any("baseline retained" in line for line in dq.reconciliation_log))
+        self.assertIn("No refinement requested by the auditor; deterministic baseline retained.", dq.reconciliation_log)
         self.assertIn("FY2025.revenue", dq.field_provenance)
 
         self.assertIn("| Total revenues | 94,827 | 97,690 | 96,773 |", result.income_statement_markdown_table)
@@ -109,47 +138,26 @@ class TestFinancialAuditorAgent(unittest.TestCase):
         self.assertEqual(result.restatement_notes,
                          ["Single filing available; cross-filing restatement review not possible."])
         self.assertEqual({c["chunk_id"] for c in result.citations}, {"tsla-is", "tsla-bs", "tsla-cf"})
-        self.assertTrue(result.auditor_summary.startswith("**Earnings Quality**"))
+        self.assertEqual(result.auditor_summary, SUMMARY)
 
-    @patch(FETCH, return_value=tsla_payloads())
-    @patch.object(FinancialAuditorAgent, "execute_structured", side_effect=RuntimeError("API timeout"))
-    def test_03b_llm_failure_returns_deterministic_baseline(self, _exec, _prefetch):
-        result = FinancialAuditorAgent().audit(ticker="tsla", fiscal_year=2025)
+    def test_a_failed_judge_call_keeps_the_baseline(self):
+        result, _, _ = _run(judge_error=RuntimeError("API timeout"))
         self.assertEqual(result.data_quality.extraction_mode, "deterministic")
         self.assertEqual(result.balance_sheet.net_debt, -35683.0)
-        self.assertIn("narrative step failed", result.auditor_summary)
+        self.assertEqual(result.auditor_summary, JUDGE_FAILED_SUMMARY)
 
-    @patch(FETCH, return_value={})
-    @patch.object(FinancialAuditorAgent, "execute_structured", side_effect=RuntimeError("API timeout"))
-    def test_03c_llm_failure_without_baseline_raises(self, _exec, _prefetch):
-        with self.assertRaises(RuntimeError):
-            FinancialAuditorAgent().audit(ticker="XYZ", fiscal_year=2025)
+    def test_the_judges_restatement_notes_replace_the_code_notes(self):
+        result, _, _ = _run(_reply(restatement_notes=["FY2024 revenue was reclassified."]))
+        self.assertEqual(result.restatement_notes, ["FY2024 revenue was reclassified."])
 
-    @patch(FETCH, return_value=tsla_payloads())
-    @patch.object(FinancialAuditorAgent, "_get_or_create_agent")
-    def test_04_last_refinement_wins_and_is_logged(self, mock_get_agent, _prefetch):
-        refine = FinancialAuditorAgent._build_refine_tool(_tsla_baseline_inputs())
-        first = refine.invoke({"normalization_adjustments": [
-            {"fiscal_year": 2025, "label": "Placeholder", "amount": 100.0, "direction": "inflated_reported_earnings"},
-        ]})
-        final = refine.invoke({
-            "normalization_adjustments": [
-                {"fiscal_year": 2025, "label": "Automotive regulatory credits", "amount": 1993.0,
-                 "direction": "inflated_reported_earnings", "affects": "operating_income",
-                 "rationale": "Non-core credit sales", "source_chunk_id": "tsla-is"},
-            ],
-            "corrections": [
-                {"target": "balance_sheet", "fiscal_year": 2025, "field": "current_liabilities",
-                 "value": 31714.0, "reason": "Confirmed against balance sheet", "source_chunk_id": "tsla-bs"},
-            ],
-        })
-        mock_get_agent.return_value = _mock_agent([
-            ToolMessage(name="refine_financial_audit_tool", content=json.dumps(first), tool_call_id="r1"),
-            ToolMessage(name="refine_financial_audit_tool", content=json.dumps(final), tool_call_id="r2"),
-            AIMessage(content=SUMMARY_JSON),
-        ])
 
-        result = FinancialAuditorAgent().audit(ticker="TSLA", fiscal_year=2025)
+class TestCitedProposals(unittest.TestCase):
+    def test_cited_corrections_and_one_offs_are_applied_and_logged(self):
+        result, _, _ = _run(_reply(
+            normalization_adjustments=[CREDITS],
+            corrections=[{"target": "balance_sheet", "fiscal_year": 2025, "field": "current_liabilities",
+                          "value": 31714.0, "reason": "Confirmed against balance sheet", "source_chunk_id": "tsla-bs"}],
+        ))
 
         fy25 = result.earnings_quality[-1]
         self.assertEqual(fy25.normalized_operating_income, 2362.0)
@@ -161,37 +169,59 @@ class TestFinancialAuditorAgent(unittest.TestCase):
                        if f.metric == "normalization_adjustments_pct_of_operating_income"]
         self.assertEqual(len(materiality), 1)
 
-    @patch.object(FinancialAuditorAgent, "_get_or_create_agent")
-    def test_05_llm_fallback_gap_fills_omitted_inputs(self, mock_get_agent):
+    def test_a_one_off_whose_amount_the_cited_table_does_not_print_is_rejected(self):
+        result, _, _ = _run(_reply(normalization_adjustments=[{**CREDITS, "amount": 2500.0}]))
+
+        fy25 = result.earnings_quality[-1]
+        self.assertEqual(fy25.adjustments, [])
+        self.assertEqual(fy25.normalized_operating_income, 4355.0)
+        self.assertIn("Rejected normalization FY2025 'Automotive regulatory credits': 2,500.00 is not printed in the "
+                      "cited table tsla-is.", result.data_quality.reconciliation_log)
+
+    def test_a_one_off_cited_from_a_footnote_table_is_accepted(self):
+        restructuring = {"fiscal_year": 2025, "label": "Restructuring and other", "amount": 684.0,
+                         "direction": "depressed_reported_earnings", "source_chunk_id": "tsla-restructuring"}
+        result, judge, _ = _run(_reply(normalization_adjustments=[restructuring]), footnotes=[RESTRUCTURING_NOTE])
+
+        self.assertEqual(result.earnings_quality[-1].normalized_operating_income, 4355.0 + 684.0)
+        query = judge.call_args.args[0]
+        self.assertIn("[FOOTNOTE TABLE: Restructuring] [chunk:tsla-restructuring]", query)
+        self.assertIn("[STATEMENT TABLE: INCOME_STATEMENT] [chunk:tsla-is]", query)
+
+    def test_malformed_proposals_are_counted_and_unshown_citations_dropped(self):
+        result, _, _ = _run(_reply(
+            normalization_adjustments=[{"label": "no year"}],
+            citations=[{"chunk_id": "tsla-is"}, {"chunk_id": "invented"}],
+        ))
+        self.assertIn("1 malformed correction / adjustment proposal(s) discarded.", result.data_quality.reconciliation_log)
+        self.assertNotIn("invented", {c["chunk_id"] for c in result.citations})
+
+
+class TestJudgeEvidence(unittest.TestCase):
+    def test_the_footnote_search_skips_the_statement_tables(self):
+        with patch(FETCH, return_value=tsla_payloads()), \
+                patch(FOOTNOTES, return_value=[]) as footnotes, \
+                patch.object(FinancialAuditorAgent, "_run_judgement_llm", return_value=_reply()):
+            FinancialAuditorAgent().audit(ticker="TSLA", fiscal_year=2025)
+        self.assertEqual(footnotes.call_args.args, ("TSLA", 2025, {"tsla-is", "tsla-bs", "tsla-cf"}))
+
+    def test_without_footnotes_the_judge_is_told_so(self):
+        _, judge, _ = _run()
+        self.assertIn("No footnote tables on one-off items were found", judge.call_args.args[0])
+
+
+class TestLlmFallback(unittest.TestCase):
+    def test_the_transcription_is_gap_filled_from_parsed_rows(self):
         partial = tsla_payloads()
         partial["cash_flow"] = []  # cash flow statement unavailable -> deterministic mode impossible
 
-        llm_args = {
-            "annual_financials": [
-                {"fiscal_year": 2024, "revenue": 97690.0, "operating_income": 7076.0, "net_income": 7091.0,
-                 "operating_cash_flow": 14923.0, "capital_expenditures": 11342.0},
-                {"fiscal_year": 2025, "revenue": 94827.0, "operating_income": 4355.0, "net_income": 3794.0,
-                 "operating_cash_flow": 14747.0, "capital_expenditures": 8527.0},
-            ],
-            "balance_sheet": {"fiscal_year": 2025, "cash_and_equivalents": 16513.0, "marketable_securities": 0.0,
-                              "short_term_debt": 1640.0, "long_term_debt": 6736.0,
-                              "stockholders_equity": 82137.0, "weighted_diluted_shares": 3528.0},
-        }
-        llm_result = build_audit_from_inputs(llm_args)
-        self.assertEqual(llm_result["balance_sheet"]["net_debt"], -8137.0)  # the original defect
+        result, judge, transcribe = _run(tables=partial, transcription=TSLA_TRANSCRIPTION)
 
-        mock_get_agent.return_value = _mock_agent([
-            AIMessage(content="", tool_calls=[{"name": "audit_financial_metrics_tool", "args": llm_args, "id": "a1"}]),
-            ToolMessage(name="audit_financial_metrics_tool", content=json.dumps(llm_result), tool_call_id="a1"),
-            AIMessage(content=SUMMARY_JSON),
-        ])
-
-        with patch(FETCH, return_value=partial):
-            result = FinancialAuditorAgent().audit(ticker="TSLA", fiscal_year=2025)
-
+        self.assertIn("[INCOME_STATEMENT — FY2025 10-K] [chunk:tsla-is]", transcribe.call_args.args[0])
+        self.assertNotIn("[CASH_FLOW", transcribe.call_args.args[0])
         dq = result.data_quality
         self.assertEqual(dq.extraction_mode, "llm_fallback")
-        self.assertTrue(dq.summary_may_be_stale)
+        self.assertFalse(dq.summary_may_be_stale)
         self.assertEqual(result.balance_sheet.marketable_securities, 27546.0)
         self.assertEqual(result.balance_sheet.net_debt, -35683.0)
         self.assertEqual(result.balance_sheet.valuation_shares_outstanding, 3751.0)
@@ -201,48 +231,31 @@ class TestFinancialAuditorAgent(unittest.TestCase):
         log = " ".join(dq.reconciliation_log)
         self.assertIn("Gap-filled FY2025.balance_sheet.marketable_securities", log)
         self.assertIn("Added FY2024 prior balance sheet", log)
+        self.assertIn("transcribed baseline retained", log)
         self.assertIn("FY2025.operating_cash_flow", dq.missing_fields)
         self.assertIn("DATA_QUALITY", {f.code for f in result.forensic_findings})
+        self.assertIn("EXTRACTION MODE: llm_fallback", judge.call_args.args[0])
 
-    @patch(FETCH, return_value={})
-    @patch.object(FinancialAuditorAgent, "_get_or_create_agent")
-    def test_06_llm_fallback_without_parsed_statements(self, mock_get_agent, _prefetch):
-        llm_args = {
-            "annual_financials": [
-                {"fiscal_year": 2025, "revenue": 1000.0, "operating_income": 200.0, "net_income": 150.0,
-                 "operating_cash_flow": 180.0, "capital_expenditures": 40.0},
-            ],
-            "balance_sheet": {"fiscal_year": 2025, "cash_and_equivalents": 100.0, "stockholders_equity": 500.0,
-                              "period_end_shares_outstanding": 50.0},
-        }
-        mock_get_agent.return_value = _mock_agent([
-            AIMessage(content="", tool_calls=[{"name": "audit_financial_metrics_tool", "args": llm_args, "id": "a1"}]),
-            ToolMessage(name="audit_financial_metrics_tool", content=json.dumps(build_audit_from_inputs(llm_args)),
-                        tool_call_id="a1"),
-            AIMessage(content=SUMMARY_JSON),
-        ])
-
-        result = FinancialAuditorAgent().audit(ticker="XYZ", fiscal_year=2025)
+    def test_without_any_parse_the_transcription_is_the_audit_input(self):
+        result, _, _ = _run(ticker="XYZ", tables=_unparsable_tables(), transcription=MINIMAL_TRANSCRIPTION)
 
         self.assertEqual(result.data_quality.extraction_mode, "llm_fallback")
         self.assertIsNone(result.data_quality.completeness_score)
-        self.assertFalse(result.data_quality.summary_may_be_stale)
         self.assertEqual(result.balance_sheet.share_count_source, "period_end_basic_only")
         self.assertEqual(result.balance_sheet.net_debt, -100.0)
 
-    @patch(FETCH, return_value={})
-    @patch.object(FinancialAuditorAgent, "execute_structured")
-    def test_07_multiyear_available_years_expansion(self, mock_exec, _prefetch):
-        mock_exec.return_value = MagicMock(spec=FinancialAuditOutput)
-        FinancialAuditorAgent().audit(
-            ticker="AMZN",
-            fiscal_year=2025,
-            available_fiscal_years=[2025, 2024, 2023, 2022, 2021],
-        )
-        called_query = mock_exec.call_args[0][0]
-        self.assertIn("Audit window: 2021, 2022, 2023, 2024, 2025", called_query)
-        self.assertIn("EXTRACTION MODE: llm_fallback", called_query)
-        self.assertEqual(mock_exec.call_args.kwargs["extraction_mode"], "llm_fallback")
+    def test_the_transcription_covers_the_whole_audit_window(self):
+        _, _, transcribe = _run(tables=_unparsable_tables(), transcription=MINIMAL_TRANSCRIPTION,
+                                available_fiscal_years=[2025, 2024, 2023, 2022, 2021])
+        self.assertIn("for fiscal years 2021, 2022, 2023, 2024, 2025", transcribe.call_args.args[0])
+
+    def test_an_invalid_transcription_fails_the_audit(self):
+        with self.assertRaises(Exception):
+            _run(tables=_unparsable_tables(), transcription={"annual_financials": []})
+
+    def test_no_statement_tables_fail_the_audit_before_any_llm_call(self):
+        with self.assertRaisesRegex(ValueError, "No Item 8 statement tables"):
+            _run(tables={})
 
 
 if __name__ == "__main__":
