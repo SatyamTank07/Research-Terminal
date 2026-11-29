@@ -289,7 +289,7 @@ class TestLlmFallback(unittest.TestCase):
         self.assertIn("for fiscal years 2021, 2022, 2023, 2024, 2025", transcribe.call_args.args[0])
 
     def test_an_invalid_transcription_fails_the_audit(self):
-        with self.assertRaises(Exception):
+        with self.assertRaisesRegex(ValueError, "not valid audit inputs"):
             _run(tables=_unparsable_tables(), transcription={"annual_financials": []})
 
     def test_no_statement_tables_fail_the_audit_before_any_llm_call(self):

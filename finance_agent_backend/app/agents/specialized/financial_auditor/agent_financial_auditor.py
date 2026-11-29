@@ -19,6 +19,8 @@ The final artifact's numbers always come from code.
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
+from pydantic import ValidationError
+
 from app.agents.pipeline.contract import RunContext, StatusLine, Upstream
 from app.agents.shared.llm_call import complete_once, parse_json_content
 from app.agents.shared.prompts import render_prompt
@@ -396,7 +398,10 @@ class FinancialAuditorAgent:
             if filled["inputs"] is None:
                 raise ValueError(f"The transcribed statements are not valid audit inputs: {' '.join(filled['log'])}")
             transcribed = filled["inputs"]
-        inputs = canonical_inputs(transcribed)
+        try:
+            inputs = canonical_inputs(transcribed)
+        except (KeyError, TypeError, ValidationError) as e:
+            raise ValueError(f"The transcribed statements are not valid audit inputs: {e!r}") from e
         return inputs, build_audit_from_inputs(inputs)
 
     # ------------------------------------------------------------------
