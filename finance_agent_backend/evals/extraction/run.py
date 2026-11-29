@@ -3,9 +3,12 @@
 For every field in every group, reads the value our extraction produces from the ingested 10-K and the
 fact the company tagged for the same period end, and prints both with their percent difference.
 
+The SEC files are cached under evals/.cache/sec/ after the first download; --refresh-sec downloads them again.
+SEC_USER_AGENT is needed only when a file is downloaded.
+
 Usage (inside the backend container):
     docker exec -e SEC_USER_AGENT="Your Name you@example.com" finance_agent \
-        python -m evals.extraction.run --ticker AAPL --fiscal-year 2025
+        python -m evals.extraction.run --ticker AAPL --fiscal-year 2025 [--refresh-sec]
 """
 
 import argparse
@@ -53,16 +56,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--ticker", required=True)
     parser.add_argument("--fiscal-year", type=int, required=True)
+    parser.add_argument("--refresh-sec", action="store_true", help="download the SEC files again instead of reading the cache")
     args = parser.parse_args()
-
-    user_agent = os.getenv("SEC_USER_AGENT")
-    if not user_agent:
-        raise SystemExit('Set SEC_USER_AGENT, e.g. "Your Name you@example.com" (the SEC rejects anonymous calls).')
 
     ticker = args.ticker.upper()
     period_end = _filing_period_end(ticker, args.fiscal_year)
     ours_by_field = our_extraction(ticker, args.fiscal_year).annual.get(args.fiscal_year, {})
-    us_gaap = us_gaap_facts(ticker, user_agent)
+    us_gaap, downloaded_on = us_gaap_facts(ticker, os.getenv("SEC_USER_AGENT"), refresh=args.refresh_sec)
+
+    print(f"SEC answer key downloaded {downloaded_on.isoformat()} (--refresh-sec to download again)")
 
     for fields in GROUPS.values():
         for field in fields:

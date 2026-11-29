@@ -5,3 +5,6 @@ __pycache__/
 venv/
 .idea/
 .vscode/
+
+# SEC answer-key downloads for the evals (refreshed only on request)
+evals/.cache/

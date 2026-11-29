@@ -1,10 +1,13 @@
 """The SEC's XBRL answer key: every filer's tagged numbers, published at data.sec.gov (`companyfacts`).
 
-The SEC requires a User-Agent naming who is calling ("Name email@example.com").
+Each SEC file is downloaded once and kept on disk, so the answer key changes only when a run asks for a
+refresh. The SEC requires a User-Agent naming who is calling ("Name email@example.com") on every download.
 """
 
+import json
 from datetime import date
-from typing import Any, Dict, List, Optional
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 
@@ -12,28 +15,41 @@ from evals.extraction.field import XbrlField
 
 TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 COMPANY_FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
+CACHE_DIR = Path(__file__).resolve().parents[1] / ".cache" / "sec"
 
 # An annual fact spans about a year; 52/53-week fiscal years land between these bounds.
 ANNUAL_DAYS = (350, 380)
 
 
-def _sec_get(url: str, user_agent: str) -> Dict[str, Any]:
-    response = requests.get(url, headers={"User-Agent": user_agent}, timeout=30)
-    response.raise_for_status()
-    return response.json()
+def _sec_get(url: str, cache_name: str, user_agent: Optional[str], refresh: bool) -> Tuple[Dict[str, Any], date]:
+    """The SEC file and the day it was downloaded, from the disk cache unless `refresh` or not cached yet."""
+    path = CACHE_DIR / cache_name
+    if refresh or not path.exists():
+        if not user_agent:
+            raise SystemExit('Set SEC_USER_AGENT, e.g. "Your Name you@example.com" (the SEC rejects anonymous calls).')
+        response = requests.get(url, headers={"User-Agent": user_agent}, timeout=30)
+        response.raise_for_status()
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        # Write then rename, so a download cut off halfway never leaves a broken file in the cache.
+        partial = path.with_suffix(".partial")
+        partial.write_bytes(response.content)
+        partial.replace(path)
+    return json.loads(path.read_text(encoding="utf-8")), date.fromtimestamp(path.stat().st_mtime)
 
 
-def _cik(ticker: str, user_agent: str) -> int:
-    for entry in _sec_get(TICKERS_URL, user_agent).values():
+def _cik(ticker: str, user_agent: Optional[str], refresh: bool) -> int:
+    tickers, _ = _sec_get(TICKERS_URL, "company_tickers.json", user_agent, refresh)
+    for entry in tickers.values():
         if entry["ticker"].upper() == ticker:
             return int(entry["cik_str"])
     raise SystemExit(f"{ticker} is not in the SEC ticker list.")
 
 
-def us_gaap_facts(ticker: str, user_agent: str) -> Dict[str, Any]:
-    """Every us-gaap fact the company has filed, keyed by tag."""
-    company = _sec_get(COMPANY_FACTS_URL.format(cik=_cik(ticker, user_agent)), user_agent)
-    return company.get("facts", {}).get("us-gaap", {})
+def us_gaap_facts(ticker: str, user_agent: Optional[str], refresh: bool = False) -> Tuple[Dict[str, Any], date]:
+    """Every us-gaap fact the company has filed, keyed by tag, and the day the SEC file was downloaded."""
+    cik = _cik(ticker, user_agent, refresh)
+    company, downloaded_on = _sec_get(COMPANY_FACTS_URL.format(cik=cik), f"CIK{cik:010d}.json", user_agent, refresh)
+    return company.get("facts", {}).get("us-gaap", {}), downloaded_on
 
 
 def _annual_facts(facts: List[Dict[str, Any]], period_end: str) -> List[Dict[str, Any]]:
