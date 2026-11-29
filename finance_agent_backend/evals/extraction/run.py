@@ -25,10 +25,13 @@ from app.agents.specialized.financial_auditor.context.fetch import fetch_stateme
 from app.database import SessionLocal
 from app.models import Document
 from evals.extraction.compare import grade
+from evals.extraction.field import FieldKind, SecAnswer, XbrlField
 from evals.extraction.free_cash_flow import fields as free_cash_flow
-from evals.extraction.sec_xbrl import annual_fact, us_gaap_facts
+from evals.extraction.sec_xbrl import sec_answer, us_gaap_facts
+from evals.extraction.valuation_bridge import fields as valuation_bridge
 
 GROUPS = {
+    "valuation_bridge": valuation_bridge.FIELDS,
     "free_cash_flow": free_cash_flow.FIELDS,
 }
 
@@ -52,6 +55,17 @@ def our_extraction(ticker: str, fiscal_year: int) -> ExtractionResult:
     """The filing's fields in $ millions, extracted exactly as the Financial Auditor does it."""
     tables = fetch_statement_tables(ticker, fiscal_year, [fiscal_year])
     return extract_audit_inputs(build_statement_grids(tables), fiscal_year)
+
+
+def _sec_facts_used(field: XbrlField, answer: Optional[SecAnswer]) -> str:
+    if answer is None:
+        tags = field.tags or ("the field's recipe",)
+        return f"  {field.name}: no SEC fact under {', '.join(tags)}"
+    terms = " ".join(
+        f"{'+' if sign > 0 else '-'} {fact.tag} {fact.value:,.1f}" for sign, fact in answer.terms
+    ).lstrip("+ ")
+    filings = sorted({f"{fact.accession} filed {fact.filed}" for _, fact in answer.terms})
+    return f"  {field.name}: {terms}  ({'; '.join(filings)})"
 
 
 def _musd(value: Optional[float], signed: bool = False) -> str:
@@ -87,7 +101,11 @@ def main() -> None:
 
     ticker = args.ticker.upper()
     period_end = _filing_period_end(ticker, args.fiscal_year)
-    ours_by_field = our_extraction(ticker, args.fiscal_year).annual.get(args.fiscal_year, {})
+    extraction = our_extraction(ticker, args.fiscal_year)
+    ours_by_kind = {
+        FieldKind.PERIOD: extraction.annual.get(args.fiscal_year, {}),
+        FieldKind.POINT_IN_TIME: extraction.balance.get(args.fiscal_year, {}),
+    }
     us_gaap, downloaded_on = us_gaap_facts(ticker, os.getenv("SEC_USER_AGENT"), refresh=args.refresh_sec)
 
     print(f"SEC answer key downloaded {downloaded_on.isoformat()} (--refresh-sec to download again)")
@@ -97,18 +115,16 @@ def main() -> None:
     for group, fields in GROUPS.items():
         rows.append([f"[{group}]"])
         for field in fields:
-            ours = ours_by_field.get(field.name)
-            sec = annual_fact(us_gaap, field, period_end)
-            result = grade(ours, sec["value"] if sec else None)
+            ours = field.our_value(ours_by_kind[field.kind])
+            answer = sec_answer(us_gaap, field, period_end)
+            sec = answer.value if answer else None
+            result = grade(ours, sec)
             band = result.band.value + (f" ({result.reason})" if result.reason else "")
             rows.append([
-                field.name, _musd(ours), _musd(sec["value"] if sec else None),
+                field.name, _musd(ours), _musd(sec),
                 _musd(result.diff_musd, signed=True), _pct(result.diff_pct), band,
             ])
-            if sec is None:
-                sources.append(f"  {field.name}: no annual fact under {', '.join(field.tags)}")
-            else:
-                sources.append(f"  {field.name}: {sec['tag']}, accession {sec['accession']}, filed {sec['filed']}")
+            sources.append(_sec_facts_used(field, answer))
 
     print()
     _print_table(["field", "ours", "SEC", "$ diff", "% diff", "band"], rows)

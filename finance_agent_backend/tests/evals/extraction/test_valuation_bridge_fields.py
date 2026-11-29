@@ -1,0 +1,68 @@
+"""The total-debt answer key and our side of it (evals/extraction/valuation_bridge/fields.py)."""
+
+import unittest
+
+from evals.extraction.field import SecFact
+from evals.extraction.valuation_bridge.fields import TOTAL_DEBT
+
+
+def _lookup(**values_by_tag):
+    def fact(tag):
+        value = values_by_tag.get(tag)
+        return None if value is None else SecFact(tag=tag, value=value, accession="a", filed="2026-02-01")
+    return fact
+
+
+def _terms(answer):
+    return [(sign, fact.tag) for sign, fact in answer.terms]
+
+
+class TotalDebtAnswerKeyTests(unittest.TestCase):
+    def test_current_pieces_plus_the_noncurrent_part(self):
+        # AAPL FY2025: commercial paper + current term debt + non-current term debt.
+        answer = TOTAL_DEBT.recipe(_lookup(
+            CommercialPaper=7_979.0, LongTermDebtCurrent=12_350.0, LongTermDebtNoncurrent=78_328.0, LongTermDebt=90_678.0,
+        ))
+
+        self.assertAlmostEqual(answer.value, 98_657.0)
+        self.assertEqual(_terms(answer), [(1, "CommercialPaper"), (1, "LongTermDebtCurrent"), (1, "LongTermDebtNoncurrent")])
+
+    def test_debt_current_replaces_the_current_pieces(self):
+        # NVDA FY2026 files both DebtCurrent and LongTermDebtCurrent for the same 999.
+        answer = TOTAL_DEBT.recipe(_lookup(DebtCurrent=999.0, LongTermDebtCurrent=999.0, LongTermDebtNoncurrent=7_469.0))
+
+        self.assertAlmostEqual(answer.value, 8_468.0)
+        self.assertEqual(_terms(answer), [(1, "DebtCurrent"), (1, "LongTermDebtNoncurrent")])
+
+    def test_long_term_debt_alone_is_the_later_part(self):
+        # TSLA FY2025 tags only the part due later as LongTermDebt.
+        answer = TOTAL_DEBT.recipe(_lookup(DebtCurrent=1_569.0, LongTermDebt=6_584.0))
+
+        self.assertAlmostEqual(answer.value, 8_153.0)
+
+    def test_long_term_debt_loses_its_current_part_when_that_is_tagged_too(self):
+        answer = TOTAL_DEBT.recipe(_lookup(CommercialPaper=7_979.0, LongTermDebtCurrent=12_350.0, LongTermDebt=90_678.0))
+
+        self.assertAlmostEqual(answer.value, 7_979.0 + 90_678.0)
+        self.assertEqual(_terms(answer), [
+            (1, "CommercialPaper"), (1, "LongTermDebtCurrent"), (1, "LongTermDebt"), (-1, "LongTermDebtCurrent"),
+        ])
+
+    def test_finance_leases_are_not_debt(self):
+        answer = TOTAL_DEBT.recipe(_lookup(DebtCurrent=1_569.0, LongTermDebt=6_584.0, FinanceLeaseLiability=223.0))
+
+        self.assertAlmostEqual(answer.value, 8_153.0)
+
+    def test_no_debt_tag_is_no_answer(self):
+        self.assertIsNone(TOTAL_DEBT.recipe(_lookup(FinanceLeaseLiability=223.0)))
+
+
+class OurTotalDebtTests(unittest.TestCase):
+    def test_ours_adds_short_and_long_term_debt(self):
+        self.assertEqual(TOTAL_DEBT.our_value({"short_term_debt": 20_329.0, "long_term_debt": 78_328.0}), 98_657.0)
+
+    def test_a_zero_part_still_counts(self):
+        self.assertEqual(TOTAL_DEBT.our_value({"short_term_debt": 0, "long_term_debt": 65_648.0}), 65_648.0)
+
+    def test_nothing_extracted_is_none(self):
+        self.assertIsNone(TOTAL_DEBT.our_value({"revenue": 1.0}))

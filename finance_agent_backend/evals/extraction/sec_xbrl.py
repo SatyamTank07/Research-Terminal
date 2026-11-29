@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 
-from evals.extraction.field import XbrlField
+from evals.extraction.field import FieldKind, SecAnswer, SecFact, XbrlField
 
 TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 COMPANY_FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
@@ -52,10 +52,17 @@ def us_gaap_facts(ticker: str, user_agent: Optional[str], refresh: bool = False)
     return company.get("facts", {}).get("us-gaap", {}), downloaded_on
 
 
-def _annual_facts(facts: List[Dict[str, Any]], period_end: str) -> List[Dict[str, Any]]:
+def _matching_facts(facts: List[Dict[str, Any]], kind: FieldKind, period_end: str) -> List[Dict[str, Any]]:
+    """10-K facts for the fiscal year ending on `period_end`: a year-long span, or a balance on that day."""
     matches = []
     for fact in facts:
-        if fact.get("end") != period_end or not fact.get("start") or not fact.get("form", "").startswith("10-K"):
+        if fact.get("end") != period_end or not fact.get("form", "").startswith("10-K"):
+            continue
+        if kind is FieldKind.POINT_IN_TIME:
+            if not fact.get("start"):
+                matches.append(fact)
+            continue
+        if not fact.get("start"):
             continue
         days = (date.fromisoformat(fact["end"]) - date.fromisoformat(fact["start"])).days
         if ANNUAL_DAYS[0] <= days <= ANNUAL_DAYS[1]:
@@ -63,12 +70,25 @@ def _annual_facts(facts: List[Dict[str, Any]], period_end: str) -> List[Dict[str
     return matches
 
 
-def annual_fact(us_gaap: Dict[str, Any], field: XbrlField, period_end: str) -> Optional[Dict[str, Any]]:
-    """The field's annual fact for the fiscal year ending on `period_end`, in $ millions, with its tag."""
+def sec_fact(us_gaap: Dict[str, Any], tag: str, kind: FieldKind, period_end: str) -> Optional[SecFact]:
+    """One tag's fact for the fiscal year ending on `period_end`, in $ millions."""
+    facts = _matching_facts(us_gaap.get(tag, {}).get("units", {}).get("USD", []), kind, period_end)
+    if not facts:
+        return None
+    # The same period is repeated in later 10-Ks as a comparative; the latest filing holds any restatement.
+    fact = max(facts, key=lambda f: f.get("filed", ""))
+    return SecFact(tag=tag, value=fact["val"] / 1_000_000, accession=fact.get("accn"), filed=fact.get("filed"))
+
+
+def sec_answer(us_gaap: Dict[str, Any], field: XbrlField, period_end: str) -> Optional[SecAnswer]:
+    """The field's answer-key value for the fiscal year ending on `period_end`: its recipe, else its first tag found."""
+    def lookup(tag: str) -> Optional[SecFact]:
+        return sec_fact(us_gaap, tag, field.kind, period_end)
+
+    if field.recipe is not None:
+        return field.recipe(lookup)
     for tag in field.tags:
-        facts = _annual_facts(us_gaap.get(tag, {}).get("units", {}).get("USD", []), period_end)
-        if facts:
-            # The same period is repeated in later 10-Ks as a comparative; the latest filing holds any restatement.
-            fact = max(facts, key=lambda f: f.get("filed", ""))
-            return {"tag": tag, "value": fact["val"] / 1_000_000, "accession": fact.get("accn"), "filed": fact.get("filed")}
+        fact = lookup(tag)
+        if fact is not None:
+            return SecAnswer(value=fact.value, terms=((1, fact),))
     return None
