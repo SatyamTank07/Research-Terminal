@@ -2022,7 +2022,7 @@
    "year_substituted": false
   },
   "financial_audit": {
-   "auditor_summary": "Auditor narrative unavailable; refer to the deterministic analytics and findings.",
+   "auditor_summary": "**Earnings Quality** FY2026 operating income was $130,387M and net income $120,067M. No one-off items were normalized. Accruals were $17,349M, non-operating income 8.48% of operating income, and the effective tax rate 15.12%.\n\n**Cash Flow Durability** Operating cash flow was $102,718M against net income of $120,067M; free cash flow was $96,676M versus $60,853M in FY2025, and SBC-adjusted free cash flow $90,290M.\n\n**Margins & Cost Structure** Gross margin was 71.07% and operating margin 60.38%, against 62.42% in FY2025; revenue growth was 65.47%.\n\n**Balance Sheet & Returns** Liquid cash (cash plus marketable securities) was $62,556M against total debt of $8,468M, a net cash position of $54,088M. The current ratio is 3.91x; ROIC is 149.77% on average capital and ROE 101.49%.\n\n**Forensic Findings & Monitoring** High / medium findings, most severe first: CHRONIC_ACCRUAL_DEFICIT (high, FY2026); INVENTORY_ACCUMULATION (medium, FY2026); HIGH_ACCRUALS (medium, FY2026). See the findings table for each one's evidence.",
    "balance_sheet": {
     "cash_and_equivalents": 10605.0,
     "current_assets": 125605.0,
@@ -2830,7 +2830,6 @@
     "reconciliation_log": [
      "No refinement requested by the auditor; deterministic baseline retained."
     ],
-    "summary_may_be_stale": false,
     "warnings": []
    },
    "earnings_quality": [

@@ -23,7 +23,7 @@
    "type": "status"
   },
   {
-   "message": "Audited financial statements & ratios (9 high/medium forensic findings, deterministic extraction)",
+   "message": "Audited financial statements & ratios (12 high/medium forensic findings, deterministic extraction)",
    "node": "financial_auditor",
    "type": "status"
   },
@@ -38,7 +38,7 @@
    "type": "status"
   },
   {
-   "message": "Discounted at 11.56% (CAPM WACC); base-case DCF fair value $12.68/share (bear $9.33 - bull $14.66)",
+   "message": "Discounted at 11.56% (CAPM WACC); base-case DCF fair value $8.03/share (bear $4.48 - bull $10.21)",
    "node": "valuation_specialist",
    "type": "status"
   },
@@ -48,7 +48,7 @@
    "type": "status"
   },
   {
-   "response": "# Institutional Equity Research Report: Tesla, Inc. (TSLA)\n> **Filing Source**: SEC Form 10-K (Fiscal Year 2025) | **Valuation Stance**: **Overvalued**\n\n## Executive Valuation Dashboard\n\n| Metric | Value |\n| :--- | ---: |\n| **Base-Case DCF Fair Value / Share**[[1]](#cite-1) | **$12.68** |\n| Bear / Bull Fair Value | $9.33 / $14.66 |\n| Probability-Weighted Fair Value | $12.34 |\n| Current Share Price[[2]](#cite-2) | $250.00 (yfinance_live) |\n| Base-Case Upside / Downside | -94.9% |\n| Valuation Stance | Overvalued |\n| Discount Rate[[3]](#cite-3)[[4]](#cite-4)[[5]](#cite-5) | 11.56% (CAPM WACC) |\n| Terminal Growth | 2.5% |\n| Terminal Tax Rate (marginal) | 25.0% |\n| Terminal Value % of EV | 272.1% |\n| Enterprise Value | $10,399.2M |\n| Net Debt (negative = net cash)[[6]](#cite-6) | $-35,683.0M |\n| Equity Value (as of 2026-10-28) | $47,569.2M |\n| Valuation Shares[[6]](#cite-6) | 3,751.0M |\n| Forecast | 5-year explicit horizon, 5.6% revenue CAGR (mdna informed) |\n\n## 1. Executive Summary\n\nThe filing supports a balanced view of the business.\n\n**Bottom line**: The stance depends on whether margins hold.\n\n## 2. Institutional 3-Pillar Investment Thesis\n\n### Pillar 1: Business Architecture & Competitive Moat\n\nThe business relies on its installed base and its brand.\n\n### Pillar 2: Financial Durability & Earnings Quality\n\nCash generation covers reinvestment needs.\n\n### Pillar 3: Valuation Asymmetry & Margin of Safety\n\nThe valuation case rests on the base-case cash flows.\n\n## 3. Business Operations & Economic Moat Analysis\n\nSegment disclosure frames the revenue mix.\n\n- **Reportable segments (ASC 280)**: Automotive, Energy generation and storage\n- **Revenue lines (ASC 606)**: Automotive sales, Automotive regulatory credits, Energy generation and storage sales, Services and other, Automotive leasing, Energy generation and storage leasing\n\n**Reportable segments (verified from the segment note)**[[7]](#cite-7)\n\n| Segment | FY2025 revenue ($M) | % of revenue | YoY growth | Gross profit ($M) | Margin | % of segment profit |\n| :--- | ---: | ---: | ---: | ---: | ---: | ---: |\n| Automotive | 82,056 | 86.5% | -6.3% | 13,292 | 16.2% | 77.8% |\n| Energy generation and storage | 12,771 | 13.5% | 26.6% | 3,802 | 29.8% | 22.2% |\n\n_Source: 10-K segment note (chunk `6a9b7449-c5c5-418f-bb78-49dce667b8a5`); figures in USD millions as reported._\n\n**Revenue mix (verified from the disaggregation table)**[[8]](#cite-8)\n\n| Revenue line | FY2025 revenue ($M) | % of revenue | YoY growth |\n| :--- | ---: | ---: | ---: |\n| Automotive sales | 65,821 | 69.4% | -9.2% |\n| Automotive regulatory credits | 1,993 | 2.1% | -27.9% |\n| Energy generation and storage sales | 12,270 | 12.9% | 28.3% |\n| Services and other | 12,530 | 13.2% | 18.9% |\n| Automotive leasing | 1,712 | 1.8% | -6.3% |\n| Energy generation and storage leasing | 501 | 0.5% | -4.0% |\n\n_Source: 10-K revenue disaggregation (chunk `6be59c6e-cc3c-4f9a-81f7-6d1b9a704ce1`); figures in USD millions as reported._\n\n- **Automotive sales**: Automotive sales: FY2025 revenue $65,821M, 69.4% of revenue (from the 10-K tables). _Drivers: Model Y and Cybertruck._\n\n| Moat Dimension | Assessment |\n| :--- | :--- |\n| Primary moat | **None** (no moat) |\n| Secondary moats | None identified |\n| Durability / trajectory | None / Indeterminate |\n| Energy generation and storage[[9]](#cite-9) | Cost Advantage: In-house inverter improves efficiency. |\n\n**Moat rationale (filing-based)**: The filing evidences no structural competitive advantage.\n\n**Business analysis data-quality notes**\n- Segment profit is reported as gross profit (operating expenses are not allocated to segments).\n- Secondary moat 'Efficient Scale' dropped: no verified filing quote evidencing its mechanism.\n- Customer-concentration text lacked a verified quote or supported figures; replaced deterministically.\n- 1 model-proposed product line(s) not in the extracted revenue table were dropped (Energy storage).\n\n**Competitive threats**\n\n- The automotive market is becoming more competitive.[[10]](#cite-10)\n- Competition in AI and robotics.[[11]](#cite-11)\n- Established and new manufacturers are entering the EV market.[[12]](#cite-12)\n- Energy storage rivals offer similar or alternative products.[[13]](#cite-13)\n\n- **Pricing power**: Not explicitly disclosed in 10-K\n- **Customer concentration**: Not explicitly disclosed in 10-K for revenue. Receivables: \"As of December 31, 2025 and 2024, no entity represented 10% or more of our total receivables balance.\"[[14]](#cite-14)\n\n## 4. Audited Financial Statements & Quality of Earnings\n\nReported and normalized earnings are compared year by year.\n\n**Table A — Multi-Year Performance ($M)**\n\n| Metric | FY2023 | FY2024 | FY2025 |\n| :--- | ---: | ---: | ---: |\n| Revenue[[15]](#cite-15) | 96,773.0 | 97,690.0 | 94,827.0 |\n| Revenue growth %[[15]](#cite-15) | N/A | +0.9% | -2.9% |\n| Gross margin %[[15]](#cite-15) | 18.25% | 17.86% | 18.03% |\n| Operating income[[15]](#cite-15) | 8,891.0 | 7,076.0 | 4,355.0 |\n| Operating margin %[[15]](#cite-15) | 9.19% | 7.24% | 4.59% |\n| Net income (attrib.)[[15]](#cite-15) | 14,997.0 | 7,091.0 | 3,794.0 |\n| Net margin %[[15]](#cite-15) | 15.50% | 7.26% | 4.00% |\n| Operating cash flow[[16]](#cite-16) | 13,256.0 | 14,923.0 | 14,747.0 |\n| Capex[[16]](#cite-16) | 8,899.0 | 11,342.0 | 8,527.0 |\n| Free cash flow[[16]](#cite-16) | 4,357.0 | 3,581.0 | 6,220.0 |\n| FCF conversion %[[17]](#cite-17) | 29.1% | 50.5% | 163.9% |\n| Stock-based comp.[[16]](#cite-16) | 1,812.0 | 1,999.0 | 2,825.0 |\n| SBC-adjusted FCF[[16]](#cite-16) | 2,545.0 | 1,582.0 | 3,395.0 |\n\n**Table B — Earnings Quality & Normalization ($M)**\n\n| Metric | FY2023 | FY2024 | FY2025 |\n| :--- | ---: | ---: | ---: |\n| Normalized operating income[[15]](#cite-15) | 8,891.0 | 7,076.0 | 4,355.0 |\n| Normalized operating margin %[[15]](#cite-15) | 9.19% | 7.24% | 4.59% |\n| Normalized net income[[15]](#cite-15) | 14,997.0 | 7,091.0 | 3,794.0 |\n| Adjustments % of EBIT[[15]](#cite-15) | N/A | N/A | N/A |\n| Non-operating income[[15]](#cite-15) | 1,082.0 | 1,914.0 | 923.0 |\n| Non-operating % of EBIT[[15]](#cite-15) | 12.2% | 27.1% | 21.2% |\n| Effective tax rate %[[15]](#cite-15) | -50.1% | 20.4% | 27.0% |\n| Deferred tax % of NI[[17]](#cite-17) | -42.3% | 6.7% | 3.2% |\n| Accruals (NI - OCF)[[17]](#cite-17) | 1,718.0 | -7,770.0 | -10,892.0 |\n| Sloan accruals ratio %[[1]](#cite-1) | N/A | -6.4% | -8.4% |\n\n**Table E — Balance Sheet, Liquidity & Returns (FY2025)**\n\n| Metric | Value |\n| :--- | ---: |\n| Cash & equivalents[[6]](#cite-6) | $16,513.0M |\n| Marketable securities[[6]](#cite-6) | $27,546.0M |\n| Total liquid cash[[6]](#cite-6) | $44,059.0M |\n| Total debt[[6]](#cite-6) | $8,376.0M |\n| Net debt (negative = net cash)[[6]](#cite-6) | $-35,683.0M |\n| Stockholders' equity[[6]](#cite-6) | $82,137.0M |\n| Valuation share count[[6]](#cite-6) | 3,751.0M (period_end_basic_exceeds_weighted_diluted) |\n| Current ratio[[6]](#cite-6) | 2.16x |\n| EBITDA[[17]](#cite-17) | $10,503.0M |\n| Net debt / EBITDA[[1]](#cite-1) | -3.40x |\n| Debt / equity[[6]](#cite-6) | 0.10x |\n| Effective tax rate[[15]](#cite-15) | 27.0% (derived_from_10k) |\n| ROIC (average capital, net of liquid cash)[[18]](#cite-18) | 7.0% |\n| ROIC (average gross debt + equity)[[18]](#cite-18) | 3.7% |\n| ROE (average equity)[[18]](#cite-18) | 4.9% |\n\n**Table F — Forensic Findings (severity-ranked)**\n\n| Severity | Code | FY | Finding |\n| :--- | :--- | :---: | :--- |\n| HIGH | SHARE_DILUTION | 2025 | SHARE COUNT EXPANSION (FY2025): Shares outstanding at year end rose 16.64% to 3,751.0M; investigate equity awards, conversions or issuances, and use the period-end count for per-share value. |\n| HIGH | TAX_ANOMALY | 2023 | TAX ANOMALY (FY2023): Reported earnings include a $5,001.0M tax benefit on positive pre-tax income of $9,973.0M; a deferred tax adjustment of $-6,349.0M (-42.3% of net income). Net income and margins for this year are not comparable without normalization (e.g. valuation-allowance release). |\n| MEDIUM | NON_CORE_INCOME_DEPENDENCE | 2025 | NON-CORE INCOME DEPENDENCE (FY2025): Non-operating income of $923.0M equals 21.2% of operating income; pre-tax earnings lean on interest and other income rather than the core business. |\n| MEDIUM | SBC_INTENSITY | 2025 | STOCK-BASED COMPENSATION INTENSITY (FY2025): SBC of $2,825.0M equals 19.2% of operating cash flow and 64.9% of operating income; SBC-adjusted FCF is $3,395.0M. |\n| MEDIUM | CAPEX_DRIVEN_FCF | 2025 | CAPEX-DRIVEN FCF (FY2025): Free cash flow rose $2,639.0M while operating cash flow changed $-176.0M; a $2,815.0M capex reduction explains 106.7% of the improvement, so it reflects lower reinvestment rather than stronger cash generation. |\n| MEDIUM | NEGATIVE_OPERATING_LEVERAGE | 2025 | NEGATIVE OPERATING LEVERAGE (FY2025): Operating expenses grew +22.80% against revenue growth of -2.93% (25.7pp gap). |\n| MEDIUM | MARGIN_COMPRESSION | 2025 | MARGIN COMPRESSION: Operating margin moved from 9.19% (FY2023) to 4.59% (FY2025), -460 bps; worst single year FY2025 (-265 bps). |\n| MEDIUM | NON_CORE_INCOME_DEPENDENCE | 2024 | NON-CORE INCOME DEPENDENCE (FY2024): Non-operating income of $1,914.0M equals 27.1% of operating income; pre-tax earnings lean on interest and other income rather than the core business. |\n| MEDIUM | NEGATIVE_OPERATING_LEVERAGE | 2024 | NEGATIVE OPERATING LEVERAGE (FY2024): Operating expenses grew +18.30% against revenue growth of +0.95% (17.4pp gap). |\n\n- **Restatement review**: Single filing available; cross-filing restatement review not possible.\n- **Data quality**: extraction mode `deterministic`; 8/8 accounting identity checks passed; reconciliation: No refinement requested by the auditor; deterministic baseline retained.\n\n## 5. 5-Year Financial Forecast & Cash Flow Schedule\n\nGrowth fades toward the terminal rate.\n\n- **Baseline**: reported operating margin 4.59%; tax 23.70% (median_effective); D&A reported; working capital working_capital_days[[1]](#cite-1)\n- **Growth**: Growth recovers from the latest audited decline as the AI and compute investments management plans for 2026 come online, then fades toward terminal growth.[[19]](#cite-19)\n- **Margins**: Item 7 gives no forward-looking margin driver, so the margin path stays inside the contracting audited trend rather than recovering.[[19]](#cite-19)\n- **Reinvestment**: CapEx starts at 21.00% of revenue from a cited MD&A CapEx plan and fades to a 7.64% steady state by year 5, where net reinvestment equals 2.50% terminal growth / 8.0% return on new capital (base roic floored) = 31.2% of NOPAT; D&A is held at 6.48% (reported); working capital at 3.79% of incremental revenue (working_capital_days); SBC at 2.98% of revenue is already expensed in EBIT, so UFCF treats it as a cash cost.\n\n| Metric ($ Millions) | FY2023A | FY2024A | FY2025A | FY2026E | FY2027E | FY2028E | FY2029E | FY2030E |\n|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|\n| Revenue | $96,773 | $97,690 | $94,827 | $98,620 | $104,537 | $111,855 | $118,566 | $124,494 |\n| Revenue Growth YoY | — | +0.9% | -2.9% | +4.0% | +6.0% | +7.0% | +6.0% | +5.0% |\n| Operating Income (EBIT) | — | — | — | $4,931 | $5,750 | $6,253 | $6,628 | $6,959 |\n| Operating Margin | 9.2% | 7.2% | 4.6% | 5.0% | 5.5% | 5.6% | 5.6% | 5.6% |\n| NOPAT (Effective Tax 23.7%) | — | — | — | $3,763 | $4,387 | $4,771 | $5,057 | $5,310 |\n| Capital Expenditures | — | — | — | $20,710 | $18,461 | $16,018 | $13,019 | $9,511 |\n| Depreciation & Amortization | — | — | — | $6,394 | $6,778 | $7,252 | $7,687 | $8,071 |\n| Change in Working Capital (ΔNWC) | — | — | — | $144 | $224 | $277 | $254 | $225 |\n| Stock-Based Compensation (memo, in EBIT) | — | — | — | $2,938 | $3,114 | $3,332 | $3,532 | $3,709 |\n| **Unlevered Free Cash Flow (UFCF)** | — | — | — | **$-10,697** | **$-7,521** | **$-4,272** | **$-528** | **$3,646** |\n\n| Scenario | Probability | Revenue CAGR | Cumulative UFCF |\n| :--- | :---: | :---: | ---: |\n| Bull | 25% | 4.6% | $-15,267M |\n| Base | 50% | 5.6% | $-19,373M |\n| Bear | 25% | 6.6% | $-25,575M |\n\n**Forecast diagnostics**\n- CapEx intensity fades from 21.00% to a 7.64% steady state; the explicit years carry a large reinvestment transition.\n\n## 6. Discounted Cash Flow (DCF) Valuation & Sensitivity\n\nThe discount rate drives most of the value range.\n\n**WACC breakdown**\n\n| WACC Parameter | Value | Source / Methodology |\n| :--- | :---: | :--- |\n| **Risk-Free Rate ($R_f$)** | 4.30% | us_10y_treasury_live |\n| **Equity Risk Premium (ERP)** | 4.40% | damodaran_implied_sp500_2026-07 |\n| **Beta ($\\beta$)** | 1.67 | yfinance_raw (Blume-adjusted from raw 2.00) |\n| **Cost of Equity ($K_e$)** | **11.65%** | CAPM: $R_f + (\\beta \\times \\text{ERP})$ |\n| **Pre-Tax Cost of Debt ($K_d$)** | 4.07% | 10-K interest expense $338.0M / average debt |\n| **Tax Rate ($t$)** | 25.00% | Normalized forecast tax rate |\n| **After-Tax Cost of Debt** | **3.06%** | $K_d \\times (1 - t)$ |\n| **Equity Value ($E$)** | $800,000.0M | Market capitalization |\n| **Gross Total Debt ($D$)** | $8,376.0M | 10-K balance sheet |\n| **Equity Weight ($W_e$)** | 98.96% | $E / (E + D)$ |\n| **Debt Weight ($W_d$)** | 1.04% | $D / (E + D)$ |\n| **CAPM Blended WACC** | 11.56% | $(W_e \\times K_e) + (W_d \\times K_d \\times (1 - t))$ |\n| **Applied Discount Rate** | **11.56%** | CAPM blended WACC |\n\n_Market inputs_: risk-free rate, equity risk premium and beta[[3]](#cite-3)[[4]](#cite-4)[[5]](#cite-5)\n\n**Equity bridge**\n\n| Valuation Bridge | Value |\n|:---|---:|\n| PV of explicit UFCF (5 yrs, mid_year) | $-17,892.3M |\n| PV of terminal value (value_driver) | $28,291.5M |\n| **Enterprise value** | **$10,399.2M** |\n| Plus: net cash | $35,683.0M |\n| Less: noncontrolling interests | $728.0M |\n| Equity value at balance-sheet date | $45,354.2M |\n| Enterprise value rolled forward 0.82 yrs @ WACC 11.56% | $11,380.2M |\n| Net cash and NCI rolled forward @ Rf 4.30% | $36,189.1M |\n| **Equity value at valuation date** | **$47,569.2M** |\n| Diluted shares | 3,751.00M |\n| **Fair value per share** | **$12.68** |\n\n_Debt, cash and share count from the audited balance sheet_[[6]](#cite-6)\n\n**Scenario valuation (same discount rate, terminal growth and bridge)**\n\n| Scenario | Probability | Revenue CAGR | Cumulative UFCF | Fair Value / Share | vs. Price |\n|:---|:---:|:---:|---:|---:|:---:|\n| Bull | 25% | 4.6% | $-15,267M | $14.66 | -94.1% |\n| Base | 50% | 5.6% | $-19,373M | $12.68 | -94.9% |\n| Bear | 25% | 6.6% | $-25,575M | $9.33 | -96.3% |\n| **Probability-weighted** | 100% | | | **$12.34** | -95.1% |\n\n**Reverse DCF**: The $250.00 share price exceeds the DCF value even at 60% constant revenue growth for 5 years at modeled margins. No uniform operating-margin shift between -30 and +50 pp reaches the price at modeled growth.\n\n**Sensitivity**\n\n| WACC \\ Growth | 1.9% | 2.2% | 2.5% | 2.8% | 3.1% |\n|:---|:---:|:---:|:---:|:---:|:---:|\n| **10.6%** | $13.89 | $13.95 | $14.02 | $14.09 | $14.16 |\n| **11.1%** | $13.23 | $13.27 | $13.31 | $13.35 | $13.40 |\n| **11.6%** *(Base)* | $12.63 | $12.66 | **$12.68** | $12.70 | $12.73 |\n| **12.1%** | $12.10 | $12.11 | $12.12 | $12.13 | $12.14 |\n| **12.6%** | $11.62 | $11.62 | $11.62 | $11.62 | $11.61 |\n\n_Terminal RONIC (11.6%) is at WACC, so growth beyond the horizon creates no value and the growth columns barely move; the WACC x RONIC grid shows what returns on new capital are worth._\n\n| WACC \\ RONIC | 7.6% | 9.6% | 11.6% | 16.6% | 21.6% |\n|:---|:---:|:---:|:---:|:---:|:---:|\n| **10.6%** | $12.62 | $13.47 | $14.02 | $14.82 | $15.25 |\n| **11.1%** | $12.01 | $12.80 | $13.31 | $14.05 | $14.45 |\n| **11.6%** *(Base)* | $11.48 | $12.20 | **$12.68** | $13.37 | $13.74 |\n| **12.1%** | $11.00 | $11.68 | $12.12 | $12.76 | $13.11 |\n| **12.6%** | $10.57 | $11.20 | $11.62 | $12.22 | $12.54 |\n\n**Valuation data-quality warnings**\n- Terminal RONIC 8.0% clamped to 11.6% (WACC: growth beyond the horizon creates no value). The final explicit year still reinvests at the 8.0% steady-state return, so the explicit period is more conservative than the terminal value.\n- Terminal value is 272.1% of enterprise value (>85%); the valuation rests almost entirely on perpetuity assumptions.\n- Implied terminal EV/EBITDA of 3.1x is below the 5x-30x plausibility band: the terminal cash flow is small relative to earnings (heavy final-year reinvestment, a low RONIC or a high discount rate), so the terminal value may be understated.\n- Reverse DCF: The $250.00 share price exceeds the DCF value even at 60% constant revenue growth for 5 years at modeled margins. No uniform operating-margin shift between -30 and +50 pp reaches the price at modeled growth.\n\n## 7. Material Risk Factors & Existential Overhangs\n\n> **Overall Risk Profile**: **Moderate** | **Severe Risks**: 1 of 6 | **Disclosure Baseline**: not assessed\n\nRisk disclosures focus on competition and regulation.\n\n| # | Risk | Category | Likelihood | Impact | Severity | Model line(s) hit | vs prior year |\n| :--- | :--- | :--- | :---: | :---: | :---: | :--- | :---: |\n| R1 | Loss of EV incentives | Competitive & Demand | Medium | High | **Severe** | Revenue | Not Assessed |\n| R2 | Battery cell supply | Supply Chain & Concentration | High | Medium | **Moderate** | Gross Margin, Capex & Working Capital | Not Assessed |\n| R3 | Autonomy and Robotaxi execution | Technological & Cybersecurity | High | Medium | **Moderate** | Revenue, Terminal Value | Not Assessed |\n| R4 | Claims and scrutiny over driver assistance | Regulatory & Legal | High | Medium | **Moderate** | Operating Expenses, Revenue | Not Assessed |\n| R5 | Dependence on Elon Musk | Operational | Medium | Medium | **Moderate** | Terminal Value | Not Assessed |\n| R6 | Vehicle market competition | Competitive & Demand | Medium | Medium | **Moderate** | Revenue | Not Assessed |\n\n_Severity is a fixed likelihood × impact matrix computed in code; every risk is backed by a verbatim quote from the filing (Item 1A, Item 3 or the legal note)._\n\n#### R1 — Loss of EV incentives\n- **Disclosure**: Expired EV incentives may have hurt sales.[[20]](#cite-20)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R2 — Battery cell supply\n- **Disclosure**: Growth requires substantially more lithium-ion cells.[[21]](#cite-21)[[22]](#cite-22)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Gross Margin, Capex & Working Capital\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R3 — Autonomy and Robotaxi execution\n- **Disclosure**: The future business depends on autonomous driving and Cybercab.[[23]](#cite-23)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue, Terminal Value\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R4 — Claims and scrutiny over driver assistance\n- **Disclosure**: The company faces claims and regulatory scrutiny over its technologies.[[24]](#cite-24)[[25]](#cite-25)\n- **Quantified exposure**: $ 129 million compensatory and $ 200 million punitive damages awarded in Benavides v. Tesla\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Operating Expenses, Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R5 — Dependence on Elon Musk\n- **Disclosure**: The company is highly dependent on its CEO.[[26]](#cite-26)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Terminal Value\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R6 — Vehicle market competition\n- **Disclosure**: Target demographics are highly competitive.[[27]](#cite-27)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\nA demand slowdown is the main bear case.\n\n## 8. Regulatory Disclaimers & Audit Breadcrumbs\n\n| Chunk ID | Section | Breadcrumb |\n| :--- | :--- | :--- |\n| `0d95bcbc-2e74-4824-8e19-3fcdf8aa2e64` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `c909ad16-10c0-487f-959d-de25aba49915` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `7e9ac2a0-5437-44fa-93a6-814b9e084782` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `0f01ed4c-dbf2-4ace-9abb-9726562025c4` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `45a19053-3a2e-41e8-b6cd-1f1622eaa6be` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `53295bb0-94a0-4d4d-b770-0e1bef698e41` | Item 8 | Tesla, Inc. (TSLA) > 10-K FY2025 > PART II > Item 8: FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA |\n| `baf66bd4-7d64-4805-9025-53517d5286a8` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `21a45a2e-c0e9-471e-962c-d9ab05e7ef23` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n\n**Risk analysis data-quality notes**\n- Primary threat re-pointed to R1 ('Loss of EV incentives'): the model's choice ('Claims and scrutiny over driver assistance') was not among the most severe verified risks.\n\n_This report is generated from SEC Form 10-K disclosures and live market data for research purposes only. It is not investment advice. Every table is computed in code from the filing; narrative commentary is model-written and limited to figures present in those tables._\n\n> *Synthesis Provenance: `llm_structured`*\n",
+   "response": "# Institutional Equity Research Report: Tesla, Inc. (TSLA)\n> **Filing Source**: SEC Form 10-K (Fiscal Year 2025) | **Valuation Stance**: **Overvalued**\n\n## Executive Valuation Dashboard\n\n| Metric | Value |\n| :--- | ---: |\n| **Base-Case DCF Fair Value / Share**[[1]](#cite-1) | **$8.03** |\n| Bear / Bull Fair Value | $4.48 / $10.21 |\n| Probability-Weighted Fair Value | $7.69 |\n| Current Share Price[[2]](#cite-2) | $250.00 (yfinance_live) |\n| Base-Case Upside / Downside | -96.8% |\n| Valuation Stance | Overvalued |\n| Discount Rate[[3]](#cite-3)[[4]](#cite-4)[[5]](#cite-5) | 11.56% (CAPM WACC) |\n| Terminal Growth | 2.5% |\n| Terminal Tax Rate (marginal) | 25.0% |\n| Terminal Value % of EV | -319.0% |\n| Enterprise Value | $-5,537.2M |\n| Net Debt (negative = net cash)[[6]](#cite-6) | $-35,683.0M |\n| Equity Value (as of 2026-10-28) | $30,129.5M |\n| Valuation Shares[[6]](#cite-6) | 3,751.0M |\n| Forecast | 5-year explicit horizon, 5.6% revenue CAGR (mdna informed) |\n\n## 1. Executive Summary\n\nThe filing supports a balanced view of the business.\n\n**Bottom line**: The stance depends on whether margins hold.\n\n## 2. Institutional 3-Pillar Investment Thesis\n\n### Pillar 1: Business Architecture & Competitive Moat\n\nThe business relies on its installed base and its brand.\n\n### Pillar 2: Financial Durability & Earnings Quality\n\nCash generation covers reinvestment needs.\n\n### Pillar 3: Valuation Asymmetry & Margin of Safety\n\nThe valuation case rests on the base-case cash flows.\n\n## 3. Business Operations & Economic Moat Analysis\n\nSegment disclosure frames the revenue mix.\n\n- **Reportable segments (ASC 280)**: Automotive, Energy generation and storage\n- **Revenue lines (ASC 606)**: Automotive sales, Automotive regulatory credits, Energy generation and storage sales, Services and other, Automotive leasing, Energy generation and storage leasing\n\n**Reportable segments (verified from the segment note)**[[7]](#cite-7)\n\n| Segment | FY2025 revenue ($M) | % of revenue | YoY growth | Gross profit ($M) | Margin | % of segment profit |\n| :--- | ---: | ---: | ---: | ---: | ---: | ---: |\n| Automotive | 82,056 | 86.5% | -6.3% | 13,292 | 16.2% | 77.8% |\n| Energy generation and storage | 12,771 | 13.5% | 26.6% | 3,802 | 29.8% | 22.2% |\n\n_Source: 10-K segment note (chunk `6a9b7449-c5c5-418f-bb78-49dce667b8a5`); figures in USD millions as reported._\n\n**Revenue mix (verified from the disaggregation table)**[[8]](#cite-8)\n\n| Revenue line | FY2025 revenue ($M) | % of revenue | YoY growth |\n| :--- | ---: | ---: | ---: |\n| Automotive sales | 65,821 | 69.4% | -9.2% |\n| Automotive regulatory credits | 1,993 | 2.1% | -27.9% |\n| Energy generation and storage sales | 12,270 | 12.9% | 28.3% |\n| Services and other | 12,530 | 13.2% | 18.9% |\n| Automotive leasing | 1,712 | 1.8% | -6.3% |\n| Energy generation and storage leasing | 501 | 0.5% | -4.0% |\n\n_Source: 10-K revenue disaggregation (chunk `6be59c6e-cc3c-4f9a-81f7-6d1b9a704ce1`); figures in USD millions as reported._\n\n- **Automotive sales**: Automotive sales: FY2025 revenue $65,821M, 69.4% of revenue (from the 10-K tables). _Drivers: Model Y and Cybertruck._\n\n| Moat Dimension | Assessment |\n| :--- | :--- |\n| Primary moat | **None** (no moat) |\n| Secondary moats | None identified |\n| Durability / trajectory | None / Indeterminate |\n| Energy generation and storage[[9]](#cite-9) | Cost Advantage: In-house inverter improves efficiency. |\n\n**Moat rationale (filing-based)**: The filing evidences no structural competitive advantage.\n\n**Business analysis data-quality notes**\n- Segment profit is reported as gross profit (operating expenses are not allocated to segments).\n- Secondary moat 'Efficient Scale' dropped: no verified filing quote evidencing its mechanism.\n- Customer-concentration text lacked a verified quote or supported figures; replaced deterministically.\n- 1 model-proposed product line(s) not in the extracted revenue table were dropped (Energy storage).\n\n**Competitive threats**\n\n- The automotive market is becoming more competitive.[[10]](#cite-10)\n- Competition in AI and robotics.[[11]](#cite-11)\n- Established and new manufacturers are entering the EV market.[[12]](#cite-12)\n- Energy storage rivals offer similar or alternative products.[[13]](#cite-13)\n\n- **Pricing power**: Not explicitly disclosed in 10-K\n- **Customer concentration**: Not explicitly disclosed in 10-K for revenue. Receivables: \"As of December 31, 2025 and 2024, no entity represented 10% or more of our total receivables balance.\"[[14]](#cite-14)\n\n## 4. Audited Financial Statements & Quality of Earnings\n\nReported and normalized earnings are compared year by year.\n\n**Table A — Multi-Year Performance ($M)**\n\n| Metric | FY2023 | FY2024 | FY2025 |\n| :--- | ---: | ---: | ---: |\n| Revenue[[15]](#cite-15) | 96,773.0 | 97,690.0 | 94,827.0 |\n| Revenue growth %[[15]](#cite-15) | N/A | +0.9% | -2.9% |\n| Gross margin %[[15]](#cite-15) | 18.25% | 17.86% | 18.03% |\n| Operating income[[15]](#cite-15) | 8,891.0 | 7,076.0 | 4,355.0 |\n| Operating margin %[[15]](#cite-15) | 9.19% | 7.24% | 4.59% |\n| Net income (attrib.)[[15]](#cite-15) | 14,997.0 | 7,091.0 | 3,794.0 |\n| Net margin %[[15]](#cite-15) | 15.50% | 7.26% | 4.00% |\n| Operating cash flow[[16]](#cite-16) | 13,256.0 | 14,923.0 | 14,747.0 |\n| Capex[[16]](#cite-16) | 8,899.0 | 11,342.0 | 8,527.0 |\n| Free cash flow[[16]](#cite-16) | 4,357.0 | 3,581.0 | 6,220.0 |\n| FCF conversion %[[17]](#cite-17) | 29.1% | 50.5% | 163.9% |\n| Stock-based comp.[[16]](#cite-16) | 1,812.0 | 1,999.0 | 2,825.0 |\n| SBC-adjusted FCF[[16]](#cite-16) | 2,545.0 | 1,582.0 | 3,395.0 |\n\n**Table B — Earnings Quality & Normalization ($M)**\n\n| Metric | FY2023 | FY2024 | FY2025 |\n| :--- | ---: | ---: | ---: |\n| Normalized operating income[[15]](#cite-15) | 7,101.0 | 4,313.0 | 2,362.0 |\n| Normalized operating margin %[[15]](#cite-15) | 7.34% | 4.41% | 2.49% |\n| Normalized net income[[15]](#cite-15) | 13,582.9 | 4,892.6 | 2,338.3 |\n| Adjustments % of EBIT[[15]](#cite-15) | 20.1% | 39.0% | 45.8% |\n| Non-operating income[[15]](#cite-15) | 1,082.0 | 1,914.0 | 923.0 |\n| Non-operating % of EBIT[[15]](#cite-15) | 12.2% | 27.1% | 21.2% |\n| Effective tax rate %[[15]](#cite-15) | -50.1% | 20.4% | 27.0% |\n| Deferred tax % of NI[[17]](#cite-17) | -42.3% | 6.7% | 3.2% |\n| Accruals (NI - OCF)[[17]](#cite-17) | 1,718.0 | -7,770.0 | -10,892.0 |\n| Sloan accruals ratio %[[1]](#cite-1) | N/A | -6.4% | -8.4% |\n- Normalization FY2023: Automotive regulatory credits (1,790.0M, inflated_reported_earnings, affects operating_income) — Credit sales to other manufacturers are non-core, near-100%-margin revenue that shrinks as emission-credit regimes wind down.\n- Normalization FY2024: Automotive regulatory credits (2,763.0M, inflated_reported_earnings, affects operating_income) — Credit sales to other manufacturers are non-core, near-100%-margin revenue that shrinks as emission-credit regimes wind down.\n- Normalization FY2025: Automotive regulatory credits (1,993.0M, inflated_reported_earnings, affects operating_income) — Credit sales to other manufacturers are non-core, near-100%-margin revenue that shrinks as emission-credit regimes wind down.\n\n**Table E — Balance Sheet, Liquidity & Returns (FY2025)**\n\n| Metric | Value |\n| :--- | ---: |\n| Cash & equivalents[[6]](#cite-6) | $16,513.0M |\n| Marketable securities[[6]](#cite-6) | $27,546.0M |\n| Total liquid cash[[6]](#cite-6) | $44,059.0M |\n| Total debt[[6]](#cite-6) | $8,376.0M |\n| Net debt (negative = net cash)[[6]](#cite-6) | $-35,683.0M |\n| Stockholders' equity[[6]](#cite-6) | $82,137.0M |\n| Valuation share count[[6]](#cite-6) | 3,751.0M (period_end_basic_exceeds_weighted_diluted) |\n| Current ratio[[6]](#cite-6) | 2.16x |\n| EBITDA[[17]](#cite-17) | $10,503.0M |\n| Net debt / EBITDA[[1]](#cite-1) | -3.40x |\n| Debt / equity[[6]](#cite-6) | 0.10x |\n| Effective tax rate[[15]](#cite-15) | 27.0% (derived_from_10k) |\n| ROIC (average capital, net of liquid cash)[[18]](#cite-18) | 7.0% |\n| ROIC (average gross debt + equity)[[18]](#cite-18) | 3.7% |\n| ROE (average equity)[[18]](#cite-18) | 4.9% |\n\n**Table F — Forensic Findings (severity-ranked)**\n\n| Severity | Code | FY | Finding |\n| :--- | :--- | :---: | :--- |\n| HIGH | NON_CORE_INCOME_DEPENDENCE | 2025 | NORMALIZATION MATERIALITY (FY2025): Non-recurring / non-core items (Automotive regulatory credits) equal 45.8% of reported operating income; normalized operating income is $2,362.0M (2.49% margin). |\n| HIGH | SHARE_DILUTION | 2025 | SHARE COUNT EXPANSION (FY2025): Shares outstanding at year end rose 16.64% to 3,751.0M; investigate equity awards, conversions or issuances, and use the period-end count for per-share value. |\n| HIGH | NON_CORE_INCOME_DEPENDENCE | 2024 | NORMALIZATION MATERIALITY (FY2024): Non-recurring / non-core items (Automotive regulatory credits) equal 39.0% of reported operating income; normalized operating income is $4,313.0M (4.41% margin). |\n| HIGH | NON_CORE_INCOME_DEPENDENCE | 2023 | NORMALIZATION MATERIALITY (FY2023): Non-recurring / non-core items (Automotive regulatory credits) equal 20.1% of reported operating income; normalized operating income is $7,101.0M (7.34% margin). |\n| HIGH | TAX_ANOMALY | 2023 | TAX ANOMALY (FY2023): Reported earnings include a $5,001.0M tax benefit on positive pre-tax income of $9,973.0M; a deferred tax adjustment of $-6,349.0M (-42.3% of net income). Net income and margins for this year are not comparable without normalization (e.g. valuation-allowance release). |\n| MEDIUM | NON_CORE_INCOME_DEPENDENCE | 2025 | NON-CORE INCOME DEPENDENCE (FY2025): Non-operating income of $923.0M equals 21.2% of operating income; pre-tax earnings lean on interest and other income rather than the core business. |\n| MEDIUM | SBC_INTENSITY | 2025 | STOCK-BASED COMPENSATION INTENSITY (FY2025): SBC of $2,825.0M equals 19.2% of operating cash flow and 64.9% of operating income; SBC-adjusted FCF is $3,395.0M. |\n| MEDIUM | CAPEX_DRIVEN_FCF | 2025 | CAPEX-DRIVEN FCF (FY2025): Free cash flow rose $2,639.0M while operating cash flow changed $-176.0M; a $2,815.0M capex reduction explains 106.7% of the improvement, so it reflects lower reinvestment rather than stronger cash generation. |\n| MEDIUM | NEGATIVE_OPERATING_LEVERAGE | 2025 | NEGATIVE OPERATING LEVERAGE (FY2025): Operating expenses grew +22.80% against revenue growth of -2.93% (25.7pp gap). |\n| MEDIUM | MARGIN_COMPRESSION | 2025 | MARGIN COMPRESSION: Operating margin moved from 9.19% (FY2023) to 4.59% (FY2025), -460 bps; worst single year FY2025 (-265 bps). |\n| MEDIUM | NON_CORE_INCOME_DEPENDENCE | 2024 | NON-CORE INCOME DEPENDENCE (FY2024): Non-operating income of $1,914.0M equals 27.1% of operating income; pre-tax earnings lean on interest and other income rather than the core business. |\n| MEDIUM | NEGATIVE_OPERATING_LEVERAGE | 2024 | NEGATIVE OPERATING LEVERAGE (FY2024): Operating expenses grew +18.30% against revenue growth of +0.95% (17.4pp gap). |\n\n- **Restatement review**: Single filing available; cross-filing restatement review not possible.\n- **Data quality**: extraction mode `deterministic`; 8/8 accounting identity checks passed; reconciliation: Normalized FY2023 operating_income: removed 'Automotive regulatory credits' (1,790.0M, inflated_reported_earnings) — Credit sales to other manufacturers are non-core, near-100%-margin revenue that shrinks as emission-credit regimes wind down. Normalized FY2024 operating_income: removed 'Automotive regulatory credits' (2,763.0M, inflated_reported_earnings) — Credit sales to other manufacturers are non-core, near-100%-margin revenue that shrinks as emission-credit regimes wind down. Normalized FY2025 operating_income: removed 'Automotive regulatory credits' (1,993.0M, inflated_reported_earnings) — Credit sales to other manufacturers are non-core, near-100%-margin revenue that shrinks as emission-credit regimes wind down.\n\n## 5. 5-Year Financial Forecast & Cash Flow Schedule\n\nGrowth fades toward the terminal rate.\n\n- **Baseline**: normalized operating margin 2.49%; tax 23.70% (median_effective); D&A reported; working capital working_capital_days[[1]](#cite-1)\n- **Growth**: Growth recovers from the latest audited decline as the AI and compute investments management plans for 2026 come online, then fades toward terminal growth.[[19]](#cite-19)\n- **Margins**: Item 7 gives no forward-looking margin driver, so the margin path stays inside the contracting audited trend rather than recovering.[[19]](#cite-19)\n- **Reinvestment**: CapEx starts at 21.00% of revenue from a cited MD&A CapEx plan and fades to a 7.14% steady state by year 5, where net reinvestment equals 2.50% terminal growth / 8.0% return on new capital (base roic floored) = 31.2% of NOPAT; D&A is held at 6.48% (reported); working capital at 3.79% of incremental revenue (working_capital_days); SBC at 2.98% of revenue is already expensed in EBIT, so UFCF treats it as a cash cost.\n\n| Metric ($ Millions) | FY2023A | FY2024A | FY2025A | FY2026E | FY2027E | FY2028E | FY2029E | FY2030E |\n|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|\n| Revenue | $96,773 | $97,690 | $94,827 | $98,620 | $104,537 | $111,855 | $118,566 | $124,494 |\n| Revenue Growth YoY | — | +0.9% | -2.9% | +4.0% | +6.0% | +7.0% | +6.0% | +5.0% |\n| Operating Income (EBIT) | — | — | — | $3,442 | $3,648 | $3,904 | $4,138 | $4,345 |\n| Operating Margin | 9.2% | 7.2% | 4.6% | 3.5% | 3.5% | 3.5% | 3.5% | 3.5% |\n| NOPAT (Effective Tax 23.7%) | — | — | — | $2,626 | $2,784 | $2,979 | $3,157 | $3,315 |\n| Capital Expenditures | — | — | — | $20,710 | $18,336 | $15,738 | $12,568 | $8,889 |\n| Depreciation & Amortization | — | — | — | $6,394 | $6,778 | $7,252 | $7,687 | $8,071 |\n| Change in Working Capital (ΔNWC) | — | — | — | $144 | $224 | $277 | $254 | $225 |\n| Stock-Based Compensation (memo, in EBIT) | — | — | — | $2,938 | $3,114 | $3,332 | $3,532 | $3,709 |\n| **Unlevered Free Cash Flow (UFCF)** | — | — | — | **$-11,834** | **$-8,999** | **$-5,785** | **$-1,978** | **$2,273** |\n\n| Scenario | Probability | Revenue CAGR | Cumulative UFCF |\n| :--- | :---: | :---: | ---: |\n| Bull | 25% | 4.6% | $-21,950M |\n| Base | 50% | 5.6% | $-26,321M |\n| Bear | 25% | 6.6% | $-32,786M |\n\n**Forecast diagnostics**\n- CapEx intensity fades from 21.00% to a 7.14% steady state; the explicit years carry a large reinvestment transition.\n\n## 6. Discounted Cash Flow (DCF) Valuation & Sensitivity\n\nThe discount rate drives most of the value range.\n\n**WACC breakdown**\n\n| WACC Parameter | Value | Source / Methodology |\n| :--- | :---: | :--- |\n| **Risk-Free Rate ($R_f$)** | 4.30% | us_10y_treasury_live |\n| **Equity Risk Premium (ERP)** | 4.40% | damodaran_implied_sp500_2026-07 |\n| **Beta ($\\beta$)** | 1.67 | yfinance_raw (Blume-adjusted from raw 2.00) |\n| **Cost of Equity ($K_e$)** | **11.65%** | CAPM: $R_f + (\\beta \\times \\text{ERP})$ |\n| **Pre-Tax Cost of Debt ($K_d$)** | 4.07% | 10-K interest expense $338.0M / average debt |\n| **Tax Rate ($t$)** | 25.00% | Normalized forecast tax rate |\n| **After-Tax Cost of Debt** | **3.06%** | $K_d \\times (1 - t)$ |\n| **Equity Value ($E$)** | $800,000.0M | Market capitalization |\n| **Gross Total Debt ($D$)** | $8,376.0M | 10-K balance sheet |\n| **Equity Weight ($W_e$)** | 98.96% | $E / (E + D)$ |\n| **Debt Weight ($W_d$)** | 1.04% | $D / (E + D)$ |\n| **CAPM Blended WACC** | 11.56% | $(W_e \\times K_e) + (W_d \\times K_d \\times (1 - t))$ |\n| **Applied Discount Rate** | **11.56%** | CAPM blended WACC |\n\n_Market inputs_: risk-free rate, equity risk premium and beta[[3]](#cite-3)[[4]](#cite-4)[[5]](#cite-5)\n\n**Equity bridge**\n\n| Valuation Bridge | Value |\n|:---|---:|\n| PV of explicit UFCF (5 yrs, mid_year) | $-23,200.4M |\n| PV of terminal value (value_driver) | $17,663.2M |\n| **Enterprise value** | **$-5,537.2M** |\n| Plus: net cash | $35,683.0M |\n| Less: noncontrolling interests | $728.0M |\n| Equity value at balance-sheet date | $29,417.8M |\n| Enterprise value rolled forward 0.82 yrs @ WACC 11.56% | $-6,059.6M |\n| Net cash and NCI rolled forward @ Rf 4.30% | $36,189.1M |\n| **Equity value at valuation date** | **$30,129.5M** |\n| Diluted shares | 3,751.00M |\n| **Fair value per share** | **$8.03** |\n\n_Debt, cash and share count from the audited balance sheet_[[6]](#cite-6)\n\n**Scenario valuation (same discount rate, terminal growth and bridge)**\n\n| Scenario | Probability | Revenue CAGR | Cumulative UFCF | Fair Value / Share | vs. Price |\n|:---|:---:|:---:|---:|---:|:---:|\n| Bull | 25% | 4.6% | $-21,950M | $10.21 | -95.9% |\n| Base | 50% | 5.6% | $-26,321M | $8.03 | -96.8% |\n| Bear | 25% | 6.6% | $-32,786M | $4.48 | -98.2% |\n| **Probability-weighted** | 100% | | | **$7.69** | -96.9% |\n\n**Reverse DCF**: The $250.00 share price exceeds the DCF value even at 60% constant revenue growth for 5 years at modeled margins. No uniform operating-margin shift between -30 and +50 pp reaches the price at modeled growth.\n\n**Sensitivity**\n\n| WACC \\ Growth | 1.9% | 2.2% | 2.5% | 2.8% | 3.1% |\n|:---|:---:|:---:|:---:|:---:|:---:|\n| **10.6%** | $8.77 | $8.81 | $8.85 | $8.89 | $8.93 |\n| **11.1%** | $8.36 | $8.39 | $8.41 | $8.44 | $8.47 |\n| **11.6%** *(Base)* | $8.00 | $8.02 | **$8.03** | $8.05 | $8.06 |\n| **12.1%** | $7.68 | $7.69 | $7.69 | $7.70 | $7.70 |\n| **12.6%** | $7.39 | $7.39 | $7.39 | $7.39 | $7.38 |\n\n_Terminal RONIC (11.6%) is at WACC, so growth beyond the horizon creates no value and the growth columns barely move; the WACC x RONIC grid shows what returns on new capital are worth._\n\n| WACC \\ RONIC | 7.6% | 9.6% | 11.6% | 16.6% | 21.6% |\n|:---|:---:|:---:|:---:|:---:|:---:|\n| **10.6%** | $7.97 | $8.50 | $8.85 | $9.35 | $9.61 |\n| **11.1%** | $7.60 | $8.09 | $8.41 | $8.88 | $9.12 |\n| **11.6%** *(Base)* | $7.28 | $7.73 | **$8.03** | $8.46 | $8.69 |\n| **12.1%** | $6.99 | $7.42 | $7.69 | $8.09 | $8.31 |\n| **12.6%** | $6.73 | $7.13 | $7.39 | $7.76 | $7.96 |\n\n**Valuation data-quality warnings**\n- Terminal RONIC 8.0% clamped to 11.6% (WACC: growth beyond the horizon creates no value). The final explicit year still reinvests at the 8.0% steady-state return, so the explicit period is more conservative than the terminal value.\n- Implied terminal EV/EBITDA of 2.3x is below the 5x-30x plausibility band: the terminal cash flow is small relative to earnings (heavy final-year reinvestment, a low RONIC or a high discount rate), so the terminal value may be understated.\n- Reverse DCF: The $250.00 share price exceeds the DCF value even at 60% constant revenue growth for 5 years at modeled margins. No uniform operating-margin shift between -30 and +50 pp reaches the price at modeled growth.\n\n## 7. Material Risk Factors & Existential Overhangs\n\n> **Overall Risk Profile**: **Moderate** | **Severe Risks**: 1 of 6 | **Disclosure Baseline**: not assessed\n\nRisk disclosures focus on competition and regulation.\n\n| # | Risk | Category | Likelihood | Impact | Severity | Model line(s) hit | vs prior year |\n| :--- | :--- | :--- | :---: | :---: | :---: | :--- | :---: |\n| R1 | Loss of EV incentives | Competitive & Demand | Medium | High | **Severe** | Revenue | Not Assessed |\n| R2 | Battery cell supply | Supply Chain & Concentration | High | Medium | **Moderate** | Gross Margin, Capex & Working Capital | Not Assessed |\n| R3 | Autonomy and Robotaxi execution | Technological & Cybersecurity | High | Medium | **Moderate** | Revenue, Terminal Value | Not Assessed |\n| R4 | Claims and scrutiny over driver assistance | Regulatory & Legal | High | Medium | **Moderate** | Operating Expenses, Revenue | Not Assessed |\n| R5 | Dependence on Elon Musk | Operational | Medium | Medium | **Moderate** | Terminal Value | Not Assessed |\n| R6 | Vehicle market competition | Competitive & Demand | Medium | Medium | **Moderate** | Revenue | Not Assessed |\n\n_Severity is a fixed likelihood × impact matrix computed in code; every risk is backed by a verbatim quote from the filing (Item 1A, Item 3 or the legal note)._\n\n#### R1 — Loss of EV incentives\n- **Disclosure**: Expired EV incentives may have hurt sales.[[20]](#cite-20)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R2 — Battery cell supply\n- **Disclosure**: Growth requires substantially more lithium-ion cells.[[21]](#cite-21)[[22]](#cite-22)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Gross Margin, Capex & Working Capital\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R3 — Autonomy and Robotaxi execution\n- **Disclosure**: The future business depends on autonomous driving and Cybercab.[[23]](#cite-23)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue, Terminal Value\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R4 — Claims and scrutiny over driver assistance\n- **Disclosure**: The company faces claims and regulatory scrutiny over its technologies.[[24]](#cite-24)[[25]](#cite-25)\n- **Quantified exposure**: $ 129 million compensatory and $ 200 million punitive damages awarded in Benavides v. Tesla\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Operating Expenses, Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R5 — Dependence on Elon Musk\n- **Disclosure**: The company is highly dependent on its CEO.[[26]](#cite-26)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Terminal Value\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R6 — Vehicle market competition\n- **Disclosure**: Target demographics are highly competitive.[[27]](#cite-27)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\nA demand slowdown is the main bear case.\n\n## 8. Regulatory Disclaimers & Audit Breadcrumbs\n\n| Chunk ID | Section | Breadcrumb |\n| :--- | :--- | :--- |\n| `0d95bcbc-2e74-4824-8e19-3fcdf8aa2e64` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `c909ad16-10c0-487f-959d-de25aba49915` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `7e9ac2a0-5437-44fa-93a6-814b9e084782` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `0f01ed4c-dbf2-4ace-9abb-9726562025c4` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `45a19053-3a2e-41e8-b6cd-1f1622eaa6be` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `53295bb0-94a0-4d4d-b770-0e1bef698e41` | Item 8 | Tesla, Inc. (TSLA) > 10-K FY2025 > PART II > Item 8: FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA |\n| `baf66bd4-7d64-4805-9025-53517d5286a8` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `21a45a2e-c0e9-471e-962c-d9ab05e7ef23` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n\n**Risk analysis data-quality notes**\n- Primary threat re-pointed to R1 ('Loss of EV incentives'): the model's choice ('Claims and scrutiny over driver assistance') was not among the most severe verified risks.\n\n_This report is generated from SEC Form 10-K disclosures and live market data for research purposes only. It is not investment advice. Every table is computed in code from the filing; narrative commentary is model-written and limited to figures present in those tables._\n\n> *Synthesis Provenance: `llm_structured`*\n",
    "sources": [
     {
      "chunks": [
@@ -1121,8 +1121,8 @@
   "conversational_response": null,
   "dcf_valuation": {
    "balance_sheet_date": "2025-12-31",
-   "bear_fair_value": 9.33,
-   "bull_fair_value": 14.66,
+   "bear_fair_value": 4.48,
+   "bull_fair_value": 10.21,
    "commentary_source": "template",
    "current_share_price": 250.0,
    "data_quality": {
@@ -1130,85 +1130,84 @@
     "share_price_source": "yfinance_live",
     "warnings": [
      "Terminal RONIC 8.0% clamped to 11.6% (WACC: growth beyond the horizon creates no value). The final explicit year still reinvests at the 8.0% steady-state return, so the explicit period is more conservative than the terminal value.",
-     "Terminal value is 272.1% of enterprise value (>85%); the valuation rests almost entirely on perpetuity assumptions.",
-     "Implied terminal EV/EBITDA of 3.1x is below the 5x-30x plausibility band: the terminal cash flow is small relative to earnings (heavy final-year reinvestment, a low RONIC or a high discount rate), so the terminal value may be understated.",
+     "Implied terminal EV/EBITDA of 2.3x is below the 5x-30x plausibility band: the terminal cash flow is small relative to earnings (heavy final-year reinvestment, a low RONIC or a high discount rate), so the terminal value may be understated.",
      "Reverse DCF: The $250.00 share price exceeds the DCF value even at 60% constant revenue growth for 5 years at modeled margins. No uniform operating-margin shift between -30 and +50 pp reaches the price at modeled growth."
     ]
    },
    "diluted_shares": 3751.0,
    "discounting_convention": "mid_year",
-   "enterprise_value": 10399.21,
-   "equity_bridge_markdown": "| Valuation Bridge | Value |\n|:---|---:|\n| PV of explicit UFCF (5 yrs, mid_year) | $-17,892.3M |\n| PV of terminal value (value_driver) | $28,291.5M |\n| **Enterprise value** | **$10,399.2M** |\n| Plus: net cash | $35,683.0M |\n| Less: noncontrolling interests | $728.0M |\n| Equity value at balance-sheet date | $45,354.2M |\n| Enterprise value rolled forward 0.82 yrs @ WACC 11.56% | $11,380.2M |\n| Net cash and NCI rolled forward @ Rf 4.30% | $36,189.1M |\n| **Equity value at valuation date** | **$47,569.2M** |\n| Diluted shares | 3,751.00M |\n| **Fair value per share** | **$12.68** |",
-   "equity_value": 47569.22,
+   "enterprise_value": -5537.23,
+   "equity_bridge_markdown": "| Valuation Bridge | Value |\n|:---|---:|\n| PV of explicit UFCF (5 yrs, mid_year) | $-23,200.4M |\n| PV of terminal value (value_driver) | $17,663.2M |\n| **Enterprise value** | **$-5,537.2M** |\n| Plus: net cash | $35,683.0M |\n| Less: noncontrolling interests | $728.0M |\n| Equity value at balance-sheet date | $29,417.8M |\n| Enterprise value rolled forward 0.82 yrs @ WACC 11.56% | $-6,059.6M |\n| Net cash and NCI rolled forward @ Rf 4.30% | $36,189.1M |\n| **Equity value at valuation date** | **$30,129.5M** |\n| Diluted shares | 3,751.00M |\n| **Fair value per share** | **$8.03** |",
+   "equity_value": 30129.5,
    "fiscal_year": 2025,
-   "implied_ev_ebitda": 0.99,
-   "implied_fair_value_per_share": 12.68,
-   "implied_terminal_ev_ebitda": 3.08,
+   "implied_ev_ebitda": -0.53,
+   "implied_fair_value_per_share": 8.03,
+   "implied_terminal_ev_ebitda": 2.33,
    "implied_terminal_ev_nopat": 8.87,
    "market_implied_growth_pct": null,
    "market_implied_margin_shift_pp": null,
    "market_implied_wacc_pct": null,
-   "modeled_final_margin_pct": 5.59,
+   "modeled_final_margin_pct": 3.49,
    "modeled_revenue_cagr_pct": 5.6,
    "net_debt": -35683.0,
    "noncontrolling_interests": 728.0,
-   "probability_weighted_fair_value": 12.34,
+   "probability_weighted_fair_value": 7.69,
    "projected_fcfs": [
-    -10697.41,
-    -7520.73,
-    -4271.78,
-    -528.37,
-    3645.71
+    -11833.72,
+    -8998.61,
+    -5784.51,
+    -1977.72,
+    2273.28
    ],
-   "pv_explicit_fcfs": -17892.29,
-   "pv_terminal_value": 28291.5,
+   "pv_explicit_fcfs": -23200.42,
+   "pv_terminal_value": 17663.19,
    "reverse_dcf_horizon_years": 5,
    "reverse_dcf_status": "price_above_range",
    "reverse_dcf_summary": "The $250.00 share price exceeds the DCF value even at 60% constant revenue growth for 5 years at modeled margins. No uniform operating-margin shift between -30 and +50 pp reaches the price at modeled growth.",
    "roll_forward_years": 0.8241,
-   "ronic_sensitivity_matrix_markdown": "| WACC \\ RONIC | 7.6% | 9.6% | 11.6% | 16.6% | 21.6% |\n|:---|:---:|:---:|:---:|:---:|:---:|\n| **10.6%** | $12.62 | $13.47 | $14.02 | $14.82 | $15.25 |\n| **11.1%** | $12.01 | $12.80 | $13.31 | $14.05 | $14.45 |\n| **11.6%** *(Base)* | $11.48 | $12.20 | **$12.68** | $13.37 | $13.74 |\n| **12.1%** | $11.00 | $11.68 | $12.12 | $12.76 | $13.11 |\n| **12.6%** | $10.57 | $11.20 | $11.62 | $12.22 | $12.54 |",
+   "ronic_sensitivity_matrix_markdown": "| WACC \\ RONIC | 7.6% | 9.6% | 11.6% | 16.6% | 21.6% |\n|:---|:---:|:---:|:---:|:---:|:---:|\n| **10.6%** | $7.97 | $8.50 | $8.85 | $9.35 | $9.61 |\n| **11.1%** | $7.60 | $8.09 | $8.41 | $8.88 | $9.12 |\n| **11.6%** *(Base)* | $7.28 | $7.73 | **$8.03** | $8.46 | $8.69 |\n| **12.1%** | $6.99 | $7.42 | $7.69 | $8.09 | $8.31 |\n| **12.6%** | $6.73 | $7.13 | $7.39 | $7.76 | $7.96 |",
    "ronic_used_pct": 11.56,
-   "scenario_table_markdown": "| Scenario | Probability | Revenue CAGR | Cumulative UFCF | Fair Value / Share | vs. Price |\n|:---|:---:|:---:|---:|---:|:---:|\n| Bull | 25% | 4.6% | $-15,267M | $14.66 | -94.1% |\n| Base | 50% | 5.6% | $-19,373M | $12.68 | -94.9% |\n| Bear | 25% | 6.6% | $-25,575M | $9.33 | -96.3% |\n| **Probability-weighted** | 100% | | | **$12.34** | -95.1% |",
+   "scenario_table_markdown": "| Scenario | Probability | Revenue CAGR | Cumulative UFCF | Fair Value / Share | vs. Price |\n|:---|:---:|:---:|---:|---:|:---:|\n| Bull | 25% | 4.6% | $-21,950M | $10.21 | -95.9% |\n| Base | 50% | 5.6% | $-26,321M | $8.03 | -96.8% |\n| Bear | 25% | 6.6% | $-32,786M | $4.48 | -98.2% |\n| **Probability-weighted** | 100% | | | **$7.69** | -96.9% |",
    "scenario_valuations": [
     {
-     "cumulative_fcf": -15266.76,
-     "enterprise_value": 17179.36,
-     "fair_value_per_share": 14.66,
+     "cumulative_fcf": -21950.44,
+     "enterprise_value": 1935.75,
+     "fair_value_per_share": 10.21,
      "name": "bull",
      "probability": 0.25,
      "revenue_cagr_pct": 4.59,
-     "upside_downside_pct": -94.14
+     "upside_downside_pct": -95.92
     },
     {
-     "cumulative_fcf": -19372.58,
-     "enterprise_value": 10399.21,
-     "fair_value_per_share": 12.68,
+     "cumulative_fcf": -26321.28,
+     "enterprise_value": -5537.23,
+     "fair_value_per_share": 8.03,
      "name": "base",
      "probability": 0.5,
      "revenue_cagr_pct": 5.6,
-     "upside_downside_pct": -94.93
+     "upside_downside_pct": -96.79
     },
     {
-     "cumulative_fcf": -25574.67,
-     "enterprise_value": -1088.41,
-     "fair_value_per_share": 9.33,
+     "cumulative_fcf": -32785.8,
+     "enterprise_value": -17729.23,
+     "fair_value_per_share": 4.48,
      "name": "bear",
      "probability": 0.25,
      "revenue_cagr_pct": 6.59,
-     "upside_downside_pct": -96.27
+     "upside_downside_pct": -98.21
     }
    ],
-   "sensitivity_matrix_markdown": "| WACC \\ Growth | 1.9% | 2.2% | 2.5% | 2.8% | 3.1% |\n|:---|:---:|:---:|:---:|:---:|:---:|\n| **10.6%** | $13.89 | $13.95 | $14.02 | $14.09 | $14.16 |\n| **11.1%** | $13.23 | $13.27 | $13.31 | $13.35 | $13.40 |\n| **11.6%** *(Base)* | $12.63 | $12.66 | **$12.68** | $12.70 | $12.73 |\n| **12.1%** | $12.10 | $12.11 | $12.12 | $12.13 | $12.14 |\n| **12.6%** | $11.62 | $11.62 | $11.62 | $11.62 | $11.61 |\n\n_Terminal RONIC (11.6%) is at WACC, so growth beyond the horizon creates no value and the growth columns barely move; the WACC x RONIC grid shows what returns on new capital are worth._",
-   "terminal_fcf": 4192.83,
+   "sensitivity_matrix_markdown": "| WACC \\ Growth | 1.9% | 2.2% | 2.5% | 2.8% | 3.1% |\n|:---|:---:|:---:|:---:|:---:|:---:|\n| **10.6%** | $8.77 | $8.81 | $8.85 | $8.89 | $8.93 |\n| **11.1%** | $8.36 | $8.39 | $8.41 | $8.44 | $8.47 |\n| **11.6%** *(Base)* | $8.00 | $8.02 | **$8.03** | $8.05 | $8.06 |\n| **12.1%** | $7.68 | $7.69 | $7.69 | $7.70 | $7.70 |\n| **12.6%** | $7.39 | $7.39 | $7.39 | $7.39 | $7.38 |\n\n_Terminal RONIC (11.6%) is at WACC, so growth beyond the horizon creates no value and the growth columns barely move; the WACC x RONIC grid shows what returns on new capital are worth._",
+   "terminal_fcf": 2617.7,
    "terminal_growth_rate": 0.025,
    "terminal_method": "value_driver",
    "terminal_tax_rate_pct": 25.0,
-   "terminal_value_pct_of_ev": 272.1,
+   "terminal_value_pct_of_ev": -319.0,
    "ticker": "TSLA",
-   "upside_downside_pct": -94.93,
+   "upside_downside_pct": -96.79,
    "valuation_date": "2026-10-28",
    "valuation_stance": "Overvalued",
-   "valuation_summary": "Valuation bridge: the base-case DCF implies an enterprise value of $10,399M, of which 272.1% comes from the terminal value (value driver, 2.5% perpetual growth). After net debt of $-35,683M and noncontrolling interests of $728M, equity value is $47,569M, or $12.68 per share.\n\nHurdle rate: the applied discount rate is 11.56% (capm blended); CAPM cost of equity is 11.65% (beta 1.67, Rf 4.30%, ERP 4.40%) and after-tax cost of debt is 3.06% at a 1.0% debt weight.\n\nRange: bear $9.33, base $12.68, bull $14.66; probability-weighted $12.34. The WACC x growth and WACC x RONIC grids bracket the base case.\n\nMargin of safety: against a $250.00 share price the base case implies -94.9% (Overvalued). Reverse DCF: The $250.00 share price exceeds the DCF value even at 60% constant revenue growth for 5 years at modeled margins. No uniform operating-margin shift between -30 and +50 pp reaches the price at modeled growth.\n\nCaveats: Terminal RONIC 8.0% clamped to 11.6% (WACC: growth beyond the horizon creates no value). The final explicit year still reinvests at the 8.0% steady-state return, so the explicit period is more conservative than the terminal value. Terminal value is 272.1% of enterprise value (>85%); the valuation rests almost entirely on perpetuity assumptions. Implied terminal EV/EBITDA of 3.1x is below the 5x-30x plausibility band: the terminal cash flow is small relative to earnings (heavy final-year reinvestment, a low RONIC or a high discount rate), so the terminal value may be understated. Reverse DCF: The $250.00 share price exceeds the DCF value even at 60% constant revenue growth for 5 years at modeled margins. No uniform operating-margin shift between -30 and +50 pp reaches the price at modeled growth.",
+   "valuation_summary": "Valuation bridge: the base-case DCF implies an enterprise value of $-5,537M, of which -319.0% comes from the terminal value (value driver, 2.5% perpetual growth). After net debt of $-35,683M and noncontrolling interests of $728M, equity value is $30,130M, or $8.03 per share.\n\nHurdle rate: the applied discount rate is 11.56% (capm blended); CAPM cost of equity is 11.65% (beta 1.67, Rf 4.30%, ERP 4.40%) and after-tax cost of debt is 3.06% at a 1.0% debt weight.\n\nRange: bear $4.48, base $8.03, bull $10.21; probability-weighted $7.69. The WACC x growth and WACC x RONIC grids bracket the base case.\n\nMargin of safety: against a $250.00 share price the base case implies -96.8% (Overvalued). Reverse DCF: The $250.00 share price exceeds the DCF value even at 60% constant revenue growth for 5 years at modeled margins. No uniform operating-margin shift between -30 and +50 pp reaches the price at modeled growth.\n\nCaveats: Terminal RONIC 8.0% clamped to 11.6% (WACC: growth beyond the horizon creates no value). The final explicit year still reinvests at the 8.0% steady-state return, so the explicit period is more conservative than the terminal value. Implied terminal EV/EBITDA of 2.3x is below the 5x-30x plausibility band: the terminal cash flow is small relative to earnings (heavy final-year reinvestment, a low RONIC or a high discount rate), so the terminal value may be understated. Reverse DCF: The $250.00 share price exceeds the DCF value even at 60% constant revenue growth for 5 years at modeled margins. No uniform operating-margin shift between -30 and +50 pp reaches the price at modeled growth.",
    "wacc_audit": {
     "beta": 1.67,
     "beta_raw": 2.0,
@@ -1246,8 +1245,8 @@
    "current_share_price": 250.0,
    "executive_summary": "The filing supports a balanced view of the business.",
    "fiscal_year": 2025,
-   "full_markdown_report": "# Institutional Equity Research Report: Tesla, Inc. (TSLA)\n> **Filing Source**: SEC Form 10-K (Fiscal Year 2025) | **Valuation Stance**: **Overvalued**\n\n## Executive Valuation Dashboard\n\n| Metric | Value |\n| :--- | ---: |\n| **Base-Case DCF Fair Value / Share**[[1]](#cite-1) | **$12.68** |\n| Bear / Bull Fair Value | $9.33 / $14.66 |\n| Probability-Weighted Fair Value | $12.34 |\n| Current Share Price[[2]](#cite-2) | $250.00 (yfinance_live) |\n| Base-Case Upside / Downside | -94.9% |\n| Valuation Stance | Overvalued |\n| Discount Rate[[3]](#cite-3)[[4]](#cite-4)[[5]](#cite-5) | 11.56% (CAPM WACC) |\n| Terminal Growth | 2.5% |\n| Terminal Tax Rate (marginal) | 25.0% |\n| Terminal Value % of EV | 272.1% |\n| Enterprise Value | $10,399.2M |\n| Net Debt (negative = net cash)[[6]](#cite-6) | $-35,683.0M |\n| Equity Value (as of 2026-10-28) | $47,569.2M |\n| Valuation Shares[[6]](#cite-6) | 3,751.0M |\n| Forecast | 5-year explicit horizon, 5.6% revenue CAGR (mdna informed) |\n\n## 1. Executive Summary\n\nThe filing supports a balanced view of the business.\n\n**Bottom line**: The stance depends on whether margins hold.\n\n## 2. Institutional 3-Pillar Investment Thesis\n\n### Pillar 1: Business Architecture & Competitive Moat\n\nThe business relies on its installed base and its brand.\n\n### Pillar 2: Financial Durability & Earnings Quality\n\nCash generation covers reinvestment needs.\n\n### Pillar 3: Valuation Asymmetry & Margin of Safety\n\nThe valuation case rests on the base-case cash flows.\n\n## 3. Business Operations & Economic Moat Analysis\n\nSegment disclosure frames the revenue mix.\n\n- **Reportable segments (ASC 280)**: Automotive, Energy generation and storage\n- **Revenue lines (ASC 606)**: Automotive sales, Automotive regulatory credits, Energy generation and storage sales, Services and other, Automotive leasing, Energy generation and storage leasing\n\n**Reportable segments (verified from the segment note)**[[7]](#cite-7)\n\n| Segment | FY2025 revenue ($M) | % of revenue | YoY growth | Gross profit ($M) | Margin | % of segment profit |\n| :--- | ---: | ---: | ---: | ---: | ---: | ---: |\n| Automotive | 82,056 | 86.5% | -6.3% | 13,292 | 16.2% | 77.8% |\n| Energy generation and storage | 12,771 | 13.5% | 26.6% | 3,802 | 29.8% | 22.2% |\n\n_Source: 10-K segment note (chunk `6a9b7449-c5c5-418f-bb78-49dce667b8a5`); figures in USD millions as reported._\n\n**Revenue mix (verified from the disaggregation table)**[[8]](#cite-8)\n\n| Revenue line | FY2025 revenue ($M) | % of revenue | YoY growth |\n| :--- | ---: | ---: | ---: |\n| Automotive sales | 65,821 | 69.4% | -9.2% |\n| Automotive regulatory credits | 1,993 | 2.1% | -27.9% |\n| Energy generation and storage sales | 12,270 | 12.9% | 28.3% |\n| Services and other | 12,530 | 13.2% | 18.9% |\n| Automotive leasing | 1,712 | 1.8% | -6.3% |\n| Energy generation and storage leasing | 501 | 0.5% | -4.0% |\n\n_Source: 10-K revenue disaggregation (chunk `6be59c6e-cc3c-4f9a-81f7-6d1b9a704ce1`); figures in USD millions as reported._\n\n- **Automotive sales**: Automotive sales: FY2025 revenue $65,821M, 69.4% of revenue (from the 10-K tables). _Drivers: Model Y and Cybertruck._\n\n| Moat Dimension | Assessment |\n| :--- | :--- |\n| Primary moat | **None** (no moat) |\n| Secondary moats | None identified |\n| Durability / trajectory | None / Indeterminate |\n| Energy generation and storage[[9]](#cite-9) | Cost Advantage: In-house inverter improves efficiency. |\n\n**Moat rationale (filing-based)**: The filing evidences no structural competitive advantage.\n\n**Business analysis data-quality notes**\n- Segment profit is reported as gross profit (operating expenses are not allocated to segments).\n- Secondary moat 'Efficient Scale' dropped: no verified filing quote evidencing its mechanism.\n- Customer-concentration text lacked a verified quote or supported figures; replaced deterministically.\n- 1 model-proposed product line(s) not in the extracted revenue table were dropped (Energy storage).\n\n**Competitive threats**\n\n- The automotive market is becoming more competitive.[[10]](#cite-10)\n- Competition in AI and robotics.[[11]](#cite-11)\n- Established and new manufacturers are entering the EV market.[[12]](#cite-12)\n- Energy storage rivals offer similar or alternative products.[[13]](#cite-13)\n\n- **Pricing power**: Not explicitly disclosed in 10-K\n- **Customer concentration**: Not explicitly disclosed in 10-K for revenue. Receivables: \"As of December 31, 2025 and 2024, no entity represented 10% or more of our total receivables balance.\"[[14]](#cite-14)\n\n## 4. Audited Financial Statements & Quality of Earnings\n\nReported and normalized earnings are compared year by year.\n\n**Table A — Multi-Year Performance ($M)**\n\n| Metric | FY2023 | FY2024 | FY2025 |\n| :--- | ---: | ---: | ---: |\n| Revenue[[15]](#cite-15) | 96,773.0 | 97,690.0 | 94,827.0 |\n| Revenue growth %[[15]](#cite-15) | N/A | +0.9% | -2.9% |\n| Gross margin %[[15]](#cite-15) | 18.25% | 17.86% | 18.03% |\n| Operating income[[15]](#cite-15) | 8,891.0 | 7,076.0 | 4,355.0 |\n| Operating margin %[[15]](#cite-15) | 9.19% | 7.24% | 4.59% |\n| Net income (attrib.)[[15]](#cite-15) | 14,997.0 | 7,091.0 | 3,794.0 |\n| Net margin %[[15]](#cite-15) | 15.50% | 7.26% | 4.00% |\n| Operating cash flow[[16]](#cite-16) | 13,256.0 | 14,923.0 | 14,747.0 |\n| Capex[[16]](#cite-16) | 8,899.0 | 11,342.0 | 8,527.0 |\n| Free cash flow[[16]](#cite-16) | 4,357.0 | 3,581.0 | 6,220.0 |\n| FCF conversion %[[17]](#cite-17) | 29.1% | 50.5% | 163.9% |\n| Stock-based comp.[[16]](#cite-16) | 1,812.0 | 1,999.0 | 2,825.0 |\n| SBC-adjusted FCF[[16]](#cite-16) | 2,545.0 | 1,582.0 | 3,395.0 |\n\n**Table B — Earnings Quality & Normalization ($M)**\n\n| Metric | FY2023 | FY2024 | FY2025 |\n| :--- | ---: | ---: | ---: |\n| Normalized operating income[[15]](#cite-15) | 8,891.0 | 7,076.0 | 4,355.0 |\n| Normalized operating margin %[[15]](#cite-15) | 9.19% | 7.24% | 4.59% |\n| Normalized net income[[15]](#cite-15) | 14,997.0 | 7,091.0 | 3,794.0 |\n| Adjustments % of EBIT[[15]](#cite-15) | N/A | N/A | N/A |\n| Non-operating income[[15]](#cite-15) | 1,082.0 | 1,914.0 | 923.0 |\n| Non-operating % of EBIT[[15]](#cite-15) | 12.2% | 27.1% | 21.2% |\n| Effective tax rate %[[15]](#cite-15) | -50.1% | 20.4% | 27.0% |\n| Deferred tax % of NI[[17]](#cite-17) | -42.3% | 6.7% | 3.2% |\n| Accruals (NI - OCF)[[17]](#cite-17) | 1,718.0 | -7,770.0 | -10,892.0 |\n| Sloan accruals ratio %[[1]](#cite-1) | N/A | -6.4% | -8.4% |\n\n**Table E — Balance Sheet, Liquidity & Returns (FY2025)**\n\n| Metric | Value |\n| :--- | ---: |\n| Cash & equivalents[[6]](#cite-6) | $16,513.0M |\n| Marketable securities[[6]](#cite-6) | $27,546.0M |\n| Total liquid cash[[6]](#cite-6) | $44,059.0M |\n| Total debt[[6]](#cite-6) | $8,376.0M |\n| Net debt (negative = net cash)[[6]](#cite-6) | $-35,683.0M |\n| Stockholders' equity[[6]](#cite-6) | $82,137.0M |\n| Valuation share count[[6]](#cite-6) | 3,751.0M (period_end_basic_exceeds_weighted_diluted) |\n| Current ratio[[6]](#cite-6) | 2.16x |\n| EBITDA[[17]](#cite-17) | $10,503.0M |\n| Net debt / EBITDA[[1]](#cite-1) | -3.40x |\n| Debt / equity[[6]](#cite-6) | 0.10x |\n| Effective tax rate[[15]](#cite-15) | 27.0% (derived_from_10k) |\n| ROIC (average capital, net of liquid cash)[[18]](#cite-18) | 7.0% |\n| ROIC (average gross debt + equity)[[18]](#cite-18) | 3.7% |\n| ROE (average equity)[[18]](#cite-18) | 4.9% |\n\n**Table F — Forensic Findings (severity-ranked)**\n\n| Severity | Code | FY | Finding |\n| :--- | :--- | :---: | :--- |\n| HIGH | SHARE_DILUTION | 2025 | SHARE COUNT EXPANSION (FY2025): Shares outstanding at year end rose 16.64% to 3,751.0M; investigate equity awards, conversions or issuances, and use the period-end count for per-share value. |\n| HIGH | TAX_ANOMALY | 2023 | TAX ANOMALY (FY2023): Reported earnings include a $5,001.0M tax benefit on positive pre-tax income of $9,973.0M; a deferred tax adjustment of $-6,349.0M (-42.3% of net income). Net income and margins for this year are not comparable without normalization (e.g. valuation-allowance release). |\n| MEDIUM | NON_CORE_INCOME_DEPENDENCE | 2025 | NON-CORE INCOME DEPENDENCE (FY2025): Non-operating income of $923.0M equals 21.2% of operating income; pre-tax earnings lean on interest and other income rather than the core business. |\n| MEDIUM | SBC_INTENSITY | 2025 | STOCK-BASED COMPENSATION INTENSITY (FY2025): SBC of $2,825.0M equals 19.2% of operating cash flow and 64.9% of operating income; SBC-adjusted FCF is $3,395.0M. |\n| MEDIUM | CAPEX_DRIVEN_FCF | 2025 | CAPEX-DRIVEN FCF (FY2025): Free cash flow rose $2,639.0M while operating cash flow changed $-176.0M; a $2,815.0M capex reduction explains 106.7% of the improvement, so it reflects lower reinvestment rather than stronger cash generation. |\n| MEDIUM | NEGATIVE_OPERATING_LEVERAGE | 2025 | NEGATIVE OPERATING LEVERAGE (FY2025): Operating expenses grew +22.80% against revenue growth of -2.93% (25.7pp gap). |\n| MEDIUM | MARGIN_COMPRESSION | 2025 | MARGIN COMPRESSION: Operating margin moved from 9.19% (FY2023) to 4.59% (FY2025), -460 bps; worst single year FY2025 (-265 bps). |\n| MEDIUM | NON_CORE_INCOME_DEPENDENCE | 2024 | NON-CORE INCOME DEPENDENCE (FY2024): Non-operating income of $1,914.0M equals 27.1% of operating income; pre-tax earnings lean on interest and other income rather than the core business. |\n| MEDIUM | NEGATIVE_OPERATING_LEVERAGE | 2024 | NEGATIVE OPERATING LEVERAGE (FY2024): Operating expenses grew +18.30% against revenue growth of +0.95% (17.4pp gap). |\n\n- **Restatement review**: Single filing available; cross-filing restatement review not possible.\n- **Data quality**: extraction mode `deterministic`; 8/8 accounting identity checks passed; reconciliation: No refinement requested by the auditor; deterministic baseline retained.\n\n## 5. 5-Year Financial Forecast & Cash Flow Schedule\n\nGrowth fades toward the terminal rate.\n\n- **Baseline**: reported operating margin 4.59%; tax 23.70% (median_effective); D&A reported; working capital working_capital_days[[1]](#cite-1)\n- **Growth**: Growth recovers from the latest audited decline as the AI and compute investments management plans for 2026 come online, then fades toward terminal growth.[[19]](#cite-19)\n- **Margins**: Item 7 gives no forward-looking margin driver, so the margin path stays inside the contracting audited trend rather than recovering.[[19]](#cite-19)\n- **Reinvestment**: CapEx starts at 21.00% of revenue from a cited MD&A CapEx plan and fades to a 7.64% steady state by year 5, where net reinvestment equals 2.50% terminal growth / 8.0% return on new capital (base roic floored) = 31.2% of NOPAT; D&A is held at 6.48% (reported); working capital at 3.79% of incremental revenue (working_capital_days); SBC at 2.98% of revenue is already expensed in EBIT, so UFCF treats it as a cash cost.\n\n| Metric ($ Millions) | FY2023A | FY2024A | FY2025A | FY2026E | FY2027E | FY2028E | FY2029E | FY2030E |\n|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|\n| Revenue | $96,773 | $97,690 | $94,827 | $98,620 | $104,537 | $111,855 | $118,566 | $124,494 |\n| Revenue Growth YoY | — | +0.9% | -2.9% | +4.0% | +6.0% | +7.0% | +6.0% | +5.0% |\n| Operating Income (EBIT) | — | — | — | $4,931 | $5,750 | $6,253 | $6,628 | $6,959 |\n| Operating Margin | 9.2% | 7.2% | 4.6% | 5.0% | 5.5% | 5.6% | 5.6% | 5.6% |\n| NOPAT (Effective Tax 23.7%) | — | — | — | $3,763 | $4,387 | $4,771 | $5,057 | $5,310 |\n| Capital Expenditures | — | — | — | $20,710 | $18,461 | $16,018 | $13,019 | $9,511 |\n| Depreciation & Amortization | — | — | — | $6,394 | $6,778 | $7,252 | $7,687 | $8,071 |\n| Change in Working Capital (ΔNWC) | — | — | — | $144 | $224 | $277 | $254 | $225 |\n| Stock-Based Compensation (memo, in EBIT) | — | — | — | $2,938 | $3,114 | $3,332 | $3,532 | $3,709 |\n| **Unlevered Free Cash Flow (UFCF)** | — | — | — | **$-10,697** | **$-7,521** | **$-4,272** | **$-528** | **$3,646** |\n\n| Scenario | Probability | Revenue CAGR | Cumulative UFCF |\n| :--- | :---: | :---: | ---: |\n| Bull | 25% | 4.6% | $-15,267M |\n| Base | 50% | 5.6% | $-19,373M |\n| Bear | 25% | 6.6% | $-25,575M |\n\n**Forecast diagnostics**\n- CapEx intensity fades from 21.00% to a 7.64% steady state; the explicit years carry a large reinvestment transition.\n\n## 6. Discounted Cash Flow (DCF) Valuation & Sensitivity\n\nThe discount rate drives most of the value range.\n\n**WACC breakdown**\n\n| WACC Parameter | Value | Source / Methodology |\n| :--- | :---: | :--- |\n| **Risk-Free Rate ($R_f$)** | 4.30% | us_10y_treasury_live |\n| **Equity Risk Premium (ERP)** | 4.40% | damodaran_implied_sp500_2026-07 |\n| **Beta ($\\beta$)** | 1.67 | yfinance_raw (Blume-adjusted from raw 2.00) |\n| **Cost of Equity ($K_e$)** | **11.65%** | CAPM: $R_f + (\\beta \\times \\text{ERP})$ |\n| **Pre-Tax Cost of Debt ($K_d$)** | 4.07% | 10-K interest expense $338.0M / average debt |\n| **Tax Rate ($t$)** | 25.00% | Normalized forecast tax rate |\n| **After-Tax Cost of Debt** | **3.06%** | $K_d \\times (1 - t)$ |\n| **Equity Value ($E$)** | $800,000.0M | Market capitalization |\n| **Gross Total Debt ($D$)** | $8,376.0M | 10-K balance sheet |\n| **Equity Weight ($W_e$)** | 98.96% | $E / (E + D)$ |\n| **Debt Weight ($W_d$)** | 1.04% | $D / (E + D)$ |\n| **CAPM Blended WACC** | 11.56% | $(W_e \\times K_e) + (W_d \\times K_d \\times (1 - t))$ |\n| **Applied Discount Rate** | **11.56%** | CAPM blended WACC |\n\n_Market inputs_: risk-free rate, equity risk premium and beta[[3]](#cite-3)[[4]](#cite-4)[[5]](#cite-5)\n\n**Equity bridge**\n\n| Valuation Bridge | Value |\n|:---|---:|\n| PV of explicit UFCF (5 yrs, mid_year) | $-17,892.3M |\n| PV of terminal value (value_driver) | $28,291.5M |\n| **Enterprise value** | **$10,399.2M** |\n| Plus: net cash | $35,683.0M |\n| Less: noncontrolling interests | $728.0M |\n| Equity value at balance-sheet date | $45,354.2M |\n| Enterprise value rolled forward 0.82 yrs @ WACC 11.56% | $11,380.2M |\n| Net cash and NCI rolled forward @ Rf 4.30% | $36,189.1M |\n| **Equity value at valuation date** | **$47,569.2M** |\n| Diluted shares | 3,751.00M |\n| **Fair value per share** | **$12.68** |\n\n_Debt, cash and share count from the audited balance sheet_[[6]](#cite-6)\n\n**Scenario valuation (same discount rate, terminal growth and bridge)**\n\n| Scenario | Probability | Revenue CAGR | Cumulative UFCF | Fair Value / Share | vs. Price |\n|:---|:---:|:---:|---:|---:|:---:|\n| Bull | 25% | 4.6% | $-15,267M | $14.66 | -94.1% |\n| Base | 50% | 5.6% | $-19,373M | $12.68 | -94.9% |\n| Bear | 25% | 6.6% | $-25,575M | $9.33 | -96.3% |\n| **Probability-weighted** | 100% | | | **$12.34** | -95.1% |\n\n**Reverse DCF**: The $250.00 share price exceeds the DCF value even at 60% constant revenue growth for 5 years at modeled margins. No uniform operating-margin shift between -30 and +50 pp reaches the price at modeled growth.\n\n**Sensitivity**\n\n| WACC \\ Growth | 1.9% | 2.2% | 2.5% | 2.8% | 3.1% |\n|:---|:---:|:---:|:---:|:---:|:---:|\n| **10.6%** | $13.89 | $13.95 | $14.02 | $14.09 | $14.16 |\n| **11.1%** | $13.23 | $13.27 | $13.31 | $13.35 | $13.40 |\n| **11.6%** *(Base)* | $12.63 | $12.66 | **$12.68** | $12.70 | $12.73 |\n| **12.1%** | $12.10 | $12.11 | $12.12 | $12.13 | $12.14 |\n| **12.6%** | $11.62 | $11.62 | $11.62 | $11.62 | $11.61 |\n\n_Terminal RONIC (11.6%) is at WACC, so growth beyond the horizon creates no value and the growth columns barely move; the WACC x RONIC grid shows what returns on new capital are worth._\n\n| WACC \\ RONIC | 7.6% | 9.6% | 11.6% | 16.6% | 21.6% |\n|:---|:---:|:---:|:---:|:---:|:---:|\n| **10.6%** | $12.62 | $13.47 | $14.02 | $14.82 | $15.25 |\n| **11.1%** | $12.01 | $12.80 | $13.31 | $14.05 | $14.45 |\n| **11.6%** *(Base)* | $11.48 | $12.20 | **$12.68** | $13.37 | $13.74 |\n| **12.1%** | $11.00 | $11.68 | $12.12 | $12.76 | $13.11 |\n| **12.6%** | $10.57 | $11.20 | $11.62 | $12.22 | $12.54 |\n\n**Valuation data-quality warnings**\n- Terminal RONIC 8.0% clamped to 11.6% (WACC: growth beyond the horizon creates no value). The final explicit year still reinvests at the 8.0% steady-state return, so the explicit period is more conservative than the terminal value.\n- Terminal value is 272.1% of enterprise value (>85%); the valuation rests almost entirely on perpetuity assumptions.\n- Implied terminal EV/EBITDA of 3.1x is below the 5x-30x plausibility band: the terminal cash flow is small relative to earnings (heavy final-year reinvestment, a low RONIC or a high discount rate), so the terminal value may be understated.\n- Reverse DCF: The $250.00 share price exceeds the DCF value even at 60% constant revenue growth for 5 years at modeled margins. No uniform operating-margin shift between -30 and +50 pp reaches the price at modeled growth.\n\n## 7. Material Risk Factors & Existential Overhangs\n\n> **Overall Risk Profile**: **Moderate** | **Severe Risks**: 1 of 6 | **Disclosure Baseline**: not assessed\n\nRisk disclosures focus on competition and regulation.\n\n| # | Risk | Category | Likelihood | Impact | Severity | Model line(s) hit | vs prior year |\n| :--- | :--- | :--- | :---: | :---: | :---: | :--- | :---: |\n| R1 | Loss of EV incentives | Competitive & Demand | Medium | High | **Severe** | Revenue | Not Assessed |\n| R2 | Battery cell supply | Supply Chain & Concentration | High | Medium | **Moderate** | Gross Margin, Capex & Working Capital | Not Assessed |\n| R3 | Autonomy and Robotaxi execution | Technological & Cybersecurity | High | Medium | **Moderate** | Revenue, Terminal Value | Not Assessed |\n| R4 | Claims and scrutiny over driver assistance | Regulatory & Legal | High | Medium | **Moderate** | Operating Expenses, Revenue | Not Assessed |\n| R5 | Dependence on Elon Musk | Operational | Medium | Medium | **Moderate** | Terminal Value | Not Assessed |\n| R6 | Vehicle market competition | Competitive & Demand | Medium | Medium | **Moderate** | Revenue | Not Assessed |\n\n_Severity is a fixed likelihood × impact matrix computed in code; every risk is backed by a verbatim quote from the filing (Item 1A, Item 3 or the legal note)._\n\n#### R1 — Loss of EV incentives\n- **Disclosure**: Expired EV incentives may have hurt sales.[[20]](#cite-20)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R2 — Battery cell supply\n- **Disclosure**: Growth requires substantially more lithium-ion cells.[[21]](#cite-21)[[22]](#cite-22)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Gross Margin, Capex & Working Capital\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R3 — Autonomy and Robotaxi execution\n- **Disclosure**: The future business depends on autonomous driving and Cybercab.[[23]](#cite-23)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue, Terminal Value\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R4 — Claims and scrutiny over driver assistance\n- **Disclosure**: The company faces claims and regulatory scrutiny over its technologies.[[24]](#cite-24)[[25]](#cite-25)\n- **Quantified exposure**: $ 129 million compensatory and $ 200 million punitive damages awarded in Benavides v. Tesla\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Operating Expenses, Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R5 — Dependence on Elon Musk\n- **Disclosure**: The company is highly dependent on its CEO.[[26]](#cite-26)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Terminal Value\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R6 — Vehicle market competition\n- **Disclosure**: Target demographics are highly competitive.[[27]](#cite-27)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\nA demand slowdown is the main bear case.\n\n## 8. Regulatory Disclaimers & Audit Breadcrumbs\n\n| Chunk ID | Section | Breadcrumb |\n| :--- | :--- | :--- |\n| `0d95bcbc-2e74-4824-8e19-3fcdf8aa2e64` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `c909ad16-10c0-487f-959d-de25aba49915` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `7e9ac2a0-5437-44fa-93a6-814b9e084782` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `0f01ed4c-dbf2-4ace-9abb-9726562025c4` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `45a19053-3a2e-41e8-b6cd-1f1622eaa6be` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `53295bb0-94a0-4d4d-b770-0e1bef698e41` | Item 8 | Tesla, Inc. (TSLA) > 10-K FY2025 > PART II > Item 8: FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA |\n| `baf66bd4-7d64-4805-9025-53517d5286a8` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `21a45a2e-c0e9-471e-962c-d9ab05e7ef23` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n\n**Risk analysis data-quality notes**\n- Primary threat re-pointed to R1 ('Loss of EV incentives'): the model's choice ('Claims and scrutiny over driver assistance') was not among the most severe verified risks.\n\n_This report is generated from SEC Form 10-K disclosures and live market data for research purposes only. It is not investment advice. Every table is computed in code from the filing; narrative commentary is model-written and limited to figures present in those tables._\n\n> *Synthesis Provenance: `llm_structured`*\n",
-   "implied_fair_value_per_share": 12.68,
+   "full_markdown_report": "# Institutional Equity Research Report: Tesla, Inc. (TSLA)\n> **Filing Source**: SEC Form 10-K (Fiscal Year 2025) | **Valuation Stance**: **Overvalued**\n\n## Executive Valuation Dashboard\n\n| Metric | Value |\n| :--- | ---: |\n| **Base-Case DCF Fair Value / Share**[[1]](#cite-1) | **$8.03** |\n| Bear / Bull Fair Value | $4.48 / $10.21 |\n| Probability-Weighted Fair Value | $7.69 |\n| Current Share Price[[2]](#cite-2) | $250.00 (yfinance_live) |\n| Base-Case Upside / Downside | -96.8% |\n| Valuation Stance | Overvalued |\n| Discount Rate[[3]](#cite-3)[[4]](#cite-4)[[5]](#cite-5) | 11.56% (CAPM WACC) |\n| Terminal Growth | 2.5% |\n| Terminal Tax Rate (marginal) | 25.0% |\n| Terminal Value % of EV | -319.0% |\n| Enterprise Value | $-5,537.2M |\n| Net Debt (negative = net cash)[[6]](#cite-6) | $-35,683.0M |\n| Equity Value (as of 2026-10-28) | $30,129.5M |\n| Valuation Shares[[6]](#cite-6) | 3,751.0M |\n| Forecast | 5-year explicit horizon, 5.6% revenue CAGR (mdna informed) |\n\n## 1. Executive Summary\n\nThe filing supports a balanced view of the business.\n\n**Bottom line**: The stance depends on whether margins hold.\n\n## 2. Institutional 3-Pillar Investment Thesis\n\n### Pillar 1: Business Architecture & Competitive Moat\n\nThe business relies on its installed base and its brand.\n\n### Pillar 2: Financial Durability & Earnings Quality\n\nCash generation covers reinvestment needs.\n\n### Pillar 3: Valuation Asymmetry & Margin of Safety\n\nThe valuation case rests on the base-case cash flows.\n\n## 3. Business Operations & Economic Moat Analysis\n\nSegment disclosure frames the revenue mix.\n\n- **Reportable segments (ASC 280)**: Automotive, Energy generation and storage\n- **Revenue lines (ASC 606)**: Automotive sales, Automotive regulatory credits, Energy generation and storage sales, Services and other, Automotive leasing, Energy generation and storage leasing\n\n**Reportable segments (verified from the segment note)**[[7]](#cite-7)\n\n| Segment | FY2025 revenue ($M) | % of revenue | YoY growth | Gross profit ($M) | Margin | % of segment profit |\n| :--- | ---: | ---: | ---: | ---: | ---: | ---: |\n| Automotive | 82,056 | 86.5% | -6.3% | 13,292 | 16.2% | 77.8% |\n| Energy generation and storage | 12,771 | 13.5% | 26.6% | 3,802 | 29.8% | 22.2% |\n\n_Source: 10-K segment note (chunk `6a9b7449-c5c5-418f-bb78-49dce667b8a5`); figures in USD millions as reported._\n\n**Revenue mix (verified from the disaggregation table)**[[8]](#cite-8)\n\n| Revenue line | FY2025 revenue ($M) | % of revenue | YoY growth |\n| :--- | ---: | ---: | ---: |\n| Automotive sales | 65,821 | 69.4% | -9.2% |\n| Automotive regulatory credits | 1,993 | 2.1% | -27.9% |\n| Energy generation and storage sales | 12,270 | 12.9% | 28.3% |\n| Services and other | 12,530 | 13.2% | 18.9% |\n| Automotive leasing | 1,712 | 1.8% | -6.3% |\n| Energy generation and storage leasing | 501 | 0.5% | -4.0% |\n\n_Source: 10-K revenue disaggregation (chunk `6be59c6e-cc3c-4f9a-81f7-6d1b9a704ce1`); figures in USD millions as reported._\n\n- **Automotive sales**: Automotive sales: FY2025 revenue $65,821M, 69.4% of revenue (from the 10-K tables). _Drivers: Model Y and Cybertruck._\n\n| Moat Dimension | Assessment |\n| :--- | :--- |\n| Primary moat | **None** (no moat) |\n| Secondary moats | None identified |\n| Durability / trajectory | None / Indeterminate |\n| Energy generation and storage[[9]](#cite-9) | Cost Advantage: In-house inverter improves efficiency. |\n\n**Moat rationale (filing-based)**: The filing evidences no structural competitive advantage.\n\n**Business analysis data-quality notes**\n- Segment profit is reported as gross profit (operating expenses are not allocated to segments).\n- Secondary moat 'Efficient Scale' dropped: no verified filing quote evidencing its mechanism.\n- Customer-concentration text lacked a verified quote or supported figures; replaced deterministically.\n- 1 model-proposed product line(s) not in the extracted revenue table were dropped (Energy storage).\n\n**Competitive threats**\n\n- The automotive market is becoming more competitive.[[10]](#cite-10)\n- Competition in AI and robotics.[[11]](#cite-11)\n- Established and new manufacturers are entering the EV market.[[12]](#cite-12)\n- Energy storage rivals offer similar or alternative products.[[13]](#cite-13)\n\n- **Pricing power**: Not explicitly disclosed in 10-K\n- **Customer concentration**: Not explicitly disclosed in 10-K for revenue. Receivables: \"As of December 31, 2025 and 2024, no entity represented 10% or more of our total receivables balance.\"[[14]](#cite-14)\n\n## 4. Audited Financial Statements & Quality of Earnings\n\nReported and normalized earnings are compared year by year.\n\n**Table A — Multi-Year Performance ($M)**\n\n| Metric | FY2023 | FY2024 | FY2025 |\n| :--- | ---: | ---: | ---: |\n| Revenue[[15]](#cite-15) | 96,773.0 | 97,690.0 | 94,827.0 |\n| Revenue growth %[[15]](#cite-15) | N/A | +0.9% | -2.9% |\n| Gross margin %[[15]](#cite-15) | 18.25% | 17.86% | 18.03% |\n| Operating income[[15]](#cite-15) | 8,891.0 | 7,076.0 | 4,355.0 |\n| Operating margin %[[15]](#cite-15) | 9.19% | 7.24% | 4.59% |\n| Net income (attrib.)[[15]](#cite-15) | 14,997.0 | 7,091.0 | 3,794.0 |\n| Net margin %[[15]](#cite-15) | 15.50% | 7.26% | 4.00% |\n| Operating cash flow[[16]](#cite-16) | 13,256.0 | 14,923.0 | 14,747.0 |\n| Capex[[16]](#cite-16) | 8,899.0 | 11,342.0 | 8,527.0 |\n| Free cash flow[[16]](#cite-16) | 4,357.0 | 3,581.0 | 6,220.0 |\n| FCF conversion %[[17]](#cite-17) | 29.1% | 50.5% | 163.9% |\n| Stock-based comp.[[16]](#cite-16) | 1,812.0 | 1,999.0 | 2,825.0 |\n| SBC-adjusted FCF[[16]](#cite-16) | 2,545.0 | 1,582.0 | 3,395.0 |\n\n**Table B — Earnings Quality & Normalization ($M)**\n\n| Metric | FY2023 | FY2024 | FY2025 |\n| :--- | ---: | ---: | ---: |\n| Normalized operating income[[15]](#cite-15) | 7,101.0 | 4,313.0 | 2,362.0 |\n| Normalized operating margin %[[15]](#cite-15) | 7.34% | 4.41% | 2.49% |\n| Normalized net income[[15]](#cite-15) | 13,582.9 | 4,892.6 | 2,338.3 |\n| Adjustments % of EBIT[[15]](#cite-15) | 20.1% | 39.0% | 45.8% |\n| Non-operating income[[15]](#cite-15) | 1,082.0 | 1,914.0 | 923.0 |\n| Non-operating % of EBIT[[15]](#cite-15) | 12.2% | 27.1% | 21.2% |\n| Effective tax rate %[[15]](#cite-15) | -50.1% | 20.4% | 27.0% |\n| Deferred tax % of NI[[17]](#cite-17) | -42.3% | 6.7% | 3.2% |\n| Accruals (NI - OCF)[[17]](#cite-17) | 1,718.0 | -7,770.0 | -10,892.0 |\n| Sloan accruals ratio %[[1]](#cite-1) | N/A | -6.4% | -8.4% |\n- Normalization FY2023: Automotive regulatory credits (1,790.0M, inflated_reported_earnings, affects operating_income) — Credit sales to other manufacturers are non-core, near-100%-margin revenue that shrinks as emission-credit regimes wind down.\n- Normalization FY2024: Automotive regulatory credits (2,763.0M, inflated_reported_earnings, affects operating_income) — Credit sales to other manufacturers are non-core, near-100%-margin revenue that shrinks as emission-credit regimes wind down.\n- Normalization FY2025: Automotive regulatory credits (1,993.0M, inflated_reported_earnings, affects operating_income) — Credit sales to other manufacturers are non-core, near-100%-margin revenue that shrinks as emission-credit regimes wind down.\n\n**Table E — Balance Sheet, Liquidity & Returns (FY2025)**\n\n| Metric | Value |\n| :--- | ---: |\n| Cash & equivalents[[6]](#cite-6) | $16,513.0M |\n| Marketable securities[[6]](#cite-6) | $27,546.0M |\n| Total liquid cash[[6]](#cite-6) | $44,059.0M |\n| Total debt[[6]](#cite-6) | $8,376.0M |\n| Net debt (negative = net cash)[[6]](#cite-6) | $-35,683.0M |\n| Stockholders' equity[[6]](#cite-6) | $82,137.0M |\n| Valuation share count[[6]](#cite-6) | 3,751.0M (period_end_basic_exceeds_weighted_diluted) |\n| Current ratio[[6]](#cite-6) | 2.16x |\n| EBITDA[[17]](#cite-17) | $10,503.0M |\n| Net debt / EBITDA[[1]](#cite-1) | -3.40x |\n| Debt / equity[[6]](#cite-6) | 0.10x |\n| Effective tax rate[[15]](#cite-15) | 27.0% (derived_from_10k) |\n| ROIC (average capital, net of liquid cash)[[18]](#cite-18) | 7.0% |\n| ROIC (average gross debt + equity)[[18]](#cite-18) | 3.7% |\n| ROE (average equity)[[18]](#cite-18) | 4.9% |\n\n**Table F — Forensic Findings (severity-ranked)**\n\n| Severity | Code | FY | Finding |\n| :--- | :--- | :---: | :--- |\n| HIGH | NON_CORE_INCOME_DEPENDENCE | 2025 | NORMALIZATION MATERIALITY (FY2025): Non-recurring / non-core items (Automotive regulatory credits) equal 45.8% of reported operating income; normalized operating income is $2,362.0M (2.49% margin). |\n| HIGH | SHARE_DILUTION | 2025 | SHARE COUNT EXPANSION (FY2025): Shares outstanding at year end rose 16.64% to 3,751.0M; investigate equity awards, conversions or issuances, and use the period-end count for per-share value. |\n| HIGH | NON_CORE_INCOME_DEPENDENCE | 2024 | NORMALIZATION MATERIALITY (FY2024): Non-recurring / non-core items (Automotive regulatory credits) equal 39.0% of reported operating income; normalized operating income is $4,313.0M (4.41% margin). |\n| HIGH | NON_CORE_INCOME_DEPENDENCE | 2023 | NORMALIZATION MATERIALITY (FY2023): Non-recurring / non-core items (Automotive regulatory credits) equal 20.1% of reported operating income; normalized operating income is $7,101.0M (7.34% margin). |\n| HIGH | TAX_ANOMALY | 2023 | TAX ANOMALY (FY2023): Reported earnings include a $5,001.0M tax benefit on positive pre-tax income of $9,973.0M; a deferred tax adjustment of $-6,349.0M (-42.3% of net income). Net income and margins for this year are not comparable without normalization (e.g. valuation-allowance release). |\n| MEDIUM | NON_CORE_INCOME_DEPENDENCE | 2025 | NON-CORE INCOME DEPENDENCE (FY2025): Non-operating income of $923.0M equals 21.2% of operating income; pre-tax earnings lean on interest and other income rather than the core business. |\n| MEDIUM | SBC_INTENSITY | 2025 | STOCK-BASED COMPENSATION INTENSITY (FY2025): SBC of $2,825.0M equals 19.2% of operating cash flow and 64.9% of operating income; SBC-adjusted FCF is $3,395.0M. |\n| MEDIUM | CAPEX_DRIVEN_FCF | 2025 | CAPEX-DRIVEN FCF (FY2025): Free cash flow rose $2,639.0M while operating cash flow changed $-176.0M; a $2,815.0M capex reduction explains 106.7% of the improvement, so it reflects lower reinvestment rather than stronger cash generation. |\n| MEDIUM | NEGATIVE_OPERATING_LEVERAGE | 2025 | NEGATIVE OPERATING LEVERAGE (FY2025): Operating expenses grew +22.80% against revenue growth of -2.93% (25.7pp gap). |\n| MEDIUM | MARGIN_COMPRESSION | 2025 | MARGIN COMPRESSION: Operating margin moved from 9.19% (FY2023) to 4.59% (FY2025), -460 bps; worst single year FY2025 (-265 bps). |\n| MEDIUM | NON_CORE_INCOME_DEPENDENCE | 2024 | NON-CORE INCOME DEPENDENCE (FY2024): Non-operating income of $1,914.0M equals 27.1% of operating income; pre-tax earnings lean on interest and other income rather than the core business. |\n| MEDIUM | NEGATIVE_OPERATING_LEVERAGE | 2024 | NEGATIVE OPERATING LEVERAGE (FY2024): Operating expenses grew +18.30% against revenue growth of +0.95% (17.4pp gap). |\n\n- **Restatement review**: Single filing available; cross-filing restatement review not possible.\n- **Data quality**: extraction mode `deterministic`; 8/8 accounting identity checks passed; reconciliation: Normalized FY2023 operating_income: removed 'Automotive regulatory credits' (1,790.0M, inflated_reported_earnings) — Credit sales to other manufacturers are non-core, near-100%-margin revenue that shrinks as emission-credit regimes wind down. Normalized FY2024 operating_income: removed 'Automotive regulatory credits' (2,763.0M, inflated_reported_earnings) — Credit sales to other manufacturers are non-core, near-100%-margin revenue that shrinks as emission-credit regimes wind down. Normalized FY2025 operating_income: removed 'Automotive regulatory credits' (1,993.0M, inflated_reported_earnings) — Credit sales to other manufacturers are non-core, near-100%-margin revenue that shrinks as emission-credit regimes wind down.\n\n## 5. 5-Year Financial Forecast & Cash Flow Schedule\n\nGrowth fades toward the terminal rate.\n\n- **Baseline**: normalized operating margin 2.49%; tax 23.70% (median_effective); D&A reported; working capital working_capital_days[[1]](#cite-1)\n- **Growth**: Growth recovers from the latest audited decline as the AI and compute investments management plans for 2026 come online, then fades toward terminal growth.[[19]](#cite-19)\n- **Margins**: Item 7 gives no forward-looking margin driver, so the margin path stays inside the contracting audited trend rather than recovering.[[19]](#cite-19)\n- **Reinvestment**: CapEx starts at 21.00% of revenue from a cited MD&A CapEx plan and fades to a 7.14% steady state by year 5, where net reinvestment equals 2.50% terminal growth / 8.0% return on new capital (base roic floored) = 31.2% of NOPAT; D&A is held at 6.48% (reported); working capital at 3.79% of incremental revenue (working_capital_days); SBC at 2.98% of revenue is already expensed in EBIT, so UFCF treats it as a cash cost.\n\n| Metric ($ Millions) | FY2023A | FY2024A | FY2025A | FY2026E | FY2027E | FY2028E | FY2029E | FY2030E |\n|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|\n| Revenue | $96,773 | $97,690 | $94,827 | $98,620 | $104,537 | $111,855 | $118,566 | $124,494 |\n| Revenue Growth YoY | — | +0.9% | -2.9% | +4.0% | +6.0% | +7.0% | +6.0% | +5.0% |\n| Operating Income (EBIT) | — | — | — | $3,442 | $3,648 | $3,904 | $4,138 | $4,345 |\n| Operating Margin | 9.2% | 7.2% | 4.6% | 3.5% | 3.5% | 3.5% | 3.5% | 3.5% |\n| NOPAT (Effective Tax 23.7%) | — | — | — | $2,626 | $2,784 | $2,979 | $3,157 | $3,315 |\n| Capital Expenditures | — | — | — | $20,710 | $18,336 | $15,738 | $12,568 | $8,889 |\n| Depreciation & Amortization | — | — | — | $6,394 | $6,778 | $7,252 | $7,687 | $8,071 |\n| Change in Working Capital (ΔNWC) | — | — | — | $144 | $224 | $277 | $254 | $225 |\n| Stock-Based Compensation (memo, in EBIT) | — | — | — | $2,938 | $3,114 | $3,332 | $3,532 | $3,709 |\n| **Unlevered Free Cash Flow (UFCF)** | — | — | — | **$-11,834** | **$-8,999** | **$-5,785** | **$-1,978** | **$2,273** |\n\n| Scenario | Probability | Revenue CAGR | Cumulative UFCF |\n| :--- | :---: | :---: | ---: |\n| Bull | 25% | 4.6% | $-21,950M |\n| Base | 50% | 5.6% | $-26,321M |\n| Bear | 25% | 6.6% | $-32,786M |\n\n**Forecast diagnostics**\n- CapEx intensity fades from 21.00% to a 7.14% steady state; the explicit years carry a large reinvestment transition.\n\n## 6. Discounted Cash Flow (DCF) Valuation & Sensitivity\n\nThe discount rate drives most of the value range.\n\n**WACC breakdown**\n\n| WACC Parameter | Value | Source / Methodology |\n| :--- | :---: | :--- |\n| **Risk-Free Rate ($R_f$)** | 4.30% | us_10y_treasury_live |\n| **Equity Risk Premium (ERP)** | 4.40% | damodaran_implied_sp500_2026-07 |\n| **Beta ($\\beta$)** | 1.67 | yfinance_raw (Blume-adjusted from raw 2.00) |\n| **Cost of Equity ($K_e$)** | **11.65%** | CAPM: $R_f + (\\beta \\times \\text{ERP})$ |\n| **Pre-Tax Cost of Debt ($K_d$)** | 4.07% | 10-K interest expense $338.0M / average debt |\n| **Tax Rate ($t$)** | 25.00% | Normalized forecast tax rate |\n| **After-Tax Cost of Debt** | **3.06%** | $K_d \\times (1 - t)$ |\n| **Equity Value ($E$)** | $800,000.0M | Market capitalization |\n| **Gross Total Debt ($D$)** | $8,376.0M | 10-K balance sheet |\n| **Equity Weight ($W_e$)** | 98.96% | $E / (E + D)$ |\n| **Debt Weight ($W_d$)** | 1.04% | $D / (E + D)$ |\n| **CAPM Blended WACC** | 11.56% | $(W_e \\times K_e) + (W_d \\times K_d \\times (1 - t))$ |\n| **Applied Discount Rate** | **11.56%** | CAPM blended WACC |\n\n_Market inputs_: risk-free rate, equity risk premium and beta[[3]](#cite-3)[[4]](#cite-4)[[5]](#cite-5)\n\n**Equity bridge**\n\n| Valuation Bridge | Value |\n|:---|---:|\n| PV of explicit UFCF (5 yrs, mid_year) | $-23,200.4M |\n| PV of terminal value (value_driver) | $17,663.2M |\n| **Enterprise value** | **$-5,537.2M** |\n| Plus: net cash | $35,683.0M |\n| Less: noncontrolling interests | $728.0M |\n| Equity value at balance-sheet date | $29,417.8M |\n| Enterprise value rolled forward 0.82 yrs @ WACC 11.56% | $-6,059.6M |\n| Net cash and NCI rolled forward @ Rf 4.30% | $36,189.1M |\n| **Equity value at valuation date** | **$30,129.5M** |\n| Diluted shares | 3,751.00M |\n| **Fair value per share** | **$8.03** |\n\n_Debt, cash and share count from the audited balance sheet_[[6]](#cite-6)\n\n**Scenario valuation (same discount rate, terminal growth and bridge)**\n\n| Scenario | Probability | Revenue CAGR | Cumulative UFCF | Fair Value / Share | vs. Price |\n|:---|:---:|:---:|---:|---:|:---:|\n| Bull | 25% | 4.6% | $-21,950M | $10.21 | -95.9% |\n| Base | 50% | 5.6% | $-26,321M | $8.03 | -96.8% |\n| Bear | 25% | 6.6% | $-32,786M | $4.48 | -98.2% |\n| **Probability-weighted** | 100% | | | **$7.69** | -96.9% |\n\n**Reverse DCF**: The $250.00 share price exceeds the DCF value even at 60% constant revenue growth for 5 years at modeled margins. No uniform operating-margin shift between -30 and +50 pp reaches the price at modeled growth.\n\n**Sensitivity**\n\n| WACC \\ Growth | 1.9% | 2.2% | 2.5% | 2.8% | 3.1% |\n|:---|:---:|:---:|:---:|:---:|:---:|\n| **10.6%** | $8.77 | $8.81 | $8.85 | $8.89 | $8.93 |\n| **11.1%** | $8.36 | $8.39 | $8.41 | $8.44 | $8.47 |\n| **11.6%** *(Base)* | $8.00 | $8.02 | **$8.03** | $8.05 | $8.06 |\n| **12.1%** | $7.68 | $7.69 | $7.69 | $7.70 | $7.70 |\n| **12.6%** | $7.39 | $7.39 | $7.39 | $7.39 | $7.38 |\n\n_Terminal RONIC (11.6%) is at WACC, so growth beyond the horizon creates no value and the growth columns barely move; the WACC x RONIC grid shows what returns on new capital are worth._\n\n| WACC \\ RONIC | 7.6% | 9.6% | 11.6% | 16.6% | 21.6% |\n|:---|:---:|:---:|:---:|:---:|:---:|\n| **10.6%** | $7.97 | $8.50 | $8.85 | $9.35 | $9.61 |\n| **11.1%** | $7.60 | $8.09 | $8.41 | $8.88 | $9.12 |\n| **11.6%** *(Base)* | $7.28 | $7.73 | **$8.03** | $8.46 | $8.69 |\n| **12.1%** | $6.99 | $7.42 | $7.69 | $8.09 | $8.31 |\n| **12.6%** | $6.73 | $7.13 | $7.39 | $7.76 | $7.96 |\n\n**Valuation data-quality warnings**\n- Terminal RONIC 8.0% clamped to 11.6% (WACC: growth beyond the horizon creates no value). The final explicit year still reinvests at the 8.0% steady-state return, so the explicit period is more conservative than the terminal value.\n- Implied terminal EV/EBITDA of 2.3x is below the 5x-30x plausibility band: the terminal cash flow is small relative to earnings (heavy final-year reinvestment, a low RONIC or a high discount rate), so the terminal value may be understated.\n- Reverse DCF: The $250.00 share price exceeds the DCF value even at 60% constant revenue growth for 5 years at modeled margins. No uniform operating-margin shift between -30 and +50 pp reaches the price at modeled growth.\n\n## 7. Material Risk Factors & Existential Overhangs\n\n> **Overall Risk Profile**: **Moderate** | **Severe Risks**: 1 of 6 | **Disclosure Baseline**: not assessed\n\nRisk disclosures focus on competition and regulation.\n\n| # | Risk | Category | Likelihood | Impact | Severity | Model line(s) hit | vs prior year |\n| :--- | :--- | :--- | :---: | :---: | :---: | :--- | :---: |\n| R1 | Loss of EV incentives | Competitive & Demand | Medium | High | **Severe** | Revenue | Not Assessed |\n| R2 | Battery cell supply | Supply Chain & Concentration | High | Medium | **Moderate** | Gross Margin, Capex & Working Capital | Not Assessed |\n| R3 | Autonomy and Robotaxi execution | Technological & Cybersecurity | High | Medium | **Moderate** | Revenue, Terminal Value | Not Assessed |\n| R4 | Claims and scrutiny over driver assistance | Regulatory & Legal | High | Medium | **Moderate** | Operating Expenses, Revenue | Not Assessed |\n| R5 | Dependence on Elon Musk | Operational | Medium | Medium | **Moderate** | Terminal Value | Not Assessed |\n| R6 | Vehicle market competition | Competitive & Demand | Medium | Medium | **Moderate** | Revenue | Not Assessed |\n\n_Severity is a fixed likelihood × impact matrix computed in code; every risk is backed by a verbatim quote from the filing (Item 1A, Item 3 or the legal note)._\n\n#### R1 — Loss of EV incentives\n- **Disclosure**: Expired EV incentives may have hurt sales.[[20]](#cite-20)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R2 — Battery cell supply\n- **Disclosure**: Growth requires substantially more lithium-ion cells.[[21]](#cite-21)[[22]](#cite-22)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Gross Margin, Capex & Working Capital\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R3 — Autonomy and Robotaxi execution\n- **Disclosure**: The future business depends on autonomous driving and Cybercab.[[23]](#cite-23)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue, Terminal Value\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R4 — Claims and scrutiny over driver assistance\n- **Disclosure**: The company faces claims and regulatory scrutiny over its technologies.[[24]](#cite-24)[[25]](#cite-25)\n- **Quantified exposure**: $ 129 million compensatory and $ 200 million punitive damages awarded in Benavides v. Tesla\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Operating Expenses, Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R5 — Dependence on Elon Musk\n- **Disclosure**: The company is highly dependent on its CEO.[[26]](#cite-26)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Terminal Value\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n#### R6 — Vehicle market competition\n- **Disclosure**: Target demographics are highly competitive.[[27]](#cite-27)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\nA demand slowdown is the main bear case.\n\n## 8. Regulatory Disclaimers & Audit Breadcrumbs\n\n| Chunk ID | Section | Breadcrumb |\n| :--- | :--- | :--- |\n| `0d95bcbc-2e74-4824-8e19-3fcdf8aa2e64` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `c909ad16-10c0-487f-959d-de25aba49915` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `7e9ac2a0-5437-44fa-93a6-814b9e084782` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `0f01ed4c-dbf2-4ace-9abb-9726562025c4` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `45a19053-3a2e-41e8-b6cd-1f1622eaa6be` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `53295bb0-94a0-4d4d-b770-0e1bef698e41` | Item 8 | Tesla, Inc. (TSLA) > 10-K FY2025 > PART II > Item 8: FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA |\n| `baf66bd4-7d64-4805-9025-53517d5286a8` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `21a45a2e-c0e9-471e-962c-d9ab05e7ef23` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n\n**Risk analysis data-quality notes**\n- Primary threat re-pointed to R1 ('Loss of EV incentives'): the model's choice ('Claims and scrutiny over driver assistance') was not among the most severe verified risks.\n\n_This report is generated from SEC Form 10-K disclosures and live market data for research purposes only. It is not investment advice. Every table is computed in code from the filing; narrative commentary is model-written and limited to figures present in those tables._\n\n> *Synthesis Provenance: `llm_structured`*\n",
+   "implied_fair_value_per_share": 8.03,
    "sources": [
     {
      "chunks": [
@@ -1856,12 +1855,12 @@
     "pillar_3_valuation_asymmetry": "The valuation case rests on the base-case cash flows."
    },
    "ticker": "TSLA",
-   "upside_downside_pct": -94.93,
+   "upside_downside_pct": -96.79,
    "valuation_stance": "Overvalued",
    "year_substituted": false
   },
   "financial_audit": {
-   "auditor_summary": "Auditor narrative unavailable; refer to the deterministic analytics and findings.",
+   "auditor_summary": "**Earnings Quality** Reported operating income of $4,355M includes $1,993M of automotive regulatory credit sales; removing them leaves normalized operating income of $2,362M (2.49% margin) and normalized net income of $2,338M. Credits were 45.8% of FY2025 operating income, up from 20.1% in FY2023, and non-operating income added another 21.19%.\n\n**Cash Flow Durability** Operating cash flow of $14,747M is well above net income of $3,794M. Free cash flow rose $2,639M to $6,220M, but a $2,815M capex cut explains 106.7% of that increase, so it reflects lower reinvestment rather than stronger cash generation; SBC-adjusted free cash flow was $3,395M.\n\n**Margins & Cost Structure** Operating margin fell 265 bps to 4.59% as operating expenses grew 22.80% against revenue growth of -2.93%; gross margin was 18.03%.\n\n**Balance Sheet & Returns** Liquid cash of $44,059M against total debt of $8,376M gives a net cash position of $35,683M and a current ratio of 2.16x. ROIC is 6.99% on average capital and ROE 4.89%; period-end shares rose 16.64% to 3,751M.\n\n**Forensic Findings & Monitoring** NON_CORE_INCOME_DEPENDENCE (high) and SHARE_DILUTION (high) lead the findings, with SBC_INTENSITY, CAPEX_DRIVEN_FCF and MARGIN_COMPRESSION (medium) behind them. Monitor credit revenue as the credit regimes wind down, and whether capex recovers.",
    "balance_sheet": {
     "cash_and_equivalents": 16513.0,
     "current_assets": 68642.0,
@@ -2739,27 +2738,38 @@
     ],
     "missing_fields": [],
     "reconciliation_log": [
-     "No refinement requested by the auditor; deterministic baseline retained."
+     "Normalized FY2023 operating_income: removed 'Automotive regulatory credits' (1,790.0M, inflated_reported_earnings) — Credit sales to other manufacturers are non-core, near-100%-margin revenue that shrinks as emission-credit regimes wind down.",
+     "Normalized FY2024 operating_income: removed 'Automotive regulatory credits' (2,763.0M, inflated_reported_earnings) — Credit sales to other manufacturers are non-core, near-100%-margin revenue that shrinks as emission-credit regimes wind down.",
+     "Normalized FY2025 operating_income: removed 'Automotive regulatory credits' (1,993.0M, inflated_reported_earnings) — Credit sales to other manufacturers are non-core, near-100%-margin revenue that shrinks as emission-credit regimes wind down."
     ],
-    "summary_may_be_stale": false,
     "warnings": []
    },
    "earnings_quality": [
     {
      "accruals": 1718.0,
-     "adjustments": [],
-     "adjustments_pct_of_operating_income": null,
+     "adjustments": [
+      {
+       "affects": "operating_income",
+       "amount": 1790.0,
+       "direction": "inflated_reported_earnings",
+       "fiscal_year": 2023,
+       "label": "Automotive regulatory credits",
+       "rationale": "Credit sales to other manufacturers are non-core, near-100%-margin revenue that shrinks as emission-credit regimes wind down.",
+       "source_chunk_id": "02244951-6838-48f7-b148-a35a7a8e2853"
+      }
+     ],
+     "adjustments_pct_of_operating_income": 20.13,
      "deferred_tax_to_net_income_pct": -42.34,
      "effective_tax_rate_pct": -50.15,
      "fiscal_year": 2023,
-     "net_income_adjustments_total": 0.0,
+     "net_income_adjustments_total": 1414.1,
      "non_operating_income": 1082.0,
      "non_operating_to_operating_income_pct": 12.17,
-     "normalized_net_income": 14997.0,
-     "normalized_net_margin_pct": 15.5,
-     "normalized_operating_income": 8891.0,
-     "normalized_operating_margin_pct": 9.19,
-     "operating_income_adjustments_total": 0.0,
+     "normalized_net_income": 13582.9,
+     "normalized_net_margin_pct": 14.04,
+     "normalized_operating_income": 7101.0,
+     "normalized_operating_margin_pct": 7.34,
+     "operating_income_adjustments_total": 1790.0,
      "sbc_adjusted_fcf": 2545.0,
      "sbc_to_ocf_pct": 13.67,
      "sbc_to_operating_income_pct": 20.38,
@@ -2768,19 +2778,29 @@
     },
     {
      "accruals": -7770.0,
-     "adjustments": [],
-     "adjustments_pct_of_operating_income": null,
+     "adjustments": [
+      {
+       "affects": "operating_income",
+       "amount": 2763.0,
+       "direction": "inflated_reported_earnings",
+       "fiscal_year": 2024,
+       "label": "Automotive regulatory credits",
+       "rationale": "Credit sales to other manufacturers are non-core, near-100%-margin revenue that shrinks as emission-credit regimes wind down.",
+       "source_chunk_id": "02244951-6838-48f7-b148-a35a7a8e2853"
+      }
+     ],
+     "adjustments_pct_of_operating_income": 39.05,
      "deferred_tax_to_net_income_pct": 6.73,
      "effective_tax_rate_pct": 20.43,
      "fiscal_year": 2024,
-     "net_income_adjustments_total": 0.0,
+     "net_income_adjustments_total": 2198.41,
      "non_operating_income": 1914.0,
      "non_operating_to_operating_income_pct": 27.05,
-     "normalized_net_income": 7091.0,
-     "normalized_net_margin_pct": 7.26,
-     "normalized_operating_income": 7076.0,
-     "normalized_operating_margin_pct": 7.24,
-     "operating_income_adjustments_total": 0.0,
+     "normalized_net_income": 4892.59,
+     "normalized_net_margin_pct": 5.01,
+     "normalized_operating_income": 4313.0,
+     "normalized_operating_margin_pct": 4.41,
+     "operating_income_adjustments_total": 2763.0,
      "sbc_adjusted_fcf": 1582.0,
      "sbc_to_ocf_pct": 13.4,
      "sbc_to_operating_income_pct": 28.25,
@@ -2789,19 +2809,29 @@
     },
     {
      "accruals": -10892.0,
-     "adjustments": [],
-     "adjustments_pct_of_operating_income": null,
+     "adjustments": [
+      {
+       "affects": "operating_income",
+       "amount": 1993.0,
+       "direction": "inflated_reported_earnings",
+       "fiscal_year": 2025,
+       "label": "Automotive regulatory credits",
+       "rationale": "Credit sales to other manufacturers are non-core, near-100%-margin revenue that shrinks as emission-credit regimes wind down.",
+       "source_chunk_id": "02244951-6838-48f7-b148-a35a7a8e2853"
+      }
+     ],
+     "adjustments_pct_of_operating_income": 45.76,
      "deferred_tax_to_net_income_pct": 3.24,
      "effective_tax_rate_pct": 26.96,
      "fiscal_year": 2025,
-     "net_income_adjustments_total": 0.0,
+     "net_income_adjustments_total": 1455.67,
      "non_operating_income": 923.0,
      "non_operating_to_operating_income_pct": 21.19,
-     "normalized_net_income": 3794.0,
-     "normalized_net_margin_pct": 4.0,
-     "normalized_operating_income": 4355.0,
-     "normalized_operating_margin_pct": 4.59,
-     "operating_income_adjustments_total": 0.0,
+     "normalized_net_income": 2338.33,
+     "normalized_net_margin_pct": 2.47,
+     "normalized_operating_income": 2362.0,
+     "normalized_operating_margin_pct": 2.49,
+     "operating_income_adjustments_total": 1993.0,
      "sbc_adjusted_fcf": 3395.0,
      "sbc_to_ocf_pct": 19.16,
      "sbc_to_operating_income_pct": 64.87,
@@ -2812,6 +2842,15 @@
    "fiscal_year": 2025,
    "forensic_findings": [
     {
+     "code": "NON_CORE_INCOME_DEPENDENCE",
+     "fiscal_year": 2025,
+     "message": "NORMALIZATION MATERIALITY (FY2025): Non-recurring / non-core items (Automotive regulatory credits) equal 45.8% of reported operating income; normalized operating income is $2,362.0M (2.49% margin).",
+     "metric": "normalization_adjustments_pct_of_operating_income",
+     "severity": "high",
+     "threshold": 20.0,
+     "value": 45.76
+    },
+    {
      "code": "SHARE_DILUTION",
      "fiscal_year": 2025,
      "message": "SHARE COUNT EXPANSION (FY2025): Shares outstanding at year end rose 16.64% to 3,751.0M; investigate equity awards, conversions or issuances, and use the period-end count for per-share value.",
@@ -2819,6 +2858,24 @@
      "severity": "high",
      "threshold": 5.0,
      "value": 16.64
+    },
+    {
+     "code": "NON_CORE_INCOME_DEPENDENCE",
+     "fiscal_year": 2024,
+     "message": "NORMALIZATION MATERIALITY (FY2024): Non-recurring / non-core items (Automotive regulatory credits) equal 39.0% of reported operating income; normalized operating income is $4,313.0M (4.41% margin).",
+     "metric": "normalization_adjustments_pct_of_operating_income",
+     "severity": "high",
+     "threshold": 20.0,
+     "value": 39.05
+    },
+    {
+     "code": "NON_CORE_INCOME_DEPENDENCE",
+     "fiscal_year": 2023,
+     "message": "NORMALIZATION MATERIALITY (FY2023): Non-recurring / non-core items (Automotive regulatory credits) equal 20.1% of reported operating income; normalized operating income is $7,101.0M (7.34% margin).",
+     "metric": "normalization_adjustments_pct_of_operating_income",
+     "severity": "high",
+     "threshold": 20.0,
+     "value": 20.13
     },
     {
      "code": "TAX_ANOMALY",
@@ -3035,20 +3092,20 @@
    "applied_drivers": {
     "capex_path": [
      0.21,
-     0.1766,
-     0.1432,
-     0.1098,
-     0.0764
+     0.1754,
+     0.1407,
+     0.106,
+     0.0714
     ],
     "capex_pct_of_revenue": 0.21,
     "da_pct_of_revenue": 0.06483385533656026,
     "nwc_pct_of_incremental_revenue": 0.037888712328767137,
     "operating_margin": [
-     0.05,
-     0.055,
-     0.0559,
-     0.0559,
-     0.0559
+     0.0349,
+     0.0349,
+     0.0349,
+     0.0349,
+     0.0349
     ],
     "reinvestment_method": "value_driver_fade",
     "revenue_growth": [
@@ -3059,14 +3116,14 @@
      0.05
     ],
     "sbc_pct_of_revenue": 0.029791093254031027,
-    "steady_state_capex_pct_of_revenue": 0.0764,
+    "steady_state_capex_pct_of_revenue": 0.0714,
     "tax_rate": 0.23695
    },
    "assumptions": {
     "base_invested_capital": 90513.0,
-    "base_operating_margin": 0.045899999999999996,
+    "base_operating_margin": 0.024900000000000002,
     "base_revenue": 94827.0,
-    "base_roic": 0.0366932968067018,
+    "base_roic": 0.019905513953962416,
     "base_year": 2025,
     "capex_average_pct_of_revenue": 0.09932702314269647,
     "capex_pct_of_revenue": 0.09898771969485143,
@@ -3099,7 +3156,7 @@
     "history_years": 3,
     "latest_capex_pct_of_revenue": 0.08992164678836197,
     "latest_revenue_growth": -0.029300000000000003,
-    "margin_source": "reported",
+    "margin_source": "normalized",
     "margin_trend": "contracting",
     "nwc_pct_of_incremental_revenue": 0.037888712328767137,
     "nwc_source": "working_capital_days",
@@ -3111,7 +3168,7 @@
     "tax_source": "median_effective",
     "warnings": []
    },
-   "average_annual_fcf": -3874.52,
+   "average_annual_fcf": -5264.26,
    "base_revenue": 94827.0,
    "citations": [
     {
@@ -3125,44 +3182,60 @@
      "item": "Item 7"
     }
    ],
-   "cumulative_fcf": -19372.58,
+   "cumulative_fcf": -26321.28,
    "diagnostics": {
-    "base_roic_pct": 3.67,
+    "base_roic_pct": 1.99,
     "fade_extended": false,
     "final_year_growth_pct": 5.0,
-    "final_year_reinvestment_rate_pct": 31.35,
-    "implied_fundamental_growth_pct": 1.15,
-    "ronic_pct": 4.66,
+    "final_year_reinvestment_rate_pct": 31.43,
+    "implied_fundamental_growth_pct": 0.63,
+    "ronic_pct": 3.68,
     "steady_state_ronic_pct": 8.0,
     "target_reinvestment_rate_pct": 31.25,
     "terminal_growth_pct": 2.5,
     "warnings": [
-     "CapEx intensity fades from 21.00% to a 7.64% steady state; the explicit years carry a large reinvestment transition."
+     "CapEx intensity fades from 21.00% to a 7.14% steady state; the explicit years carry a large reinvestment transition."
     ]
    },
    "driver_adjustments": [
     {
      "action": "clamped",
-     "applied": 0.0559,
+     "applied": 0.0349,
+     "driver": "operating_margin",
+     "proposed": 0.05,
+     "reason": "leaves the contracting audited margin trend (hold within 1 pp of the 2.49% base or continue down by at most 3 pp); no margin_citation_chunk_id was given",
+     "year": 1
+    },
+    {
+     "action": "clamped",
+     "applied": 0.0349,
+     "driver": "operating_margin",
+     "proposed": 0.055,
+     "reason": "leaves the contracting audited margin trend (hold within 1 pp of the 2.49% base or continue down by at most 3 pp); no margin_citation_chunk_id was given",
+     "year": 2
+    },
+    {
+     "action": "clamped",
+     "applied": 0.0349,
      "driver": "operating_margin",
      "proposed": 0.06,
-     "reason": "leaves the contracting audited margin trend (hold within 1 pp of the 4.59% base or continue down by at most 3 pp); no margin_citation_chunk_id was given",
+     "reason": "leaves the contracting audited margin trend (hold within 1 pp of the 2.49% base or continue down by at most 3 pp); no margin_citation_chunk_id was given",
      "year": 3
     },
     {
      "action": "clamped",
-     "applied": 0.0559,
+     "applied": 0.0349,
      "driver": "operating_margin",
      "proposed": 0.065,
-     "reason": "leaves the contracting audited margin trend (hold within 1 pp of the 4.59% base or continue down by at most 3 pp); no margin_citation_chunk_id was given",
+     "reason": "leaves the contracting audited margin trend (hold within 1 pp of the 2.49% base or continue down by at most 3 pp); no margin_citation_chunk_id was given",
      "year": 4
     },
     {
      "action": "clamped",
-     "applied": 0.0559,
+     "applied": 0.0349,
      "driver": "operating_margin",
      "proposed": 0.07,
-     "reason": "leaves the contracting audited margin trend (hold within 1 pp of the 4.59% base or continue down by at most 3 pp); no margin_citation_chunk_id was given",
+     "reason": "leaves the contracting audited margin trend (hold within 1 pp of the 2.49% base or continue down by at most 3 pp); no margin_citation_chunk_id was given",
      "year": 5
     }
    ],
@@ -3172,70 +3245,70 @@
     {
      "projected_capex": 20710.22,
      "projected_depreciation": 6393.92,
-     "projected_ebit": 4931.0,
-     "projected_ebit_margin_pct": 5.0,
-     "projected_nopat": 3762.6,
+     "projected_ebit": 3441.84,
+     "projected_ebit_margin_pct": 3.49,
+     "projected_nopat": 2626.3,
      "projected_nwc_change": 143.71,
      "projected_revenue": 98620.08,
      "projected_revenue_growth_pct": 4.0,
      "projected_sbc": 2938.0,
-     "projected_unlevered_fcf": -10697.41,
+     "projected_unlevered_fcf": -11833.72,
      "projected_year": 2026
     },
     {
-     "projected_capex": 18461.28,
+     "projected_capex": 18335.84,
      "projected_depreciation": 6777.56,
-     "projected_ebit": 5749.55,
-     "projected_ebit_margin_pct": 5.5,
-     "projected_nopat": 4387.19,
+     "projected_ebit": 3648.35,
+     "projected_ebit_margin_pct": 3.49,
+     "projected_nopat": 2783.87,
      "projected_nwc_change": 224.2,
      "projected_revenue": 104537.28,
      "projected_revenue_growth_pct": 6.0,
      "projected_sbc": 3114.28,
-     "projected_unlevered_fcf": -7520.73,
+     "projected_unlevered_fcf": -8998.61,
      "projected_year": 2027
     },
     {
-     "projected_capex": 16017.62,
+     "projected_capex": 15737.98,
      "projected_depreciation": 7251.98,
-     "projected_ebit": 6252.69,
-     "projected_ebit_margin_pct": 5.59,
-     "projected_nopat": 4771.11,
+     "projected_ebit": 3903.74,
+     "projected_ebit_margin_pct": 3.49,
+     "projected_nopat": 2978.75,
      "projected_nwc_change": 277.25,
      "projected_revenue": 111854.89,
      "projected_revenue_growth_pct": 7.0,
      "projected_sbc": 3332.28,
-     "projected_unlevered_fcf": -4271.78,
+     "projected_unlevered_fcf": -5784.51,
      "projected_year": 2028
     },
     {
-     "projected_capex": 13018.57,
+     "projected_capex": 12568.02,
      "projected_depreciation": 7687.1,
-     "projected_ebit": 6627.85,
-     "projected_ebit_margin_pct": 5.59,
-     "projected_nopat": 5057.38,
+     "projected_ebit": 4137.96,
+     "projected_ebit_margin_pct": 3.49,
+     "projected_nopat": 3157.47,
      "projected_nwc_change": 254.28,
      "projected_revenue": 118566.19,
      "projected_revenue_growth_pct": 6.0,
      "projected_sbc": 3532.22,
-     "projected_unlevered_fcf": -528.37,
+     "projected_unlevered_fcf": -1977.72,
      "projected_year": 2029
     },
     {
-     "projected_capex": 9511.38,
+     "projected_capex": 8888.91,
      "projected_depreciation": 8071.46,
-     "projected_ebit": 6959.24,
-     "projected_ebit_margin_pct": 5.59,
-     "projected_nopat": 5310.25,
+     "projected_ebit": 4344.86,
+     "projected_ebit_margin_pct": 3.49,
+     "projected_nopat": 3315.34,
      "projected_nwc_change": 224.62,
      "projected_revenue": 124494.5,
      "projected_revenue_growth_pct": 5.0,
      "projected_sbc": 3708.83,
-     "projected_unlevered_fcf": 3645.71,
+     "projected_unlevered_fcf": 2273.28,
      "projected_year": 2030
     }
    ],
-   "forecast_table_markdown": "| Metric ($ Millions) | FY2023A | FY2024A | FY2025A | FY2026E | FY2027E | FY2028E | FY2029E | FY2030E |\n|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|\n| Revenue | $96,773 | $97,690 | $94,827 | $98,620 | $104,537 | $111,855 | $118,566 | $124,494 |\n| Revenue Growth YoY | — | +0.9% | -2.9% | +4.0% | +6.0% | +7.0% | +6.0% | +5.0% |\n| Operating Income (EBIT) | — | — | — | $4,931 | $5,750 | $6,253 | $6,628 | $6,959 |\n| Operating Margin | 9.2% | 7.2% | 4.6% | 5.0% | 5.5% | 5.6% | 5.6% | 5.6% |\n| NOPAT (Effective Tax 23.7%) | — | — | — | $3,763 | $4,387 | $4,771 | $5,057 | $5,310 |\n| Capital Expenditures | — | — | — | $20,710 | $18,461 | $16,018 | $13,019 | $9,511 |\n| Depreciation & Amortization | — | — | — | $6,394 | $6,778 | $7,252 | $7,687 | $8,071 |\n| Change in Working Capital (ΔNWC) | — | — | — | $144 | $224 | $277 | $254 | $225 |\n| Stock-Based Compensation (memo, in EBIT) | — | — | — | $2,938 | $3,114 | $3,332 | $3,532 | $3,709 |\n| **Unlevered Free Cash Flow (UFCF)** | — | — | — | **$-10,697** | **$-7,521** | **$-4,272** | **$-528** | **$3,646** |",
+   "forecast_table_markdown": "| Metric ($ Millions) | FY2023A | FY2024A | FY2025A | FY2026E | FY2027E | FY2028E | FY2029E | FY2030E |\n|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|\n| Revenue | $96,773 | $97,690 | $94,827 | $98,620 | $104,537 | $111,855 | $118,566 | $124,494 |\n| Revenue Growth YoY | — | +0.9% | -2.9% | +4.0% | +6.0% | +7.0% | +6.0% | +5.0% |\n| Operating Income (EBIT) | — | — | — | $3,442 | $3,648 | $3,904 | $4,138 | $4,345 |\n| Operating Margin | 9.2% | 7.2% | 4.6% | 3.5% | 3.5% | 3.5% | 3.5% | 3.5% |\n| NOPAT (Effective Tax 23.7%) | — | — | — | $2,626 | $2,784 | $2,979 | $3,157 | $3,315 |\n| Capital Expenditures | — | — | — | $20,710 | $18,336 | $15,738 | $12,568 | $8,889 |\n| Depreciation & Amortization | — | — | — | $6,394 | $6,778 | $7,252 | $7,687 | $8,071 |\n| Change in Working Capital (ΔNWC) | — | — | — | $144 | $224 | $277 | $254 | $225 |\n| Stock-Based Compensation (memo, in EBIT) | — | — | — | $2,938 | $3,114 | $3,332 | $3,532 | $3,709 |\n| **Unlevered Free Cash Flow (UFCF)** | — | — | — | **$-11,834** | **$-8,999** | **$-5,785** | **$-1,978** | **$2,273** |",
    "growth_rationale": "Growth recovers from the latest audited decline as the AI and compute investments management plans for 2026 come online, then fades toward terminal growth.",
    "guidance_source": "mdna_informed",
    "margin_rationale": "Item 7 gives no forward-looking margin driver, so the margin path stays inside the contracting audited trend rather than recovering.",
@@ -3255,32 +3328,32 @@
     ]
    },
    "projected_fcfs": [
-    -10697.41,
-    -7520.73,
-    -4271.78,
-    -528.37,
-    3645.71
+    -11833.72,
+    -8998.61,
+    -5784.51,
+    -1977.72,
+    2273.28
    ],
-   "reinvestment_rationale": "CapEx starts at 21.00% of revenue from a cited MD&A CapEx plan and fades to a 7.64% steady state by year 5, where net reinvestment equals 2.50% terminal growth / 8.0% return on new capital (base roic floored) = 31.2% of NOPAT; D&A is held at 6.48% (reported); working capital at 3.79% of incremental revenue (working_capital_days); SBC at 2.98% of revenue is already expensed in EBIT, so UFCF treats it as a cash cost.",
+   "reinvestment_rationale": "CapEx starts at 21.00% of revenue from a cited MD&A CapEx plan and fades to a 7.14% steady state by year 5, where net reinvestment equals 2.50% terminal growth / 8.0% return on new capital (base roic floored) = 31.2% of NOPAT; D&A is held at 6.48% (reported); working capital at 3.79% of incremental revenue (working_capital_days); SBC at 2.98% of revenue is already expensed in EBIT, so UFCF treats it as a cash cost.",
    "revenue_cagr_pct": 5.6,
    "scenarios": [
     {
-     "cumulative_fcf": -15266.76,
+     "cumulative_fcf": -21950.44,
      "name": "bull",
      "operating_margin_pct": [
-      6.0,
-      6.5,
-      6.59,
-      6.59,
-      6.59
+      4.49,
+      4.49,
+      4.49,
+      4.49,
+      4.49
      ],
      "probability": 0.25,
      "projected_fcfs": [
-      -9684.55,
-      -6509.25,
-      -3366.98,
-      185.78,
-      4108.24
+      -10799.0,
+      -7928.08,
+      -4815.96,
+      -1207.25,
+      2799.85
      ],
      "revenue_cagr_pct": 4.59,
      "revenue_growth_pct": [
@@ -3292,22 +3365,22 @@
      ]
     },
     {
-     "cumulative_fcf": -19372.58,
+     "cumulative_fcf": -26321.28,
      "name": "base",
      "operating_margin_pct": [
-      5.0,
-      5.5,
-      5.59,
-      5.59,
-      5.59
+      3.49,
+      3.49,
+      3.49,
+      3.49,
+      3.49
      ],
      "probability": 0.5,
      "projected_fcfs": [
-      -10697.41,
-      -7520.73,
-      -4271.78,
-      -528.37,
-      3645.71
+      -11833.72,
+      -8998.61,
+      -5784.51,
+      -1977.72,
+      2273.28
      ],
      "revenue_cagr_pct": 5.6,
      "revenue_growth_pct": [
@@ -3319,22 +3392,22 @@
      ]
     },
     {
-     "cumulative_fcf": -25574.67,
+     "cumulative_fcf": -32785.8,
      "name": "bear",
      "operating_margin_pct": [
-      3.5,
-      4.0,
-      4.09,
-      4.09,
-      4.09
+      1.99,
+      1.99,
+      1.99,
+      1.99,
+      1.99
      ],
      "probability": 0.25,
      "projected_fcfs": [
-      -12122.71,
-      -8967.25,
-      -5620.73,
-      -1661.68,
-      2797.7
+      -13280.87,
+      -10484.06,
+      -7198.98,
+      -3180.95,
+      1359.06
      ],
      "revenue_cagr_pct": 6.59,
      "revenue_growth_pct": [
