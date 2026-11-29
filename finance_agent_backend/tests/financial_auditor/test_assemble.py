@@ -23,7 +23,7 @@ def _finding(code, severity, year=2025):
 
 def _assemble(data, audit=None, extraction=None, tables=None, mode="deterministic"):
     integrity = assess_statement_integrity(extraction) if extraction is not None else None
-    return assemble_audit(data, audit=audit or {}, log=["log line"], stale=False, extraction=extraction, integrity=integrity,
+    return assemble_audit(data, audit=audit or {}, log=["log line"], extraction=extraction, integrity=integrity,
                           extraction_mode=mode, prefetched_tables=tables)
 
 

@@ -79,25 +79,24 @@ class TestRestatementNotes(unittest.TestCase):
 
 class TestDataQuality(unittest.TestCase):
     def test_no_statements_means_llm_transcribed_inputs(self):
-        dq = record_data_quality(None, None, "llm_fallback", ["log"], True)
+        dq = record_data_quality(None, None, "llm_fallback", ["log"])
         self.assertIsNone(dq.completeness_score)
         self.assertEqual(dq.warnings, ["Primary statements could not be retrieved or parsed; inputs transcribed by the LLM."])
-        self.assertTrue(dq.summary_may_be_stale)
 
     def test_a_failed_critical_identity_is_a_high_data_quality_finding(self):
         extraction = _broken_balance_sheet()
-        dq = record_data_quality(extraction, assess_statement_integrity(extraction), "deterministic", [], False)
+        dq = record_data_quality(extraction, assess_statement_integrity(extraction), "deterministic", [])
         findings = flag_data_quality(dq)
         self.assertEqual({(f.code, f.severity) for f in findings}, {("DATA_QUALITY", "high")})
         self.assertIn("Identity check failed", findings[0].message)
 
     def test_llm_transcription_is_flagged_for_verification(self):
-        dq = record_data_quality(None, None, "llm_fallback", [], False)
+        dq = record_data_quality(None, None, "llm_fallback", [])
         self.assertEqual([(f.severity, f.metric) for f in flag_data_quality(dq)], [("info", "extraction_mode")])
 
     def test_clean_deterministic_statements_raise_no_data_quality_finding(self):
         extraction = _extract(tsla_payloads())
-        dq = record_data_quality(extraction, assess_statement_integrity(extraction), "deterministic", [], False)
+        dq = record_data_quality(extraction, assess_statement_integrity(extraction), "deterministic", [])
         self.assertEqual(flag_data_quality(dq), [])
 
 

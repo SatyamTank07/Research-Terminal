@@ -2,7 +2,7 @@
 {% set fa = financial_audit %}
 {% set dq = fa.data_quality %}
 [FINANCIAL AUDITOR & STATEMENT FINDINGS]
-- Extraction Mode: {{ dq.extraction_mode }} | Completeness: {{ t.n(dq.completeness_score * 100 if dq.completeness_score is not none else none, "{:.0f}%") }}{% if dq.summary_may_be_stale %} | NOTE: inputs were corrected after the auditor narrative was written; prefer the tables below over the narrative{% endif %}
+- Extraction Mode: {{ dq.extraction_mode }} | Completeness: {{ t.n(dq.completeness_score * 100 if dq.completeness_score is not none else none, "{:.0f}%") }}
 
 
 VERIFIED TABLE A — Multi-Year Performance ($M):

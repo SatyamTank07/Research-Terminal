@@ -10,6 +10,8 @@ Deterministic-first audit of 10-K financial statements (Item 8):
 3. One tool-free judge call reads the statements, the footnote tables and the baseline, and proposes cited input
    corrections, one-off adjustments and restatement notes. Each module's verify screens them, and the audit is
    re-run on what survives.
+4. One write call explains the final audit in the five-paragraph auditor summary; a figure check removes sentences
+   whose numbers the final audit does not contain, and a code-written summary fills an empty reply.
 
 The final artifact's numbers always come from code.
 """
@@ -76,6 +78,7 @@ from app.agents.specialized.financial_auditor.modules.statement_integrity import
     StatementIntegrity,
     apply_input_corrections,
     assess_statement_integrity,
+    note_restatements,
     screen_cited_corrections,
     summarize_for_judge,
 )
@@ -86,15 +89,12 @@ from app.agents.specialized.financial_auditor.modules.tax_quality import (
 )
 from app.agents.specialized.financial_auditor.modules.working_capital import measure_working_capital, screen_working_capital
 from app.agents.specialized.financial_auditor.state_financial_auditor import FinancialAuditOutput, FinancialAuditResult
+from app.agents.specialized.financial_auditor.write import code_summary, render_write_prompt, write_auditor_summary
 
 logger = logging.getLogger("finance_agent.agents.financial_auditor")
 
 LLM_MAX_RETRIES = 5
-SUMMARY_UNAVAILABLE = "Auditor narrative unavailable; refer to the deterministic analytics and findings."
-JUDGE_FAILED_SUMMARY = (
-    "The auditor judgement step failed, so this audit is the baseline computed from the statements without "
-    "corrections or one-off adjustments; refer to the tables and forensic findings."
-)
+JUDGE_FAILED_NOTE = "The judge call failed; the audit is the baseline without corrections or one-off adjustments."
 
 
 def build_audit(
@@ -291,36 +291,46 @@ class FinancialAuditorAgent:
             integrity=integrity,
             evidence=evidence,
         )
-        summary = SUMMARY_UNAVAILABLE
         try:
             raw = parse_json_content(self._run_judgement_llm(query, callbacks))
         except Exception as e:
             logger.warning(f"FinancialAuditor {ticker} FY{fiscal_year}: judge call failed ({e!r}); baseline kept.")
-            raw, summary = {}, JUDGE_FAILED_SUMMARY
+            log.append(JUDGE_FAILED_NOTE)
+            raw = {}
         proposal = read_audit_proposal(raw)
         if proposal.malformed:
             log.append(f"{proposal.malformed} malformed correction / adjustment proposal(s) discarded.")
-        if isinstance(raw.get("auditor_summary"), str) and raw["auditor_summary"].strip():
-            summary = raw["auditor_summary"].strip()
 
         pool = evidence.pool
         audit = refine_audit(
             inputs, baseline, proposal, pool, log,
             baseline_label="deterministic baseline" if mode == "deterministic" else "transcribed baseline",
         )
+        restatement_notes = proposal.restatement_notes or (
+            note_restatements(extraction, tables) if extraction is not None else []
+        )
+
+        # write: the summary is written over the final audit, after every screen.
+        write_prompt = render_write_prompt(
+            ticker=ticker,
+            fiscal_year=fiscal_year,
+            extraction_mode=mode,
+            audit=audit,
+            reconciliation_log=log,
+            restatement_notes=restatement_notes,
+        )
+        summary = write_auditor_summary(write_prompt, lambda p: self._run_write_llm(p, callbacks))
         data = {
             "ticker": ticker,
             "fiscal_year": fiscal_year,
-            "auditor_summary": summary,
-            "restatement_notes": proposal.restatement_notes,
+            "auditor_summary": summary or code_summary(audit),
+            "restatement_notes": restatement_notes,
             "citations": [c for c in proposal.citations if c["chunk_id"] in pool],
         }
         assembled = assemble_audit(
             data,
             audit=audit,
             log=log,
-            # The judge wrote the summary before its proposals were screened.
-            stale=bool(proposal.corrections or proposal.adjustments),
             extraction=extraction,
             integrity=integrity,
             extraction_mode=mode,
@@ -401,6 +411,10 @@ class FinancialAuditorAgent:
 
     def _run_transcription_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
         """llm_fallback: one tool-free JSON completion copying the audit inputs from the statement tables."""
+        return complete_once(self.model_name, prompt, max_retries=LLM_MAX_RETRIES, json_mode=True, callbacks=callbacks)
+
+    def _run_write_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
+        """The write step: one tool-free JSON completion writing the auditor summary over the final audit."""
         return complete_once(self.model_name, prompt, max_retries=LLM_MAX_RETRIES, json_mode=True, callbacks=callbacks)
 
 

@@ -100,7 +100,6 @@ def assemble_audit(
     *,
     audit: Dict[str, Any],
     log: List[str],
-    stale: bool,
     extraction: Optional[ExtractionResult],
     integrity: Optional[StatementIntegrity],
     extraction_mode: str,
@@ -111,7 +110,7 @@ def assemble_audit(
         if key in audit:
             data[key] = audit[key]
 
-    dq = record_data_quality(extraction, integrity, extraction_mode, log, stale)
+    dq = record_data_quality(extraction, integrity, extraction_mode, log)
     data["data_quality"] = dq.model_dump()
     if "forensic_findings" in data:
         data["forensic_findings"] = merge_data_quality_findings(data["forensic_findings"], dq)
