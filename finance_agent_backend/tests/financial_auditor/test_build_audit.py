@@ -341,7 +341,7 @@ class TestBuildAudit(unittest.TestCase):
             )
         self.assertIn("must be strictly positive", str(ctx_neg.exception))
 
-    def test_06_alias_flexibility_and_langchain_tool(self):
+    def test_06_alias_flexibility(self):
         """Confirm Pydantic AliasChoices parse synonyms and the plain-dict audit entry point runs cleanly."""
         raw_annual_dict = [
             {

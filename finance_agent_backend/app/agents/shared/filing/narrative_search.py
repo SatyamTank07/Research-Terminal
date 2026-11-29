@@ -17,7 +17,6 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func, text
-from langchain_core.tools import tool
 from langchain_openai import OpenAIEmbeddings
 
 from app.config import settings
@@ -312,48 +311,3 @@ def retrieve_10k_narrative(
     finally:
         if owns_db:
             db.close()
-
-
-# ==============================================================================
-# 4. LangChain Agent Tool Decorator
-# ==============================================================================
-@tool
-def retrieve_10k_narrative_tool(
-    ticker: str,
-    fiscal_year: int,
-    query: str,
-    section_item: Optional[str] = None,
-    limit: int = 5,
-    search_mode: str = "hybrid",
-) -> List[Dict[str, Any]]:
-    """
-    Retrieve audited narrative text disclosures from a company's SEC 10-K filing.
-
-    Use this tool to extract high-relevance qualitative context on business model,
-    economic moat, product segments (Item 1), risk factors (Item 1A), or management's
-    outlook and forward expectations (Item 7 MD&A).
-
-    Employs Hybrid Reciprocal Rank Fusion (dense vector + full-text search) to ensure
-    both conceptual understanding and exact keyword/entity precision.
-
-    Args:
-        ticker: Stock symbol (e.g. 'AAPL', 'TSLA', 'NVDA').
-        fiscal_year: 4-digit fiscal year of the 10-K filing (e.g. 2025).
-        query: Natural language topic or concepts to search for.
-        section_item: Optional 10-K section filter: 'Item 1' (Business),
-                      'Item 1A' (Risk Factors), or 'Item 7' (MD&A).
-        limit: Maximum number of narrative chunks to return (default 5, must be > 0).
-        search_mode: Search strategy: 'hybrid' (default), 'vector', or 'keyword'.
-
-    Returns:
-        List of structured narrative chunk dictionaries with clean markdown content and citations.
-    """
-    results = retrieve_10k_narrative(
-        ticker=ticker,
-        fiscal_year=fiscal_year,
-        query=query,
-        section_item=section_item,
-        limit=limit,
-        search_mode=search_mode,
-    )
-    return [r.model_dump() for r in results]
