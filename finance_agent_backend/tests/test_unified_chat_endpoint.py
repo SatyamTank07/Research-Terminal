@@ -158,7 +158,7 @@ class TestUnifiedChatEndpoint(unittest.TestCase):
         loop = asyncio.new_event_loop()
         events = []
         try:
-            with patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"}):
+            with patch.dict("os.environ", {"VERCEL_AI_GATEWAY_API_KEY": "test-key"}):
                 async def run_gen():
                     async for chunk in stream_chat_service(req, mock_user, db):
                         if chunk.startswith("data: "):
@@ -213,7 +213,7 @@ class TestUnifiedChatEndpoint(unittest.TestCase):
         req = ChatRequest(message="Analyze Tesla", stream=False)
         db = MagicMock()
 
-        with patch.dict("os.environ", {"OPENAI_API_KEY": "mocked-test-key"}):
+        with patch.dict("os.environ", {"VERCEL_AI_GATEWAY_API_KEY": "mocked-test-key"}):
             resp = process_chat(req, mock_user, db)
 
         self.assertIsInstance(resp, ChatResponse)

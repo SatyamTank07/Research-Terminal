@@ -1,7 +1,6 @@
 import asyncio
 import json
 import logging
-import os
 from typing import Any, AsyncIterator, Dict, List, Optional, Tuple
 from fastapi import HTTPException
 from sqlalchemy import func
@@ -12,6 +11,7 @@ from app.agents.pipeline.orchestrator import MultiAgentOrchestrator
 from app.agents.shared.citations import strip_markers
 from app.models import ChatMessage, Conversation, User
 from app.schemas.chat import ChatRequest, ChatResponse
+from app.services.ai_gateway import API_KEY_ENV, gateway_api_key
 from app.services.langfuse_service import flush_langfuse, langfuse_trace_scope
 
 logger = logging.getLogger("finance_agent.services.chat")
@@ -125,8 +125,8 @@ def _finalize_assistant_turn(
 
 def process_chat(request: ChatRequest, user: User, db: Session) -> ChatResponse:
     """Orchestrates conversation lookup/creation, message history, agent execution, and persistence."""
-    if not os.getenv("OPENAI_API_KEY"):
-        raise HTTPException(status_code=500, detail="OPENAI_API_KEY is not set.")
+    if not gateway_api_key():
+        raise HTTPException(status_code=500, detail=f"{API_KEY_ENV} is not set.")
 
     conversation, user_msg, history_payload = _prepare_chat_turn(request=request, user=user, db=db)
 
@@ -193,8 +193,8 @@ async def stream_chat_service(
     request: ChatRequest, user: User, db: Session
 ) -> AsyncIterator[str]:
     """Streams real-time intermediate node progress milestones, token deltas, and final response via SSE."""
-    if not os.getenv("OPENAI_API_KEY"):
-        yield f"data: {json.dumps({'type': 'error', 'message': 'OPENAI_API_KEY is not set.'})}\n\n"
+    if not gateway_api_key():
+        yield f"data: {json.dumps({'type': 'error', 'message': f'{API_KEY_ENV} is not set.'})}\n\n"
         return
 
     conversation, user_msg, history_payload = _prepare_chat_turn(request=request, user=user, db=db)

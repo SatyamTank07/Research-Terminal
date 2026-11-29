@@ -92,6 +92,7 @@ from app.agents.specialized.financial_auditor.modules.tax_quality import (
 from app.agents.specialized.financial_auditor.modules.working_capital import measure_working_capital, screen_working_capital
 from app.agents.specialized.financial_auditor.state_financial_auditor import FinancialAuditOutput, FinancialAuditResult
 from app.agents.specialized.financial_auditor.write import code_summary, render_write_prompt, write_auditor_summary
+from app.services.ai_gateway import DEFAULT_CHAT_MODEL
 
 logger = logging.getLogger("finance_agent.agents.financial_auditor")
 
@@ -240,7 +241,7 @@ def refine_audit(
 class FinancialAuditorAgent:
     """Deterministic-first auditor of multi-year 10-K financial statements."""
 
-    def __init__(self, model_name: str = "openai:gpt-4o-mini"):
+    def __init__(self, model_name: str = DEFAULT_CHAT_MODEL):
         self.model_name = model_name
 
     def get_system_prompt(self) -> str:

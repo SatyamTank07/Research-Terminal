@@ -59,6 +59,7 @@ from app.agents.specialized.forecasting_analyst.modules.scenarios import build_s
 from app.agents.specialized.forecasting_analyst.state_forecasting_analyst import ForecastBuild, ForecastOutput
 from app.agents.specialized.forecasting_analyst.write import render_write_prompt, write_driver_rationales
 from app.agents.specialized.risk_analyst import RiskAuditOutput
+from app.services.ai_gateway import DEFAULT_CHAT_MODEL
 
 logger = logging.getLogger("finance_agent.agents.forecasting_analyst")
 
@@ -134,7 +135,7 @@ def _risk_lines(risk_audit: Optional[RiskAuditOutput]) -> List[str]:
 class ForecastingAnalystAgent:
     """Deterministic-first operating forecaster with LLM-proposed, code-screened drivers."""
 
-    def __init__(self, model_name: str = "openai:gpt-4o-mini"):
+    def __init__(self, model_name: str = DEFAULT_CHAT_MODEL):
         self.model_name = model_name
 
     def get_system_prompt(self) -> str:

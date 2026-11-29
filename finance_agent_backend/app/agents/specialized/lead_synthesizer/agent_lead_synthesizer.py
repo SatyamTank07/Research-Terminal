@@ -10,9 +10,7 @@ the numbered sources ship as Final10KResearchReport.sources.
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
-from dotenv import load_dotenv
 from langchain_core.messages import HumanMessage, SystemMessage
-from langchain_openai import ChatOpenAI
 from pydantic import BaseModel
 
 from app.agents.pipeline.contract import RunContext, StatusLine, Upstream
@@ -38,6 +36,7 @@ from app.agents.specialized.lead_synthesizer.write import (
 )
 from app.agents.specialized.risk_analyst import RiskAuditOutput
 from app.agents.specialized.valuation_specialist.state_valuation_specialist import DCFValuationOutput
+from app.services.ai_gateway import DEFAULT_CHAT_MODEL, chat_model
 
 logger = logging.getLogger("finance_agent.agents.lead_synthesizer")
 
@@ -47,7 +46,7 @@ SYNTHESIS_MAX_TOKENS = 4000
 class LeadSynthesizerAgent:
     """Institutional report publisher: code-built report skeleton and tables, LLM-written verified prose."""
 
-    def __init__(self, model_name: str = "openai:gpt-4o-mini"):
+    def __init__(self, model_name: str = DEFAULT_CHAT_MODEL):
         self.model_name = model_name
         self._cached_llm = None
 
@@ -55,9 +54,8 @@ class LeadSynthesizerAgent:
         """Cache-first LLM resolver to eliminate redundant disk I/O from load_dotenv."""
         if self._cached_llm is not None:
             return self._cached_llm
-        load_dotenv(override=True)
-        self._cached_llm = ChatOpenAI(
-            model=self.model_name.replace("openai:", ""),
+        self._cached_llm = chat_model(
+            self.model_name,
             temperature=0,
             max_retries=5,
             max_tokens=SYNTHESIS_MAX_TOKENS,

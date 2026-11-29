@@ -7,9 +7,7 @@
 import logging
 from typing import Any, Dict, List, Optional
 
-from dotenv import load_dotenv
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
-from langchain_openai import ChatOpenAI
 
 from app.agents.pipeline.contract import Conversation, StatusLine
 from app.agents.shared.prompts import render_prompt
@@ -43,6 +41,7 @@ from app.agents.specialized.supervisor.modules.valuation_parameters import (
     resolve_valuation_parameters,
 )
 from app.agents.specialized.supervisor.state_supervisor import RoutingPlan, TurnResolution
+from app.services.ai_gateway import DEFAULT_CHAT_MODEL, chat_model
 
 logger = logging.getLogger("finance_agent.agents.supervisor")
 
@@ -50,24 +49,15 @@ logger = logging.getLogger("finance_agent.agents.supervisor")
 class SupervisorAgent:
     """Lead Supervisor: intent, company, filing and valuation-parameter resolution for one chat turn."""
 
-    def __init__(self, model_name: str = "openai:gpt-4o-mini"):
+    def __init__(self, model_name: str = DEFAULT_CHAT_MODEL):
         self.model_name = model_name
         self._cached_llm = None
 
     def _get_llm(self):
         """Lazy loader with cache-first check to prevent redundant disk I/O."""
-        if self._cached_llm is not None:
-            return self._cached_llm
-
-        load_dotenv(override=True)
-        model_clean = self.model_name.replace("openai:", "")
-        llm = ChatOpenAI(
-            model=model_clean,
-            temperature=0,
-            max_retries=3,
-        )
-        self._cached_llm = llm
-        return llm
+        if self._cached_llm is None:
+            self._cached_llm = chat_model(self.model_name, temperature=0, max_retries=3)
+        return self._cached_llm
 
     def _extract_with_llm(
         self,

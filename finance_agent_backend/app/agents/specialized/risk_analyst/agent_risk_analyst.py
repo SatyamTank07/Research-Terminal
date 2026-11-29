@@ -48,6 +48,7 @@ from app.agents.specialized.risk_analyst.state_risk_analyst import (
     RiskDataQuality,
     RiskItem,
 )
+from app.services.ai_gateway import DEFAULT_CHAT_MODEL
 
 logger = logging.getLogger("finance_agent.agents.risk_analyst")
 
@@ -71,7 +72,7 @@ class GatheredEvidence:
 class RiskAnalystAgent:
     """Evidence-first qualitative agent analyzing Item 1A risk disclosures and existential threats."""
 
-    def __init__(self, model_name: str = "openai:gpt-4o-mini"):
+    def __init__(self, model_name: str = DEFAULT_CHAT_MODEL):
         self.model_name = model_name
 
     def get_system_prompt(self) -> str:

@@ -19,9 +19,9 @@ from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func, text
 from langchain_openai import OpenAIEmbeddings
 
-from app.config import settings
 from app.database import SessionLocal
 from app.models import ANNUAL_REPORT_FILING_TYPE, Document, DocumentChunk
+from app.services.ai_gateway import API_KEY_ENV, embeddings, gateway_api_key
 
 logger = logging.getLogger("finance_agent.tools.rag_narrative")
 
@@ -71,15 +71,11 @@ def _get_embedder() -> Optional[OpenAIEmbeddings]:
     if _CACHED_EMBEDDER is not None:
         return _CACHED_EMBEDDER
 
-    api_key = settings.OPENAI_API_KEY
-    if not api_key:
-        logger.warning("OPENAI_API_KEY is not set. Dense vector search disabled; falling back to TSVector.")
+    if not gateway_api_key():
+        logger.warning(f"{API_KEY_ENV} is not set. Dense vector search disabled; falling back to TSVector.")
         return None
     try:
-        _CACHED_EMBEDDER = OpenAIEmbeddings(
-            model="text-embedding-3-small",
-            openai_api_key=api_key,
-        )
+        _CACHED_EMBEDDER = embeddings()
         return _CACHED_EMBEDDER
     except Exception as e:
         logger.error(f"Error initializing OpenAIEmbeddings singleton: {e}")
