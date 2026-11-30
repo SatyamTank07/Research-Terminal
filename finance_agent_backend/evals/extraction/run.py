@@ -29,6 +29,7 @@ from evals.extraction.field import SecAnswer, XbrlField
 from evals.extraction.free_cash_flow import fields as free_cash_flow
 from evals.extraction.sec_xbrl import sec_answer, us_gaap_facts
 from evals.extraction.valuation_bridge import fields as valuation_bridge
+from evals.extraction.valuation_bridge.per_share_impact import Impact, per_share_impact
 
 GROUPS = {
     "valuation_bridge": valuation_bridge.FIELDS,
@@ -80,6 +81,15 @@ def _pct(value: Optional[float]) -> str:
     return "-" if value is None else f"{value:+.2f}%"
 
 
+def _impact(impact: Optional[Impact]) -> str:
+    if impact is None:
+        return "-"
+    if impact.usd_per_share is not None:
+        sign = "-" if impact.usd_per_share < 0 else "+"
+        return f"{sign}${abs(impact.usd_per_share):,.2f}"
+    return _pct(impact.pct_of_fair_value)
+
+
 def _print_table(header: list, rows: list) -> None:
     """Field rows under a header; a one-cell row is a group title. Numbers are right-aligned."""
     table = [header] + [row for row in rows if len(row) > 1]
@@ -111,23 +121,32 @@ def main() -> None:
     print(f"SEC answer key downloaded {downloaded_on.isoformat()} (--refresh-sec to download again)")
     print(f"{ticker} FY{args.fiscal_year} (period end {period_end}), in millions ($ unless marked shares)")
 
-    rows, sources = [], []
+    checked = []
     for group, fields in GROUPS.items():
-        rows.append([f"[{group}]"])
         for field in fields:
-            ours = field.our_value(ours_by_name)
             answer = sec_answer(us_gaap, field, period_end)
-            sec = answer.value if answer else None
-            result = grade(ours, sec)
-            band = result.band.value + (f" ({result.reason})" if result.reason else "")
-            rows.append([
-                field.name + ("" if field.unit == "USD" else f" ({field.unit})"), _musd(ours), _musd(sec),
-                _musd(result.diff_musd, signed=True), _pct(result.diff_pct), band,
-            ])
-            sources.append(_sec_facts_used(field, answer))
+            checked.append((group, field, field.our_value(ours_by_name), answer))
+    ours_values = {field.name: ours for _, field, ours, _ in checked}
+    sec_values = {field.name: answer.value if answer else None for _, field, _, answer in checked}
+
+    rows, sources, last_group = [], [], None
+    for group, field, ours, answer in checked:
+        if group != last_group:
+            rows.append([f"[{group}]"])
+            last_group = group
+        sec = sec_values[field.name]
+        result = grade(ours, sec)
+        band = result.band.value + (f" ({result.reason})" if result.reason else "")
+        impact = per_share_impact(field.name, ours, sec, ours_values, sec_values)
+        rows.append([
+            field.name + ("" if field.unit == "USD" else f" ({field.unit})"), _musd(ours), _musd(sec),
+            _musd(result.diff_musd, signed=True), _pct(result.diff_pct), _impact(impact), band,
+        ])
+        sources.append(_sec_facts_used(field, answer))
 
     print()
-    _print_table(["field", "ours", "SEC", "diff", "% diff", "band"], rows)
+    _print_table(["field", "ours", "SEC", "diff", "% diff", "FV/share", "band"], rows)
+    print("FV/share: how much the error moves our fair value per share (+ = too high); $ for balances, % for share counts.")
     print()
     print("SEC facts used:")
     print("\n".join(sources))
