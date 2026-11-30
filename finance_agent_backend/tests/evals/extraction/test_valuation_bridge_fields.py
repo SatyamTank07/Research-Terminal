@@ -8,7 +8,9 @@ from evals.extraction.valuation_bridge.fields import (
     CASH_AND_EQUIVALENTS,
     MARKETABLE_SECURITIES,
     NONCONTROLLING_INTERESTS,
+    PERIOD_END_SHARES_OUTSTANDING,
     TOTAL_DEBT,
+    WEIGHTED_DILUTED_SHARES,
 )
 
 
@@ -161,3 +163,21 @@ class OurNoncontrollingInterestsTests(unittest.TestCase):
 
     def test_an_extracted_line_is_read_as_is(self):
         self.assertEqual(NONCONTROLLING_INTERESTS.our_value({"noncontrolling_interests": 728.0}), 728.0)
+
+
+class ShareCountFieldTests(unittest.TestCase):
+    def test_share_counts_are_filed_in_shares(self):
+        self.assertEqual((WEIGHTED_DILUTED_SHARES.unit, PERIOD_END_SHARES_OUTSTANDING.unit), ("shares", "shares"))
+
+    def test_weighted_diluted_is_a_year_average_and_period_end_a_year_end_balance(self):
+        us_gaap = {
+            "WeightedAverageNumberOfDilutedSharesOutstanding": {"units": {"shares": [
+                {"val": 3_528_000_000, "start": "2025-01-01", "end": "2025-12-31", "form": "10-K", "filed": "2026-01-29", "accn": "a"},
+            ]}},
+            "CommonStockSharesOutstanding": {"units": {"shares": [
+                {"val": 3_751_000_000, "end": "2025-12-31", "form": "10-K", "filed": "2026-01-29", "accn": "a"},
+            ]}},
+        }
+
+        self.assertAlmostEqual(sec_answer(us_gaap, WEIGHTED_DILUTED_SHARES, "2025-12-31").value, 3_528.0)
+        self.assertAlmostEqual(sec_answer(us_gaap, PERIOD_END_SHARES_OUTSTANDING, "2025-12-31").value, 3_751.0)

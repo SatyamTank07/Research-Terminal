@@ -14,7 +14,7 @@ class FieldKind(Enum):
 
 @dataclass(frozen=True)
 class SecFact:
-    """One tagged SEC number in $ millions and the filing it came from."""
+    """One tagged SEC number in millions of its unit ($ or shares) and the filing it came from."""
 
     tag: str
     value: float
@@ -45,7 +45,8 @@ class XbrlField:
 
     `tags`: the first tag with a fact is the answer. `recipe`: for a field no single tag holds (total debt),
     it builds the answer from several tags instead. `our_keys`: the Financial Auditor's extraction keys that
-    add up to our value (default: the field's own name). `absent_means_zero`: a balance most filers do not
+    add up to our value (default: the field's own name). `unit`: the SEC unit the facts are filed in ("USD", or
+    "shares" for share counts); both sides are compared in millions of it. `absent_means_zero`: a balance most filers do not
     have (noncontrolling interests), so no extracted line means 0 rather than "not extracted".
     """
 
@@ -55,10 +56,11 @@ class XbrlField:
     tags: Tuple[str, ...] = ()
     recipe: Optional[Recipe] = None
     our_keys: Tuple[str, ...] = dataclass_field(default=())
+    unit: str = "USD"
     absent_means_zero: bool = False
 
     def our_value(self, extracted: dict) -> Optional[float]:
-        """Our value in $ millions: the sum of the extraction keys found; none found is None (or 0)."""
+        """Our value in millions: the sum of the extraction keys found; none found is None (or 0)."""
         values = [extracted[key] for key in (self.our_keys or (self.name,)) if extracted.get(key) is not None]
         if values:
             return sum(values)

@@ -70,9 +70,11 @@ def _matching_facts(facts: List[Dict[str, Any]], kind: FieldKind, period_end: st
     return matches
 
 
-def sec_fact(us_gaap: Dict[str, Any], tag: str, kind: FieldKind, period_end: str) -> Optional[SecFact]:
-    """One tag's fact for the fiscal year ending on `period_end`, in $ millions."""
-    facts = _matching_facts(us_gaap.get(tag, {}).get("units", {}).get("USD", []), kind, period_end)
+def sec_fact(
+    us_gaap: Dict[str, Any], tag: str, kind: FieldKind, period_end: str, unit: str = "USD"
+) -> Optional[SecFact]:
+    """One tag's fact for the fiscal year ending on `period_end`, in millions of `unit`."""
+    facts = _matching_facts(us_gaap.get(tag, {}).get("units", {}).get(unit, []), kind, period_end)
     if not facts:
         return None
     # The same period is repeated in later 10-Ks as a comparative; the latest filing holds any restatement.
@@ -83,7 +85,7 @@ def sec_fact(us_gaap: Dict[str, Any], tag: str, kind: FieldKind, period_end: str
 def sec_answer(us_gaap: Dict[str, Any], field: XbrlField, period_end: str) -> Optional[SecAnswer]:
     """The field's answer-key value for the fiscal year ending on `period_end`: its recipe, else its first tag found."""
     def lookup(tag: str) -> Optional[SecFact]:
-        return sec_fact(us_gaap, tag, field.kind, period_end)
+        return sec_fact(us_gaap, tag, field.kind, period_end, field.unit)
 
     if field.recipe is not None:
         return field.recipe(lookup)

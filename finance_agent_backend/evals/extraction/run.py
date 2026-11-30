@@ -25,7 +25,7 @@ from app.agents.specialized.financial_auditor.context.fetch import fetch_stateme
 from app.database import SessionLocal
 from app.models import Document
 from evals.extraction.compare import grade
-from evals.extraction.field import FieldKind, SecAnswer, XbrlField
+from evals.extraction.field import SecAnswer, XbrlField
 from evals.extraction.free_cash_flow import fields as free_cash_flow
 from evals.extraction.sec_xbrl import sec_answer, us_gaap_facts
 from evals.extraction.valuation_bridge import fields as valuation_bridge
@@ -52,7 +52,7 @@ def _filing_period_end(ticker: str, fiscal_year: int) -> str:
 
 
 def our_extraction(ticker: str, fiscal_year: int) -> ExtractionResult:
-    """The filing's fields in $ millions, extracted exactly as the Financial Auditor does it."""
+    """The filing's fields in millions ($ or shares), extracted exactly as the Financial Auditor does it."""
     tables = fetch_statement_tables(ticker, fiscal_year, [fiscal_year])
     return extract_audit_inputs(build_statement_grids(tables), fiscal_year)
 
@@ -104,32 +104,30 @@ def main() -> None:
     ticker = args.ticker.upper()
     period_end = _filing_period_end(ticker, args.fiscal_year)
     extraction = our_extraction(ticker, args.fiscal_year)
-    ours_by_kind = {
-        FieldKind.PERIOD: extraction.annual.get(args.fiscal_year, {}),
-        FieldKind.POINT_IN_TIME: extraction.balance.get(args.fiscal_year, {}),
-    }
+    # The Auditor keeps some year-long values (weighted diluted shares) with the balance sheet; the keys never overlap.
+    ours_by_name = {**extraction.annual.get(args.fiscal_year, {}), **extraction.balance.get(args.fiscal_year, {})}
     us_gaap, downloaded_on = us_gaap_facts(ticker, os.getenv("SEC_USER_AGENT"), refresh=args.refresh_sec)
 
     print(f"SEC answer key downloaded {downloaded_on.isoformat()} (--refresh-sec to download again)")
-    print(f"{ticker} FY{args.fiscal_year} (period end {period_end}), $ millions")
+    print(f"{ticker} FY{args.fiscal_year} (period end {period_end}), in millions ($ unless marked shares)")
 
     rows, sources = [], []
     for group, fields in GROUPS.items():
         rows.append([f"[{group}]"])
         for field in fields:
-            ours = field.our_value(ours_by_kind[field.kind])
+            ours = field.our_value(ours_by_name)
             answer = sec_answer(us_gaap, field, period_end)
             sec = answer.value if answer else None
             result = grade(ours, sec)
             band = result.band.value + (f" ({result.reason})" if result.reason else "")
             rows.append([
-                field.name, _musd(ours), _musd(sec),
+                field.name + ("" if field.unit == "USD" else f" ({field.unit})"), _musd(ours), _musd(sec),
                 _musd(result.diff_musd, signed=True), _pct(result.diff_pct), band,
             ])
             sources.append(_sec_facts_used(field, answer))
 
     print()
-    _print_table(["field", "ours", "SEC", "$ diff", "% diff", "band"], rows)
+    _print_table(["field", "ours", "SEC", "diff", "% diff", "band"], rows)
     print()
     print("SEC facts used:")
     print("\n".join(sources))

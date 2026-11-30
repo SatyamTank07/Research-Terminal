@@ -115,3 +115,16 @@ class RecipeTests(unittest.TestCase):
         us_gaap = _us_gaap(Cash=[_fact(1_000_000, start="2025-01-01"), _fact(3_000_000, start=None)])
 
         self.assertEqual(sec_answer(us_gaap, field, PERIOD_END).value, 6.0)
+
+
+class UnitTests(unittest.TestCase):
+    def test_a_share_count_is_read_from_the_shares_unit_in_millions(self):
+        field = XbrlField(name="shares", kind=FieldKind.PERIOD, unit="shares", tags=("Diluted",), definition="d")
+        us_gaap = {"Diluted": {"units": {"shares": [_fact(15_004_697_000)], "USD": [_fact(1)]}}}
+
+        self.assertAlmostEqual(sec_answer(us_gaap, field, PERIOD_END).value, 15_004.697)
+
+    def test_a_dollar_field_ignores_other_units(self):
+        us_gaap = {"Revenues": {"units": {"shares": [_fact(5_000_000)]}}}
+
+        self.assertIsNone(sec_answer(us_gaap, FIELD, PERIOD_END))

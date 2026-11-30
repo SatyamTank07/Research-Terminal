@@ -125,4 +125,31 @@ NONCONTROLLING_INTERESTS = XbrlField(
     absent_means_zero=True,
 )
 
-FIELDS = (TOTAL_DEBT, CASH_AND_EQUIVALENTS, MARKETABLE_SECURITIES, NONCONTROLLING_INTERESTS)
+# The valuation divides by the larger of the two share counts, so a wrong value in either can move it.
+WEIGHTED_DILUTED_SHARES = XbrlField(
+    name="weighted_diluted_shares",
+    kind=FieldKind.PERIOD,
+    unit="shares",
+    tags=("WeightedAverageNumberOfDilutedSharesOutstanding",),
+    definition=(
+        "Weighted-average diluted shares for the fiscal year, as used for diluted EPS: shares outstanding plus "
+        "those options, restricted stock and convertibles would add."
+    ),
+)
+
+PERIOD_END_SHARES_OUTSTANDING = XbrlField(
+    name="period_end_shares_outstanding",
+    kind=FieldKind.POINT_IN_TIME,
+    unit="shares",
+    tags=("CommonStockSharesOutstanding",),
+    definition="Common shares outstanding on the fiscal year-end date, as stated on the balance sheet.",
+)
+
+FIELDS = (
+    TOTAL_DEBT,
+    CASH_AND_EQUIVALENTS,
+    MARKETABLE_SECURITIES,
+    NONCONTROLLING_INTERESTS,
+    WEIGHTED_DILUTED_SHARES,
+    PERIOD_END_SHARES_OUTSTANDING,
+)
