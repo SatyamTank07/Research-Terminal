@@ -61,6 +61,8 @@ def _sec_facts_used(field: XbrlField, answer: Optional[SecAnswer]) -> str:
     if answer is None:
         looked_for = ", ".join(field.tags) if field.tags else "the tags its recipe reads"
         return f"  {field.name}: no SEC fact under {looked_for}"
+    if not answer.terms:
+        return f"  {field.name}: {answer.value:,.1f} ({answer.note})"
     terms = " ".join(
         f"{'+' if sign > 0 else '-'} {fact.tag} {fact.value:,.1f}" for sign, fact in answer.terms
     ).lstrip("+ ")

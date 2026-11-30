@@ -4,7 +4,12 @@ import unittest
 
 from evals.extraction.field import SecFact
 from evals.extraction.sec_xbrl import sec_answer
-from evals.extraction.valuation_bridge.fields import CASH_AND_EQUIVALENTS, MARKETABLE_SECURITIES, TOTAL_DEBT
+from evals.extraction.valuation_bridge.fields import (
+    CASH_AND_EQUIVALENTS,
+    MARKETABLE_SECURITIES,
+    NONCONTROLLING_INTERESTS,
+    TOTAL_DEBT,
+)
 
 
 def _lookup(**values_by_tag):
@@ -118,3 +123,41 @@ class MarketableSecuritiesAnswerKeyTests(unittest.TestCase):
     def test_no_securities_tag_is_no_answer(self):
         # NVDA FY2026 files only the AFS total.
         self.assertIsNone(MARKETABLE_SECURITIES.recipe(_lookup(AvailableForSaleSecuritiesDebtSecurities=39_520.0)))
+
+
+class NoncontrollingInterestsAnswerKeyTests(unittest.TestCase):
+    def test_equity_and_redeemable_interests_add_up(self):
+        # TSLA FY2025: 670 in equity + 58 redeemable (mezzanine).
+        answer = NONCONTROLLING_INTERESTS.recipe(_lookup(
+            MinorityInterest=670.0, RedeemableNoncontrollingInterestEquityCarryingAmount=58.0,
+            StockholdersEquity=82_137.0, StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest=82_807.0,
+        ))
+
+        self.assertAlmostEqual(answer.value, 728.0)
+        self.assertEqual(_terms(answer), [(1, "MinorityInterest"), (1, "RedeemableNoncontrollingInterestEquityCarryingAmount")])
+
+    def test_a_filer_tagging_equity_but_no_outside_owners_has_zero(self):
+        # AAPL FY2025.
+        answer = NONCONTROLLING_INTERESTS.recipe(_lookup(StockholdersEquity=73_733.0))
+
+        self.assertEqual((answer.value, answer.terms), (0.0, ()))
+        self.assertIn("no noncontrolling-interest tag", answer.note)
+
+    def test_an_equity_total_that_differs_without_an_nci_tag_is_no_answer(self):
+        # Outside owners exist (the two equity totals differ) but under a tag we do not read.
+        answer = NONCONTROLLING_INTERESTS.recipe(_lookup(
+            StockholdersEquity=100.0, StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest=110.0,
+        ))
+
+        self.assertIsNone(answer)
+
+    def test_no_equity_tag_is_no_answer(self):
+        self.assertIsNone(NONCONTROLLING_INTERESTS.recipe(_lookup()))
+
+
+class OurNoncontrollingInterestsTests(unittest.TestCase):
+    def test_no_extracted_line_means_zero(self):
+        self.assertEqual(NONCONTROLLING_INTERESTS.our_value({"stockholders_equity": 73_733.0}), 0.0)
+
+    def test_an_extracted_line_is_read_as_is(self):
+        self.assertEqual(NONCONTROLLING_INTERESTS.our_value({"noncontrolling_interests": 728.0}), 728.0)

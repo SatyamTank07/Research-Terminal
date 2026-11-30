@@ -57,6 +57,29 @@ def _marketable_securities(fact: FactLookup) -> Optional[SecAnswer]:
     return terms.answer()
 
 
+def _noncontrolling_interests(fact: FactLookup) -> Optional[SecAnswer]:
+    """Outside owners' share of subsidiaries: noncontrolling interests in equity plus redeemable ones (mezzanine).
+
+    A filer with outside owners has to tag them, so a filer that tags its equity but no noncontrolling
+    interest (and no different equity total including them) has none: the answer is 0.
+    """
+    terms = _Terms(fact)
+    terms.add("MinorityInterest")
+    terms.add_first(
+        "RedeemableNoncontrollingInterestEquityCarryingAmount",
+        "TemporaryEquityCarryingAmountAttributableToNoncontrollingInterest",
+        "RedeemableNoncontrollingInterestEquityCommonCarryingAmount",
+    )
+    answer = terms.answer()
+    if answer is not None:
+        return answer
+    equity = fact("StockholdersEquity")
+    equity_with_nci = fact("StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest")
+    if equity is None or (equity_with_nci is not None and equity_with_nci.value != equity.value):
+        return None
+    return SecAnswer(value=0.0, terms=(), note=f"no noncontrolling-interest tag; StockholdersEquity filed in {equity.accession}")
+
+
 TOTAL_DEBT = XbrlField(
     name="total_debt",
     kind=FieldKind.POINT_IN_TIME,
@@ -90,4 +113,16 @@ MARKETABLE_SECURITIES = XbrlField(
     recipe=_marketable_securities,
 )
 
-FIELDS = (TOTAL_DEBT, CASH_AND_EQUIVALENTS, MARKETABLE_SECURITIES)
+NONCONTROLLING_INTERESTS = XbrlField(
+    name="noncontrolling_interests",
+    kind=FieldKind.POINT_IN_TIME,
+    definition=(
+        "Outside owners' share of the company's subsidiaries at the fiscal year-end: noncontrolling interests "
+        "in equity plus redeemable noncontrolling interests. A filer with no outside owners has 0."
+    ),
+    recipe=_noncontrolling_interests,
+    # The Financial Auditor already adds redeemable (mezzanine) interests into `noncontrolling_interests`.
+    absent_means_zero=True,
+)
+
+FIELDS = (TOTAL_DEBT, CASH_AND_EQUIVALENTS, MARKETABLE_SECURITIES, NONCONTROLLING_INTERESTS)

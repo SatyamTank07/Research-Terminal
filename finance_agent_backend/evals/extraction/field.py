@@ -24,10 +24,14 @@ class SecFact:
 
 @dataclass(frozen=True)
 class SecAnswer:
-    """The answer-key value and the facts it adds up: (+1 or -1, fact) per term."""
+    """The answer-key value and the facts it adds up: (+1 or -1, fact) per term.
+
+    `note` explains an answer no fact adds up to, such as 0 for a filer that tags no such balance.
+    """
 
     value: float
     terms: Tuple[Tuple[int, SecFact], ...]
+    note: str = ""
 
 
 # A recipe builds an answer from the company's facts; it gets a lookup returning one tag's fact (or None).
@@ -41,7 +45,8 @@ class XbrlField:
 
     `tags`: the first tag with a fact is the answer. `recipe`: for a field no single tag holds (total debt),
     it builds the answer from several tags instead. `our_keys`: the Financial Auditor's extraction keys that
-    add up to our value (default: the field's own name).
+    add up to our value (default: the field's own name). `absent_means_zero`: a balance most filers do not
+    have (noncontrolling interests), so no extracted line means 0 rather than "not extracted".
     """
 
     name: str
@@ -50,8 +55,11 @@ class XbrlField:
     tags: Tuple[str, ...] = ()
     recipe: Optional[Recipe] = None
     our_keys: Tuple[str, ...] = dataclass_field(default=())
+    absent_means_zero: bool = False
 
     def our_value(self, extracted: dict) -> Optional[float]:
-        """Our value in $ millions: the sum of the extraction keys found, None when none was extracted."""
+        """Our value in $ millions: the sum of the extraction keys found; none found is None (or 0)."""
         values = [extracted[key] for key in (self.our_keys or (self.name,)) if extracted.get(key) is not None]
-        return sum(values) if values else None
+        if values:
+            return sum(values)
+        return 0.0 if self.absent_means_zero else None
