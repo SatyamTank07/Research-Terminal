@@ -4,7 +4,7 @@ import unittest
 
 from evals.extraction.field import SecFact
 from evals.extraction.sec_xbrl import sec_answer
-from evals.extraction.valuation_bridge.fields import CASH_AND_EQUIVALENTS, TOTAL_DEBT
+from evals.extraction.valuation_bridge.fields import CASH_AND_EQUIVALENTS, MARKETABLE_SECURITIES, TOTAL_DEBT
 
 
 def _lookup(**values_by_tag):
@@ -87,3 +87,34 @@ class CashAnswerKeyTests(unittest.TestCase):
 
     def test_ours_is_the_extracted_cash_and_equivalents(self):
         self.assertEqual(CASH_AND_EQUIVALENTS.our_value({"cash_and_equivalents": 16_513.0}), 16_513.0)
+
+
+class MarketableSecuritiesAnswerKeyTests(unittest.TestCase):
+    def test_current_plus_non_current(self):
+        # AAPL FY2025.
+        answer = MARKETABLE_SECURITIES.recipe(_lookup(MarketableSecuritiesCurrent=18_763.0, MarketableSecuritiesNoncurrent=77_723.0))
+
+        self.assertAlmostEqual(answer.value, 96_486.0)
+
+    def test_short_term_investments_stand_in_for_the_current_part(self):
+        # TSLA FY2025.
+        answer = MARKETABLE_SECURITIES.recipe(_lookup(ShortTermInvestments=27_546.0))
+
+        self.assertEqual(_terms(answer), [(1, "ShortTermInvestments")])
+
+    def test_the_first_current_tag_wins(self):
+        answer = MARKETABLE_SECURITIES.recipe(_lookup(MarketableSecuritiesCurrent=36_219.0, ShortTermInvestments=1.0))
+
+        self.assertAlmostEqual(answer.value, 36_219.0)
+
+    def test_the_available_for_sale_total_and_strategic_stakes_are_not_used(self):
+        # AMZN FY2025: the AFS total (45,800) also holds securities counted in cash equivalents.
+        answer = MARKETABLE_SECURITIES.recipe(_lookup(
+            MarketableSecuritiesCurrent=36_219.0, AvailableForSaleSecuritiesDebtSecurities=45_800.0, LongTermInvestments=9_000.0,
+        ))
+
+        self.assertAlmostEqual(answer.value, 36_219.0)
+
+    def test_no_securities_tag_is_no_answer(self):
+        # NVDA FY2026 files only the AFS total.
+        self.assertIsNone(MARKETABLE_SECURITIES.recipe(_lookup(AvailableForSaleSecuritiesDebtSecurities=39_520.0)))

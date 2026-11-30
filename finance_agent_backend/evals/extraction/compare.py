@@ -38,7 +38,7 @@ def _is_scale_error(ours: float, sec: float) -> bool:
 def grade(ours: Optional[float], sec: Optional[float]) -> Comparison:
     """The band for our value against the SEC's; the sign and scale checks run before the % bands."""
     if sec is None:
-        return Comparison(Band.NO_KEY, None, None, "no SEC fact under the field's tags")
+        return Comparison(Band.NO_KEY, None, None, "no SEC fact found")
     if ours is None:
         return Comparison(Band.CRITICAL, None, None, "not extracted")
     diff_musd = ours - sec

@@ -5,6 +5,29 @@ from typing import List, Optional, Tuple
 from evals.extraction.field import FactLookup, FieldKind, SecAnswer, SecFact, XbrlField
 
 
+class _Terms:
+    """The signed SEC facts an answer adds up."""
+
+    def __init__(self, fact: FactLookup):
+        self._fact = fact
+        self._terms: List[Tuple[int, SecFact]] = []
+
+    def add(self, tag: str, sign: int = 1) -> bool:
+        found = self._fact(tag)
+        if found is not None:
+            self._terms.append((sign, found))
+        return found is not None
+
+    def add_first(self, *tags: str) -> bool:
+        """Adds the first of `tags` that has a fact."""
+        return any(self.add(tag) for tag in tags)
+
+    def answer(self) -> Optional[SecAnswer]:
+        if not self._terms:
+            return None
+        return SecAnswer(value=sum(sign * f.value for sign, f in self._terms), terms=tuple(self._terms))
+
+
 def _total_debt(fact: FactLookup) -> Optional[SecAnswer]:
     """Borrowings due within a year plus borrowings due later; finance and operating leases are left out.
 
@@ -12,23 +35,26 @@ def _total_debt(fact: FactLookup) -> Optional[SecAnswer]:
     part of long-term debt. Due later: `LongTermDebtNoncurrent` when filed, else `LongTermDebt` less its
     current part when that is filed, else `LongTermDebt` alone (TSLA files only the later part under it).
     """
-    terms: List[Tuple[int, SecFact]] = []
-
-    def add(tag: str, sign: int = 1) -> bool:
-        found = fact(tag)
-        if found is not None:
-            terms.append((sign, found))
-        return found is not None
-
-    if not add("DebtCurrent"):
+    terms = _Terms(fact)
+    if not terms.add("DebtCurrent"):
         for tag in ("CommercialPaper", "ShortTermBorrowings", "LongTermDebtCurrent"):
-            add(tag)
-    if not add("LongTermDebtNoncurrent") and add("LongTermDebt"):
+            terms.add(tag)
+    if not terms.add("LongTermDebtNoncurrent") and terms.add("LongTermDebt"):
         # `LongTermDebt` includes its current part when the filer also tags that part separately.
-        add("LongTermDebtCurrent", sign=-1)
-    if not terms:
-        return None
-    return SecAnswer(value=sum(sign * f.value for sign, f in terms), terms=tuple(terms))
+        terms.add("LongTermDebtCurrent", sign=-1)
+    return terms.answer()
+
+
+def _marketable_securities(fact: FactLookup) -> Optional[SecAnswer]:
+    """Liquid investments the company can sell any day: the current part plus the non-current part.
+
+    The available-for-sale total is not used (it also holds securities counted in cash equivalents), nor
+    `LongTermInvestments` (filers put strategic stakes in other companies under it).
+    """
+    terms = _Terms(fact)
+    terms.add_first("MarketableSecuritiesCurrent", "ShortTermInvestments", "AvailableForSaleSecuritiesDebtSecuritiesCurrent")
+    terms.add_first("MarketableSecuritiesNoncurrent", "AvailableForSaleSecuritiesDebtSecuritiesNoncurrent")
+    return terms.answer()
 
 
 TOTAL_DEBT = XbrlField(
@@ -54,4 +80,14 @@ CASH_AND_EQUIVALENTS = XbrlField(
     ),
 )
 
-FIELDS = (TOTAL_DEBT, CASH_AND_EQUIVALENTS)
+MARKETABLE_SECURITIES = XbrlField(
+    name="marketable_securities",
+    kind=FieldKind.POINT_IN_TIME,
+    definition=(
+        "Marketable securities at the fiscal year-end, current and non-current: bonds and listed shares the "
+        "company can sell any day. Private (non-marketable) stakes in other companies are left out."
+    ),
+    recipe=_marketable_securities,
+)
+
+FIELDS = (TOTAL_DEBT, CASH_AND_EQUIVALENTS, MARKETABLE_SECURITIES)

@@ -59,8 +59,8 @@ def our_extraction(ticker: str, fiscal_year: int) -> ExtractionResult:
 
 def _sec_facts_used(field: XbrlField, answer: Optional[SecAnswer]) -> str:
     if answer is None:
-        tags = field.tags or ("the field's recipe",)
-        return f"  {field.name}: no SEC fact under {', '.join(tags)}"
+        looked_for = ", ".join(field.tags) if field.tags else "the tags its recipe reads"
+        return f"  {field.name}: no SEC fact under {looked_for}"
     terms = " ".join(
         f"{'+' if sign > 0 else '-'} {fact.tag} {fact.value:,.1f}" for sign, fact in answer.terms
     ).lstrip("+ ")
