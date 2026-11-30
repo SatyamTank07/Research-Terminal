@@ -1,9 +1,10 @@
-"""The total-debt answer key and our side of it (evals/extraction/valuation_bridge/fields.py)."""
+"""The valuation-bridge answer keys and our side of them (evals/extraction/valuation_bridge/fields.py)."""
 
 import unittest
 
 from evals.extraction.field import SecFact
-from evals.extraction.valuation_bridge.fields import TOTAL_DEBT
+from evals.extraction.sec_xbrl import sec_answer
+from evals.extraction.valuation_bridge.fields import CASH_AND_EQUIVALENTS, TOTAL_DEBT
 
 
 def _lookup(**values_by_tag):
@@ -66,3 +67,23 @@ class OurTotalDebtTests(unittest.TestCase):
 
     def test_nothing_extracted_is_none(self):
         self.assertIsNone(TOTAL_DEBT.our_value({"revenue": 1.0}))
+
+
+class CashAnswerKeyTests(unittest.TestCase):
+    def test_reads_the_balance_sheet_cash_line_and_leaves_restricted_cash_out(self):
+        us_gaap = {
+            tag: {"units": {"USD": [{"val": val, "end": "2025-12-31", "form": "10-K", "filed": "2026-02-06", "accn": "a"}]}}
+            for tag, val in [
+                ("CashAndCashEquivalentsAtCarryingValue", 86_810_000_000),
+                ("RestrictedCashNoncurrent", 2_996_000_000),
+                ("CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents", 90_106_000_000),
+            ]
+        }
+
+        answer = sec_answer(us_gaap, CASH_AND_EQUIVALENTS, "2025-12-31")
+
+        self.assertEqual(answer.value, 86_810.0)
+        self.assertEqual([fact.tag for _, fact in answer.terms], ["CashAndCashEquivalentsAtCarryingValue"])
+
+    def test_ours_is_the_extracted_cash_and_equivalents(self):
+        self.assertEqual(CASH_AND_EQUIVALENTS.our_value({"cash_and_equivalents": 16_513.0}), 16_513.0)

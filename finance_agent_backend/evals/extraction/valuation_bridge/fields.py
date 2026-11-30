@@ -42,4 +42,16 @@ TOTAL_DEBT = XbrlField(
     our_keys=("short_term_debt", "long_term_debt"),
 )
 
-FIELDS = (TOTAL_DEBT,)
+CASH_AND_EQUIVALENTS = XbrlField(
+    name="cash_and_equivalents",
+    kind=FieldKind.POINT_IN_TIME,
+    # Some smaller filers tag the balance-sheet line only as `Cash`.
+    tags=("CashAndCashEquivalentsAtCarryingValue", "Cash"),
+    definition=(
+        "Cash and cash equivalents (investments maturing within 3 months) at the fiscal year-end, as on the "
+        "balance sheet. Restricted cash is left out: shareholders cannot use it. Longer-dated investments are "
+        "marketable securities, a separate field."
+    ),
+)
+
+FIELDS = (TOTAL_DEBT, CASH_AND_EQUIVALENTS)
