@@ -41,4 +41,15 @@ PRETAX_INCOME = XbrlField(
     ),
 )
 
-FIELDS = (REVENUE, OPERATING_INCOME, PRETAX_INCOME)
+INCOME_TAX_EXPENSE = XbrlField(
+    name="income_tax_expense",
+    kind=FieldKind.PERIOD,
+    # Current + deferred; not the cash paid (IncomeTaxesPaidNet) nor the current part alone.
+    tags=("IncomeTaxExpenseBenefit",),
+    definition=(
+        "Income tax expense (benefit) for the fiscal year, as reported on the income statement (current + deferred): "
+        "expense positive, benefit negative."
+    ),
+)
+
+FIELDS = (REVENUE, OPERATING_INCOME, PRETAX_INCOME, INCOME_TAX_EXPENSE)

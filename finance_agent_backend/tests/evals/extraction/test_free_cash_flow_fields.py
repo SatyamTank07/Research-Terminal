@@ -2,7 +2,7 @@
 
 import unittest
 
-from evals.extraction.free_cash_flow.fields import OPERATING_INCOME, PRETAX_INCOME
+from evals.extraction.free_cash_flow.fields import INCOME_TAX_EXPENSE, OPERATING_INCOME, PRETAX_INCOME
 from evals.extraction.sec_xbrl import sec_answer
 
 PERIOD_END = "2025-12-31"
@@ -68,6 +68,24 @@ class PretaxIncomeAnswerKeyTests(unittest.TestCase):
         )
 
         self.assertEqual(sec_answer(us_gaap, PRETAX_INCOME, PERIOD_END).value, 1_050.0)
+
+
+class IncomeTaxAnswerKeyTests(unittest.TestCase):
+    def test_reads_the_income_statement_tax_not_cash_paid_or_its_parts(self):
+        # AAPL FY2025 paid 43,400 in cash against a 20,719 expense.
+        us_gaap = _us_gaap(
+            IncomeTaxExpenseBenefit=20_719_000_000,
+            IncomeTaxesPaidNet=43_400_000_000,
+            CurrentIncomeTaxExpenseBenefit=21_000_000_000,
+        )
+
+        self.assertEqual(sec_answer(us_gaap, INCOME_TAX_EXPENSE, PERIOD_END).value, 20_719.0)
+
+    def test_a_tax_benefit_stays_negative(self):
+        # TSLA FY2023 released its valuation allowance: a 5,001 benefit.
+        answer = sec_answer(_us_gaap(IncomeTaxExpenseBenefit=-5_001_000_000), INCOME_TAX_EXPENSE, PERIOD_END)
+
+        self.assertEqual(answer.value, -5_001.0)
 
 
 if __name__ == "__main__":
