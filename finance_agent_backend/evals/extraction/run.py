@@ -30,10 +30,12 @@ from evals.extraction.free_cash_flow import fields as free_cash_flow
 from evals.extraction.sec_xbrl import sec_answer, us_gaap_facts
 from evals.extraction.valuation_bridge import fields as valuation_bridge
 from evals.extraction.valuation_bridge.per_share_impact import Impact, per_share_impact
+from evals.extraction.working_capital_and_returns import fields as working_capital_and_returns
 
 GROUPS = {
     "valuation_bridge": valuation_bridge.FIELDS,
     "free_cash_flow": free_cash_flow.FIELDS,
+    "working_capital_and_returns": working_capital_and_returns.FIELDS,
 }
 
 
