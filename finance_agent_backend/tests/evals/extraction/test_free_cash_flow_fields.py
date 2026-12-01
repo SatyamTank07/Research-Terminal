@@ -2,7 +2,12 @@
 
 import unittest
 
-from evals.extraction.free_cash_flow.fields import INCOME_TAX_EXPENSE, OPERATING_INCOME, PRETAX_INCOME
+from evals.extraction.free_cash_flow.fields import (
+    DEPRECIATION_AMORTIZATION,
+    INCOME_TAX_EXPENSE,
+    OPERATING_INCOME,
+    PRETAX_INCOME,
+)
 from evals.extraction.sec_xbrl import sec_answer
 
 PERIOD_END = "2025-12-31"
@@ -86,6 +91,29 @@ class IncomeTaxAnswerKeyTests(unittest.TestCase):
         answer = sec_answer(_us_gaap(IncomeTaxExpenseBenefit=-5_001_000_000), INCOME_TAX_EXPENSE, PERIOD_END)
 
         self.assertEqual(answer.value, -5_001.0)
+
+
+class DepreciationAmortizationAnswerKeyTests(unittest.TestCase):
+    def test_reads_the_total_not_its_parts(self):
+        # AMZN FY2025: the total includes content, lease-asset and intangible amortization.
+        us_gaap = _us_gaap(
+            DepreciationDepletionAndAmortization=65_756_000_000,
+            Depreciation=41_860_000_000,
+            AmortizationOfIntangibleAssets=817_000_000,
+        )
+
+        self.assertEqual(sec_answer(us_gaap, DEPRECIATION_AMORTIZATION, PERIOD_END).value, 65_756.0)
+
+    def test_falls_back_to_another_total_tag(self):
+        us_gaap = _us_gaap(DepreciationAndAmortization=2_843_000_000)
+
+        self.assertEqual(sec_answer(us_gaap, DEPRECIATION_AMORTIZATION, PERIOD_END).value, 2_843.0)
+
+    def test_depreciation_alone_is_no_key(self):
+        # TSLA FY2025 tags only PP&E depreciation (5,030) against a 6,148 D&A-and-impairment line.
+        us_gaap = _us_gaap(Depreciation=5_030_000_000, FinanceLeaseRightOfUseAssetAmortization=118_000_000)
+
+        self.assertIsNone(sec_answer(us_gaap, DEPRECIATION_AMORTIZATION, PERIOD_END))
 
 
 if __name__ == "__main__":

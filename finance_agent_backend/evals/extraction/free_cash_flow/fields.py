@@ -52,4 +52,20 @@ INCOME_TAX_EXPENSE = XbrlField(
     ),
 )
 
-FIELDS = (REVENUE, OPERATING_INCOME, PRETAX_INCOME, INCOME_TAX_EXPENSE)
+DEPRECIATION_AMORTIZATION = XbrlField(
+    name="depreciation_amortization",
+    kind=FieldKind.PERIOD,
+    # Total D&A only. `Depreciation` (PP&E alone) is narrower, so a filer that tags no total (TSLA files its
+    # "depreciation, amortization and impairment" line under its own tag) is NO KEY rather than a false FAIL.
+    tags=(
+        "DepreciationDepletionAndAmortization",
+        "DepreciationAmortizationAndAccretionNet",
+        "DepreciationAndAmortization",
+    ),
+    definition=(
+        "Total depreciation and amortization for the fiscal year, as added back in operating cash flow: "
+        "every non-cash D&A charge deducted in operating income, not PP&E depreciation alone."
+    ),
+)
+
+FIELDS = (REVENUE, OPERATING_INCOME, PRETAX_INCOME, INCOME_TAX_EXPENSE, DEPRECIATION_AMORTIZATION)
