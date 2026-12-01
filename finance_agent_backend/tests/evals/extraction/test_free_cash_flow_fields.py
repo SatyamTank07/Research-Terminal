@@ -2,7 +2,7 @@
 
 import unittest
 
-from evals.extraction.free_cash_flow.fields import OPERATING_INCOME
+from evals.extraction.free_cash_flow.fields import OPERATING_INCOME, PRETAX_INCOME
 from evals.extraction.sec_xbrl import sec_answer
 
 PERIOD_END = "2025-12-31"
@@ -39,6 +39,35 @@ class OperatingIncomeAnswerKeyTests(unittest.TestCase):
     def test_our_value_is_the_auditor_operating_income(self):
         self.assertEqual(OPERATING_INCOME.our_value({"operating_income": 133_050.0, "revenue": 416_161.0}), 133_050.0)
         self.assertIsNone(OPERATING_INCOME.our_value({"revenue": 416_161.0}))
+
+
+class PretaxIncomeAnswerKeyTests(unittest.TestCase):
+    def test_reads_the_plain_pretax_line(self):
+        # NVDA FY2026; the Domestic / Foreign split is filed too and must not be picked.
+        us_gaap = _us_gaap(
+            IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest=141_450_000_000,
+            IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic=123_181_000_000,
+        )
+
+        self.assertEqual(sec_answer(us_gaap, PRETAX_INCOME, PERIOD_END).value, 141_450.0)
+
+    def test_pretax_before_equity_method_income_when_that_sits_below_the_tax_line(self):
+        # AMZN FY2025: equity-method activity (-554) is reported after tax, so pretax excludes it.
+        us_gaap = _us_gaap(
+            IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments=97_311_000_000,
+            IncomeLossFromEquityMethodInvestments=-554_000_000,
+        )
+
+        self.assertEqual(sec_answer(us_gaap, PRETAX_INCOME, PERIOD_END).value, 97_311.0)
+
+    def test_the_printed_line_wins_when_both_are_tagged(self):
+        # A filer with equity-method income above the tax line may also tag the subtotal before it.
+        us_gaap = _us_gaap(
+            IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest=1_050_000_000,
+            IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments=1_000_000_000,
+        )
+
+        self.assertEqual(sec_answer(us_gaap, PRETAX_INCOME, PERIOD_END).value, 1_050.0)
 
 
 if __name__ == "__main__":
