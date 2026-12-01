@@ -3,10 +3,13 @@
 import unittest
 
 from evals.extraction.free_cash_flow.fields import (
+    CAPITAL_EXPENDITURES,
     DEPRECIATION_AMORTIZATION,
     INCOME_TAX_EXPENSE,
+    OPERATING_CASH_FLOW,
     OPERATING_INCOME,
     PRETAX_INCOME,
+    STOCK_BASED_COMPENSATION,
 )
 from evals.extraction.sec_xbrl import sec_answer
 
@@ -114,6 +117,61 @@ class DepreciationAmortizationAnswerKeyTests(unittest.TestCase):
         us_gaap = _us_gaap(Depreciation=5_030_000_000, FinanceLeaseRightOfUseAssetAmortization=118_000_000)
 
         self.assertIsNone(sec_answer(us_gaap, DEPRECIATION_AMORTIZATION, PERIOD_END))
+
+
+class CapitalExpendituresAnswerKeyTests(unittest.TestCase):
+    def test_reads_gross_pp_and_e_purchases(self):
+        # TSLA FY2025; finance-lease principal payments are not CapEx.
+        us_gaap = _us_gaap(PaymentsToAcquirePropertyPlantAndEquipment=8_527_000_000, FinanceLeasePrincipalPayments=104_000_000)
+
+        self.assertEqual(sec_answer(us_gaap, CAPITAL_EXPENDITURES, PERIOD_END).value, 8_527.0)
+
+    def test_falls_back_to_the_productive_assets_line(self):
+        # AMZN FY2025: the 27,000 of CapEx accrued but not yet paid is not cash spent.
+        us_gaap = _us_gaap(
+            PaymentsToAcquireProductiveAssets=131_819_000_000,
+            CapitalExpendituresIncurredButNotYetPaid=27_000_000_000,
+        )
+
+        self.assertEqual(sec_answer(us_gaap, CAPITAL_EXPENDITURES, PERIOD_END).value, 131_819.0)
+
+
+class OperatingCashFlowAnswerKeyTests(unittest.TestCase):
+    def test_the_total_wins_over_continuing_operations(self):
+        # A filer with discontinued operations tags both; the printed total includes them.
+        us_gaap = _us_gaap(
+            NetCashProvidedByUsedInOperatingActivities=10_500_000_000,
+            NetCashProvidedByUsedInOperatingActivitiesContinuingOperations=10_000_000_000,
+        )
+
+        self.assertEqual(sec_answer(us_gaap, OPERATING_CASH_FLOW, PERIOD_END).value, 10_500.0)
+
+    def test_falls_back_to_continuing_operations(self):
+        us_gaap = _us_gaap(NetCashProvidedByUsedInOperatingActivitiesContinuingOperations=10_000_000_000)
+
+        self.assertEqual(sec_answer(us_gaap, OPERATING_CASH_FLOW, PERIOD_END).value, 10_000.0)
+
+    def test_cash_burn_stays_negative(self):
+        answer = sec_answer(_us_gaap(NetCashProvidedByUsedInOperatingActivities=-750_000_000), OPERATING_CASH_FLOW, PERIOD_END)
+
+        self.assertEqual(answer.value, -750.0)
+
+
+class StockBasedCompensationAnswerKeyTests(unittest.TestCase):
+    def test_the_cash_flow_add_back_wins_over_the_footnote_expense(self):
+        # NVDA FY2026; tax withheld on vested shares (7,948) is a financing payment, not SBC.
+        us_gaap = _us_gaap(
+            ShareBasedCompensation=6_386_000_000,
+            AllocatedShareBasedCompensationExpense=6_400_000_000,
+            PaymentsRelatedToTaxWithholdingForShareBasedCompensation=7_948_000_000,
+        )
+
+        self.assertEqual(sec_answer(us_gaap, STOCK_BASED_COMPENSATION, PERIOD_END).value, 6_386.0)
+
+    def test_falls_back_to_the_footnote_expense(self):
+        us_gaap = _us_gaap(AllocatedShareBasedCompensationExpense=2_825_000_000)
+
+        self.assertEqual(sec_answer(us_gaap, STOCK_BASED_COMPENSATION, PERIOD_END).value, 2_825.0)
 
 
 if __name__ == "__main__":

@@ -68,4 +68,42 @@ DEPRECIATION_AMORTIZATION = XbrlField(
     ),
 )
 
-FIELDS = (REVENUE, OPERATING_INCOME, PRETAX_INCOME, INCOME_TAX_EXPENSE, DEPRECIATION_AMORTIZATION)
+CAPITAL_EXPENDITURES = XbrlField(
+    name="capital_expenditures",
+    kind=FieldKind.PERIOD,
+    # PP&E purchases, else the "productive assets" line that also covers intangibles (AMZN, NVDA). Left out:
+    # asset-sale proceeds, finance-lease principal payments and CapEx incurred but not yet paid.
+    tags=("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"),
+    definition=(
+        "Gross capital expenditures for the fiscal year: cash paid for property and equipment (and intangibles "
+        "when printed in the same line) in investing cash flow, as a positive number, before asset-sale proceeds."
+    ),
+)
+
+OPERATING_CASH_FLOW = XbrlField(
+    name="operating_cash_flow",
+    kind=FieldKind.PERIOD,
+    # The printed total; continuing operations alone only when the total is not tagged.
+    tags=("NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"),
+    definition=(
+        "Net cash provided by (used in) operating activities for the fiscal year, as printed on the cash-flow "
+        "statement: signed as reported, negative when the business burns cash."
+    ),
+)
+
+STOCK_BASED_COMPENSATION = XbrlField(
+    name="stock_based_compensation",
+    kind=FieldKind.PERIOD,
+    # The operating cash-flow add-back first; the footnote expense can differ by SBC capitalized into assets.
+    # Tax withheld on vested shares (financing cash flow) is left out.
+    tags=("ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"),
+    definition=(
+        "Stock-based compensation for the fiscal year, as added back in operating cash flow (a non-cash expense "
+        "already deducted in operating income), as a positive number."
+    ),
+)
+
+FIELDS = (
+    REVENUE, OPERATING_INCOME, PRETAX_INCOME, INCOME_TAX_EXPENSE, DEPRECIATION_AMORTIZATION, CAPITAL_EXPENDITURES,
+    OPERATING_CASH_FLOW, STOCK_BASED_COMPENSATION,
+)
