@@ -15,4 +15,15 @@ REVENUE = XbrlField(
     definition="Total revenue (net sales) for the fiscal year, as reported on the income statement.",
 )
 
-FIELDS = (REVENUE,)
+OPERATING_INCOME = XbrlField(
+    name="operating_income",
+    kind=FieldKind.PERIOD,
+    # The consolidated line only; the Segment... tags hold per-segment profit.
+    tags=("OperatingIncomeLoss",),
+    definition=(
+        "GAAP operating income (loss) for the fiscal year, as reported on the income statement: "
+        "after one-off charges such as restructuring and impairments, before interest, other income and tax."
+    ),
+)
+
+FIELDS = (REVENUE, OPERATING_INCOME)
