@@ -2,7 +2,8 @@
 
 For every field in every group, reads the value our extraction produces from the ingested 10-K and the
 fact the company tagged for the same period end, and prints both with the signed difference and its band
-(PASS / MINOR / MAJOR / CRITICAL, or NO KEY when the SEC has no fact under the field's tags).
+(PASS / MINOR / MAJOR / CRITICAL, or NO KEY when the SEC has no fact under the field's tags). Each FAIL
+also says where the SEC value sits in the stored filing (IN TABLE / IN TEXT ONLY / NOT STORED).
 
 The SEC files are cached under evals/.cache/sec/ after the first download; --refresh-sec downloads them again.
 SEC_USER_AGENT is needed only when a file is downloaded.
@@ -14,7 +15,7 @@ Usage (inside the backend container):
 
 import argparse
 import os
-from typing import Optional
+from typing import List, Optional, Tuple
 
 from app.agents.specialized.financial_auditor.context.extract import (
     ExtractionResult,
@@ -23,8 +24,9 @@ from app.agents.specialized.financial_auditor.context.extract import (
 )
 from app.agents.specialized.financial_auditor.context.fetch import fetch_statement_tables
 from app.database import SessionLocal
-from app.models import Document
-from evals.extraction.compare import grade
+from app.models import Document, DocumentChunk
+from evals.extraction.compare import Band, grade
+from evals.extraction.diagnose import Location, StoredChunk, diagnose, summary
 from evals.extraction.field import SecAnswer, XbrlField
 from evals.extraction.free_cash_flow import fields as free_cash_flow
 from evals.extraction.sec_xbrl import sec_answer, us_gaap_facts
@@ -39,7 +41,8 @@ GROUPS = {
 }
 
 
-def _filing_period_end(ticker: str, fiscal_year: int) -> str:
+def _target_filing(ticker: str, fiscal_year: int) -> Tuple[str, List[StoredChunk]]:
+    """The ingested 10-K's period end date and every chunk stored for it (tables and narrative)."""
     db = SessionLocal()
     try:
         doc = (
@@ -47,11 +50,15 @@ def _filing_period_end(ticker: str, fiscal_year: int) -> str:
             .filter(Document.ticker == ticker, Document.fiscal_year == fiscal_year, Document.filing_type == "10-K")
             .first()
         )
+        if doc is None or not doc.period_end_date:
+            raise SystemExit(f"No ingested 10-K with a period end date for {ticker} FY{fiscal_year}.")
+        chunks = [
+            StoredChunk(c.id, c.chunk_index, c.item, c.chunk_type, c.content)
+            for c in db.query(DocumentChunk).filter(DocumentChunk.document_id == doc.id).order_by(DocumentChunk.chunk_index)
+        ]
+        return doc.period_end_date, chunks
     finally:
         db.close()
-    if doc is None or not doc.period_end_date:
-        raise SystemExit(f"No ingested 10-K with a period end date for {ticker} FY{fiscal_year}.")
-    return doc.period_end_date
 
 
 def our_extraction(ticker: str, fiscal_year: int) -> ExtractionResult:
@@ -71,6 +78,21 @@ def _sec_facts_used(field: XbrlField, answer: Optional[SecAnswer]) -> str:
     ).lstrip("+ ")
     filings = sorted({f"{fact.accession} filed {fact.filed}" for _, fact in answer.terms})
     return f"  {field.name}: {terms}  ({'; '.join(filings)})"
+
+
+def _where(field_name: str, locations: Tuple[Location, ...]) -> str:
+    lines = [f"  {field_name}: {summary(locations)}"]
+    for location in locations:
+        found = location.best
+        if found is None:
+            at = "no stored chunk prints it"
+        else:
+            kind = "row" if found.in_table else "text"
+            at = f'{found.chunk.item or "no item"}, chunk {found.chunk.chunk_index} ({found.chunk.chunk_id[:8]}), {kind} "{found.label}"'
+            if location.other_hits:
+                at += f" (+{location.other_hits} other hit{'s' if location.other_hits > 1 else ''})"
+        lines.append(f"    {location.name} {location.value:,.1f}: {location.where.value}  {at}")
+    return "\n".join(lines)
 
 
 def _musd(value: Optional[float], signed: bool = False) -> str:
@@ -114,7 +136,7 @@ def main() -> None:
     args = parser.parse_args()
 
     ticker = args.ticker.upper()
-    period_end = _filing_period_end(ticker, args.fiscal_year)
+    period_end, chunks = _target_filing(ticker, args.fiscal_year)
     extraction = our_extraction(ticker, args.fiscal_year)
     # The Auditor keeps some year-long values (weighted diluted shares) with the balance sheet; the keys never overlap.
     ours_by_name = {**extraction.annual.get(args.fiscal_year, {}), **extraction.balance.get(args.fiscal_year, {})}
@@ -131,7 +153,7 @@ def main() -> None:
     ours_values = {field.name: ours for _, field, ours, _ in checked}
     sec_values = {field.name: answer.value if answer else None for _, field, _, answer in checked}
 
-    rows, sources, last_group = [], [], None
+    rows, sources, wheres, last_group = [], [], [], None
     for group, field, ours, answer in checked:
         if group != last_group:
             rows.append([f"[{group}]"])
@@ -140,15 +162,27 @@ def main() -> None:
         result = grade(ours, sec)
         band = result.band.value + (f" ({result.reason})" if result.reason else "")
         impact = per_share_impact(field.name, ours, sec, ours_values, sec_values)
+        where = "-"
+        # A SEC value of 0 has nothing to search for: every dash in the filing would match it.
+        if result.band not in (Band.PASS, Band.NO_KEY) and sec:
+            locations = diagnose(field.name, answer, chunks)
+            where = summary(locations)
+            wheres.append(_where(field.name, locations))
         rows.append([
             field.name + ("" if field.unit == "USD" else f" ({field.unit})"), _musd(ours), _musd(sec),
-            _musd(result.diff_musd, signed=True), _pct(result.diff_pct), _impact(impact), band,
+            _musd(result.diff_musd, signed=True), _pct(result.diff_pct), _impact(impact), where, band,
         ])
         sources.append(_sec_facts_used(field, answer))
 
     print()
-    _print_table(["field", "ours", "SEC", "diff", "% diff", "FV/share", "band"], rows)
+    _print_table(["field", "ours", "SEC", "diff", "% diff", "FV/share", "where", "band"], rows)
     print("FV/share: how much the error moves our fair value per share (+ = too high); $ for balances, % for share counts.")
+    print("where (FAILs only): IN TABLE = a stored table row prints the SEC value, extraction misread it;")
+    print("  IN TEXT ONLY = only note text prints it; NOT STORED = no stored chunk does (ingestion, or never printed).")
+    if wheres:
+        print()
+        print("Where each FAIL breaks (the SEC value searched in the filing's stored chunks):")
+        print("\n".join(wheres))
     print()
     print("SEC facts used:")
     print("\n".join(sources))
