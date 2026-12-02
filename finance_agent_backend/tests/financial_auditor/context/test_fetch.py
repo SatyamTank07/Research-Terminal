@@ -4,9 +4,11 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from app.agents.specialized.financial_auditor.context.fetch import (
+    DEBT_NOTE_KEYWORD,
     FOOTNOTE_CHAR_BUDGET,
     FOOTNOTE_KEYWORDS,
     STATEMENT_TYPES,
+    fetch_debt_note_tables,
     fetch_footnote_tables,
     fetch_statement_tables,
     resolve_audit_window,
@@ -84,6 +86,26 @@ class TestFetchFootnoteTables(unittest.TestCase):
             return [_table("i1")] if keyword_filter == "impairment" else []
         ids, _ = self._fetch(search)
         self.assertEqual(ids, ["i1"])
+
+
+class TestFetchDebtNoteTables(unittest.TestCase):
+    def test_searches_each_filing_the_statements_come_from(self):
+        with patch("app.database.SessionLocal"), patch(RETRIEVE, side_effect=lambda t, fy, **k: [_table(f"d{fy}")]) as retrieve:
+            tables = fetch_debt_note_tables("AMZN", 2025, [2025, 2024, 2023, 2022])
+        self.assertEqual([c.args[1] for c in retrieve.call_args_list], [2025, 2024, 2023])
+        self.assertEqual({c.kwargs["keyword_filter"] for c in retrieve.call_args_list}, {DEBT_NOTE_KEYWORD})
+        self.assertEqual([t["chunk_id"] for t in tables], ["d2025", "d2024", "d2023"])
+
+    def test_a_database_error_keeps_what_was_found(self):
+        def search(ticker, fy, **kwargs):
+            if fy == 2024:
+                raise RuntimeError("db down")
+            return [_table(f"d{fy}")]
+
+        with patch("app.database.SessionLocal"), patch(RETRIEVE, side_effect=search):
+            tables = fetch_debt_note_tables("AMZN", 2025, [2025, 2024])
+        self.assertEqual([t["chunk_id"] for t in tables], ["d2025"])
+
 
 if __name__ == "__main__":
     unittest.main()

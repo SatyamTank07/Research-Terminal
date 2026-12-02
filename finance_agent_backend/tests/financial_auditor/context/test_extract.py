@@ -17,6 +17,7 @@ import unittest
 from app.agents.specialized.financial_auditor.agent_financial_auditor import build_audit_from_inputs
 from app.agents.specialized.financial_auditor.context.extract import (
     INCOME_STATEMENT_SYNONYMS,
+    build_note_grids,
     build_statement_grids,
     extract_audit_inputs,
 )
@@ -216,6 +217,63 @@ class TestLayoutVariants(unittest.TestCase):
         self.assertEqual(bs["marketable_securities"], 36219.0)
         self.assertEqual(bs["period_end_shares_outstanding"], 10731.0)  # ascending columns -> FY2025 second
         self.assertEqual(self.result.to_prior_balance_sheet_input()["long_term_debt"], 52623.0)
+
+
+# AMZN FY2025 debt note: the current portion sits in "Accrued expenses and other" on the balance sheet.
+AMZN_DEBT_NOTE = """| | December 31, | |
+| | 2024 | 2025 |
+| :--- | :--- | :--- |
+| Total face value of long-term debt | 58,000 | 68,836 |
+| Unamortized discount and issuance costs, net | ( 360 ) | ( 440 ) |
+| Less: current portion of long-term debt | ( 5,017 ) | ( 2,748 ) |
+| Long-term debt | $ 52,623 | $ 65,648 |"""
+
+
+def _amzn_style(debt_notes, filing_year=2025):
+    payloads = {
+        "income_statement": [{"chunk_id": "is", "fiscal_year": 2025, "table_markdown": AMZN_STYLE_INCOME}],
+        "balance_sheet": [{"chunk_id": "bs", "fiscal_year": 2025, "table_markdown": AMZN_STYLE_BALANCE}],
+        "cash_flow": [{"chunk_id": "cf", "fiscal_year": 2025, "table_markdown": AMZN_STYLE_CASH_FLOW}],
+    }
+    notes = build_note_grids(
+        [{"chunk_id": "note", "fiscal_year": filing_year, "table_markdown": md} for md in debt_notes]
+    )
+    return extract_audit_inputs(build_statement_grids(payloads), 2025, [2023, 2024, 2025], debt_notes=notes)
+
+
+class TestCurrentDebtFromTheDebtNote(unittest.TestCase):
+    """A balance sheet with no current debt row takes the current portion of long-term debt from its debt note."""
+
+    def test_01_the_current_portion_is_added_for_both_balance_sheet_years(self):
+        result = _amzn_style([AMZN_DEBT_NOTE])
+        self.assertEqual(result.balance[2025]["short_term_debt"], 2748.0)
+        self.assertEqual(result.balance[2024]["short_term_debt"], 5017.0)
+        self.assertEqual(result.balance[2025]["long_term_debt"], 65648.0)
+        self.assertEqual(
+            result.field_provenance["FY2025.short_term_debt"],
+            {"statement": "debt_note", "labels": ["Less: current portion of long-term debt"],
+             "chunk_id": "note", "filing_year": 2025},
+        )
+
+    def test_02_a_note_that_does_not_tie_out_adds_nothing(self):
+        other = AMZN_DEBT_NOTE.replace("$ 65,648", "$ 60,000").replace("$ 52,623", "$ 50,000")
+        result = _amzn_style([other])
+        self.assertEqual(result.balance[2025]["short_term_debt"], 0.0)
+        self.assertEqual(result.balance[2024]["short_term_debt"], 0.0)
+
+    def test_03_the_tying_note_is_found_among_other_tables(self):
+        leases = "| | 2025 | 2024 |\n| :--- | :--- | :--- |\n| Current portion of long-term debt | 71 | 113 |\n" \
+                 "| Long-term debt, net of current portion | 152 | 222 |"
+        self.assertEqual(_amzn_style([leases, AMZN_DEBT_NOTE]).balance[2025]["short_term_debt"], 2748.0)
+
+    def test_04_a_note_from_another_filing_is_not_used(self):
+        self.assertEqual(_amzn_style([AMZN_DEBT_NOTE], filing_year=2024).balance[2025]["short_term_debt"], 0.0)
+
+    def test_05_a_balance_sheet_current_debt_row_is_kept(self):
+        notes = build_note_grids([{"chunk_id": "note", "fiscal_year": 2025, "table_markdown": AMZN_DEBT_NOTE}])
+        result = extract_audit_inputs(build_statement_grids(tsla_payloads()), 2025, [2023, 2024, 2025], debt_notes=notes)
+        self.assertEqual(result.balance[2025]["short_term_debt"], 1640.0)
+        self.assertEqual(result.field_provenance["FY2025.short_term_debt"]["statement"], "balance_sheet")
 
 
 class TestSecondFilerVocabulary(unittest.TestCase):

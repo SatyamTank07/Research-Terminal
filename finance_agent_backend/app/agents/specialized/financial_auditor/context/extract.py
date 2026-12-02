@@ -124,6 +124,11 @@ DEBT_ROW_PATTERN = re.compile(
     r"\b(debt|borrowings|commercial paper|notes payable|term loans?|senior notes|convertible .*notes)\b"
 )
 DEBT_ROW_EXCLUDE = re.compile(r"^total|deferred|issuance|interest payable|accrued")
+# Debt note rows: the current portion moved out of long-term debt, and the long-term remainder the balance sheet shows.
+NOTE_CURRENT_DEBT_ROW = r"current (portion|maturities) of long[- ]term debt$"
+NOTE_LONG_TERM_DEBT_ROW = r"^long[- ]term debt(, net)?( of current (portion|maturities))?$"
+# The note's long-term debt must equal the balance sheet's to the printed $ million.
+DEBT_NOTE_TIE_OUT_TOLERANCE = 0.5
 SHARES_OUTSTANDING_CAPTION = re.compile(
     r"([\d,]+(?:\.\d+)?) and ([\d,]+(?:\.\d+)?) shares (?:were )?(?:issued and )?outstanding"
 )
@@ -373,6 +378,28 @@ def _extract_balance_fields(grid: StatementGrid, year: int) -> Dict[str, Tuple[f
     return found
 
 
+def _current_debt_from_note(
+    found: Dict[str, Tuple[float, Any]], year: int, notes: List[StatementGrid]
+) -> Optional[Tuple[float, StatementRow, StatementGrid]]:
+    """The current portion of long-term debt from the debt note, when the balance sheet prints no current debt row.
+
+    Accepted only from a note whose long-term debt equals the balance sheet's for `year` (the tie-out proves it is
+    the right table and column); otherwise None and nothing is added.
+    """
+    st_rows = found.get("short_term_debt", (0.0, []))[1]
+    long_term, lt_rows = found.get("long_term_debt", (0.0, []))
+    if st_rows or not lt_rows:
+        return None
+    for note in notes:
+        current = _find_row(note, [NOTE_CURRENT_DEBT_ROW], year)
+        note_long_term = _find_row(note, [NOTE_LONG_TERM_DEBT_ROW], year)
+        if current is None or note_long_term is None:
+            continue
+        if abs(abs(_scaled(note, note_long_term.values[year])) - long_term) <= DEBT_NOTE_TIE_OUT_TOLERANCE:
+            return abs(_scaled(note, current.values[year])), current, note
+    return None
+
+
 # ==============================================================================
 # 5. Public Entry Point
 # ==============================================================================
@@ -418,6 +445,7 @@ def extract_audit_inputs(
     statements: Dict[str, List[StatementGrid]],
     fiscal_year: int,
     target_years: Optional[List[int]] = None,
+    debt_notes: Optional[List[StatementGrid]] = None,
 ) -> ExtractionResult:
     """
     Extracts audit inputs from parsed statement grids.
@@ -427,6 +455,8 @@ def extract_audit_inputs(
                     each list ordered newest filing first.
         fiscal_year: Anchor (latest) fiscal year of the audit.
         target_years: Desired contiguous window (defaults to the three years ending at fiscal_year).
+        debt_notes: Debt note tables of the same filings (`build_note_grids`); a balance sheet with no current
+                    debt row takes its current portion of long-term debt from its own filing's note.
     """
     target_years = sorted(target_years or [fiscal_year - 2, fiscal_year - 1, fiscal_year])
     result = ExtractionResult(fiscal_year=fiscal_year)
@@ -444,7 +474,17 @@ def extract_audit_inputs(
             for year in candidate_years:
                 if year not in grid.periods:
                     continue
-                for fname, (value, source) in extract_fn(grid, year).items():
+                found = extract_fn(grid, year)
+                from_note = None
+                if statement == "balance_sheet":
+                    notes = [n for n in debt_notes or [] if n.filing_year == grid.filing_year]
+                    from_note = _current_debt_from_note(found, year, notes)
+                for fname, (value, source) in found.items():
+                    if fname == "short_term_debt" and from_note is not None:
+                        value, source, note = from_note
+                        _record(target, result.field_provenance, result.cross_filing_differences,
+                                year, fname, value, source, note, "debt_note")
+                        continue
                     _record(target, result.field_provenance, result.cross_filing_differences,
                             year, fname, value, source, grid, statement)
 
@@ -528,6 +568,16 @@ def extract_audit_inputs(
                     "statement_type": statement,
                 })
     return result
+
+
+def build_note_grids(payloads: List[Dict[str, Any]]) -> List[StatementGrid]:
+    """Parses retrieved footnote tables; tables without year columns are skipped (most notes are not by year)."""
+    grids = []
+    for p in payloads:
+        grid = parse_statement_table(p.get("table_markdown") or "", chunk_id=p.get("chunk_id"), filing_year=p.get("fiscal_year"))
+        if grid.periods and grid.value_rows:
+            grids.append(grid)
+    return grids
 
 
 def build_statement_grids(tables: Dict[str, List[Dict[str, Any]]]) -> Dict[str, List[StatementGrid]]:
