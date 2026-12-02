@@ -92,14 +92,23 @@ def _words(text: str) -> set:
 
 
 def locate(name: str, value: float, chunks: Iterable[StoredChunk]) -> Location:
-    """Searches the stored chunks for `value`; a table row beats a sentence, then the label sharing most words with `name`."""
+    """Searches the stored chunks for `value`.
+
+    The best hit shares a word with `name` (a bare number match is often a coincidence: another line with the same
+    figure); among those a table row beats a sentence, then more shared words win.
+    """
     hits = []
     for chunk in chunks:
         hits += _table_hits(chunk, value) if chunk.chunk_type == "table" else _text_hits(chunk, value)
     if not hits:
         return Location(name, value, Where.NOT_STORED)
     wanted = _words(name)
-    best = min(hits, key=lambda h: (not h.in_table, -len(wanted & _words(h.label)), h.chunk.chunk_index))
+
+    def rank(hit: Hit) -> tuple:
+        shared = len(wanted & _words(hit.label))
+        return (shared == 0, not hit.in_table, -shared, hit.chunk.chunk_index)
+
+    best = min(hits, key=rank)
     where = Where.IN_TABLE if best.in_table else Where.IN_TEXT_ONLY
     return Location(name, value, where, best, len(hits) - 1)
 
@@ -116,3 +125,19 @@ def summary(locations: Tuple[Location, ...]) -> str:
     """The labels found, in `Where` order: "IN TABLE", or "IN TABLE + IN TEXT ONLY" for a field split across both."""
     found = {location.where for location in locations}
     return " + ".join(where.value for where in Where if where in found)
+
+
+def describe(heading: str, locations: Tuple[Location, ...]) -> str:
+    """The heading with the labels found, then one line per searched value: its label and the row or sentence."""
+    lines = [f"  {heading}: {summary(locations)}"]
+    for location in locations:
+        found = location.best
+        if found is None:
+            at = "no stored chunk prints it"
+        else:
+            kind = "row" if found.in_table else "text"
+            at = f'{found.chunk.item or "no item"}, chunk {found.chunk.chunk_index} ({found.chunk.chunk_id[:8]}), {kind} "{found.label}"'
+            if location.other_hits:
+                at += f" (+{location.other_hits} other hit{'s' if location.other_hits > 1 else ''})"
+        lines.append(f"    {location.name} {location.value:,.1f}: {location.where.value}  {at}")
+    return "\n".join(lines)

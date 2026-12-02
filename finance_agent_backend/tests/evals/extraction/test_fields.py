@@ -3,7 +3,7 @@
 import unittest
 
 from evals.extraction.field import FieldKind
-from evals.extraction.run import GROUPS
+from evals.extraction.filing_check import GROUPS
 
 
 class FieldTableTests(unittest.TestCase):

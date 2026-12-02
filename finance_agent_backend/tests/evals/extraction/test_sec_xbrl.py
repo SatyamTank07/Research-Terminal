@@ -3,7 +3,7 @@
 import unittest
 
 from evals.extraction.field import FieldKind, SecAnswer, XbrlField
-from evals.extraction.sec_xbrl import sec_answer
+from evals.extraction.sec_xbrl import original_filing, sec_answer
 
 FIELD = XbrlField(
     name="revenue",
@@ -56,7 +56,7 @@ class PeriodFactTests(unittest.TestCase):
 
         self.assertEqual(sec_answer(us_gaap, FIELD, "2026-01-25").value, 215_938.0)
 
-    def test_the_latest_filing_wins_when_a_later_10k_restates_the_year(self):
+    def test_the_original_filing_wins_when_a_later_10k_restates_the_year(self):
         us_gaap = _us_gaap(RevenueFromContractWithCustomerExcludingAssessedTax=[
             _fact(100_000_000, filed="2027-02-01", accn="later"),
             _fact(90_000_000, filed="2026-02-01", accn="original"),
@@ -64,7 +64,15 @@ class PeriodFactTests(unittest.TestCase):
 
         answer = sec_answer(us_gaap, FIELD, PERIOD_END)
 
-        self.assertEqual((answer.value, answer.terms[0][1].accession), (100.0, "later"))
+        self.assertEqual((answer.value, answer.terms[0][1].accession), (90.0, "original"))
+
+    def test_a_given_filing_is_read_instead(self):
+        us_gaap = _us_gaap(RevenueFromContractWithCustomerExcludingAssessedTax=[
+            _fact(100_000_000, filed="2027-02-01", accn="later"),
+            _fact(90_000_000, filed="2026-02-01", accn="original"),
+        ])
+
+        self.assertEqual(sec_answer(us_gaap, FIELD, PERIOD_END, accession="later").value, 100.0)
 
     def test_the_first_tag_with_a_fact_wins(self):
         us_gaap = _us_gaap(
@@ -96,13 +104,13 @@ class PointInTimeFactTests(unittest.TestCase):
 
         self.assertEqual(sec_answer(us_gaap, BALANCE, PERIOD_END).value, 16_139.0)
 
-    def test_the_latest_filing_wins_for_a_balance_too(self):
+    def test_the_original_filing_wins_for_a_balance_too(self):
         us_gaap = _us_gaap(Cash=[
-            _fact(5_000_000, start=None, filed="2026-02-01"),
-            _fact(6_000_000, start=None, filed="2027-02-01"),
+            _fact(5_000_000, start=None, filed="2026-02-01", accn="original"),
+            _fact(6_000_000, start=None, filed="2027-02-01", accn="later"),
         ])
 
-        self.assertEqual(sec_answer(us_gaap, BALANCE, PERIOD_END).value, 6.0)
+        self.assertEqual(sec_answer(us_gaap, BALANCE, PERIOD_END).value, 5.0)
 
 
 class RecipeTests(unittest.TestCase):
@@ -115,6 +123,36 @@ class RecipeTests(unittest.TestCase):
         us_gaap = _us_gaap(Cash=[_fact(1_000_000, start="2025-01-01"), _fact(3_000_000, start=None)])
 
         self.assertEqual(sec_answer(us_gaap, field, PERIOD_END).value, 6.0)
+
+
+class OriginalFilingTests(unittest.TestCase):
+    def test_the_first_10k_filed_for_the_year_end_is_the_original(self):
+        us_gaap = _us_gaap(
+            Revenues=[_fact(1, filed="2027-02-01", accn="later"), _fact(1, filed="2026-02-01", accn="original")],
+            Cash=[_fact(1, start=None, form="10-Q", filed="2025-11-01", accn="quarterly")],
+        )
+
+        self.assertEqual(original_filing(us_gaap, PERIOD_END), "original")
+
+    def test_an_amendment_filed_later_does_not_replace_the_original(self):
+        us_gaap = _us_gaap(Revenues=[_fact(1, form="10-K/A", filed="2026-06-01", accn="amendment"), _fact(1)])
+
+        self.assertEqual(original_filing(us_gaap, PERIOD_END), "0001-26-000001")
+
+    def test_a_tag_only_a_later_10k_files_for_the_year_is_not_mixed_in(self):
+        # The original 10-K tagged revenue only; the next 10-K added a tag for the same year as a comparative.
+        field = XbrlField(name="x", kind=FieldKind.PERIOD, tags=("Narrow", "Revenues"), definition="d")
+        us_gaap = _us_gaap(
+            Revenues=[_fact(90_000_000, accn="original")],
+            Narrow=[_fact(80_000_000, filed="2027-02-01", accn="later")],
+        )
+
+        answer = sec_answer(us_gaap, field, PERIOD_END)
+
+        self.assertEqual((_tag(answer), answer.value), ("Revenues", 90.0))
+
+    def test_no_10k_for_the_year_end_is_none(self):
+        self.assertIsNone(original_filing(_us_gaap(Revenues=[_fact(1, form="10-Q")]), PERIOD_END))
 
 
 class UnitTests(unittest.TestCase):

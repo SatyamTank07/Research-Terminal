@@ -1,9 +1,10 @@
 """Compares the Financial Auditor's extracted fields for one filing with the SEC's XBRL answer key.
 
 For every field in every group, reads the value our extraction produces from the ingested 10-K and the
-fact the company tagged for the same period end, and prints both with the signed difference and its band
-(PASS / MINOR / MAJOR / CRITICAL, or NO KEY when the SEC has no fact under the field's tags). Each FAIL
-also says where the SEC value sits in the stored filing (IN TABLE / IN TEXT ONLY / NOT STORED).
+fact the company tagged in that same 10-K (the year as originally reported), and prints both with the signed
+difference and its band (PASS / MINOR / MAJOR / CRITICAL, or NO KEY when the SEC has no fact under the
+field's tags). Each FAIL also says where the SEC value sits in the stored filing (IN TABLE / IN TEXT ONLY /
+NOT STORED). `scorecard.py` runs the same checks over every ingested filing.
 
 The SEC files are cached under evals/.cache/sec/ after the first download; --refresh-sec downloads them again.
 SEC_USER_AGENT is needed only when a file is downloaded.
@@ -15,56 +16,14 @@ Usage (inside the backend container):
 
 import argparse
 import os
-from typing import List, Optional, Tuple
+from typing import Optional
 
-from app.agents.specialized.financial_auditor.context.extract import (
-    ExtractionResult,
-    build_statement_grids,
-    extract_audit_inputs,
-)
-from app.agents.specialized.financial_auditor.context.fetch import fetch_statement_tables
-from app.database import SessionLocal
-from app.models import Document, DocumentChunk
-from evals.extraction.compare import Band, grade
-from evals.extraction.diagnose import Location, StoredChunk, diagnose, summary
+from evals.extraction.diagnose import describe, summary
 from evals.extraction.field import SecAnswer, XbrlField
-from evals.extraction.free_cash_flow import fields as free_cash_flow
-from evals.extraction.sec_xbrl import sec_answer, us_gaap_facts
-from evals.extraction.valuation_bridge import fields as valuation_bridge
+from evals.extraction.filing_check import check_filing, load_filing
+from evals.extraction.printing import WHERE_LEGEND, print_table
+from evals.extraction.sec_xbrl import us_gaap_facts
 from evals.extraction.valuation_bridge.per_share_impact import Impact, per_share_impact
-from evals.extraction.working_capital_and_returns import fields as working_capital_and_returns
-
-GROUPS = {
-    "valuation_bridge": valuation_bridge.FIELDS,
-    "free_cash_flow": free_cash_flow.FIELDS,
-    "working_capital_and_returns": working_capital_and_returns.FIELDS,
-}
-
-
-def _target_filing(ticker: str, fiscal_year: int) -> Tuple[str, List[StoredChunk]]:
-    """The ingested 10-K's period end date and every chunk stored for it (tables and narrative)."""
-    db = SessionLocal()
-    try:
-        doc = (
-            db.query(Document)
-            .filter(Document.ticker == ticker, Document.fiscal_year == fiscal_year, Document.filing_type == "10-K")
-            .first()
-        )
-        if doc is None or not doc.period_end_date:
-            raise SystemExit(f"No ingested 10-K with a period end date for {ticker} FY{fiscal_year}.")
-        chunks = [
-            StoredChunk(c.id, c.chunk_index, c.item, c.chunk_type, c.content)
-            for c in db.query(DocumentChunk).filter(DocumentChunk.document_id == doc.id).order_by(DocumentChunk.chunk_index)
-        ]
-        return doc.period_end_date, chunks
-    finally:
-        db.close()
-
-
-def our_extraction(ticker: str, fiscal_year: int) -> ExtractionResult:
-    """The filing's fields in millions ($ or shares), extracted exactly as the Financial Auditor does it."""
-    tables = fetch_statement_tables(ticker, fiscal_year, [fiscal_year])
-    return extract_audit_inputs(build_statement_grids(tables), fiscal_year)
 
 
 def _sec_facts_used(field: XbrlField, answer: Optional[SecAnswer]) -> str:
@@ -78,21 +37,6 @@ def _sec_facts_used(field: XbrlField, answer: Optional[SecAnswer]) -> str:
     ).lstrip("+ ")
     filings = sorted({f"{fact.accession} filed {fact.filed}" for _, fact in answer.terms})
     return f"  {field.name}: {terms}  ({'; '.join(filings)})"
-
-
-def _where(field_name: str, locations: Tuple[Location, ...]) -> str:
-    lines = [f"  {field_name}: {summary(locations)}"]
-    for location in locations:
-        found = location.best
-        if found is None:
-            at = "no stored chunk prints it"
-        else:
-            kind = "row" if found.in_table else "text"
-            at = f'{found.chunk.item or "no item"}, chunk {found.chunk.chunk_index} ({found.chunk.chunk_id[:8]}), {kind} "{found.label}"'
-            if location.other_hits:
-                at += f" (+{location.other_hits} other hit{'s' if location.other_hits > 1 else ''})"
-        lines.append(f"    {location.name} {location.value:,.1f}: {location.where.value}  {at}")
-    return "\n".join(lines)
 
 
 def _musd(value: Optional[float], signed: bool = False) -> str:
@@ -114,20 +58,6 @@ def _impact(impact: Optional[Impact]) -> str:
     return _pct(impact.pct_of_fair_value)
 
 
-def _print_table(header: list, rows: list) -> None:
-    """Field rows under a header; a one-cell row is a group title. Numbers are right-aligned."""
-    table = [header] + [row for row in rows if len(row) > 1]
-    widths = [max(len(row[i]) for row in table) for i in range(len(header))]
-
-    def line(row: list) -> str:
-        cells = [row[0].ljust(widths[0])] + [cell.rjust(width) for cell, width in zip(row[1:-1], widths[1:-1])]
-        return "  ".join(cells + [row[-1]])
-
-    print(line(header))
-    for row in rows:
-        print(row[0] if len(row) == 1 else line(row))
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--ticker", required=True)
@@ -135,50 +65,36 @@ def main() -> None:
     parser.add_argument("--refresh-sec", action="store_true", help="download the SEC files again instead of reading the cache")
     args = parser.parse_args()
 
-    ticker = args.ticker.upper()
-    period_end, chunks = _target_filing(ticker, args.fiscal_year)
-    extraction = our_extraction(ticker, args.fiscal_year)
-    # The Auditor keeps some year-long values (weighted diluted shares) with the balance sheet; the keys never overlap.
-    ours_by_name = {**extraction.annual.get(args.fiscal_year, {}), **extraction.balance.get(args.fiscal_year, {})}
-    us_gaap, downloaded_on = us_gaap_facts(ticker, os.getenv("SEC_USER_AGENT"), refresh=args.refresh_sec)
+    filing = load_filing(args.ticker.upper(), args.fiscal_year)
+    us_gaap, downloaded_on = us_gaap_facts(filing.ticker, os.getenv("SEC_USER_AGENT"), refresh=args.refresh_sec)
+    accession, checked = check_filing(filing, us_gaap)
 
     print(f"SEC answer key downloaded {downloaded_on.isoformat()} (--refresh-sec to download again)")
-    print(f"{ticker} FY{args.fiscal_year} (period end {period_end}), in millions ($ unless marked shares)")
+    print(f"{filing.ticker} FY{filing.fiscal_year} (period end {filing.period_end}), in millions ($ unless marked shares)")
+    print(f"Graded against the year's original 10-K: {accession or 'none found'}")
 
-    checked = []
-    for group, fields in GROUPS.items():
-        for field in fields:
-            answer = sec_answer(us_gaap, field, period_end)
-            checked.append((group, field, field.our_value(ours_by_name), answer))
-    ours_values = {field.name: ours for _, field, ours, _ in checked}
-    sec_values = {field.name: answer.value if answer else None for _, field, _, answer in checked}
-
+    ours_values = {c.field.name: c.ours for c in checked}
+    sec_values = {c.field.name: c.sec for c in checked}
     rows, sources, wheres, last_group = [], [], [], None
-    for group, field, ours, answer in checked:
-        if group != last_group:
-            rows.append([f"[{group}]"])
-            last_group = group
-        sec = sec_values[field.name]
-        result = grade(ours, sec)
-        band = result.band.value + (f" ({result.reason})" if result.reason else "")
-        impact = per_share_impact(field.name, ours, sec, ours_values, sec_values)
-        where = "-"
-        # A SEC value of 0 has nothing to search for: every dash in the filing would match it.
-        if result.band not in (Band.PASS, Band.NO_KEY) and sec:
-            locations = diagnose(field.name, answer, chunks)
-            where = summary(locations)
-            wheres.append(_where(field.name, locations))
+    for c in checked:
+        if c.group != last_group:
+            rows.append([f"[{c.group}]"])
+            last_group = c.group
+        band = c.result.band.value + (f" ({c.result.reason})" if c.result.reason else "")
+        impact = per_share_impact(c.field.name, c.ours, c.sec, ours_values, sec_values)
+        if c.locations:
+            wheres.append(describe(c.field.name, c.locations))
         rows.append([
-            field.name + ("" if field.unit == "USD" else f" ({field.unit})"), _musd(ours), _musd(sec),
-            _musd(result.diff_musd, signed=True), _pct(result.diff_pct), _impact(impact), where, band,
+            c.field.name + ("" if c.field.unit == "USD" else f" ({c.field.unit})"), _musd(c.ours), _musd(c.sec),
+            _musd(c.result.diff_musd, signed=True), _pct(c.result.diff_pct), _impact(impact),
+            summary(c.locations) if c.locations else "-", band,
         ])
-        sources.append(_sec_facts_used(field, answer))
+        sources.append(_sec_facts_used(c.field, c.answer))
 
     print()
-    _print_table(["field", "ours", "SEC", "diff", "% diff", "FV/share", "where", "band"], rows)
+    print_table(["field", "ours", "SEC", "diff", "% diff", "FV/share", "where", "band"], rows)
     print("FV/share: how much the error moves our fair value per share (+ = too high); $ for balances, % for share counts.")
-    print("where (FAILs only): IN TABLE = a stored table row prints the SEC value, extraction misread it;")
-    print("  IN TEXT ONLY = only note text prints it; NOT STORED = no stored chunk does (ingestion, or never printed).")
+    print(WHERE_LEGEND)
     if wheres:
         print()
         print("Where each FAIL breaks (the SEC value searched in the filing's stored chunks):")

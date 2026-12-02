@@ -70,22 +70,47 @@ def _matching_facts(facts: List[Dict[str, Any]], kind: FieldKind, period_end: st
     return matches
 
 
+def original_filing(us_gaap: Dict[str, Any], period_end: str) -> Optional[str]:
+    """The accession of the first 10-K filed for the fiscal year ending on `period_end`: the year as originally reported.
+
+    Later 10-Ks repeat the year as a comparative, sometimes restated; our extraction reads the year's own filing, so its
+    answer key comes from that filing too (restatements are the Financial Auditor's cross-filing check).
+    """
+    first: Optional[Dict[str, Any]] = None
+    for concept in us_gaap.values():
+        for facts in concept.get("units", {}).values():
+            for fact in facts:
+                if fact.get("end") != period_end or not fact.get("form", "").startswith("10-K"):
+                    continue
+                if first is None or fact.get("filed", "") < first.get("filed", ""):
+                    first = fact
+    return first.get("accn") if first else None
+
+
 def sec_fact(
-    us_gaap: Dict[str, Any], tag: str, kind: FieldKind, period_end: str, unit: str = "USD"
+    us_gaap: Dict[str, Any], tag: str, kind: FieldKind, period_end: str, accession: Optional[str], unit: str = "USD"
 ) -> Optional[SecFact]:
-    """One tag's fact for the fiscal year ending on `period_end`, in millions of `unit`."""
+    """One tag's fact for the fiscal year ending on `period_end`, filed in the 10-K `accession`, in millions of `unit`."""
     facts = _matching_facts(us_gaap.get(tag, {}).get("units", {}).get(unit, []), kind, period_end)
+    facts = [f for f in facts if f.get("accn") == accession]
     if not facts:
         return None
-    # The same period is repeated in later 10-Ks as a comparative; the latest filing holds any restatement.
-    fact = max(facts, key=lambda f: f.get("filed", ""))
+    fact = facts[0]
     return SecFact(tag=tag, value=fact["val"] / 1_000_000, accession=fact.get("accn"), filed=fact.get("filed"))
 
 
-def sec_answer(us_gaap: Dict[str, Any], field: XbrlField, period_end: str) -> Optional[SecAnswer]:
-    """The field's answer-key value for the fiscal year ending on `period_end`: its recipe, else its first tag found."""
+def sec_answer(
+    us_gaap: Dict[str, Any], field: XbrlField, period_end: str, accession: Optional[str] = None
+) -> Optional[SecAnswer]:
+    """The field's answer-key value for the fiscal year ending on `period_end`: its recipe, else its first tag found.
+
+    Every fact comes from one 10-K, `accession`, by default the year's original filing (`original_filing`).
+    """
+    if accession is None:
+        accession = original_filing(us_gaap, period_end)
+
     def lookup(tag: str) -> Optional[SecFact]:
-        return sec_fact(us_gaap, tag, field.kind, period_end, field.unit)
+        return sec_fact(us_gaap, tag, field.kind, period_end, accession, field.unit)
 
     if field.recipe is not None:
         return field.recipe(lookup)

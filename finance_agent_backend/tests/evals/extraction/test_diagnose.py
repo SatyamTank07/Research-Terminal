@@ -89,6 +89,21 @@ class LocateTests(unittest.TestCase):
 
         self.assertEqual(locate("LongTermDebtCurrent", 2_748.0, [text, AMZN_DEBT_NOTE]).where, Where.IN_TABLE)
 
+    def test_a_sentence_naming_the_item_wins_over_an_unrelated_table_row(self):
+        # AMZN FY2024: 151 of short-term borrowings, and 151 of foreign government securities in Item 7A.
+        securities = StoredChunk("7a", 119, "Item 7A", "table",
+                                 "| | 2024 |\n| --- | --- |\n| Foreign government and agency securities | 151 |\n")
+        text = StoredChunk("t", 180, "Item 8", "narrative", "There were $ 151 million of borrowings outstanding.")
+
+        location = locate("ShortTermBorrowings", 151.0, [securities, text])
+
+        self.assertEqual((location.where, location.other_hits), (Where.IN_TEXT_ONLY, 1))
+
+    def test_an_unrelated_table_row_is_still_reported_when_nothing_else_matches(self):
+        securities = StoredChunk("7a", 119, "Item 7A", "table", "| | 2024 |\n| --- | --- |\n| Foreign securities | 151 |\n")
+
+        self.assertEqual(locate("ShortTermBorrowings", 151.0, [securities]).where, Where.IN_TABLE)
+
 
 class DiagnoseTests(unittest.TestCase):
     def test_a_sum_not_printed_whole_is_searched_part_by_part(self):
