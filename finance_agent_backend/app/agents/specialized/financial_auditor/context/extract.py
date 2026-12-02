@@ -129,8 +129,22 @@ NOTE_CURRENT_DEBT_ROW = r"current (portion|maturities) of long[- ]term debt$"
 NOTE_LONG_TERM_DEBT_ROW = r"^long[- ]term debt(, net)?( of current (portion|maturities))?$"
 # The note's long-term debt must equal the balance sheet's to the printed $ million.
 DEBT_NOTE_TIE_OUT_TOLERANCE = 0.5
+# Debt lines that merge finance leases ("Debt and finance leases, net of current portion"), and the debt table rows
+# that split them: debt alone, and debt with finance leases (which must tie out to the balance-sheet lines).
+FINANCE_LEASE_LABEL = re.compile(r"finance lease")
+NOTE_TOTAL_DEBT_ROW = r"^total debt$"
+NOTE_DEBT_WITH_FINANCE_LEASES_ROW = r"^total debt and finance leases?$"
+# Period-end shares in the common stock caption, in the ways filers word it, tried in this order:
+# "3,751 and 3,216 shares issued and outstanding" (one count per column, in column order),
+# "Outstanding shares — 503 and 509" (the same, numbers after the words),
+# "24,304 shares issued and outstanding as of January 25, 2026; 24,477 shares ... as of January 26, 2025"
+# (each count followed by its own date; matched to the column by the date's year).
 SHARES_OUTSTANDING_CAPTION = re.compile(
     r"([\d,]+(?:\.\d+)?) and ([\d,]+(?:\.\d+)?) shares (?:were )?(?:issued and )?outstanding"
+)
+SHARES_OUTSTANDING_AFTER_LABEL = re.compile(r"outstanding shares\s*[—–-]\s*([\d,]+(?:\.\d+)?) and ([\d,]+(?:\.\d+)?)")
+SHARES_OUTSTANDING_AS_OF = re.compile(
+    r"([\d,]+(?:\.\d+)?) shares (?:were )?(?:issued and )?outstanding as of [a-z]+ \d{1,2}, ((?:19|20)\d{2})"
 )
 DILUTED_SHARE_SECTION = re.compile(r"weighted|shares used|number of shares|shares outstanding|denominator")
 DILUTED_SHARE_LABEL = re.compile(r"^diluted( shares)?$|weighted.average.*diluted|diluted.*weighted|^diluted .*shares")
@@ -366,16 +380,73 @@ def _extract_balance_fields(grid: StatementGrid, year: int) -> Dict[str, Tuple[f
     found["short_term_debt"] = (round(sum(abs(_scaled(grid, r.values[year])) for r in st_rows), 4), st_rows)
     found["long_term_debt"] = (round(sum(abs(_scaled(grid, r.values[year])) for r in lt_rows), 4), lt_rows)
 
-    # Period-end shares outstanding from the common stock caption ("3,751 and 3,216 shares issued and outstanding").
-    for row in grid.rows:
-        m = SHARES_OUTSTANDING_CAPTION.search(row.norm_label)
-        if m and len(grid.periods) >= 2:
-            pair = [float(m.group(1).replace(",", "")), float(m.group(2).replace(",", ""))]
-            share_map = dict(zip(grid.periods[:2], pair))
-            if year in share_map:
-                found["period_end_shares_outstanding"] = (_normalize_shares(share_map[year]), row)
-            break
+    shares = _period_end_shares(grid, year)
+    if shares is not None:
+        found["period_end_shares_outstanding"] = shares
     return found
+
+
+def _period_end_shares(grid: StatementGrid, year: int) -> Optional[Tuple[float, StatementRow]]:
+    """Period-end shares outstanding for `year` from the common stock caption (`SHARES_OUTSTANDING_*` forms)."""
+    def number(text: str) -> float:
+        return float(text.replace(",", ""))
+
+    for row in grid.rows:
+        label = row.norm_label
+        m = SHARES_OUTSTANDING_CAPTION.search(label) or SHARES_OUTSTANDING_AFTER_LABEL.search(label)
+        if m:
+            if len(grid.periods) < 2:
+                return None
+            share_map = dict(zip(grid.periods[:2], (number(m.group(1)), number(m.group(2)))))
+        else:
+            share_map = {int(y): number(n) for n, y in SHARES_OUTSTANDING_AS_OF.findall(label)}
+            if not share_map:
+                continue
+        return (_normalize_shares(share_map[year]), row) if year in share_map else None
+    return None
+
+
+def _debt_without_finance_leases(
+    found: Dict[str, Tuple[float, Any]], notes: List[StatementGrid]
+) -> Optional[Dict[str, Tuple[float, StatementRow, StatementGrid]]]:
+    """Debt due within a year and later without the finance leases the balance-sheet debt lines merge in.
+
+    Taken from a debt table whose "Total debt and finance leases" (current, long-term) equals the balance-sheet lines
+    (the tie-out also picks the right year's table); its "Total debt" row gives both parts. None when no table ties out.
+    """
+    current = found.get("short_term_debt", (0.0, []))[0]
+    long_term = found.get("long_term_debt", (0.0, []))[0]
+    for note in notes:
+        with_leases = _find_row(note, [NOTE_DEBT_WITH_FINANCE_LEASES_ROW])
+        debt = _find_row(note, [NOTE_TOTAL_DEBT_ROW])
+        if with_leases is None or debt is None or len(with_leases.tokens) < 2 or len(debt.tokens) < 2:
+            continue
+        note_current, note_long_term = (abs(_scaled(note, t)) for t in with_leases.tokens[:2])
+        if (abs(note_current - current) <= DEBT_NOTE_TIE_OUT_TOLERANCE
+                and abs(note_long_term - long_term) <= DEBT_NOTE_TIE_OUT_TOLERANCE):
+            return {
+                "short_term_debt": (abs(_scaled(note, debt.tokens[0])), debt, note),
+                "long_term_debt": (abs(_scaled(note, debt.tokens[1])), debt, note),
+            }
+    return None
+
+
+def _debt_from_notes(
+    found: Dict[str, Tuple[float, Any]], year: int, notes: List[StatementGrid], warnings: List[str]
+) -> Dict[str, Tuple[float, StatementRow, StatementGrid]]:
+    """Debt fields the filing's debt note corrects: finance leases split out of merged debt lines, or the current
+    portion of long-term debt a balance sheet does not print. Empty when the balance sheet stands as read."""
+    debt_rows = found.get("short_term_debt", (0.0, []))[1] + found.get("long_term_debt", (0.0, []))[1]
+    if any(FINANCE_LEASE_LABEL.search(r.norm_label) for r in debt_rows):
+        split = _debt_without_finance_leases(found, notes)
+        if split is not None:
+            return split
+        warning = f"FY{year}: debt lines include finance leases and no debt note splits them out."
+        if warning not in warnings:
+            warnings.append(warning)
+        return {}
+    current = _current_debt_from_note(found, year, notes)
+    return {"short_term_debt": current} if current is not None else {}
 
 
 def _current_debt_from_note(
@@ -455,8 +526,9 @@ def extract_audit_inputs(
                     each list ordered newest filing first.
         fiscal_year: Anchor (latest) fiscal year of the audit.
         target_years: Desired contiguous window (defaults to the three years ending at fiscal_year).
-        debt_notes: Debt note tables of the same filings (`build_note_grids`); a balance sheet with no current
-                    debt row takes its current portion of long-term debt from its own filing's note.
+        debt_notes: Debt note tables of the same filings (`build_note_grids`); a balance sheet takes from its own
+                    filing's note the current portion of long-term debt it does not print, or its debt without the
+                    finance leases its debt lines merge in.
     """
     target_years = sorted(target_years or [fiscal_year - 2, fiscal_year - 1, fiscal_year])
     result = ExtractionResult(fiscal_year=fiscal_year)
@@ -475,13 +547,13 @@ def extract_audit_inputs(
                 if year not in grid.periods:
                     continue
                 found = extract_fn(grid, year)
-                from_note = None
+                from_notes = {}
                 if statement == "balance_sheet":
                     notes = [n for n in debt_notes or [] if n.filing_year == grid.filing_year]
-                    from_note = _current_debt_from_note(found, year, notes)
+                    from_notes = _debt_from_notes(found, year, notes, result.warnings)
                 for fname, (value, source) in found.items():
-                    if fname == "short_term_debt" and from_note is not None:
-                        value, source, note = from_note
+                    if fname in from_notes:
+                        value, source, note = from_notes[fname]
                         _record(target, result.field_provenance, result.cross_filing_differences,
                                 year, fname, value, source, note, "debt_note")
                         continue
@@ -571,11 +643,11 @@ def extract_audit_inputs(
 
 
 def build_note_grids(payloads: List[Dict[str, Any]]) -> List[StatementGrid]:
-    """Parses retrieved footnote tables; tables without year columns are skipped (most notes are not by year)."""
+    """Parses retrieved footnote tables; a note may have year columns or other ones ("Current", "Long-Term")."""
     grids = []
     for p in payloads:
         grid = parse_statement_table(p.get("table_markdown") or "", chunk_id=p.get("chunk_id"), filing_year=p.get("fiscal_year"))
-        if grid.periods and grid.value_rows:
+        if grid.value_rows:
             grids.append(grid)
     return grids
 

@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from app.agents.specialized.financial_auditor.context.fetch import (
-    DEBT_NOTE_KEYWORD,
+    DEBT_NOTE_KEYWORDS,
     FOOTNOTE_CHAR_BUDGET,
     FOOTNOTE_KEYWORDS,
     STATEMENT_TYPES,
@@ -92,9 +92,11 @@ class TestFetchDebtNoteTables(unittest.TestCase):
     def test_searches_each_filing_the_statements_come_from(self):
         with patch("app.database.SessionLocal"), patch(RETRIEVE, side_effect=lambda t, fy, **k: [_table(f"d{fy}")]) as retrieve:
             tables = fetch_debt_note_tables("AMZN", 2025, [2025, 2024, 2023, 2022])
-        self.assertEqual([c.args[1] for c in retrieve.call_args_list], [2025, 2024, 2023])
-        self.assertEqual({c.kwargs["keyword_filter"] for c in retrieve.call_args_list}, {DEBT_NOTE_KEYWORD})
-        self.assertEqual([t["chunk_id"] for t in tables], ["d2025", "d2024", "d2023"])
+        self.assertEqual(
+            [(c.args[1], c.kwargs["keyword_filter"]) for c in retrieve.call_args_list],
+            [(fy, kw) for fy in (2025, 2024, 2023) for kw in DEBT_NOTE_KEYWORDS],
+        )
+        self.assertEqual([t["chunk_id"] for t in tables], ["d2025", "d2024", "d2023"])  # each table once
 
     def test_a_database_error_keeps_what_was_found(self):
         def search(ticker, fy, **kwargs):

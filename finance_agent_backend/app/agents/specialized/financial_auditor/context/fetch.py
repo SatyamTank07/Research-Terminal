@@ -28,8 +28,9 @@ FOOTNOTE_RESULTS_PER_KEYWORD = 4
 FOOTNOTE_CHAR_BUDGET = 20_000
 
 # The debt note: some filers fold the current portion of long-term debt into another balance-sheet line
-# ("Accrued expenses and other") and print the amount only in the note's debt roll-forward.
-DEBT_NOTE_KEYWORD = "long-term debt"
+# ("Accrued expenses and other") and print the amount only in the note's debt roll-forward ("long-term debt");
+# others merge finance leases into their debt lines and split them out in a debt table ("total debt").
+DEBT_NOTE_KEYWORDS = ("long-term debt", "total debt")
 DEBT_NOTE_RESULTS = 10
 
 
@@ -81,17 +82,22 @@ def fetch_debt_note_tables(
     fiscal_year: int,
     available_fiscal_years: Optional[List[int]],
 ) -> List[Dict[str, Any]]:
-    """The tables mentioning long-term debt in each filing `fetch_statement_tables` reads (newest filing first);
-    extraction keeps only a debt note that ties out to the balance sheet. A failed search returns what was found."""
+    """The tables matching `DEBT_NOTE_KEYWORDS` in each filing `fetch_statement_tables` reads (newest filing first,
+    each table once); extraction keeps only a debt note that ties out to the balance sheet. A failed search returns
+    what was found."""
     from app.database import SessionLocal
 
     tables: List[Dict[str, Any]] = []
+    seen = set()
     db = None
     try:
         db = SessionLocal()
         for fy in _filing_years(fiscal_year, available_fiscal_years):
-            hits = retrieve_10k_tables(ticker, fy, keyword_filter=DEBT_NOTE_KEYWORD, limit=DEBT_NOTE_RESULTS, db=db)
-            tables.extend(hit.model_dump() for hit in hits)
+            for keyword in DEBT_NOTE_KEYWORDS:
+                for hit in retrieve_10k_tables(ticker, fy, keyword_filter=keyword, limit=DEBT_NOTE_RESULTS, db=db):
+                    if hit.chunk_id not in seen:
+                        seen.add(hit.chunk_id)
+                        tables.append(hit.model_dump())
     except Exception as e:
         logger.warning(f"Debt note fetch failed for {ticker} FY{fiscal_year}: {e}")
     finally:
