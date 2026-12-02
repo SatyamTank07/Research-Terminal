@@ -8,3 +8,4 @@ venv/
 
 # SEC answer-key downloads for the evals (refreshed only on request)
 evals/.cache/
+data/sec_filings/
