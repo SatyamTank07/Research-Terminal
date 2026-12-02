@@ -41,7 +41,7 @@ EVAL_SET = {
     "CAT": "Caterpillar (construction and mining machinery)",
     "HON": "Honeywell (aerospace and industrial automation)",
     "MSFT": "Microsoft (software, Azure cloud, Xbox)",
-    "CRM": "Salesforce (subscription business software)",
+    "ADBE": "Adobe (creative and document subscription software)",
     "PG": "Procter & Gamble (household brands)",
     "KO": "Coca-Cola (drink concentrates sold to bottlers)",
     "CVX": "Chevron (oil and gas production and refining)",
