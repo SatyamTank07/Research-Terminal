@@ -2,16 +2,20 @@
 
 Each filing is graded against the facts filed in that same 10-K (the year as originally reported). Prints a
 field x filing grid of bands, the Layer 1 score (PASS % of graded checks; NO KEY left out) with sub-scores per
-company, field group and filing, then each FAIL with where its SEC value sits in the stored filing.
+company, field group and filing, each FAIL with where its SEC value sits in the stored filing, then what changed
+against the saved baseline (`evals/baselines/extraction.json`).
 
 Usage (inside the backend container):
-    docker exec finance_agent python -m evals.extraction.scorecard [--ticker AMZN] [--refresh-sec]
+    docker exec finance_agent python -m evals.extraction.scorecard [--ticker AMZN] [--refresh-sec] [--save-baseline]
 """
 
 import argparse
 import os
-from typing import Dict, List, Tuple
+from datetime import date
+from typing import Dict, List, Optional, Tuple
 
+from evals.extraction import baseline
+from evals.extraction.baseline import Baseline, Case, Change, Diff
 from evals.extraction.compare import Band
 from evals.extraction.diagnose import describe
 from evals.extraction.filing_check import CheckedField, IngestedFiling, check_filing, ingested_10ks, load_filing
@@ -52,24 +56,70 @@ def _print_fails(results: List[Tuple[IngestedFiling, List[CheckedField]]]) -> No
     print(f"NO KEY, to find the SEC tag ({len(no_keys)}): {', '.join(no_keys) or 'none'}")
 
 
+def _cases(results: List[Tuple[IngestedFiling, List[CheckedField]]]) -> List[Case]:
+    return [
+        Case(filing.ticker, filing.fiscal_year, c.group, c.field.name, c.ours, c.sec, c.result.band, c.result.diff_pct)
+        for filing, checked in results
+        for c in checked
+    ]
+
+
+def _value(value: Optional[float]) -> str:
+    return "-" if value is None else f"{value:,.1f}"
+
+
+def _change_line(change: Change) -> str:
+    before, after = change.before, change.after
+    values = f"ours {_value(before.ours)} -> {_value(after.ours)}, SEC {_value(before.sec)}"
+    if after.sec != before.sec:
+        values += f" -> {_value(after.sec)}"
+    return f"  {after.label()}: {before.band.value} -> {after.band.value} ({values})"
+
+
+def _print_diff(saved: Baseline, changes: Diff) -> None:
+    before, after = changes.before, changes.after
+    delta = "" if before.pct is None or after.pct is None else f" ({after.pct - before.pct:+.1f} pp)"
+    print(f"vs baseline of {saved.run_on}: {before} -> {after}{delta}")
+    for title, items in (
+        ("REGRESSED (PASS -> FAIL)", changes.regressed),
+        ("FIXED (FAIL -> PASS)", changes.fixed),
+        ("WORSE (FAIL band up)", changes.worse),
+        ("BETTER (FAIL band down)", changes.better),
+        ("ANSWER KEY CHANGED (to or from NO KEY)", changes.key_changed),
+    ):
+        print(f"{title} ({len(items)}):")
+        for change in items:
+            print(_change_line(change))
+    for title, cases in (("NEW CASES", changes.added), ("CASES GONE", changes.removed)):
+        if cases:
+            print(f"{title} ({len(cases)}): {', '.join(case.label() for case in cases)}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--ticker", help="only this company's filings")
     parser.add_argument("--refresh-sec", action="store_true", help="download the SEC files again instead of reading the cache")
+    parser.add_argument("--save-baseline", action="store_true", help="save this run as the baseline later runs compare with")
     args = parser.parse_args()
+    if args.save_baseline and args.ticker:
+        raise SystemExit("--save-baseline needs the full run: a --ticker run would drop the other companies from it.")
 
     filings = [(t, fy) for t, fy in ingested_10ks() if not args.ticker or t == args.ticker.upper()]
     if not filings:
         raise SystemExit("No ingested 10-K to score.")
 
     us_gaap_by_ticker: Dict[str, dict] = {}
+    downloaded: Dict[str, str] = {}
+    accessions: Dict[str, Optional[str]] = {}
     results: List[Tuple[IngestedFiling, List[CheckedField]]] = []
     for ticker, fiscal_year in filings:
         if ticker not in us_gaap_by_ticker:
             us_gaap_by_ticker[ticker], downloaded_on = us_gaap_facts(ticker, os.getenv("SEC_USER_AGENT"), refresh=args.refresh_sec)
-            print(f"{ticker}: SEC answer key downloaded {downloaded_on.isoformat()}")
+            downloaded[ticker] = downloaded_on.isoformat()
+            print(f"{ticker}: SEC answer key downloaded {downloaded[ticker]}")
         filing = load_filing(ticker, fiscal_year)
         accession, checked = check_filing(filing, us_gaap_by_ticker[ticker])
+        accessions[_column(filing)] = accession
         print(f"  FY{fiscal_year} (period end {filing.period_end}): graded against original 10-K {accession or 'none found'}")
         results.append((filing, checked))
 
@@ -87,6 +137,17 @@ def main() -> None:
     print()
     print(WHERE_LEGEND)
     _print_fails(results)
+
+    print()
+    cases = _cases(results)
+    saved = baseline.load()
+    if saved is None:
+        print(f"No baseline saved yet at {baseline.BASELINE_PATH}.")
+    else:
+        _print_diff(saved, baseline.diff(saved, cases))
+    if args.save_baseline:
+        baseline.save(Baseline(date.today().isoformat(), downloaded, accessions, tuple(cases)))
+        print(f"Saved this run as the baseline: {baseline.BASELINE_PATH}")
 
 
 if __name__ == "__main__":
