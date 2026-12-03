@@ -13,6 +13,11 @@ class CheckResult:
     check: str  # e.g. "period_end"
     passed: bool
     detail: str  # what was compared, or why it failed
+    cell: Optional[str] = None  # what the scorecard grid shows; PASS / FAIL when not set
+
+    @property
+    def shown(self) -> str:
+        return self.cell or ("PASS" if self.passed else "FAIL")
 
 
 @dataclass(frozen=True)

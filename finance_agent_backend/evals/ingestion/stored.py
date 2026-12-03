@@ -1,10 +1,10 @@
 """The 10-Ks ingestion stored, read from the document catalog."""
 
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from app.database import SessionLocal
-from app.models import Document
+from app.models import Document, DocumentChunk
 
 
 @dataclass(frozen=True)
@@ -17,6 +17,24 @@ class StoredFiling:
     @property
     def label(self) -> str:
         return f"{self.ticker} {self.fiscal_year}"
+
+
+def stored_text_by_label(filing: StoredFiling) -> Dict[str, str]:
+    """Every stored chunk's text (narrative and tables), joined per item label ("Item 1A", "Cover Page"...)."""
+    db = SessionLocal()
+    try:
+        rows = (
+            db.query(DocumentChunk.item, DocumentChunk.content)
+            .join(Document, Document.id == DocumentChunk.document_id)
+            .filter(Document.ticker == filing.ticker, Document.fiscal_year == filing.fiscal_year, Document.filing_type == "10-K")
+            .order_by(DocumentChunk.chunk_index)
+        )
+        text: Dict[str, List[str]] = {}
+        for label, content in rows:
+            text.setdefault(label or "", []).append(content)
+        return {label: "\n".join(parts) for label, parts in text.items()}
+    finally:
+        db.close()
 
 
 def stored_10ks(ticker: Optional[str] = None) -> List[StoredFiling]:
