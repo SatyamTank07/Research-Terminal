@@ -21,7 +21,7 @@ CACHE_DIR = Path(__file__).resolve().parents[1] / ".cache" / "sec"
 ANNUAL_DAYS = (350, 380)
 
 
-def _sec_get(url: str, cache_name: str, user_agent: Optional[str], refresh: bool) -> Tuple[Dict[str, Any], date]:
+def sec_get(url: str, cache_name: str, user_agent: Optional[str], refresh: bool) -> Tuple[Dict[str, Any], date]:
     """The SEC file and the day it was downloaded, from the disk cache unless `refresh` or not cached yet."""
     path = CACHE_DIR / cache_name
     if refresh or not path.exists():
@@ -38,7 +38,7 @@ def _sec_get(url: str, cache_name: str, user_agent: Optional[str], refresh: bool
 
 
 def cik(ticker: str, user_agent: Optional[str], refresh: bool) -> int:
-    tickers, _ = _sec_get(TICKERS_URL, "company_tickers.json", user_agent, refresh)
+    tickers, _ = sec_get(TICKERS_URL, "company_tickers.json", user_agent, refresh)
     for entry in tickers.values():
         if entry["ticker"].upper() == ticker:
             return int(entry["cik_str"])
@@ -48,7 +48,7 @@ def cik(ticker: str, user_agent: Optional[str], refresh: bool) -> int:
 def us_gaap_facts(ticker: str, user_agent: Optional[str], refresh: bool = False) -> Tuple[Dict[str, Any], date]:
     """Every us-gaap fact the company has filed, keyed by tag, and the day the SEC file was downloaded."""
     company_cik = cik(ticker, user_agent, refresh)
-    company, downloaded_on = _sec_get(COMPANY_FACTS_URL.format(cik=company_cik), f"CIK{company_cik:010d}.json", user_agent, refresh)
+    company, downloaded_on = sec_get(COMPANY_FACTS_URL.format(cik=company_cik), f"CIK{company_cik:010d}.json", user_agent, refresh)
     return company.get("facts", {}).get("us-gaap", {}), downloaded_on
 
 
