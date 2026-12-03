@@ -17,6 +17,7 @@ import unittest
 from app.agents.specialized.financial_auditor.agent_financial_auditor import build_audit_from_inputs
 from app.agents.specialized.financial_auditor.context.extract import (
     INCOME_STATEMENT_SYNONYMS,
+    build_note_grids,
     build_statement_grids,
     extract_audit_inputs,
 )
@@ -216,6 +217,138 @@ class TestLayoutVariants(unittest.TestCase):
         self.assertEqual(bs["marketable_securities"], 36219.0)
         self.assertEqual(bs["period_end_shares_outstanding"], 10731.0)  # ascending columns -> FY2025 second
         self.assertEqual(self.result.to_prior_balance_sheet_input()["long_term_debt"], 52623.0)
+
+
+# AMZN FY2025 debt note: the current portion sits in "Accrued expenses and other" on the balance sheet.
+AMZN_DEBT_NOTE = """| | December 31, | |
+| | 2024 | 2025 |
+| :--- | :--- | :--- |
+| Total face value of long-term debt | 58,000 | 68,836 |
+| Unamortized discount and issuance costs, net | ( 360 ) | ( 440 ) |
+| Less: current portion of long-term debt | ( 5,017 ) | ( 2,748 ) |
+| Long-term debt | $ 52,623 | $ 65,648 |"""
+
+
+def _amzn_style(debt_notes, filing_year=2025):
+    payloads = {
+        "income_statement": [{"chunk_id": "is", "fiscal_year": 2025, "table_markdown": AMZN_STYLE_INCOME}],
+        "balance_sheet": [{"chunk_id": "bs", "fiscal_year": 2025, "table_markdown": AMZN_STYLE_BALANCE}],
+        "cash_flow": [{"chunk_id": "cf", "fiscal_year": 2025, "table_markdown": AMZN_STYLE_CASH_FLOW}],
+    }
+    notes = build_note_grids(
+        [{"chunk_id": "note", "fiscal_year": filing_year, "table_markdown": md} for md in debt_notes]
+    )
+    return extract_audit_inputs(build_statement_grids(payloads), 2025, [2023, 2024, 2025], debt_notes=notes)
+
+
+class TestCurrentDebtFromTheDebtNote(unittest.TestCase):
+    """A balance sheet with no current debt row takes the current portion of long-term debt from its debt note."""
+
+    def test_01_the_current_portion_is_added_for_both_balance_sheet_years(self):
+        result = _amzn_style([AMZN_DEBT_NOTE])
+        self.assertEqual(result.balance[2025]["short_term_debt"], 2748.0)
+        self.assertEqual(result.balance[2024]["short_term_debt"], 5017.0)
+        self.assertEqual(result.balance[2025]["long_term_debt"], 65648.0)
+        self.assertEqual(
+            result.field_provenance["FY2025.short_term_debt"],
+            {"statement": "debt_note", "labels": ["Less: current portion of long-term debt"],
+             "chunk_id": "note", "filing_year": 2025},
+        )
+
+    def test_02_a_note_that_does_not_tie_out_adds_nothing(self):
+        other = AMZN_DEBT_NOTE.replace("$ 65,648", "$ 60,000").replace("$ 52,623", "$ 50,000")
+        result = _amzn_style([other])
+        self.assertEqual(result.balance[2025]["short_term_debt"], 0.0)
+        self.assertEqual(result.balance[2024]["short_term_debt"], 0.0)
+
+    def test_03_the_tying_note_is_found_among_other_tables(self):
+        leases = "| | 2025 | 2024 |\n| :--- | :--- | :--- |\n| Current portion of long-term debt | 71 | 113 |\n" \
+                 "| Long-term debt, net of current portion | 152 | 222 |"
+        self.assertEqual(_amzn_style([leases, AMZN_DEBT_NOTE]).balance[2025]["short_term_debt"], 2748.0)
+
+    def test_04_a_note_from_another_filing_is_not_used(self):
+        self.assertEqual(_amzn_style([AMZN_DEBT_NOTE], filing_year=2024).balance[2025]["short_term_debt"], 0.0)
+
+    def test_05_a_balance_sheet_current_debt_row_is_kept(self):
+        notes = build_note_grids([{"chunk_id": "note", "fiscal_year": 2025, "table_markdown": AMZN_DEBT_NOTE}])
+        result = extract_audit_inputs(build_statement_grids(tsla_payloads()), 2025, [2023, 2024, 2025], debt_notes=notes)
+        self.assertEqual(result.balance[2025]["short_term_debt"], 1640.0)
+        self.assertEqual(result.field_provenance["FY2025.short_term_debt"]["statement"], "balance_sheet")
+
+
+def _tsla_debt_table(debt, leases):
+    """TSLA's debt table as of one year-end: columns are Current and Long-Term, not years."""
+    return ("| Col_1 | Net Carrying Value | Col_3 | Unpaid Principal Balance |\n| :--- | :--- | :--- | :--- |\n"
+            "| | Current | | Long-Term |\n"
+            f"| Total debt | {debt[0]:,} | | {debt[1]:,} | | $ | 8,177 |\n"
+            f"| Finance leases | {leases[0]:,} | | {leases[1]:,} |\n"
+            f"| Total debt and finance leases | $ | {debt[0] + leases[0]:,} | | $ | {debt[1] + leases[1]:,} |")
+
+
+TSLA_DEBT_2025 = _tsla_debt_table((1569, 6584), (71, 152))
+TSLA_DEBT_2024 = _tsla_debt_table((2343, 5535), (113, 222))
+
+
+def _tsla(debt_notes):
+    notes = build_note_grids([{"chunk_id": f"note{i}", "fiscal_year": 2025, "table_markdown": md}
+                              for i, md in enumerate(debt_notes)])
+    return extract_audit_inputs(build_statement_grids(tsla_payloads()), 2025, [2023, 2024, 2025], debt_notes=notes)
+
+
+class TestFinanceLeasesSplitOutOfDebt(unittest.TestCase):
+    """Debt lines that merge finance leases take debt alone from the debt table that ties out to them."""
+
+    def test_01_both_years_take_debt_without_finance_leases(self):
+        result = _tsla([TSLA_DEBT_2025, TSLA_DEBT_2024])
+        self.assertEqual((result.balance[2025]["short_term_debt"], result.balance[2025]["long_term_debt"]), (1569.0, 6584.0))
+        self.assertEqual((result.balance[2024]["short_term_debt"], result.balance[2024]["long_term_debt"]), (2343.0, 5535.0))
+        self.assertEqual(
+            result.field_provenance["FY2025.long_term_debt"],
+            {"statement": "debt_note", "labels": ["Total debt"], "chunk_id": "note0", "filing_year": 2025},
+        )
+        self.assertFalse(any("finance leases" in w for w in result.warnings))
+
+    def test_02_a_table_that_does_not_tie_out_changes_nothing_and_warns(self):
+        result = _tsla([_tsla_debt_table((1500, 6500), (71, 152))])
+        self.assertEqual((result.balance[2025]["short_term_debt"], result.balance[2025]["long_term_debt"]), (1640.0, 6736.0))
+        self.assertIn("FY2025: debt lines include finance leases and no debt note splits them out.", result.warnings)
+
+    def test_03_without_a_debt_table_the_merged_lines_stay_and_warn(self):
+        result = _tsla([])
+        self.assertEqual(result.balance[2025]["long_term_debt"], 6736.0)
+        self.assertIn("FY2025: debt lines include finance leases and no debt note splits them out.", result.warnings)
+
+
+def _period_end_shares(balance_markdown, year):
+    grids = build_statement_grids({"balance_sheet": [{"chunk_id": "bs", "fiscal_year": year, "table_markdown": balance_markdown}]})
+    return {y: bs.get("period_end_shares_outstanding") for y, bs in extract_audit_inputs(grids, year).balance.items()}
+
+
+class TestPeriodEndShareCaptions(unittest.TestCase):
+    """The common stock caption, in each way filers word the period-end share count."""
+
+    def test_01_one_count_per_date(self):
+        # NVDA FY2026: each count is followed by its own date.
+        caption = ("Common stock, $0.001 par value; 80,000 shares authorized; 24,304 shares issued and outstanding "
+                   "as of January 25, 2026; 24,477 shares issued and outstanding as of January 26, 2025")
+        md = ("| | January 25, 2026 | January 26, 2025 |\n| :--- | :--- | :--- |\n"
+              f"| Total assets | 206,803 | 111,601 |\n| {caption} | 24 | 24 |")
+        self.assertEqual(_period_end_shares(md, 2026), {2026: 24304.0, 2025: 24477.0})
+
+    def test_02_numbers_after_the_words(self):
+        # AMZN FY2021 (before the 2022 split): the caption is split into rows.
+        md = ("| | December 31, 2020 | December 31, 2021 |\n| :--- | :--- | :--- |\n"
+              "| Total assets | 321,195 | 420,549 |\n| Common stock, $0.01 par value: | | |\n"
+              "| Issued shares — 527 and 532 | | |\n| Outstanding shares — 503 and 509 | 5 | 5 |")
+        self.assertEqual(_period_end_shares(md, 2021), {2021: 509.0, 2020: 503.0})
+
+    def test_03_a_count_per_column_still_wins_over_the_dates_that_follow_it(self):
+        # TSLA FY2025: "3,216 shares ... as of December 31, 2025" must not be read as the 2025 count.
+        caption = ("Common stock; $0.001 par value; 6,000 shares authorized; 3,751 and 3,216 shares issued and "
+                   "outstanding as of December 31, 2025 and 2024, respectively")
+        md = ("| | December 31, 2025 | December 31, 2024 |\n| :--- | :--- | :--- |\n"
+              f"| Total assets | 137,806 | 122,070 |\n| {caption} | 3 | 3 |")
+        self.assertEqual(_period_end_shares(md, 2025), {2025: 3751.0, 2024: 3216.0})
 
 
 class TestSecondFilerVocabulary(unittest.TestCase):

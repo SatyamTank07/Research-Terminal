@@ -10,11 +10,13 @@ from app.agents.specialized.financial_auditor.context.audit_inputs import (
 )
 from app.agents.specialized.financial_auditor.context.extract import (
     ExtractionResult,
+    build_note_grids,
     build_statement_grids,
     extract_audit_inputs,
 )
 from app.agents.specialized.financial_auditor.context.fetch import (
     STATEMENT_TYPES,
+    fetch_debt_note_tables,
     fetch_footnote_tables,
     fetch_statement_tables,
     resolve_audit_window,
@@ -31,10 +33,12 @@ __all__ = [
     "ExtractionResult",
     "PriorBalanceSheetInput",
     "STATEMENT_TYPES",
+    "build_note_grids",
     "build_statement_grids",
     "canonical_inputs",
     "check_audit_window",
     "extract_audit_inputs",
+    "fetch_debt_note_tables",
     "fetch_footnote_tables",
     "fetch_statement_tables",
     "gap_fill_transcribed_inputs",

@@ -34,10 +34,12 @@ from app.agents.specialized.financial_auditor.context import (
     BalanceSheetInput,
     ExtractionResult,
     PriorBalanceSheetInput,
+    build_note_grids,
     build_statement_grids,
     canonical_inputs,
     check_audit_window,
     extract_audit_inputs,
+    fetch_debt_note_tables,
     fetch_footnote_tables,
     fetch_statement_tables,
     gap_fill_transcribed_inputs,
@@ -264,7 +266,8 @@ class FinancialAuditorAgent:
                 f"No Item 8 statement tables were found for {ticker} FY{fiscal_year}; the audit needs the income "
                 "statement, balance sheet and cash flow statement."
             )
-        extraction, integrity = self._parse(tables, ticker, fiscal_year, target_years)
+        debt_notes = fetch_debt_note_tables(ticker, fiscal_year, available_fiscal_years)
+        extraction, integrity = self._parse(tables, debt_notes, ticker, fiscal_year, target_years)
 
         log: List[str] = []
         inputs, baseline = self._deterministic_baseline(extraction, integrity, ticker, fiscal_year)
@@ -346,12 +349,18 @@ class FinancialAuditorAgent:
     # ------------------------------------------------------------------
     @staticmethod
     def _parse(
-        tables: Dict[str, List[Dict[str, Any]]], ticker: str, fiscal_year: int, target_years: List[int]
+        tables: Dict[str, List[Dict[str, Any]]],
+        debt_notes: List[Dict[str, Any]],
+        ticker: str,
+        fiscal_year: int,
+        target_years: List[int],
     ) -> Tuple[Optional[ExtractionResult], Optional[StatementIntegrity]]:
         if not tables.get("income_statement"):
             return None, None
         try:
-            parsed = extract_audit_inputs(build_statement_grids(tables), fiscal_year, target_years)
+            parsed = extract_audit_inputs(
+                build_statement_grids(tables), fiscal_year, target_years, debt_notes=build_note_grids(debt_notes)
+            )
             return parsed, assess_statement_integrity(parsed)
         except Exception as e:
             logger.warning(f"Statement extraction failed for {ticker} FY{fiscal_year}: {e}")

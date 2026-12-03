@@ -27,6 +27,12 @@ FOOTNOTE_KEYWORDS = (
 FOOTNOTE_RESULTS_PER_KEYWORD = 4
 FOOTNOTE_CHAR_BUDGET = 20_000
 
+# The debt note: some filers fold the current portion of long-term debt into another balance-sheet line
+# ("Accrued expenses and other") and print the amount only in the note's debt roll-forward ("long-term debt");
+# others merge finance leases into their debt lines and split them out in a debt table ("total debt").
+DEBT_NOTE_KEYWORDS = ("long-term debt", "total debt")
+DEBT_NOTE_RESULTS = 10
+
 
 def resolve_audit_window(fiscal_year: int, available_fiscal_years: Optional[List[int]]) -> List[int]:
     """3 contiguous years by default; up to 5 when a filing exists for every year in the span."""
@@ -40,6 +46,12 @@ def resolve_audit_window(fiscal_year: int, available_fiscal_years: Optional[List
     return window
 
 
+def _filing_years(fiscal_year: int, available_fiscal_years: Optional[List[int]]) -> List[int]:
+    """The target filing and up to two prior filings, newest first."""
+    prior = sorted((y for y in (available_fiscal_years or []) if y < fiscal_year), reverse=True)
+    return [fiscal_year] + prior[: MAX_FILINGS - 1]
+
+
 def fetch_statement_tables(
     ticker: str,
     fiscal_year: int,
@@ -48,19 +60,46 @@ def fetch_statement_tables(
     """Retrieves the primary statements for the target filing and up to two prior filings (newest first)."""
     from app.database import SessionLocal
 
-    prior = sorted((y for y in (available_fiscal_years or []) if y < fiscal_year), reverse=True)
-    filing_years = [fiscal_year] + prior[: MAX_FILINGS - 1]
     tables: Dict[str, List[Dict[str, Any]]] = {st: [] for st in STATEMENT_TYPES}
     db = None
     try:
         db = SessionLocal()
-        for fy in filing_years:
+        for fy in _filing_years(fiscal_year, available_fiscal_years):
             for st in STATEMENT_TYPES:
                 for res in retrieve_10k_tables(ticker, fy, statement_type=st, limit=1, db=db):
                     tables[st].append(res.model_dump())
     except Exception as e:
         logger.warning(f"Statement pre-fetch failed for {ticker} FY{fiscal_year}: {e}")
         return {}
+    finally:
+        if db is not None:
+            db.close()
+    return tables
+
+
+def fetch_debt_note_tables(
+    ticker: str,
+    fiscal_year: int,
+    available_fiscal_years: Optional[List[int]],
+) -> List[Dict[str, Any]]:
+    """The tables matching `DEBT_NOTE_KEYWORDS` in each filing `fetch_statement_tables` reads (newest filing first,
+    each table once); extraction keeps only a debt note that ties out to the balance sheet. A failed search returns
+    what was found."""
+    from app.database import SessionLocal
+
+    tables: List[Dict[str, Any]] = []
+    seen = set()
+    db = None
+    try:
+        db = SessionLocal()
+        for fy in _filing_years(fiscal_year, available_fiscal_years):
+            for keyword in DEBT_NOTE_KEYWORDS:
+                for hit in retrieve_10k_tables(ticker, fy, keyword_filter=keyword, limit=DEBT_NOTE_RESULTS, db=db):
+                    if hit.chunk_id not in seen:
+                        seen.add(hit.chunk_id)
+                        tables.append(hit.model_dump())
+    except Exception as e:
+        logger.warning(f"Debt note fetch failed for {ticker} FY{fiscal_year}: {e}")
     finally:
         if db is not None:
             db.close()
