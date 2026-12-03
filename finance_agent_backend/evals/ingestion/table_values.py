@@ -106,6 +106,7 @@ def read_chunk(table: StoredTable) -> Chunk:
 
 @dataclass(frozen=True)
 class WrongNumber:
+    html_table: int  # position of the HTML table (stable across re-ingestion, unlike the stored chunk)
     table: str  # where it is stored ("Item 8 'title'"), or the HTML table's first row when it is not
     row: str  # the HTML row's labels
     reason: str
@@ -201,7 +202,7 @@ def grade_table(table: HtmlTable, chunk: Chunk) -> Grade:
             grade.labelled += 1
         elif j is not None:
             wrong["TEXT LOST"] = []
-        grade.wrong += [WrongNumber(chunk.where, _row_name(row), reason, tuple(values)) for reason, values in wrong.items()]
+        grade.wrong += [WrongNumber(table.position, chunk.where, _row_name(row), reason, tuple(values)) for reason, values in wrong.items()]
     return grade
 
 
@@ -215,7 +216,7 @@ def _not_stored(table: HtmlTable) -> Grade:
     facts = table.facts
     grade = Grade(numbers=len(facts), placed_of=sum(not f.caption for f in facts), rows=len(table.rows))
     where = f"HTML table {table.position} '{_row_name(table.rows[0])[:60]}'"
-    grade.wrong = [WrongNumber(where, _row_name(row), "NOT STORED", tuple(f.value for f in row.facts)) for row in table.rows]
+    grade.wrong = [WrongNumber(table.position, where, _row_name(row), "NOT STORED", tuple(f.value for f in row.facts)) for row in table.rows]
     return grade
 
 

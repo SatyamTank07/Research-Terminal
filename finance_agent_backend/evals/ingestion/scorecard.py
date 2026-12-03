@@ -8,18 +8,23 @@ XBRL concepts, is stored as a table and that the Auditor's table search returns 
 Step 18 checks every XBRL-tagged table of the same HTML against its stored chunk: each number stored with its sign, in
 its row and column, and each row with all its text cells; every wrong number is listed with its reason.
 Prints one row per filing, the Layer 0 score (filings whose every verified check passed) with a pass rate per check,
-every failed check and every unverified one (no answer key: neither pass nor fail, left out of the scores).
+every failed check and every unverified one (no answer key: neither pass nor fail, left out of the scores), then what
+changed against the saved baseline (`evals/baselines/ingestion.json`).
 
 Usage (inside the backend container; SEC_USER_AGENT is needed only to download the SEC index or a filing):
-    docker exec finance_agent python -m evals.ingestion.scorecard [--ticker AMZN] [--refresh-sec]
+    docker exec finance_agent python -m evals.ingestion.scorecard [--ticker AMZN] [--refresh-sec] [--save-baseline]
 """
 
 import argparse
 import os
-from typing import Dict, List, Tuple
+from dataclasses import dataclass
+from datetime import date
+from typing import Dict, List, Optional
 
 from evals.extraction.printing import print_table
 from evals.extraction.sec_xbrl import cik
+from evals.ingestion import baseline
+from evals.ingestion.baseline import Baseline, Case, Diff, Wrong
 from evals.ingestion.check import CheckResult, clean_filings, failures, pass_rate_by_check, unverified
 from evals.ingestion.filing_dates import check_filing_dates
 from evals.ingestion.filing_html import filing_html
@@ -48,9 +53,16 @@ LEGEND = (
 )
 
 
-def _check(
-    filing: StoredFiling, index: List[IndexedFiling], company_cik: int, user_agent
-) -> Tuple[List[CheckResult], List[WrongNumber]]:
+@dataclass(frozen=True)
+class FilingRun:
+    filing: StoredFiling
+    checks: List[CheckResult]
+    wrong: List[Wrong]
+    accession: Optional[str]  # of the SEC 10-K it was matched to
+    html: Optional[str]  # file name of the original HTML graded against
+
+
+def _check(filing: StoredFiling, index: List[IndexedFiling], company_cik: int, user_agent) -> FilingRun:
     sec, checks = check_filing_dates(filing, index)
     html = filing_html(filing, sec, company_cik, user_agent)
     wrong: List[WrongNumber] = []
@@ -58,7 +70,7 @@ def _check(
         names = [f"item_{item.lower()}" for item in REQUIRED_ITEMS]
         names += [f"{CHECK_PREFIX[st]}_{kind}" for st in STATEMENTS for kind in ("stored", "findable")]
         names += list(TABLE_CHECKS)
-        checks += [CheckResult(name, False, "no original HTML saved or findable", "NO HTML") for name in names]
+        checks += [CheckResult(name, False, "no original HTML saved or findable", baseline.NO_HTML) for name in names]
     else:
         tables = stored_tables(filing)
         checks += check_sections(read_sections(html), stored_text_by_label(filing))
@@ -66,14 +78,40 @@ def _check(
         table_checks, wrong = check_table_values(read_tables(html), tables)
         checks += table_checks
     print(f"  FY{filing.fiscal_year}: {sec.accession + ' filed ' + sec.filed if sec else 'not in the SEC index'}", flush=True)
-    return checks, wrong
+    rows = [Wrong(filing.ticker, filing.fiscal_year, w.html_table, w.row, w.reason, w.table, w.values) for w in wrong]
+    return FilingRun(filing, checks, rows, sec.accession if sec else None, html.name if html else None)
+
+
+def _print_diff(saved: Baseline, changes: Diff) -> None:
+    print(f"vs baseline of {saved.run_on}: {changes.before} -> {changes.after} filings clean")
+    for title, items in (
+        ("REGRESSED (PASS -> FAIL)", changes.regressed),
+        ("FIXED (FAIL -> PASS)", changes.fixed),
+        ("WORSE (still FAIL, % down)", changes.worse),
+        ("BETTER (still FAIL, % up)", changes.better),
+        ("CHANGED (still FAIL, no % to compare)", changes.changed),
+        ("ANSWER KEY CHANGED (to or from UNVERIFIED / NO HTML)", changes.key_changed),
+    ):
+        print(f"{title} ({len(items)}):")
+        for change in items:
+            print(f"  {change.line()}")
+    for title, rows in (("NEW WRONG TABLE NUMBERS", changes.new_wrong), ("WRONG TABLE NUMBERS GONE", changes.gone_wrong)):
+        print(f"{title} ({len(rows)} rows):")
+        for row in rows:
+            print(f"  {row.label()}")
+    for title, cases in (("NEW CASES", changes.added), ("CASES GONE", changes.removed)):
+        if cases:
+            print(f"{title} ({len(cases)}): {', '.join(case.label() for case in cases)}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--ticker", help="only this company's filings")
     parser.add_argument("--refresh-sec", action="store_true", help="download the SEC index again instead of reading the cache")
+    parser.add_argument("--save-baseline", action="store_true", help="save this run as the baseline later runs compare with")
     args = parser.parse_args()
+    if args.save_baseline and args.ticker:
+        raise SystemExit("--save-baseline needs the full run: a --ticker run would drop the other companies from it.")
 
     filings = stored_10ks(args.ticker)
     if not filings:
@@ -81,41 +119,51 @@ def main() -> None:
 
     user_agent = os.getenv("SEC_USER_AGENT")
     indexes: Dict[str, List[IndexedFiling]] = {}
-    results: List[Tuple[StoredFiling, List[CheckResult]]] = []
-    wrong_numbers: List[Tuple[StoredFiling, List[WrongNumber]]] = []
+    downloaded: Dict[str, str] = {}
+    runs: List[FilingRun] = []
     for filing in filings:
         if filing.ticker not in indexes:
             indexes[filing.ticker], downloaded_on = annual_report_index(filing.ticker, user_agent, refresh=args.refresh_sec)
-            print(f"{filing.ticker}: SEC filing index downloaded {downloaded_on.isoformat()}", flush=True)
-        checks, wrong = _check(filing, indexes[filing.ticker], cik(filing.ticker, user_agent, False), user_agent)
-        results.append((filing, checks))
-        wrong_numbers.append((filing, wrong))
+            downloaded[filing.ticker] = downloaded_on.isoformat()
+            print(f"{filing.ticker}: SEC filing index downloaded {downloaded[filing.ticker]}", flush=True)
+        runs.append(_check(filing, indexes[filing.ticker], cik(filing.ticker, user_agent, False), user_agent))
 
     print()
-    header = ["filing"] + [r.check for r in results[0][1]]
-    print_table(header, [[filing.label] + [r.shown for r in checks] for filing, checks in results])
+    header = ["filing"] + [r.check for r in runs[0].checks]
+    print_table(header, [[run.filing.label] + [r.shown for r in run.checks] for run in runs])
     print(LEGEND)
     print()
-    checks_only = [checks for _, checks in results]
+    checks_only = [run.checks for run in runs]
     print(f"Layer 0 ingestion score: {clean_filings(checks_only)} filings clean")
     print("By check:")
     for name, rate in pass_rate_by_check(checks_only).items():
         print(f"  {name}: {rate}")
-    failed = failures((filing.label, checks) for filing, checks in results)
+    failed = failures((run.filing.label, run.checks) for run in runs)
     print(f"FAILs ({len(failed)}):")
     for line in failed:
         print(f"  {line}")
-    unknown = unverified((filing.label, checks) for filing, checks in results)
+    unknown = unverified((run.filing.label, run.checks) for run in runs)
     if unknown:
         print(f"UNVERIFIED ({len(unknown)}):")
         for line in unknown:
             print(f"  {line}")
-    listed = [(filing, w) for filing, wrong in wrong_numbers for w in wrong]
-    if listed:
-        print(f"WRONG TABLE NUMBERS ({len(listed)} rows):")
-        for filing, w in listed:
-            values = ", ".join(f"{v:,g}" for v in w.values)
-            print(f"  {filing.label} {w.table} / {w.row}: {w.reason}" + (f" ({values})" if values else ""))
+    wrong = [row for run in runs for row in run.wrong]
+    if wrong:
+        print(f"WRONG TABLE NUMBERS ({len(wrong)} rows):")
+        for row in wrong:
+            print(f"  {row.label()}")
+
+    print()
+    cases = [Case.of(run.filing.ticker, run.filing.fiscal_year, r) for run in runs for r in run.checks]
+    saved = baseline.load()
+    if saved is None:
+        print(f"No baseline saved yet at {baseline.BASELINE_PATH}.")
+    else:
+        _print_diff(saved, baseline.diff(saved, cases, wrong))
+    if args.save_baseline:
+        provenance = {run.filing.label: {"accession": run.accession, "html": run.html} for run in runs}
+        baseline.save(Baseline(date.today().isoformat(), downloaded, provenance, tuple(cases), tuple(wrong)))
+        print(f"Saved this run as the baseline: {baseline.BASELINE_PATH}")
 
 
 if __name__ == "__main__":
