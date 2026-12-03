@@ -37,6 +37,33 @@ def stored_text_by_label(filing: StoredFiling) -> Dict[str, str]:
         db.close()
 
 
+@dataclass(frozen=True)
+class StoredTable:
+    chunk_id: str
+    item: str  # the label it is stored under ("Item 8", "Cover Page"...)
+    content: str
+
+
+def stored_tables(filing: StoredFiling) -> List[StoredTable]:
+    """Every stored table chunk of the filing, in filing order."""
+    db = SessionLocal()
+    try:
+        rows = (
+            db.query(DocumentChunk.id, DocumentChunk.item, DocumentChunk.content)
+            .join(Document, Document.id == DocumentChunk.document_id)
+            .filter(
+                Document.ticker == filing.ticker,
+                Document.fiscal_year == filing.fiscal_year,
+                Document.filing_type == "10-K",
+                DocumentChunk.chunk_type == "table",
+            )
+            .order_by(DocumentChunk.chunk_index)
+        )
+        return [StoredTable(str(chunk_id), label or "", content) for chunk_id, label, content in rows]
+    finally:
+        db.close()
+
+
 def stored_10ks(ticker: Optional[str] = None) -> List[StoredFiling]:
     """Every stored 10-K (one company's when `ticker` is given), by ticker then fiscal year."""
     db = SessionLocal()

@@ -9,7 +9,8 @@ its words stored under the item's label:
               nothing to lose, so it passes whether or not the pointer line was stored (PASS);
   UNPLACED    the item points to a part of the filing outside the numbered items (e.g. a separate "Financial Table
               of Contents"), so no item label leads to its content (FAIL);
-  UNVERIFIED  no heading for the item in the HTML, but chunks are stored under its label (PASS, nothing to compare);
+  UNVERIFIED  no heading for the item in the HTML, but chunks are stored under its label (UNVERIFIED: nothing to
+              compare, neither pass nor fail);
   NOT FOUND   no heading in the HTML and nothing stored under the label (FAIL; the 10-K form requires the item).
 A share above 100% (a neighbouring section stored under the label too) is shown, not graded: nothing is lost.
 """
@@ -52,7 +53,7 @@ class SectionStatus(str, Enum):
     NOT_FOUND = "NOT FOUND"
 
 
-PASSING = {SectionStatus.STORED, SectionStatus.REFERENCED, SectionStatus.UNVERIFIED}
+PASSING = {SectionStatus.STORED, SectionStatus.REFERENCED}
 
 
 def is_pointer(section: HtmlSection) -> bool:
@@ -72,7 +73,8 @@ def points_inside(section: HtmlSection) -> bool:
 
 def grade_item(item: str, html: Optional[HtmlSection], stored_words: int) -> CheckResult:
     def result(status: SectionStatus, detail: str, cell: Optional[str] = None) -> CheckResult:
-        return CheckResult(f"item_{item.lower()}", status in PASSING, f"{status.value}: {detail}", cell or status.value)
+        passed = None if status is SectionStatus.UNVERIFIED else status in PASSING
+        return CheckResult(f"item_{item.lower()}", passed, f"{status.value}: {detail}", cell or status.value)
 
     if html is None:
         if stored_words:

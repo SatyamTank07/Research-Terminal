@@ -3,8 +3,10 @@
 Step 15 checks that each stored filing is the SEC 10-K it claims to be, with the right period end and fiscal year.
 Step 16 checks that each key item (1, 1A, 3, 7, 7A, 8) is stored, complete and under its own label, against the
 same item read from the original HTML (downloaded into data/sec_filings/ when not saved yet).
-Prints one row per filing, the Layer 0 score (filings whose every check passed) with a pass rate per check, and
-every failed check.
+Step 17 checks that each primary statement (income statement, balance sheet, cash flow), found in the same HTML by its
+XBRL concepts, is stored as a table and that the Auditor's table search returns it.
+Prints one row per filing, the Layer 0 score (filings whose every verified check passed) with a pass rate per check,
+every failed check and every unverified one (no answer key: neither pass nor fail, left out of the scores).
 
 Usage (inside the backend container; SEC_USER_AGENT is needed only to download the SEC index or a filing):
     docker exec finance_agent python -m evals.ingestion.scorecard [--ticker AMZN] [--refresh-sec]
@@ -16,19 +18,25 @@ from typing import Dict, List, Tuple
 
 from evals.extraction.printing import print_table
 from evals.extraction.sec_xbrl import cik
-from evals.ingestion.check import CheckResult, clean_filings, failures, pass_rate_by_check
+from evals.ingestion.check import CheckResult, clean_filings, failures, pass_rate_by_check, unverified
 from evals.ingestion.filing_dates import check_filing_dates
 from evals.ingestion.filing_html import filing_html
 from evals.ingestion.html_sections import read_sections
+from evals.ingestion.html_statements import STATEMENTS, read_statements
 from evals.ingestion.sec_index import IndexedFiling, annual_report_index
 from evals.ingestion.sections import REQUIRED_ITEMS, check_sections
-from evals.ingestion.stored import StoredFiling, stored_10ks, stored_text_by_label
+from evals.ingestion.statements import CHECK_PREFIX, check_statements, picked_chunks
+from evals.ingestion.stored import StoredFiling, stored_10ks, stored_tables, stored_text_by_label
 
-SECTIONS_LEGEND = (
+LEGEND = (
     "items: N% = share of the HTML item's words stored under its label (PASS >= 95%; over 100% = a neighbour stored\n"
     "  there too); PART = below 95%, text lost; REF = pointer to a Note / Item / MD&A / statements; UNPLACED = points\n"
     "  outside the numbered items; MISSING = nothing stored; NOT FOUND = no heading in the HTML, nothing stored;\n"
-    "  UNVERIFIED = stored, no HTML heading to compare."
+    "  UNVERIFIED = stored, no HTML heading to compare (neither pass nor fail, left out of the scores).\n"
+    "statements: <st>_stored N% = share of the statement's numbers in one stored table chunk (PASS >= 95%); SPLIT N% =\n"
+    "  over neighbouring chunks; PART = numbers lost. <st>_findable: FOUND = the table search returns it; 1 PIECE =\n"
+    "  one chunk of a split statement; WRONG N% = another table (N% = statement numbers in it); NONE = nothing returned;\n"
+    "  UNVERIFIED = no statement found in the HTML to compare (neither pass nor fail, left out of the scores)."
 )
 
 
@@ -36,9 +44,12 @@ def _check(filing: StoredFiling, index: List[IndexedFiling], company_cik: int, u
     sec, checks = check_filing_dates(filing, index)
     html = filing_html(filing, sec, company_cik, user_agent)
     if html is None:
-        checks += [CheckResult(f"item_{item.lower()}", False, "no original HTML saved or findable", "NO HTML") for item in REQUIRED_ITEMS]
+        names = [f"item_{item.lower()}" for item in REQUIRED_ITEMS]
+        names += [f"{CHECK_PREFIX[st]}_{kind}" for st in STATEMENTS for kind in ("stored", "findable")]
+        checks += [CheckResult(name, False, "no original HTML saved or findable", "NO HTML") for name in names]
     else:
         checks += check_sections(read_sections(html), stored_text_by_label(filing))
+        checks += check_statements(read_statements(html), stored_tables(filing), picked_chunks(filing.ticker, filing.fiscal_year))
     print(f"  FY{filing.fiscal_year}: {sec.accession + ' filed ' + sec.filed if sec else 'not in the SEC index'}", flush=True)
     return checks
 
@@ -65,7 +76,7 @@ def main() -> None:
     print()
     header = ["filing"] + [r.check for r in results[0][1]]
     print_table(header, [[filing.label] + [r.shown for r in checks] for filing, checks in results])
-    print(SECTIONS_LEGEND)
+    print(LEGEND)
     print()
     checks_only = [checks for _, checks in results]
     print(f"Layer 0 ingestion score: {clean_filings(checks_only)} filings clean")
@@ -76,6 +87,11 @@ def main() -> None:
     print(f"FAILs ({len(failed)}):")
     for line in failed:
         print(f"  {line}")
+    unknown = unverified((filing.label, checks) for filing, checks in results)
+    if unknown:
+        print(f"UNVERIFIED ({len(unknown)}):")
+        for line in unknown:
+            print(f"  {line}")
 
 
 if __name__ == "__main__":

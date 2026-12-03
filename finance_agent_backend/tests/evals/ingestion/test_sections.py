@@ -65,9 +65,9 @@ class GradeItemTests(unittest.TestCase):
 
         self.assertEqual(_status(grade_item("3", long_section, 0)), "MISSING")
 
-    def test_no_heading_in_the_html_passes_only_when_something_is_stored(self):
+    def test_no_heading_in_the_html_is_unverified_when_something_is_stored_else_fails(self):
         self.assertEqual(_status(grade_item("1A", None, 5000)), "UNVERIFIED")
-        self.assertTrue(grade_item("1A", None, 5000).passed)
+        self.assertIsNone(grade_item("1A", None, 5000).passed)
         self.assertEqual(_status(grade_item("1A", None, 0)), "NOT FOUND")
         self.assertFalse(grade_item("1A", None, 0).passed)
 
