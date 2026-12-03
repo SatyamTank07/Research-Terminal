@@ -31,7 +31,7 @@ class NumberValueTests(unittest.TestCase):
 
     def test_words_and_dashes_are_no_number(self):
         self.assertIsNone(number_value("no"))
-        self.assertIsNone(number_value("â€”"))
+        self.assertIsNone(number_value("—"))
 
     def test_stored_text_numbers_are_normalized_like_the_facts(self):
         self.assertEqual(numbers_in("| Basic | 2,407.40 | (470) | $0.83 |"), ["2407.4", "470", "0.83"])

@@ -5,6 +5,8 @@ Step 16 checks that each key item (1, 1A, 3, 7, 7A, 8) is stored, complete and u
 same item read from the original HTML (downloaded into data/sec_filings/ when not saved yet).
 Step 17 checks that each primary statement (income statement, balance sheet, cash flow), found in the same HTML by its
 XBRL concepts, is stored as a table and that the Auditor's table search returns it.
+Step 18 checks every XBRL-tagged table of the same HTML against its stored chunk: each number stored with its sign, in
+its row and column, and each row with all its text cells; every wrong number is listed with its reason.
 Prints one row per filing, the Layer 0 score (filings whose every verified check passed) with a pass rate per check,
 every failed check and every unverified one (no answer key: neither pass nor fail, left out of the scores).
 
@@ -23,10 +25,12 @@ from evals.ingestion.filing_dates import check_filing_dates
 from evals.ingestion.filing_html import filing_html
 from evals.ingestion.html_sections import read_sections
 from evals.ingestion.html_statements import STATEMENTS, read_statements
+from evals.ingestion.html_tables import read_tables
 from evals.ingestion.sec_index import IndexedFiling, annual_report_index
 from evals.ingestion.sections import REQUIRED_ITEMS, check_sections
 from evals.ingestion.statements import CHECK_PREFIX, check_statements, picked_chunks
 from evals.ingestion.stored import StoredFiling, stored_10ks, stored_tables, stored_text_by_label
+from evals.ingestion.table_values import CHECKS as TABLE_CHECKS, WrongNumber, check_table_values
 
 LEGEND = (
     "items: N% = share of the HTML item's words stored under its label (PASS >= 95%; over 100% = a neighbour stored\n"
@@ -36,22 +40,33 @@ LEGEND = (
     "statements: <st>_stored N% = share of the statement's numbers in one stored table chunk (PASS >= 95%); SPLIT N% =\n"
     "  over neighbouring chunks; PART = numbers lost. <st>_findable: FOUND = the table search returns it; 1 PIECE =\n"
     "  one chunk of a split statement; WRONG N% = another table (N% = statement numbers in it); NONE = nothing returned;\n"
-    "  UNVERIFIED = no statement found in the HTML to compare (neither pass nor fail, left out of the scores)."
+    "  UNVERIFIED = no statement found in the HTML to compare (neither pass nor fail, left out of the scores).\n"
+    "tables (every XBRL-tagged HTML table vs its stored chunk, PASS >= 99%): table_values = numbers stored with their\n"
+    "  sign; table_cells = numbers in their row (found by its first label) and column; table_labels = rows keeping all\n"
+    "  their text cells. Wrong numbers: NOT STORED, VALUE, ROUNDED, SIGN, CAPTION (number in a label lost), ROW LOST,\n"
+    "  WRONG CELL, TEXT LOST."
 )
 
 
-def _check(filing: StoredFiling, index: List[IndexedFiling], company_cik: int, user_agent) -> List[CheckResult]:
+def _check(
+    filing: StoredFiling, index: List[IndexedFiling], company_cik: int, user_agent
+) -> Tuple[List[CheckResult], List[WrongNumber]]:
     sec, checks = check_filing_dates(filing, index)
     html = filing_html(filing, sec, company_cik, user_agent)
+    wrong: List[WrongNumber] = []
     if html is None:
         names = [f"item_{item.lower()}" for item in REQUIRED_ITEMS]
         names += [f"{CHECK_PREFIX[st]}_{kind}" for st in STATEMENTS for kind in ("stored", "findable")]
+        names += list(TABLE_CHECKS)
         checks += [CheckResult(name, False, "no original HTML saved or findable", "NO HTML") for name in names]
     else:
+        tables = stored_tables(filing)
         checks += check_sections(read_sections(html), stored_text_by_label(filing))
-        checks += check_statements(read_statements(html), stored_tables(filing), picked_chunks(filing.ticker, filing.fiscal_year))
+        checks += check_statements(read_statements(html), tables, picked_chunks(filing.ticker, filing.fiscal_year))
+        table_checks, wrong = check_table_values(read_tables(html), tables)
+        checks += table_checks
     print(f"  FY{filing.fiscal_year}: {sec.accession + ' filed ' + sec.filed if sec else 'not in the SEC index'}", flush=True)
-    return checks
+    return checks, wrong
 
 
 def main() -> None:
@@ -67,11 +82,14 @@ def main() -> None:
     user_agent = os.getenv("SEC_USER_AGENT")
     indexes: Dict[str, List[IndexedFiling]] = {}
     results: List[Tuple[StoredFiling, List[CheckResult]]] = []
+    wrong_numbers: List[Tuple[StoredFiling, List[WrongNumber]]] = []
     for filing in filings:
         if filing.ticker not in indexes:
             indexes[filing.ticker], downloaded_on = annual_report_index(filing.ticker, user_agent, refresh=args.refresh_sec)
             print(f"{filing.ticker}: SEC filing index downloaded {downloaded_on.isoformat()}", flush=True)
-        results.append((filing, _check(filing, indexes[filing.ticker], cik(filing.ticker, user_agent, False), user_agent)))
+        checks, wrong = _check(filing, indexes[filing.ticker], cik(filing.ticker, user_agent, False), user_agent)
+        results.append((filing, checks))
+        wrong_numbers.append((filing, wrong))
 
     print()
     header = ["filing"] + [r.check for r in results[0][1]]
@@ -92,6 +110,12 @@ def main() -> None:
         print(f"UNVERIFIED ({len(unknown)}):")
         for line in unknown:
             print(f"  {line}")
+    listed = [(filing, w) for filing, wrong in wrong_numbers for w in wrong]
+    if listed:
+        print(f"WRONG TABLE NUMBERS ({len(listed)} rows):")
+        for filing, w in listed:
+            values = ", ".join(f"{v:,g}" for v in w.values)
+            print(f"  {filing.label} {w.table} / {w.row}: {w.reason}" + (f" ({values})" if values else ""))
 
 
 if __name__ == "__main__":
