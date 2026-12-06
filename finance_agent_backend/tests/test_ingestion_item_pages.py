@@ -92,10 +92,29 @@ class _ParsedFilingCase(unittest.TestCase):
         with open(path, "w", encoding="utf-8") as f:
             f.write(f"<html><body>{HEADER}{body}</body></html>")
         metadata, sections = SECParser().parse(path)
+        self.sections = sections
         text = defaultdict(list)
         for section in sections:
             text[section.item].extend(b.content for b in section.blocks)
         return metadata, {item: "\n".join(parts) for item, parts in text.items()}
+
+
+# Item 1 keeps its heading, Item 1A is placed from the index (pages 2-3), and the index page itself is no item's.
+HEADING_THEN_PLACED = (
+    page(1, "Item 1. Business", "Example makes widgets for customers around the world.")
+    + page(2, "RISK FACTORS", "Demand for widgets may fall in a recession.")
+    + page(3, "Suppliers may fail to deliver parts on time.")
+    + "{after}"
+    + page(60, "FORM 10-K CROSS-REFERENCE INDEX",
+           "<table>"
+           "<tr><td>1</td><td>ITEM 1</td><td>Business</td></tr>"
+           "<tr><td>2 - 3</td><td>ITEM 1A.</td><td>Risk Factors</td></tr>"
+           "<tr><td>5</td><td>ITEM 2</td><td>Properties</td></tr>"
+           "<tr><td>5</td><td>ITEM 3</td><td>Legal Proceedings</td></tr>"
+           "<tr><td>6</td><td>ITEM 7</td><td>Management's Discussion and Analysis of Financial Condition and Results of Operations</td></tr>"
+           "<tr><td>7</td><td>ITEM 8</td><td>Financial Statements and Supplementary Data</td></tr>"
+           "</table>")
+)
 
 
 class ItemPagesTests(_ParsedFilingCase):
@@ -130,6 +149,23 @@ class ItemPagesTests(_ParsedFilingCase):
             if item != "Cover Page":
                 self.assertNotIn("annual report restates", printed)
                 self.assertNotIn("Second annual report page", printed)
+
+    def test_text_no_range_covers_after_placed_content_does_not_reopen_the_last_heading_item(self):
+        _, text = self.parse(HEADING_THEN_PLACED.format(after=page(4, "A closing letter nobody indexed.")))
+
+        self.assertIn("Demand for widgets", text["Item 1A"])
+        self.assertIn("Example makes widgets", text["Item 1"])
+        for item, printed in text.items():
+            if item != "Cover Page":
+                self.assertNotIn("closing letter", printed)
+                self.assertNotIn("CROSS-REFERENCE INDEX", printed)
+        self.assertEqual([s.heading for s in self.sections if s.item == "Item 1"], ["Item 1. Business"])
+
+    def test_a_part_heading_after_placed_content_does_not_make_the_placed_item_the_flow(self):
+        _, text = self.parse(HEADING_THEN_PLACED.format(after=page(4, "PART II", "A closing letter nobody indexed.")))
+
+        self.assertNotIn("closing letter", text["Item 1A"])
+        self.assertNotIn("closing letter", text["Item 1"])
 
     def test_a_filing_with_only_a_cross_reference_index_gets_its_items_from_it(self):
         metadata, text = self.parse(INTEGRATED)

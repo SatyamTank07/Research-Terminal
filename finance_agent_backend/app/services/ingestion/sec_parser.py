@@ -808,12 +808,16 @@ class SECParser:
                 )
                 current_blocks = []
 
-        flow: Tuple[Optional[str], str, str] = (current_item, current_title, current_heading)  # set by the headings
+        outside = (current_item, current_title, current_heading)  # text no heading and no index range claims
+        flow: Tuple[Optional[str], str, str] = outside  # set by the headings
         for event in events:
-            # An event the filing's own index places in an item goes there; the heading flow resumes after it.
+            # An event the filing's own index places in an item goes there. The heading flow ends with it: text no
+            # range covers after placed content is outside the items, not the last heading's item reopened (its
+            # heading line stored again); the next heading starts a flow again.
             wanted = flow
             if event.placed_item:
                 wanted = (event.placed_item, item_pages.ITEM_TITLES.get(event.placed_item.replace("Item ", ""), ""), "")
+                flow = outside
             if event.kind in ("text", "table") and wanted[0] != current_item:
                 flush_section()
                 current_item, current_title, current_heading = wanted
@@ -822,7 +826,7 @@ class SECParser:
                 current_part = event.label
                 current_title = f"{current_part} Overview"
                 current_heading = ""
-                flow = (current_item, current_title, current_heading)
+                flow = (flow[0], current_title, current_heading)
             elif event.kind == "item":
                 flush_section()
                 current_item = event.label
