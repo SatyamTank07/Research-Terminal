@@ -22,7 +22,7 @@ from datetime import date
 from typing import Dict, List, Optional
 
 from evals.extraction.printing import print_table
-from evals.extraction.sec_xbrl import cik
+from evals.filing_cik import company_cik
 from evals.ingestion import baseline
 from evals.ingestion.baseline import Baseline, Case, Diff, Wrong
 from evals.ingestion.check import CheckResult, clean_filings, failures, pass_rate_by_check, unverified
@@ -127,13 +127,17 @@ def main() -> None:
     user_agent = os.getenv("SEC_USER_AGENT")
     indexes: Dict[str, List[IndexedFiling]] = {}
     downloaded: Dict[str, str] = {}
+    ciks: Dict[str, int] = {}
     runs: List[FilingRun] = []
     for filing in filings:
         if filing.ticker not in indexes:
-            indexes[filing.ticker], downloaded_on = annual_report_index(filing.ticker, user_agent, refresh=args.refresh_sec)
+            ciks[filing.ticker] = company_cik(filing.ticker, user_agent, False)
+            indexes[filing.ticker], downloaded_on = annual_report_index(
+                filing.ticker, user_agent, refresh=args.refresh_sec, company_cik=ciks[filing.ticker]
+            )
             downloaded[filing.ticker] = downloaded_on.isoformat()
             print(f"{filing.ticker}: SEC filing index downloaded {downloaded[filing.ticker]}", flush=True)
-        runs.append(_check(filing, indexes[filing.ticker], cik(filing.ticker, user_agent, False), user_agent))
+        runs.append(_check(filing, indexes[filing.ticker], ciks[filing.ticker], user_agent))
 
     print()
     header = ["filing"] + [r.check for r in runs[0].checks]

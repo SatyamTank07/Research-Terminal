@@ -45,9 +45,12 @@ def cik(ticker: str, user_agent: Optional[str], refresh: bool) -> int:
     raise SystemExit(f"{ticker} is not in the SEC ticker list.")
 
 
-def us_gaap_facts(ticker: str, user_agent: Optional[str], refresh: bool = False) -> Tuple[Dict[str, Any], date]:
-    """Every us-gaap fact the company has filed, keyed by tag, and the day the SEC file was downloaded."""
-    company_cik = cik(ticker, user_agent, refresh)
+def us_gaap_facts(ticker: str, user_agent: Optional[str], refresh: bool = False,
+                  company_cik: Optional[int] = None) -> Tuple[Dict[str, Any], date]:
+    """Every us-gaap fact the company has filed, keyed by tag, and the day the SEC file was downloaded; read under
+    `company_cik` (the filing's own, evals.filing_cik) when given, else the ticker's."""
+    if company_cik is None:
+        company_cik = cik(ticker, user_agent, refresh)
     company, downloaded_on = sec_get(COMPANY_FACTS_URL.format(cik=company_cik), f"CIK{company_cik:010d}.json", user_agent, refresh)
     return company.get("facts", {}).get("us-gaap", {}), downloaded_on
 

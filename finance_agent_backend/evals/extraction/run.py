@@ -24,6 +24,7 @@ from evals.extraction.filing_check import check_filing, load_filing
 from evals.extraction.printing import WHERE_LEGEND, print_table
 from evals.extraction.sec_xbrl import us_gaap_facts
 from evals.extraction.valuation_bridge.per_share_impact import Impact, per_share_impact
+from evals.filing_cik import company_cik
 
 
 def _sec_facts_used(field: XbrlField, answer: Optional[SecAnswer]) -> str:
@@ -66,7 +67,10 @@ def main() -> None:
     args = parser.parse_args()
 
     filing = load_filing(args.ticker.upper(), args.fiscal_year)
-    us_gaap, downloaded_on = us_gaap_facts(filing.ticker, os.getenv("SEC_USER_AGENT"), refresh=args.refresh_sec)
+    user_agent = os.getenv("SEC_USER_AGENT")
+    us_gaap, downloaded_on = us_gaap_facts(
+        filing.ticker, user_agent, refresh=args.refresh_sec, company_cik=company_cik(filing.ticker, user_agent, False)
+    )
     accession, checked = check_filing(filing, us_gaap)
 
     print(f"SEC answer key downloaded {downloaded_on.isoformat()} (--refresh-sec to download again)")

@@ -36,13 +36,15 @@ def _annual_reports(page: Dict[str, Any]) -> List[IndexedFiling]:
     ]
 
 
-def annual_report_index(ticker: str, user_agent: Optional[str], refresh: bool = False) -> Tuple[List[IndexedFiling], date]:
+def annual_report_index(ticker: str, user_agent: Optional[str], refresh: bool = False,
+                        company_cik: Optional[int] = None) -> Tuple[List[IndexedFiling], date]:
     """Every 10-K and 10-K/A the company filed, newest first, and the day the index was downloaded.
 
     The main submissions file lists only the latest ~1,000 filings; older ones sit on the pages it names under
     `files`, all read so an old stored 10-K is still found.
     """
-    company_cik = cik(ticker, user_agent, refresh)
+    if company_cik is None:  # the filing's own CIK (evals.filing_cik) when known, else the ticker's
+        company_cik = cik(ticker, user_agent, refresh)
     submissions, downloaded_on = sec_get(
         SUBMISSIONS_URL.format(cik=company_cik), f"CIK{company_cik:010d}-submissions.json", user_agent, refresh
     )

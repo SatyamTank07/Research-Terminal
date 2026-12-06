@@ -15,6 +15,7 @@ from datetime import date
 from typing import Dict, List, Optional, Tuple
 
 from evals.extraction import baseline
+from evals.filing_cik import company_cik
 from evals.ingestion.sample import scope_tickers
 from evals.extraction.baseline import Baseline, Case, Change, Diff
 from evals.extraction.compare import Band
@@ -117,7 +118,10 @@ def main() -> None:
     results: List[Tuple[IngestedFiling, List[CheckedField]]] = []
     for ticker, fiscal_year in filings:
         if ticker not in us_gaap_by_ticker:
-            us_gaap_by_ticker[ticker], downloaded_on = us_gaap_facts(ticker, os.getenv("SEC_USER_AGENT"), refresh=args.refresh_sec)
+            user_agent = os.getenv("SEC_USER_AGENT")
+            us_gaap_by_ticker[ticker], downloaded_on = us_gaap_facts(
+                ticker, user_agent, refresh=args.refresh_sec, company_cik=company_cik(ticker, user_agent, False)
+            )
             downloaded[ticker] = downloaded_on.isoformat()
             print(f"{ticker}: SEC answer key downloaded {downloaded[ticker]}")
         filing = load_filing(ticker, fiscal_year)
