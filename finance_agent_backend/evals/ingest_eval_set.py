@@ -8,9 +8,13 @@ The run is slow on purpose and never stops halfway: SEC calls are spaced out, ev
 retried with growing waits, a filing that still fails is reported at the end while the run moves on, and a
 filing already ingested (same ticker and period end) or already downloaded is skipped, so a rerun resumes.
 
+`--reingest-sample` instead ingests the fixed ingestion-fix sample (`evals.ingestion.sample`) again from the HTML
+already saved, replacing what is stored, so a parser change can be measured on it; it calls neither the SEC nor skips.
+
 Usage (inside the backend container; SEC_USER_AGENT is needed to download):
     docker exec -e SEC_USER_AGENT="Name email@example.com" finance_agent python -m evals.ingest_eval_set \
         [--tickers WMT KO] [--years 3] [--dry-run]
+    docker exec finance_agent python -m evals.ingest_eval_set --reingest-sample [--dry-run]
 """
 
 import argparse
@@ -20,7 +24,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Callable, List, Optional
+from typing import Callable, List, Optional, Tuple
 
 import requests
 
@@ -29,6 +33,8 @@ from app.models import Document
 from app.services.ingestion.pipeline import SECIngestionPipeline
 from app.services.ingestion.sec_parser import FilingMetadataError
 from evals.extraction.sec_xbrl import cik
+from evals.ingestion.sample import SAMPLE, in_sample
+from evals.ingestion.stored import stored_10ks
 
 EVAL_SET = {
     "AAPL": "Apple (iPhone, Mac and services)",
@@ -173,12 +179,53 @@ def ingest(path: Path) -> dict:
     return _with_retries(f"ingest {path.name}", run)
 
 
+def reingest_sample(dry_run: bool) -> Tuple[List[str], List[str]]:
+    """Ingest each sample filing again from its saved HTML; (ingested, failed) labels. Nothing is downloaded."""
+    stored = {(f.ticker, f.fiscal_year): f for f in in_sample(stored_10ks())}
+    ingested: List[str] = []
+    failed: List[str] = []
+    for ticker, fiscal_year in SAMPLE:
+        filing = stored.get((ticker, fiscal_year))
+        if filing is None:
+            failed.append(f"{ticker} {fiscal_year}: not stored")
+            _say(f"{ticker} {fiscal_year}: not stored, nothing to re-ingest")
+            continue
+        path = FILINGS_DIR / ticker / filing.source_filename
+        label = f"{filing.label} ({filing.source_filename})"
+        if not path.exists():
+            failed.append(f"{label}: no saved HTML at {path}")
+            _say(f"{label}: no saved HTML at {path}")
+            continue
+        if dry_run:
+            _say(f"{label}: would ingest again from {path}")
+            continue
+        try:
+            started = time.time()
+            result = ingest(path)
+            ingested.append(label)
+            _say(f"{label}: ingested as FY{result.get('fiscal_year')}, {result.get('total_chunks')} chunks in {time.time() - started:.0f}s")
+        except Exception as error:
+            failed.append(f"{label}: {error!s:.200}")
+            _say(f"{label}: FAILED after retries: {error!s:.300}")
+        time.sleep(FILING_PAUSE_SECONDS)
+    return ingested, failed
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--tickers", nargs="+", default=list(EVAL_SET), help="Eval companies to build (default: all).")
     parser.add_argument("--years", type=int, default=YEARS, help="Latest 10-Ks per company (default: %(default)s).")
     parser.add_argument("--dry-run", action="store_true", help="List what would be downloaded and ingested; change nothing.")
+    parser.add_argument("--reingest-sample", action="store_true", help="Ingest the ingestion-fix sample again from its saved HTML.")
     args = parser.parse_args()
+
+    if args.reingest_sample:
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+        ingested, failed = reingest_sample(args.dry_run)
+        _say(f"Done. Ingested {len(ingested)} of {len(SAMPLE)}, failed {len(failed)}.")
+        for line in failed:
+            _say(f"  FAILED {line}")
+        return 1 if failed else 0
 
     user_agent = os.environ.get("SEC_USER_AGENT")
     if not user_agent:

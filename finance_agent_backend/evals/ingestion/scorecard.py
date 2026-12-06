@@ -12,7 +12,7 @@ every failed check and every unverified one (no answer key: neither pass nor fai
 changed against the saved baseline (`evals/baselines/ingestion.json`).
 
 Usage (inside the backend container; SEC_USER_AGENT is needed only to download the SEC index or a filing):
-    docker exec finance_agent python -m evals.ingestion.scorecard [--ticker AMZN] [--refresh-sec] [--save-baseline]
+    docker exec finance_agent python -m evals.ingestion.scorecard [--ticker AMZN | --sample] [--refresh-sec] [--save-baseline]
 """
 
 import argparse
@@ -28,9 +28,9 @@ from evals.ingestion.baseline import Baseline, Case, Diff, Wrong
 from evals.ingestion.check import CheckResult, clean_filings, failures, pass_rate_by_check, unverified
 from evals.ingestion.filing_dates import check_filing_dates
 from evals.ingestion.filing_html import filing_html
-from evals.ingestion.html_sections import read_sections
-from evals.ingestion.html_statements import STATEMENTS, read_statements
-from evals.ingestion.html_tables import read_tables
+from evals.ingestion.html_answer_key import read_answer_key
+from evals.ingestion.html_statements import STATEMENTS
+from evals.ingestion.sample import in_sample
 from evals.ingestion.sec_index import IndexedFiling, annual_report_index
 from evals.ingestion.sections import REQUIRED_ITEMS, check_sections
 from evals.ingestion.statements import CHECK_PREFIX, check_statements, picked_chunks
@@ -72,10 +72,11 @@ def _check(filing: StoredFiling, index: List[IndexedFiling], company_cik: int, u
         names += list(TABLE_CHECKS)
         checks += [CheckResult(name, False, "no original HTML saved or findable", baseline.NO_HTML) for name in names]
     else:
+        key = read_answer_key(html)
         tables = stored_tables(filing)
-        checks += check_sections(read_sections(html), stored_text_by_label(filing))
-        checks += check_statements(read_statements(html), tables, picked_chunks(filing.ticker, filing.fiscal_year))
-        table_checks, wrong = check_table_values(read_tables(html), tables)
+        checks += check_sections(key.sections, stored_text_by_label(filing))
+        checks += check_statements(key.statements, tables, picked_chunks(filing.ticker, filing.fiscal_year))
+        table_checks, wrong = check_table_values(key.tables, tables)
         checks += table_checks
     print(f"  FY{filing.fiscal_year}: {sec.accession + ' filed ' + sec.filed if sec else 'not in the SEC index'}", flush=True)
     rows = [Wrong(filing.ticker, filing.fiscal_year, w.html_table, w.row, w.reason, w.table, w.values) for w in wrong]
@@ -107,13 +108,16 @@ def _print_diff(saved: Baseline, changes: Diff) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--ticker", help="only this company's filings")
+    parser.add_argument("--sample", action="store_true", help="only the ingestion-fix sample (evals.ingestion.sample)")
     parser.add_argument("--refresh-sec", action="store_true", help="download the SEC index again instead of reading the cache")
     parser.add_argument("--save-baseline", action="store_true", help="save this run as the baseline later runs compare with")
     args = parser.parse_args()
-    if args.save_baseline and args.ticker:
-        raise SystemExit("--save-baseline needs the full run: a --ticker run would drop the other companies from it.")
+    if args.save_baseline and (args.ticker or args.sample):
+        raise SystemExit("--save-baseline needs the full run: a --ticker or --sample run would drop the other filings from it.")
 
     filings = stored_10ks(args.ticker)
+    if args.sample:
+        filings = in_sample(filings)
     if not filings:
         raise SystemExit("No stored 10-K to check.")
 
