@@ -84,7 +84,7 @@ ITEM_FIRST_INDEX = page(
 )
 
 
-class ItemPagesTests(unittest.TestCase):
+class _ParsedFilingCase(unittest.TestCase):
     def parse(self, body: str):
         tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, tmp, True)
@@ -97,6 +97,8 @@ class ItemPagesTests(unittest.TestCase):
             text[section.item].extend(b.content for b in section.blocks)
         return metadata, {item: "\n".join(parts) for item, parts in text.items()}
 
+
+class ItemPagesTests(_ParsedFilingCase):
     def test_the_page_number_comes_from_the_footer(self):
         self.assertEqual(page_number(["A long paragraph that keeps going for a while.", "29 Example Holdings Inc."]), 29)
         self.assertEqual(page_number(["Example Holdings | 2031 Annual Report | 47"]), 47)
@@ -174,6 +176,111 @@ class ItemPagesTests(unittest.TestCase):
         _, text = self.parse(filing)
 
         self.assertIn("Total liabilities and equity", text["Item 8"])
+
+
+def statement_page(number: int, *lines: str) -> str:
+    facts = ('<table><tr><td></td><td>2031</td></tr>'
+             '<tr><td>Revenues</td><td><ix:nonFraction name="us-gaap:Revenues">100</ix:nonFraction></td></tr>'
+             '<tr><td>Diluted EPS</td><td><ix:nonFraction name="us-gaap:EarningsPerShareDiluted">1.10</ix:nonFraction></td></tr></table>')
+    return page(number, *lines, facts)
+
+
+PART_FILING = (
+    page(20, "Item 7. Management's Discussion and Analysis of Financial Condition and Results of Operations",
+         "Reference is made to the section entitled “Management's Discussion and Analysis of Financial Condition and Results of Operations” in the Financial Section of this report.",
+         "Item 7A. Quantitative and Qualitative Disclosures About Market Risk",
+         "Reference is made to the section entitled “Market Risks” in the Financial Section of this report.",
+         "Item 8. Financial Statements and Supplementary Data",
+         "Reference is made to the following in the Financial Section of this report: consolidated financial statements beginning with the section entitled “Report of Independent Registered Public Accounting Firm” and continuing through Note 2; and “Frequently Used Terms”.",
+         "Item 9. Changes in and Disagreements With Accountants on Accounting and Financial Disclosure", "None.",
+         "Item 15. Exhibits and Financial Statement Schedules", "Exhibits are listed in the index.")
+    + page(28, "FINANCIAL SECTION", "TABLE OF CONTENTS", "Frequently Used Terms 29",
+           "Management's Discussion and Analysis of Financial Condition and Results of Operations",
+           "Overview 30", "Liquidity 31", "Market Risks 32", "Critical Accounting Estimates 33",
+           "Report of Independent Registered Public Accounting Firm 34",
+           "Consolidated Financial Statements", "Statement of Income 35",
+           "Notes to Consolidated Financial Statements", "1. Accounting Policies 36", "2. Earnings Per Share 37", "3. Segments 38")
+    + page(29, "FREQUENTLY USED TERMS", "Proved reserves means oil we expect to produce.")
+    + page(30, "OVERVIEW", "Earnings rose on higher volumes.")
+    + page(31, "LIQUIDITY", "Cash funded the buyback.")
+    + page(32, "MARKET RISKS", "Oil price moves change earnings.")
+    + page(33, "CRITICAL ACCOUNTING ESTIMATES", "Reserves need judgement.")
+    + page(34, "REPORT OF INDEPENDENT REGISTERED PUBLIC ACCOUNTING FIRM", "We audited the statements.")
+    + statement_page(35, "STATEMENT OF INCOME")
+    + page(36, "1. ACCOUNTING POLICIES", "Principles of consolidation apply.")
+    + page(37, "2. EARNINGS PER SHARE", "Basic and diluted earnings per share.")
+    + page(38, "3. SEGMENTS", "Upstream and downstream segments.")
+)
+CAPTION_FILING = (
+    page(30, "Item 7. Management's Discussion and Analysis of Financial Condition and Results of Operations.",
+         "See the information under the caption “Management's Discussion and Analysis.”",
+         "Item 7A. Quantitative and Qualitative Disclosures About Market Risk.",
+         "See the information under “Management's Discussion and Analysis,” under “Financial Instrument Market Risk Information” and in Note 26.",
+         "Item 8. Financial Statements and Supplementary Data.", "See the Consolidated Financial Statements and notes thereto.",
+         "Item 16. Form 10-K Summary.", "None.")
+    + page(32, "MANAGEMENT'S DISCUSSION AND ANALYSIS", "Sales rose in every region.")
+    + page(33, "Margins widened.", "FINANCIAL INSTRUMENT MARKET RISK INFORMATION", "A 10% rate move changes interest cost.")
+    + statement_page(34, "STATEMENTS OF CONSOLIDATED INCOME")
+    + page(35, "NOTES TO CONSOLIDATED FINANCIAL STATEMENTS", "Principles of consolidation apply.")
+)
+
+
+TIED_FILING = (
+    page(30, "Item 3. Legal Proceedings",
+         "The material set forth in the section titled “Legal Proceedings” in Note 16 of our Notes to Consolidated Financial Statements is incorporated herein by reference.",
+         "Item 7A. Quantitative and Qualitative Disclosures About Market Risk",
+         "Information required by Item 7A appears in Note 4 — “Derivative financial instruments,” of Part II, Item 8 “Financial Statements and Supplementary Data.”",
+         "Item 8. Financial Statements and Supplementary Data", "The statements follow.")
+    + statement_page(31, "CONSOLIDATED STATEMENTS OF INCOME")
+    + page(32, "4. DERIVATIVE FINANCIAL INSTRUMENTS", "Swaps hedge rate moves.",
+           "16. COMMITMENTS AND CONTINGENCIES", "LEGAL PROCEEDINGS", "A patent claim is pending.",
+           "Item 9. Changes in and Disagreements With Accountants on Accounting and Financial Disclosure", "None.")
+)
+
+
+class TitledPointerTests(_ParsedFilingCase):
+    def test_quoted_sections_in_a_part_with_its_own_contents_are_placed_by_that_contents(self):
+        metadata, text = self.parse(PART_FILING)
+
+        self.assertIn("Earnings rose", text["Item 7"])
+        self.assertIn("Reserves need judgement", text["Item 7"])
+        self.assertIn("Oil price moves", text["Item 7A"])
+        self.assertNotIn("Oil price moves", text["Item 7"])
+        for printed in ("We audited the statements", "Principles of consolidation", "Basic and diluted", "Proved reserves"):
+            self.assertIn(printed, text["Item 8"])
+        self.assertNotIn("Upstream and downstream", text["Item 8"])
+        self.assertEqual(metadata.sections_located_by, "index")
+
+    def test_quoted_captions_are_placed_from_their_headings_and_item_8_from_the_statements_after_the_items(self):
+        metadata, text = self.parse(CAPTION_FILING)
+
+        self.assertIn("Sales rose", text["Item 7"])
+        self.assertIn("Margins widened", text["Item 7"])
+        self.assertNotIn("A 10% rate move", text["Item 7"])
+        self.assertIn("A 10% rate move", text["Item 7A"])
+        self.assertNotIn("Principles of consolidation", text["Item 7A"])
+        self.assertIn("Principles of consolidation", text["Item 8"])
+
+    def test_statements_printed_inside_another_item_stay_where_they_are(self):
+        inside = (page(30, "Item 8. Financial Statements and Supplementary Data",
+                       "The information required by this item is set forth in our Consolidated Financial Statements and Notes thereto.",
+                       "Item 15. Exhibits and Financial Statement Schedules", "The following financial statements are filed:")
+                  + statement_page(31, "CONSOLIDATED STATEMENTS OF INCOME")
+                  + page(32, "Item 16. Form 10-K Summary", "None."))
+        metadata, text = self.parse(inside)
+
+        self.assertNotIn("Diluted EPS", text["Item 8"])
+        self.assertIn("Diluted EPS", text["Item 15"])
+        self.assertEqual(metadata.sections_located_by, "headings")
+
+
+    def test_a_quoted_title_tied_to_a_note_or_an_item_stays_a_pointer(self):
+        metadata, text = self.parse(TIED_FILING)
+
+        self.assertNotIn("A patent claim", text["Item 3"])
+        self.assertNotIn("Swaps hedge", text["Item 7A"])
+        self.assertIn("A patent claim", text["Item 8"])
+        self.assertEqual(metadata.sections_located_by, "headings")
 
 
 if __name__ == "__main__":

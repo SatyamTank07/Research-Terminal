@@ -19,6 +19,7 @@ The ingestion eval (evals/ingestion/html_pages.py) has its own copy of the rule,
 """
 
 import re
+from dataclasses import dataclass
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 # The official Form 10-K item titles (Regulation S-K).
@@ -159,12 +160,15 @@ def _page_before_next_item(lines: Sequence[Line], after: int) -> int:
     return max((page for _, page in lines if page is not None), default=after)
 
 
-def owners(units: Sequence[Line], ranges: Mapping[str, List[range]], titles: Mapping[str, str]) -> List[Optional[str]]:
-    """The item each unit belongs to (None when no item's pages cover it)."""
+def owners(units: Sequence[Line], ranges: Mapping[str, List[range]], titles: Mapping[str, str],
+           range_titles: Optional[Mapping[Tuple[str, int], str]] = None) -> List[Optional[str]]:
+    """The item each unit belongs to (None when no item's pages cover it). A range starts at its title printed on its
+    first page: `range_titles` (item, first page) when the range is a section of its own, else the item's title."""
+    range_titles = range_titles or {}
     starts: Dict[Tuple[str, int], int] = {}
     for item, item_ranges in ranges.items():
-        title = _norm(titles.get(item) or ITEM_TITLES.get(item, ""))
         for r in item_ranges:
+            title = _norm(range_titles.get((item, r.start)) or titles.get(item) or ITEM_TITLES.get(item, ""))
             on_page = [k for k, (_, page) in enumerate(units) if page == r.start]
             if not on_page:
                 continue
@@ -180,3 +184,144 @@ def owners(units: Sequence[Line], ranges: Mapping[str, List[range]], titles: Map
 
 def _is_title(line: str, title: str) -> bool:
     return bool(line) and bool(title) and (line == title or (len(line.split()) >= 3 and title.startswith(line)))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Items whose body only points to a quoted section printed after the numbered items (Exxon Mobil: "Reference is made to
+# the section entitled “Market Risks” in the Financial Section"; Deere: "See the information under the caption
+# “Management's Discussion and Analysis.”"). Resolved in this order:
+#   A  the item names a part with its own table of contents ("in the Financial Section"): each quoted title matches an
+#      entry or a group there; an entry runs to the page before the next listed page, a group over its entries, the
+#      last one to the page before the next "Item N" heading; "beginning with “X” and continuing through Note N" runs
+#      from X to the end of note N;
+#   B  otherwise each quoted title is found as a heading after the item (never an "Item N" heading or a contents line);
+#      it runs to the next start any item claims or the next "Item N" heading; a heading one item claimed is not
+#      claimed again;
+#   C  Item 8 pointing to "the financial statements" with no Item or Note named starts at the first page carrying a
+#      primary statement after the last "Item N" heading (statements printed after every numbered item); statements
+#      printed inside an item (Item 15) leave the pointer as it is.
+# A quoted title tied to an Item or a Note ("“Legal Proceedings” in Note 16", "Note 4 — “Derivatives”", "Item 8 “Financial
+# Statements”") names content inside that Item or Note, not a section of its own, and is not read as a pointer.
+# ---------------------------------------------------------------------------------------------------------------------
+
+_QUOTED = re.compile(r"[“\"]([^”\"]{3,150}?)[”\"]")
+_PART = re.compile(r"\bin the ((?:[A-Z][A-Za-z]+ ){0,3}(?:Section|Report|Supplement|Annex|Appendix))\b")
+_THROUGH_NOTE = re.compile(r"continuing through (?:note|notes)\s*(\d+)", re.IGNORECASE)
+_FINANCIAL_STATEMENTS = re.compile(r"financial statements", re.IGNORECASE)
+_NAMES_ITEM_OR_NOTE = re.compile(r"\bitems?\s*\d{1,2}[a-c]?\b|\bnotes?\s*\d+", re.IGNORECASE)
+_NOT_A_SECTION = re.compile(r"^(?:item|items|part|note|notes)\b", re.IGNORECASE)
+_TIED_BEFORE = re.compile(r"\b(?:items?|notes?)\s*\d{1,2}[a-c]?\s*[—–\-:,.]?\s*$", re.IGNORECASE)
+_TIED_AFTER = re.compile(r"^\s*,?\s*(?:in|of|to)\s+(?:part\s+[IV]+\s*,\s*)?(?:items?|notes?)\s*\d", re.IGNORECASE)
+PART_CONTENTS_MIN_ENTRIES = 3
+
+
+@dataclass(frozen=True)
+class Pointer:
+    item: str
+    titles: Tuple[str, ...]  # the quoted section titles, in the order printed
+    part: Optional[str]  # "Financial Section": the part with its own contents the titles sit in
+    through_note: Optional[int]  # "... continuing through Note 20"
+    statements: bool  # Item 8 pointing to "the financial statements" without naming an Item or a Note
+
+
+def read_pointer(item: str, text: str) -> Optional[Pointer]:
+    """The pointer an item's body makes to quoted sections printed elsewhere; None when it makes none."""
+    titles = tuple(m.group(1).strip(" ,.;:") for m in _QUOTED.finditer(text)
+                   if not _TIED_BEFORE.search(text[:m.start()]) and not _TIED_AFTER.match(text[m.end():]))
+    titles = tuple(t for t in titles if re.search(r"[A-Za-z]{3}", t) and not _NOT_A_SECTION.match(t))
+    part = _PART.search(text)
+    statements = item == "8" and bool(_FINANCIAL_STATEMENTS.search(text)) and not _NAMES_ITEM_OR_NOTE.search(text)
+    if not titles and not part and not statements:
+        return None
+    through = _THROUGH_NOTE.search(text)
+    return Pointer(item, titles, part.group(1) if part else None, int(through.group(1)) if through else None, statements)
+
+
+def _part_contents(lines: Sequence[Line], part: str) -> List[Tuple[str, Optional[int]]]:
+    """The part's own table of contents as (title, page) entries and (header, None) groups, in order."""
+    for i, (text, _) in enumerate(lines):
+        if _norm(text) != _norm(part):
+            continue
+        heading = next((k for k in range(i + 1, min(i + 4, len(lines))) if _norm(lines[k][0]).startswith("table of contents")), None)
+        if heading is None:
+            continue
+        entries: List[Tuple[str, Optional[int]]] = []
+        for following, _ in lines[heading + 1:]:
+            following = " ".join(following.split())
+            entry = _INDEX_ENTRY.match(following)
+            if entry:
+                entries.append((entry.group("title"), int(entry.group("page"))))
+            elif (re.search(r"[A-Za-z]", following) and not following[:1].isdigit()
+                  and len(following.split()) <= GROUP_HEADER_MAX_WORDS and not following.endswith(".")):
+                entries.append((following, None))
+            else:
+                break
+        if sum(1 for _, page in entries if page) >= PART_CONTENTS_MIN_ENTRIES:
+            return entries
+    return []
+
+
+def _group_end(entries: Sequence[Tuple[str, Optional[int]]], k: int) -> int:
+    return next((j for j in range(k + 1, len(entries)) if entries[j][1] is None), len(entries))
+
+
+def _entry_pages(entries: Sequence[Tuple[str, Optional[int]]], k: int, lines: Sequence[Line]) -> Optional[range]:
+    """The pages of entry k: an entry to the page before the next listed page, a group over its entries."""
+    if entries[k][1] is None:
+        pages = [p for _, p in entries[k + 1:_group_end(entries, k)] if p]
+        if not pages:
+            return None
+        start, k = min(pages), max(j for j in range(k + 1, _group_end(entries, k)) if entries[j][1] == max(pages))
+    else:
+        start = entries[k][1]
+    page = entries[k][1]
+    later = [p for _, p in entries[k + 1:] if p and p > page]
+    end = later[0] - 1 if later else _page_before_next_item(lines, page)
+    return range(start, end + 1) if end >= start else None
+
+
+def part_ranges(pointer: Pointer, lines: Sequence[Line]) -> Tuple[List[range], Dict[int, str]]:
+    """Mode A: the item's page ranges in its part's contents, and the title printed where each range starts."""
+    entries = _part_contents(lines, pointer.part) if pointer.part else []
+    ranges: List[range] = []
+    starts: Dict[int, str] = {}
+    for n, title in enumerate(pointer.titles):
+        wanted = _norm(title)
+        k = next((j for j, (text, _) in enumerate(entries) if _norm(text) == wanted or _is_title(_norm(text), wanted)), None)
+        if k is None:
+            continue
+        pages = _entry_pages(entries, k, lines)
+        if n == 0 and pointer.through_note is not None and pages is not None:
+            note = re.compile(rf"^(?:note\s*)?{pointer.through_note}\b")
+            last = next((j for j, (text, page) in enumerate(entries) if page and note.match(text.strip().lower())), None)
+            last_pages = _entry_pages(entries, last, lines) if last is not None else None
+            if last_pages is not None:
+                pages = range(pages.start, last_pages.stop)
+        if pages is not None:
+            ranges.append(pages)
+            starts[pages.start] = title
+    return ranges, starts
+
+
+def titled_heading(units: Sequence[Line], title: str, after: int, claimed: set) -> Optional[int]:
+    """Mode B: the first unit after `after` printing the title as a heading (not an "Item N" heading, not a contents line)."""
+    wanted = _norm(title)
+    for k in range(after + 1, len(units)):
+        text = " ".join(units[k][0].split())
+        if k in claimed or _ITEM_HEADING.match(text) or _INDEX_ENTRY.match(text):
+            continue
+        if _norm(text) == wanted or _is_title(_norm(text), wanted):
+            return k
+    return None
+
+
+def statements_start(units: Sequence[Line], statement_pages: set, after: int) -> Optional[int]:
+    """Mode C: the first unit of the first page carrying a primary statement after the last "Item N" heading."""
+    last_item = max((k for k, (text, _) in enumerate(units) if _ITEM_HEADING.match(" ".join(text.split()))), default=after)
+    for k in range(max(after, last_item) + 1, len(units)):
+        if units[k][1] is not None and units[k][1] in statement_pages:
+            first = k
+            while first - 1 > max(after, last_item) and units[first - 1][1] == units[k][1]:
+                first -= 1
+            return first
+    return None

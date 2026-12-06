@@ -714,6 +714,7 @@ class SECParser:
         found = {e.label for e in events if e.kind == "item"}
         missing = [item for item in INDEX_PLACED_ITEMS if f"Item {item}" not in found]
         pointers: Dict[str, str] = {}
+        titled: Dict[str, Tuple[item_pages.Pointer, int]] = {}  # item -> (pointer to quoted sections, its heading)
         for k, event in enumerate(events):
             if event.kind != "item":
                 continue
@@ -723,27 +724,66 @@ class SECParser:
                     break
                 body.append(following.text if following.kind == "text" else "")
             text = " ".join(body)
+            if len(text.split()) > item_pages.POINTER_MAX_WORDS:
+                continue
+            item = event.label.replace("Item ", "")
             match = item_pages.POINTER_TO_INDEX.search(text)
-            if match and len(text.split()) <= item_pages.POINTER_MAX_WORDS:
-                pointers[event.label.replace("Item ", "")] = match.group(1)
-        if not missing and not pointers:
+            if match:
+                pointers[item] = match.group(1)
+            elif (pointer := item_pages.read_pointer(item, text)) is not None:
+                titled[item] = (pointer, k)
+        if not missing and not pointers and not titled:
             return "headings"
 
         lines = [(text, e.page) for e in events for text in cls._index_lines(e)]
+        units = [((e.table[2] or "") if e.kind == "table" else e.text, e.page) for e in events]
         ranges, titles = item_pages.cross_reference(lines)
         for name in set(pointers.values()):
             ranges.update(item_pages.named_index(lines, name, [i for i, n in pointers.items() if n == name]))
         # Every item the index lists that has no heading of its own is placed (so a neighbour sharing a page with a
         # required item takes its own text); items with a real heading keep it.
         ranges = {item: r for item, r in ranges.items() if f"Item {item}" not in found or item in pointers}
-        if not ranges:
+
+        # Items pointing to a quoted section printed after the numbered items (item_pages, modes A, B and C).
+        range_titles: Dict[Tuple[str, int], str] = {}
+        spans: List[Tuple[int, str]] = []
+        claimed: set = set()
+        statement_pages = {e.page for e in events if e.kind == "table" and e.page is not None
+                           and e.statement.kind in ("income_statement", "balance_sheet")}
+        order = list(item_pages.ITEM_TITLES)
+        for item in sorted(titled, key=lambda i: order.index(i) if i in order else len(order)):
+            pointer, at = titled[item]
+            part_ranges, starts = item_pages.part_ranges(pointer, lines) if pointer.part else ([], {})
+            if part_ranges:
+                ranges[item] = part_ranges
+                range_titles.update({(item, page): title for page, title in starts.items()})
+                continue
+            headings = [k for k in (item_pages.titled_heading(units, t, at, claimed) for t in pointer.titles) if k is not None]
+            if headings:
+                claimed.update(headings)
+                spans += [(k, item) for k in headings]
+            elif pointer.statements:
+                k = item_pages.statements_start(units, statement_pages, at)
+                if k is not None:
+                    spans.append((k, item))
+        if not ranges and not spans:
             return "headings"
-        units = [((e.table[2] or "") if e.kind == "table" else e.text, e.page) for e in events]
+
         placed = 0
-        for event, owner in zip(events, item_pages.owners(units, ranges, titles)):
-            if owner is not None and event.kind in ("text", "table"):
-                event.placed_item = f"Item {owner}"
-                placed += 1
+        if ranges:
+            for event, owner in zip(events, item_pages.owners(units, ranges, titles, range_titles)):
+                if owner is not None and event.kind in ("text", "table"):
+                    event.placed_item = f"Item {owner}"
+                    placed += 1
+        spans.sort()
+        for n, (start, item) in enumerate(spans):
+            stop = spans[n + 1][0] if n + 1 < len(spans) else len(events)
+            for event in events[start:stop]:
+                if event.kind == "item":
+                    break  # an "Item N" heading ends the section
+                if event.kind in ("text", "table"):
+                    event.placed_item = f"Item {item}"
+                    placed += 1
         return "index" if placed else "headings"
 
     def _assemble_sections(self, events: Sequence[_Event], metadata: SECFilingMetadata) -> List[ParsedSection]:
