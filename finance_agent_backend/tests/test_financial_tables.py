@@ -37,6 +37,17 @@ class TestFinancialTableParsing(unittest.TestCase):
             with self.subTest(cell=cell):
                 self.assertEqual(parse_value_token(cell), 0.0)
 
+    def test_01d_the_first_unit_a_caption_names_sets_the_scale(self):
+        def scale(caption):
+            md = f"| {caption} | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Net sales | $391,035 | $383,285 |"
+            return parse_statement_table(md).scale_divisor
+
+        self.assertEqual(scale("(In millions, except number of shares, which are reflected in thousands, and per-share amounts)"), 1.0)
+        self.assertEqual(scale("(in thousands, except per share data)"), 1000.0)
+        self.assertEqual(scale("Amounts in millions except per share amounts; shares in thousands"), 1.0)
+        self.assertEqual(scale("(in billions)"), 0.001)
+        self.assertEqual(scale("Year ended"), 1.0)
+
     def test_02_legacy_income_statement_periods_and_alignment(self):
         grid = parse_statement_table(TSLA_FY2025_INCOME_STATEMENT)
         self.assertEqual(grid.periods, [2025, 2024, 2023])

@@ -98,12 +98,12 @@ def parse_value_token(cell: str):
 
 def _detect_scale_divisor(text: str) -> float:
     """Converts '(in thousands)' / '(in billions)' captions into a divisor that yields $ millions."""
-    lower = text.lower()
-    if "in thousands" in lower:
-        return 1000.0
-    if "in billions" in lower:
-        return 0.001
-    return 1.0
+    # The first unit the caption names is the table's: "In millions, except number of shares, which are reflected
+    # in thousands" states values in millions.
+    first = re.search(r"\bin (thousands|millions|billions)\b", text.lower())
+    if first is None:
+        return 1.0
+    return {"thousands": 1000.0, "millions": 1.0, "billions": 0.001}[first.group(1)]
 
 
 def parse_statement_rows(
