@@ -30,6 +30,7 @@ class HtmlSection:
     item: str  # "1", "1A", "7"...
     words: int
     text: str
+    located_by: str = "heading"  # "heading": its "Item N" heading; "index": the filing's own index and page numbers (html_pages)
 
 
 def words(text: str) -> List[str]:
@@ -111,5 +112,29 @@ def sections_from_lines(lines: List[str]) -> Dict[str, HtmlSection]:
     return found
 
 
+REQUIRED_FOR_INDEX = ("1", "1A", "3", "7", "7A", "8")
+
+
+def sections_from_html(html: str) -> Dict[str, HtmlSection]:
+    """Every item, by its "Item N" heading; an item with no heading, or whose body only points to a named index
+    ("... is presented in the Financial Table of Contents"), is placed from the filing's own index instead (html_pages)."""
+    from evals.ingestion import html_pages  # html_pages builds on this module's line reader
+
+    found = sections_from_lines(html_lines(html))
+    pointers = {item: m.group(1) for item, section in found.items()
+                if section.words <= html_pages.POINTER_MAX_WORDS and (m := html_pages.POINTER_TO_INDEX.search(section.text))}
+    missing = [item for item in REQUIRED_FOR_INDEX if item not in found]
+    if not pointers and not missing:
+        return found
+    lines = html_pages.paged_lines(html)
+    titles = {item: html_pages.ITEM_TITLES[item] for item in pointers if item in html_pages.ITEM_TITLES}
+    ranges = html_pages.item_ranges(lines, pointers, titles)
+    placed = html_pages.sections_from_pages(lines, ranges, titles)
+    for item, section in placed.items():
+        if item in pointers or item not in found:
+            found[item] = section
+    return found
+
+
 def read_sections(path: Path) -> Dict[str, HtmlSection]:
-    return sections_from_lines(html_lines(path.read_text(encoding="utf-8", errors="ignore")))
+    return sections_from_html(path.read_text(encoding="utf-8", errors="ignore"))
