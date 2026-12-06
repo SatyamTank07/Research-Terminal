@@ -28,9 +28,11 @@ from evals.ingestion.html_sections import HtmlSection, words
 REQUIRED_ITEMS = ("1", "1A", "3", "7", "7A", "8")
 MIN_STORED_SHARE = 0.95
 POINTER_MAX_WORDS = 250
+# The ways a 10-K says an item's content is printed elsewhere ("... is provided in Note 15", "refer to Item 7").
 POINTER_PHRASE = re.compile(
-    r"refer to|\bsee\b|incorporated (?:herein )?by reference(?: to)?|included in|set forth (?:in|under)|appears in"
-    r"|contained in|presented in|discussed in|not applicable",
+    r"refer to|\bsee\b|incorporated (?:herein )?by reference(?: to)?|set forth (?:in|under)"
+    r"|(?:included|contained|presented|discussed|provided|described|disclosed|found|reported|located|explained|appears) in"
+    r"|not applicable",
     re.IGNORECASE,
 )
 # How far after a pointer phrase its target is read.

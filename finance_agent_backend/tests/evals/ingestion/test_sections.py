@@ -51,6 +51,15 @@ class GradeItemTests(unittest.TestCase):
         self.assertTrue(result.passed)
         self.assertEqual((_status(result), result.shown), ("REFERENCED", "REF"))
 
+    def test_every_usual_pointer_verb_is_read_as_a_pointer(self):
+        for verb in ("is provided in", "is described in", "is disclosed in", "can be found in", "is reported in",
+                     "is included in", "is discussed in", "is contained in"):
+            with self.subTest(verb=verb):
+                pointer = _section("3", f"ITEM 3. LEGAL PROCEEDINGS Information pertaining to legal proceedings {verb} "
+                                        "Note 15, \"Legal Proceedings and Contingencies\" to the Consolidated Financial Statements.")
+
+                self.assertEqual(grade_item("3", pointer, 0).shown, "REF")
+
     def test_a_pointer_outside_the_numbered_items_fails(self):
         pointer = _section("8", "Item 8. Financial Statements and Supplementary Data The index to Financial Statements "
                                 "and Supplementary Data is presented in the Financial Table of Contents.")
