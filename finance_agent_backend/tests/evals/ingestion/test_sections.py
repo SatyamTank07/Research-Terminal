@@ -74,6 +74,51 @@ class GradeItemTests(unittest.TestCase):
 
         self.assertEqual(_status(grade_item("3", long_section, 0)), "MISSING")
 
+    def test_the_classic_one_line_pointers_stay_referenced(self):
+        for item, text in (
+            ("3", "ITEM 3. LEGAL PROCEEDINGS The information set forth in Note 16 to the consolidated financial statements "
+                  "is incorporated herein by reference."),
+            ("8", "Item 8. Financial Statements and Supplementary Data The information required by this item is included "
+                  "in Item 15."),
+        ):
+            with self.subTest(item=item):
+                result = grade_item(item, _section(item, text), 0)
+
+                self.assertTrue(result.passed)
+                self.assertEqual(result.shown, "REF")
+
+    def test_a_substantive_item_with_a_pointer_sentence_is_graded_on_its_stored_words(self):
+        patent_suit = _section("3", "ITEM 3. LEGAL PROCEEDINGS In March 2021 a competitor filed a patent infringement suit "
+                                    "against the company in the District of Delaware alleging that several of its products "
+                                    "infringe three patents and seeking $2 billion in damages. The company believes the claims "
+                                    "are without merit, has filed counterclaims challenging the validity of the patents and "
+                                    "intends to defend itself vigorously. Trial is scheduled for the second half of next "
+                                    "year. The matter is described in Note 14.")
+
+        missing = grade_item("3", patent_suit, 0)
+        stored = grade_item("3", patent_suit, patent_suit.words)
+
+        self.assertFalse(missing.passed)
+        self.assertEqual(_status(missing), "MISSING")
+        self.assertEqual((_status(stored), stored.passed), ("STORED", True))
+
+    def test_a_section_the_answer_key_resolved_through_a_pointer_is_graded_on_its_stored_words(self):
+        resolved = HtmlSection("3", 60, "Legal Proceedings are described in Note 14 to the consolidated financial "
+                                        "statements.", located_by="pointer")
+
+        missing = grade_item("3", resolved, 0)
+        partial = grade_item("3", resolved, 20)
+
+        self.assertFalse(missing.passed)
+        self.assertEqual(_status(missing), "MISSING")
+        self.assertEqual(_status(partial), "PARTIAL")
+        self.assertEqual(_status(grade_item("3", resolved, 60)), "STORED")
+
+    def test_a_pointer_to_a_quoted_section_never_found_stays_unplaced(self):
+        unresolved = HtmlSection("3", 12, "See the section titled Legal Matters.", located_by="unresolved")
+
+        self.assertEqual(grade_item("3", unresolved, 0).shown, "UNPLACED")
+
     def test_no_heading_in_the_html_is_unverified_when_something_is_stored_else_fails(self):
         self.assertEqual(_status(grade_item("1A", None, 5000)), "UNVERIFIED")
         self.assertIsNone(grade_item("1A", None, 5000).passed)
