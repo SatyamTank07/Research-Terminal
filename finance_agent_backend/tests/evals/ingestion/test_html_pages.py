@@ -9,7 +9,7 @@ from evals.ingestion.html_pointers import read_pointer
 BREAK = '<div style="page-break-after:always"></div>'
 
 
-def page(number: int, *lines: str, footer: str = "{n} Example Holdings Inc.") -> str:
+def page(number: int | str, *lines: str, footer: str = "{n} Example Holdings Inc.") -> str:
     body = "".join(f"<div>{line}</div>" for line in lines)
     return f"{body}<div>{footer.format(n=number)}</div>{BREAK}"
 
@@ -53,6 +53,16 @@ class PageNumberTests(unittest.TestCase):
         self.assertEqual(page_number(["Some text here that runs long.", "6 2031 FORM 10-K"]), 6)
         self.assertEqual(page_number(["Some text here that runs long.", "2031 FORM 10-K 7"]), 7)
 
+    def test_a_prefixed_page_number_is_no_plain_page(self):
+        self.assertIsNone(page_number(["Some text here that runs long.", "F-7 Example Holdings Inc."]))
+        self.assertIsNone(page_number(["Some text here that runs long.", "Example Holdings F-7"]))
+        self.assertEqual(page_number(["Some text here that runs long.", "Example Holdings - 7"]), 7)
+
+    def test_a_page_reusing_an_earlier_number_has_none_unless_it_is_the_same_page_split_by_a_break(self):
+        lines = paged_lines(page(1, "A") + page(2, "B") + page(2, "B again") + page(1, "Restart"))
+
+        self.assertEqual([l.page for l in lines if l.text in ("A", "B", "B again", "Restart")], [1, 2, 2, None])
+
     def test_a_page_without_a_footer_number_has_none(self):
         self.assertIsNone(page_number(["A long paragraph with 2031 and 450 million dollars in it and many more words."]))
 
@@ -84,6 +94,16 @@ class CrossReferenceTests(unittest.TestCase):
         self.assertIn("Suppliers may fail", sections["1A"].text)
         self.assertIn("routine litigation", sections["3"].text)
         self.assertNotIn("two plants", sections["3"].text)
+
+    def test_pages_numbered_with_a_prefix_or_restarting_the_numbering_belong_to_no_item(self):
+        lines = paged_lines(INTEGRATED + page("F-4", "Note 3 covers the lease liabilities.", footer="Example Holdings {n}") + page(4, "The annual report restates risks."))
+
+        sections = sections_from_pages(lines, item_ranges(lines, pointers={}))
+
+        self.assertIn("Demand for widgets", sections["1A"].text)
+        for section in sections.values():
+            self.assertNotIn("lease liabilities", section.text)
+            self.assertNotIn("annual report restates", section.text)
 
     def test_a_normal_filing_keeps_its_item_headings(self):
         html = page(1, "Item 1. Business", "Example makes widgets for customers around the world.") + page(2, "Item 1A. Risk Factors", "Demand may fall.")

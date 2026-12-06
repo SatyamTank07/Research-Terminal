@@ -5,7 +5,9 @@ Cross-Reference Index" ("15 - 29, 40 - 48  ITEM 7  Management's Discussion ...")
 item headings but their bodies only say the index "is presented in the Financial Table of Contents", a second table of
 contents listing the MD&A, the statements and the notes with their pages. Both give pages:
 
-  pages        the filing split at its CSS page breaks; a page's number is the one its footer (else header) prints;
+  pages        the filing split at its CSS page breaks; a page's number is the one its footer (else header) prints. Only
+               plain numbers name a page: a prefixed one ("F-7") or one an earlier page already printed (numbering that
+               restarts) is a page of another sequence the index does not list, so it has no number;
   item ranges  from the cross-reference index: an explicit range as listed; a single page runs to the page before the
                next page the index lists, never into another item's explicit range beyond its own first page. From a
                named index the items point to: each group (a header line, then "title page" entries) goes to the item
@@ -40,6 +42,7 @@ ITEM_TITLES: Dict[str, str] = {
 FOOTER_MAX_WORDS = 8
 _LEADING_NUMBER = re.compile(r"^(\d{1,3})(?:\s+.*)?$")  # "29 Honeywell International Inc.", "6 2025 FORM 10-K"
 _TRAILING_NUMBER = re.compile(r"^(?:.*\D)?\s*(\d{1,3})$")
+_PREFIXED_NUMBER = re.compile(r"^[A-Za-z]{1,3}[-–]\d{1,3}$")  # "F-7", "A-3": a page of an appendix numbered on its own
 _PAGES = r"\d{1,3}(?:\s*[-–]\s*\d{1,3})?(?:\s*,\s*\d{1,3}(?:\s*[-–]\s*\d{1,3})?)*"
 # An index line names an item and its pages, in either order: "15 - 29,40 - 48 ITEM 7 Management's ..." (Honeywell)
 # or "Item 7. Management's ... 7-22" (GE). A line with no pages ("Not applicable", "(a)") places nothing.
@@ -66,15 +69,37 @@ def _norm(text: str) -> str:
 
 
 def page_number(texts: Sequence[str]) -> Optional[int]:
-    """The page number a page prints in its footer (its last text), else in its header (its first text)."""
+    """The page number a page prints in its footer (its last text), else in its header (its first text); None for a
+    page numbered with a prefix ("F-7"), which is no page of the plain sequence the index lists."""
     for text in (texts[-1], texts[0]) if texts else ():
         text = " ".join(text.split())
-        if len(text.split()) > FOOTER_MAX_WORDS:
+        words = text.split()
+        if not words or len(words) > FOOTER_MAX_WORDS:
             continue
+        if _PREFIXED_NUMBER.match(words[0]) or _PREFIXED_NUMBER.match(words[-1]):
+            return None
         match = _LEADING_NUMBER.match(text) or _TRAILING_NUMBER.match(text)
         if match:
             return int(match.group(1))
     return None
+
+
+def first_use_only(numbers: Sequence[Optional[int]]) -> List[Optional[int]]:
+    """Page numbers in document order without the ones a later page reuses: numbering that restarts (an annual report
+    bound after the 10-K) is another sequence, so the first page printing a number keeps it and a page printing it
+    again later has none. Pages next to each other printing the same number are one page split by a page break."""
+    seen: set = set()
+    previous: Optional[int] = None
+    out: List[Optional[int]] = []
+    for number in numbers:
+        if number is not None and number != previous and number in seen:
+            out.append(None)
+            continue
+        out.append(number)
+        if number is not None:
+            seen.add(number)
+            previous = number
+    return out
 
 
 def _page_list(pages: str) -> List[Tuple[int, Optional[int]]]:

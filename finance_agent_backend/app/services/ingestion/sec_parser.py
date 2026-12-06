@@ -9,7 +9,7 @@ from typing import Dict, Any, Iterator, List, Optional, Sequence, Tuple, Union
 from bs4 import BeautifulSoup, NavigableString, Tag, XMLParsedAsHTMLWarning
 
 from app.services.ingestion import item_pages
-from app.services.ingestion.item_pages import page_number
+from app.services.ingestion.item_pages import first_use_only, page_number
 from app.services.ingestion.statement_tags import StatementTag, is_complete, marker_count, statement_tag, table_concepts
 from app.services.ingestion.table_grid import compact_grid
 
@@ -691,9 +691,9 @@ class SECParser:
                 pages.append([])
             else:
                 pages[-1].append(event)
+        numbers = first_use_only([page_number([e.table[3] if e.kind == "table" else e.text for e in page]) for page in pages])
         out: List[_Event] = []
-        for page in pages:
-            number = page_number([e.table[3] if e.kind == "table" else e.text for e in page])
+        for page, number in zip(pages, numbers):
             for event in page:
                 event.page = number
             out += page

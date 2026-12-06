@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from collections import defaultdict
 
-from app.services.ingestion.item_pages import page_number
+from app.services.ingestion.item_pages import first_use_only, page_number
 from app.services.ingestion.sec_parser import SECParser
 
 HEADER = ('<ix:header><ix:hidden><ix:nonNumeric name="dei:DocumentType">10-K</ix:nonNumeric>'
@@ -16,8 +16,8 @@ HEADER = ('<ix:header><ix:hidden><ix:nonNumeric name="dei:DocumentType">10-K</ix
 BREAK = '<div style="page-break-after:always"></div>'
 
 
-def page(number: int, *lines: str) -> str:
-    return "".join(f"<div>{line}</div>" for line in lines) + f"<div>{number} Example Holdings Inc.</div>{BREAK}"
+def page(number: int | str, *lines: str, footer: str = "{n} Example Holdings Inc.") -> str:
+    return "".join(f"<div>{line}</div>" for line in lines) + f"<div>{footer.format(n=number)}</div>{BREAK}"
 
 
 CROSS_REFERENCE = page(
@@ -105,6 +105,31 @@ class ItemPagesTests(_ParsedFilingCase):
         self.assertEqual(page_number(["A long paragraph that keeps going for a while.", "6 2031 FORM 10-K"]), 6)
         self.assertEqual(page_number(["A long paragraph that keeps going for a while.", "2031 FORM 10-K 7"]), 7)
         self.assertIsNone(page_number(["A long paragraph with 2031 and 450 million dollars in it and many more words."]))
+
+    def test_a_prefixed_page_number_is_no_plain_page(self):
+        self.assertIsNone(page_number(["A long paragraph that keeps going for a while.", "F-7 Example Holdings Inc."]))
+        self.assertIsNone(page_number(["A long paragraph that keeps going for a while.", "Example Holdings F-7"]))
+        self.assertEqual(page_number(["A long paragraph that keeps going for a while.", "Example Holdings - 7"]), 7)
+        self.assertEqual(first_use_only([1, 2, 2, None, 3, 1, 4, 2]), [1, 2, 2, None, 3, None, 4, None])
+
+    def test_appended_pages_numbered_with_a_prefix_are_not_filed_under_the_item_with_the_same_number(self):
+        _, text = self.parse(INTEGRATED + page("F-4", "Note 3 covers the lease liabilities.", footer="Example Holdings {n}")
+                                + page("F-5", "Note 4 covers goodwill.", footer="Example Holdings {n}"))
+
+        self.assertIn("Suppliers may fail", text["Item 1A"])
+        for item, printed in text.items():
+            if item != "Cover Page":
+                self.assertNotIn("lease liabilities", printed)
+                self.assertNotIn("covers goodwill", printed)
+
+    def test_pages_whose_numbering_restarts_are_not_filed_under_the_item_with_the_same_number(self):
+        _, text = self.parse(INTEGRATED + page(4, "The annual report restates its own risk review.") + page(5, "Second annual report page."))
+
+        self.assertIn("Demand for widgets", text["Item 1A"])
+        for item, printed in text.items():
+            if item != "Cover Page":
+                self.assertNotIn("annual report restates", printed)
+                self.assertNotIn("Second annual report page", printed)
 
     def test_a_filing_with_only_a_cross_reference_index_gets_its_items_from_it(self):
         metadata, text = self.parse(INTEGRATED)

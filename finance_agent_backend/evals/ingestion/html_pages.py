@@ -5,7 +5,9 @@ Some 10-Ks print no "Item N" heading over their content. Honeywell orders its re
 their index "is presented in the Financial Table of Contents", a second table of contents listing the MD&A, the
 statements and the notes with their pages. Both give pages, so the answer key reads pages:
 
-  pages        the HTML split at its CSS page breaks; each page's number is the one its footer prints;
+  pages        the HTML split at its CSS page breaks; each page's number is the one its footer prints. Only plain numbers
+               name a page: a prefixed one ("F-7") or one an earlier page already printed (numbering that restarts) is a
+               page of another sequence the index does not list, so it has no number;
   item ranges  from the cross-reference index (an explicit range as listed; a single page runs to the page before the
                next page the index lists, never into another item's explicit range beyond its own first page), or, for
                an item pointing to a named index, from that index's groups (a group goes to the item whose title has at
@@ -27,6 +29,7 @@ PAGE_BREAK = re.compile(r"<[^>]*page-break-(?:after|before)\s*:\s*always[^>]*>",
 FOOTER_MAX_WORDS = 8
 _LEADING_NUMBER = re.compile(r"^(\d{1,3})(?:\s+.*)?$")  # "29 Honeywell International Inc.", "6 2025 FORM 10-K"
 _TRAILING_NUMBER = re.compile(r"^(?:.*\D)?\s*(\d{1,3})$")
+_PREFIXED_NUMBER = re.compile(r"^[A-Za-z]{1,3}[-–]\d{1,3}$")  # "F-7", "A-3": a page of an appendix numbered on its own
 _PAGES = r"\d{1,3}(?:\s*[-–]\s*\d{1,3})?(?:\s*,\s*\d{1,3}(?:\s*[-–]\s*\d{1,3})?)*"
 # An index line names an item and its pages, in either order: "15 - 29,40 - 48 ITEM 7 ..." or "Item 7. ... 7-22".
 CROSS_REFERENCE_ROW = re.compile(rf"^(?P<pages>{_PAGES})\s+ITEM\s+(?P<item>\d{{1,2}}[A-C]?)\b\.?\s*(?P<title>.*)$", re.IGNORECASE)
@@ -75,22 +78,42 @@ def _norm(text: str) -> str:
 
 
 def page_number(lines: Sequence[str]) -> Optional[int]:
-    """The page number a page prints in its footer (its last line), else in its header (its first line)."""
+    """The page number a page prints in its footer (its last line), else in its header (its first line); None for a
+    page numbered with a prefix ("F-7"), which is no page of the plain sequence the index lists."""
     for line in (lines[-1], lines[0]) if lines else ():
-        if len(line.split()) > FOOTER_MAX_WORDS:
+        tokens = line.split()
+        if not tokens or len(tokens) > FOOTER_MAX_WORDS:
             continue
+        if _PREFIXED_NUMBER.match(tokens[0]) or _PREFIXED_NUMBER.match(tokens[-1]):
+            return None
         match = _LEADING_NUMBER.match(line) or _TRAILING_NUMBER.match(line)
         if match:
             return int(match.group(1))
     return None
 
 
+def _first_use_only(numbers: Sequence[Optional[int]]) -> List[Optional[int]]:
+    """Numbers in document order without the ones a later page reuses (numbering that restarts is another sequence):
+    the first page printing a number keeps it. Pages next to each other printing one number are a page split by a break."""
+    seen: set = set()
+    previous: Optional[int] = None
+    out: List[Optional[int]] = []
+    for number in numbers:
+        if number is not None and number != previous and number in seen:
+            out.append(None)
+            continue
+        out.append(number)
+        if number is not None:
+            seen.add(number)
+            previous = number
+    return out
+
+
 def paged_lines(html: str) -> List[PagedLine]:
+    fragments = [(html_lines(fragment), bool(_STATEMENT_CONCEPT.search(fragment))) for fragment in PAGE_BREAK.split(html)]
+    numbers = _first_use_only([page_number(lines) for lines, _ in fragments])
     out: List[PagedLine] = []
-    for fragment in PAGE_BREAK.split(html):
-        lines = html_lines(fragment)
-        number = page_number(lines)
-        statement = bool(_STATEMENT_CONCEPT.search(fragment))
+    for (lines, statement), number in zip(fragments, numbers):
         out += [PagedLine(line, number, statement) for line in lines]
     return out
 
