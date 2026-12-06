@@ -194,7 +194,8 @@ def _is_title(line: str, title: str) -> bool:
 #      entry or a group there; an entry runs to the page before the next listed page, a group over its entries, the
 #      last one to the page before the next "Item N" heading; "beginning with “X” and continuing through Note N" runs
 #      from X to the end of note N;
-#   B  otherwise each quoted title is found as a heading after the item (never an "Item N" heading or a contents line);
+#   B  otherwise each quoted title is found as a heading after the last "Item N" heading (never a contents line; a
+#      heading inside a numbered item belongs to that item);
 #      it runs to the next start any item claims or the next "Item N" heading; a heading one item claimed is not
 #      claimed again;
 #   C  Item 8 pointing to "the financial statements" with no Item or Note named starts at the first page carrying a
@@ -303,10 +304,17 @@ def part_ranges(pointer: Pointer, lines: Sequence[Line]) -> Tuple[List[range], D
     return ranges, starts
 
 
+def _after_the_items(units: Sequence[Line], after: int) -> int:
+    """The last unit before the sections printed after the numbered items: the last "Item N" heading (or `after`)."""
+    last_item = max((k for k, (text, _) in enumerate(units) if _ITEM_HEADING.match(" ".join(text.split()))), default=after)
+    return max(after, last_item)
+
+
 def titled_heading(units: Sequence[Line], title: str, after: int, claimed: set) -> Optional[int]:
-    """Mode B: the first unit after `after` printing the title as a heading (not an "Item N" heading, not a contents line)."""
+    """Mode B: the first unit after the last "Item N" heading printing the title as a heading (not an "Item N" heading,
+    not a contents line). A heading inside a numbered item (a note's "Legal Proceedings" in Item 8) is that item's."""
     wanted = _norm(title)
-    for k in range(after + 1, len(units)):
+    for k in range(_after_the_items(units, after) + 1, len(units)):
         text = " ".join(units[k][0].split())
         if k in claimed or _ITEM_HEADING.match(text) or _INDEX_ENTRY.match(text):
             continue
@@ -317,11 +325,11 @@ def titled_heading(units: Sequence[Line], title: str, after: int, claimed: set) 
 
 def statements_start(units: Sequence[Line], statement_pages: set, after: int) -> Optional[int]:
     """Mode C: the first unit of the first page carrying a primary statement after the last "Item N" heading."""
-    last_item = max((k for k, (text, _) in enumerate(units) if _ITEM_HEADING.match(" ".join(text.split()))), default=after)
-    for k in range(max(after, last_item) + 1, len(units)):
+    start = _after_the_items(units, after)
+    for k in range(start + 1, len(units)):
         if units[k][1] is not None and units[k][1] in statement_pages:
             first = k
-            while first - 1 > max(after, last_item) and units[first - 1][1] == units[k][1]:
+            while first - 1 > start and units[first - 1][1] == units[k][1]:
                 first -= 1
             return first
     return None

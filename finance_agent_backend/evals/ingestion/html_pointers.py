@@ -8,7 +8,8 @@ after the numbered items, so the answer key finds it the way a reader would:
      to an entry or a group of that contents; an entry runs to the page before the next listed page, a group over its
      entries, the last one to the page before the next "Item N" heading; "beginning with “X” and continuing through
      Note N" runs from X to the end of note N;
-  B  otherwise each quoted title is found as a heading after the item (never an "Item N" heading or a contents line);
+  B  otherwise each quoted title is found as a heading after the last "Item N" heading (never a contents line; a
+     heading inside a numbered item belongs to that item);
      it runs to the next start any item claims, or the next "Item N" heading, or the end of the filing; a heading
      claimed by an earlier item is not claimed again;
   C  Item 8 pointing to "the financial statements" with no Item or Note named starts at the first page carrying a
@@ -143,10 +144,16 @@ def _part_ranges(pointer: Pointer, lines: Sequence[PagedLine]) -> Tuple[List[ran
     return ranges, starts
 
 
+def _after_the_items(lines: Sequence[PagedLine], after: int) -> int:
+    """The last line before the sections printed after the numbered items: the last "Item N" heading (or `after`)."""
+    return max(after, max((k for k, line in enumerate(lines) if HEADING.match(line.text)), default=after))
+
+
 def _heading_at(lines: Sequence[PagedLine], title: str, after: int, claimed: set) -> Optional[int]:
-    """Mode B: the first heading printing the title after line `after` (not an "Item N" heading, not a contents line)."""
+    """Mode B: the first heading printing the title after the last "Item N" heading (not an "Item N" heading, not a
+    contents line). A heading inside a numbered item (a note's "Legal Proceedings" in Item 8) is that item's."""
     wanted = _norm(title)
-    for k in range(after + 1, len(lines)):
+    for k in range(_after_the_items(lines, after) + 1, len(lines)):
         text = lines[k].text
         if k in claimed or HEADING.match(text) or INDEX_ENTRY.match(text.strip()):
             continue
@@ -158,12 +165,12 @@ def _heading_at(lines: Sequence[PagedLine], title: str, after: int, claimed: set
 def _statements_at(lines: Sequence[PagedLine], after: int) -> Optional[int]:
     """Mode C: the first line of the first page carrying a primary statement after the last "Item N" heading (the
     statements printed after every numbered item); None when they sit inside an item (Item 15 holding them)."""
-    last_item = max((k for k, line in enumerate(lines) if HEADING.match(line.text)), default=after)
-    for k in range(max(after, last_item) + 1, len(lines)):
+    start = _after_the_items(lines, after)
+    for k in range(start + 1, len(lines)):
         if lines[k].statement_page:
             page = lines[k].page
             first = k
-            while first - 1 > after and lines[first - 1].page == page and lines[first - 1].statement_page:
+            while first - 1 > start and lines[first - 1].page == page and lines[first - 1].statement_page:
                 first -= 1
             return first
     return None

@@ -232,6 +232,15 @@ class TitledPointerTests(unittest.TestCase):
                "Item 9. Changes in and Disagreements With Accountants on Accounting and Financial Disclosure", "None.")
     )
 
+    INSIDE_AN_ITEM_FILING = (
+        page(30, "Item 3. Legal Proceedings", "See the discussion under “Legal Proceedings” under Note 14.",
+             "Item 8. Financial Statements and Supplementary Data", "The statements follow.")
+        + statement_page(31, "CONSOLIDATED STATEMENTS OF INCOME")
+        + page(32, "14. CONTINGENCIES", "LEGAL PROCEEDINGS", "A patent claim is pending.",
+               "15. SUBSEQUENT EVENTS", "A dividend was declared.",
+               "Item 9. Changes in and Disagreements With Accountants on Accounting and Financial Disclosure", "None.")
+    )
+
     def test_quoted_sections_in_a_part_with_its_own_contents_are_found_by_that_contents(self):
         sections = sections_from_html(self.PART_FILING)
 
@@ -291,6 +300,14 @@ class TitledPointerTests(unittest.TestCase):
 
         self.assertEqual(pointer.titles, ("Management's Discussion and Analysis", "Financial Instrument Market Risk Information"))
         self.assertIsNone(read_pointer("3", "The section titled “Legal Proceedings” in Note 16 is incorporated by reference."))
+
+
+    def test_a_quoted_heading_inside_a_later_item_stays_in_that_item(self):
+        sections = sections_from_html(self.INSIDE_AN_ITEM_FILING)
+
+        self.assertEqual(sections["3"].located_by, "heading")
+        self.assertNotIn("A patent claim", sections["3"].text)
+        self.assertIn("A dividend was declared", sections["8"].text)
 
 
 if __name__ == "__main__":
