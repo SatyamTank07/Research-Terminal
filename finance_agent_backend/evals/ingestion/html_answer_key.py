@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List
 
-from evals.ingestion import html_pages, html_sections, html_statements, html_tables
+from evals.ingestion import html_pages, html_pointers, html_sections, html_statements, html_tables
 from evals.ingestion.html_sections import read_sections
 from evals.ingestion.html_statements import read_statements
 from evals.ingestion.html_tables import read_tables
@@ -28,7 +28,7 @@ class AnswerKey:
 
 
 def _readers_source() -> bytes:
-    return b"".join(inspect.getsource(reader).encode() for reader in (html_pages, html_sections, html_statements, html_tables))
+    return b"".join(inspect.getsource(reader).encode() for reader in (html_pages, html_pointers, html_sections, html_statements, html_tables))
 
 
 def read_answer_key(html: Path) -> AnswerKey:

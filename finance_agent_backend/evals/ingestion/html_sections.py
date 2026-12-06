@@ -32,7 +32,9 @@ class HtmlSection:
     item: str  # "1", "1A", "7"...
     words: int
     text: str
-    located_by: str = "heading"  # "heading": its "Item N" heading; "index": the filing's own index and page numbers (html_pages)
+    # "heading": its "Item N" heading; "index": the filing's own index and page numbers (html_pages); "pointer": the quoted
+    # section its heading's body points to (html_pointers); "unresolved": a pointer to a quoted section never found
+    located_by: str = "heading"
 
 
 def words(text: str) -> List[str]:
@@ -124,20 +126,43 @@ def sections_from_html(html: str) -> Dict[str, HtmlSection]:
     ("... is presented in the Financial Table of Contents"), is placed from the filing's own index instead (html_pages)."""
     from evals.ingestion import html_pages  # html_pages builds on this module's line reader
 
+    from evals.ingestion import html_pointers
+
     found = sections_from_lines(html_lines(html))
     pointers = {item: m.group(1) for item, section in found.items()
                 if section.words <= html_pages.POINTER_MAX_WORDS and (m := html_pages.POINTER_TO_INDEX.search(section.text))}
+    titled = {item: pointer for item, section in found.items()
+              if item not in pointers and section.words <= html_pointers.POINTER_MAX_WORDS
+              and (pointer := html_pointers.read_pointer(item, " ".join(section.text.split("\n")[1:]) or section.text))}
     missing = [item for item in REQUIRED_FOR_INDEX if item not in found]
-    if not pointers and not missing:
+    if not pointers and not missing and not titled:
         return found
     lines = html_pages.paged_lines(html)
-    titles = {item: html_pages.ITEM_TITLES[item] for item in pointers if item in html_pages.ITEM_TITLES}
-    ranges = html_pages.item_ranges(lines, pointers, titles)
-    placed = html_pages.sections_from_pages(lines, ranges, titles)
-    for item, section in placed.items():
-        if item in pointers or item not in found:
-            found[item] = section
+    if pointers or missing:
+        titles = {item: html_pages.ITEM_TITLES[item] for item in pointers if item in html_pages.ITEM_TITLES}
+        ranges = html_pages.item_ranges(lines, pointers, titles)
+        placed = html_pages.sections_from_pages(lines, ranges, titles)
+        for item, section in placed.items():
+            if item in pointers or item not in found:
+                found[item] = section
+    if titled:
+        positions = {item: (pointer, _position(lines, found[item].text)) for item, pointer in titled.items()}
+        resolved = html_pointers.resolve(positions, lines)
+        for item, pointer in titled.items():
+            if item in resolved:
+                found[item] = resolved[item]
+            elif (pointer.titles or pointer.part) and not pointer.names_item_or_note:
+                found[item] = HtmlSection(item, found[item].words, found[item].text, "unresolved")
     return found
+
+
+def _position(lines, section_text: str) -> int:
+    """The paged line where a section's heading sits (its first two lines matched), else the start."""
+    first, second = (section_text.split("\n") + [""])[:2]
+    for k in range(len(lines) - 1):
+        if lines[k].text == first and (not second or lines[k + 1].text == second):
+            return k
+    return 0
 
 
 def read_sections(path: Path) -> Dict[str, HtmlSection]:

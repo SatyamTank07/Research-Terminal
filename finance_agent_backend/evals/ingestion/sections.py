@@ -82,6 +82,9 @@ def grade_item(item: str, html: Optional[HtmlSection], stored_words: int) -> Che
         if stored_words:
             return result(SectionStatus.UNVERIFIED, f"{stored_words:,} words stored, no Item {item} heading in the HTML")
         return result(SectionStatus.NOT_FOUND, f"no Item {item} heading in the HTML and nothing stored under its label")
+    if html.located_by == "unresolved":
+        pointer = " ".join(html.text.split())[:160]
+        return result(SectionStatus.UNPLACED, f'points to a quoted section never found: "{pointer}"', "UNPLACED")
     if is_pointer(html):
         pointer = " ".join(html.text.split())[:160]
         if points_inside(html):

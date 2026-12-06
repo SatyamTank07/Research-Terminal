@@ -4,6 +4,7 @@ import unittest
 
 from evals.ingestion.html_pages import PagedLine, item_ranges, page_number, paged_lines, sections_from_pages
 from evals.ingestion.html_sections import sections_from_html
+from evals.ingestion.html_pointers import read_pointer
 
 BREAK = '<div style="page-break-after:always"></div>'
 
@@ -166,6 +167,130 @@ class NamedIndexTests(unittest.TestCase):
             self.assertIn(printed, sections["8"].text)
         self.assertNotIn("Exhibits are listed", sections["8"].text)
         self.assertEqual(sections["8"].located_by, "index")
+
+
+def statement_page(number: int, *lines: str) -> str:
+    """A page whose table carries primary-statement concepts (an income statement)."""
+    facts = ('<table><tr><td>Revenues</td><td><ix:nonFraction name="us-gaap:Revenues">100</ix:nonFraction></td></tr>'
+             '<tr><td>Diluted EPS</td><td><ix:nonFraction name="us-gaap:EarningsPerShareDiluted">1.10</ix:nonFraction></td></tr></table>')
+    return page(number, *lines, facts)
+
+
+class TitledPointerTests(unittest.TestCase):
+    """Items that point to a quoted section printed outside the numbered items (a financial section, an annex)."""
+
+    PART_FILING = (
+        page(20, "Item 7. Management's Discussion and Analysis of Financial Condition and Results of Operations",
+             "Reference is made to the section entitled “Management's Discussion and Analysis of Financial Condition and Results of Operations” in the Financial Section of this report.",
+             "Item 7A. Quantitative and Qualitative Disclosures About Market Risk",
+             "Reference is made to the section entitled “Market Risks” in the Financial Section of this report.",
+             "Item 8. Financial Statements and Supplementary Data",
+             "Reference is made to the following in the Financial Section of this report: consolidated financial statements beginning with the section entitled “Report of Independent Registered Public Accounting Firm” and continuing through Note 2; and “Frequently Used Terms”.",
+             "Item 9. Changes in and Disagreements With Accountants on Accounting and Financial Disclosure", "None.",
+             "Item 15. Exhibits and Financial Statement Schedules", "Exhibits are listed in the index.")
+        + page(28, "FINANCIAL SECTION", "TABLE OF CONTENTS", "Frequently Used Terms 29",
+               "Management's Discussion and Analysis of Financial Condition and Results of Operations",
+               "Overview 30", "Liquidity 31", "Market Risks 32", "Critical Accounting Estimates 33",
+               "Report of Independent Registered Public Accounting Firm 34",
+               "Consolidated Financial Statements", "Statement of Income 35",
+               "Notes to Consolidated Financial Statements", "1. Accounting Policies 36", "2. Earnings Per Share 37",
+               "3. Segments 38")
+        + page(29, "FREQUENTLY USED TERMS", "Proved reserves means oil we expect to produce.")
+        + page(30, "OVERVIEW", "Earnings rose on higher volumes.")
+        + page(31, "LIQUIDITY", "Cash funded the buyback.")
+        + page(32, "MARKET RISKS", "Oil price moves change earnings.")
+        + page(33, "CRITICAL ACCOUNTING ESTIMATES", "Reserves need judgement.")
+        + page(34, "REPORT OF INDEPENDENT REGISTERED PUBLIC ACCOUNTING FIRM", "We audited the statements.")
+        + statement_page(35, "STATEMENT OF INCOME")
+        + page(36, "1. ACCOUNTING POLICIES", "Principles of consolidation apply.")
+        + page(37, "2. EARNINGS PER SHARE", "Basic and diluted earnings per share.")
+        + page(38, "3. SEGMENTS", "Upstream and downstream segments.")
+    )
+
+    CAPTION_FILING = (
+        page(30, "Item 7. Management's Discussion and Analysis of Financial Condition and Results of Operations.",
+             "See the information under the caption “Management's Discussion and Analysis.”",
+             "Item 7A. Quantitative and Qualitative Disclosures About Market Risk.",
+             "See the information under “Management's Discussion and Analysis,” under “Financial Instrument Market Risk Information” and in Note 26.",
+             "Item 8. Financial Statements and Supplementary Data.", "See the Consolidated Financial Statements and notes thereto.",
+             "Item 16. Form 10-K Summary.", "None.")
+        + page(32, "MANAGEMENT'S DISCUSSION AND ANALYSIS", "Sales rose in every region.")
+        + page(33, "Margins widened.", "FINANCIAL INSTRUMENT MARKET RISK INFORMATION", "A 10% rate move changes interest cost.")
+        + statement_page(34, "STATEMENTS OF CONSOLIDATED INCOME")
+        + page(35, "NOTES TO CONSOLIDATED FINANCIAL STATEMENTS", "Principles of consolidation apply.")
+    )
+
+    TIED_FILING = (
+        page(30, "Item 3. Legal Proceedings",
+             "The material set forth in the section titled “Legal Proceedings” in Note 16 of our Notes to Consolidated Financial Statements is incorporated herein by reference.",
+             "Item 7A. Quantitative and Qualitative Disclosures About Market Risk",
+             "Information required by Item 7A appears in Note 4 — “Derivative financial instruments,” of Part II, Item 8 “Financial Statements and Supplementary Data.”",
+             "Item 8. Financial Statements and Supplementary Data", "The statements follow.")
+        + statement_page(31, "CONSOLIDATED STATEMENTS OF INCOME")
+        + page(32, "4. DERIVATIVE FINANCIAL INSTRUMENTS", "Swaps hedge rate moves.",
+               "16. COMMITMENTS AND CONTINGENCIES", "LEGAL PROCEEDINGS", "A patent claim is pending.",
+               "Item 9. Changes in and Disagreements With Accountants on Accounting and Financial Disclosure", "None.")
+    )
+
+    def test_quoted_sections_in_a_part_with_its_own_contents_are_found_by_that_contents(self):
+        sections = sections_from_html(self.PART_FILING)
+
+        self.assertIn("Earnings rose", sections["7"].text)
+        self.assertIn("Reserves need judgement", sections["7"].text)
+        self.assertIn("Oil price moves", sections["7A"].text)
+        self.assertNotIn("Oil price moves", sections["7"].text)
+        for printed in ("We audited the statements", "Principles of consolidation", "Basic and diluted", "Proved reserves"):
+            self.assertIn(printed, sections["8"].text)
+        self.assertNotIn("Upstream and downstream", sections["8"].text)  # after Note 2: not pointed to
+        self.assertEqual({sections[i].located_by for i in ("7", "7A", "8")}, {"pointer"})
+
+    def test_quoted_captions_without_a_contents_are_found_as_headings_and_item_8_starts_at_the_statements(self):
+        sections = sections_from_html(self.CAPTION_FILING)
+
+        self.assertIn("Sales rose", sections["7"].text)
+        self.assertIn("Margins widened", sections["7"].text)
+        self.assertNotIn("A 10% rate move", sections["7"].text)
+        self.assertIn("A 10% rate move", sections["7A"].text)
+        self.assertNotIn("Principles of consolidation", sections["7A"].text)
+        self.assertIn("Principles of consolidation", sections["8"].text)
+        self.assertIn("STATEMENTS OF CONSOLIDATED INCOME", sections["8"].text)
+
+    def test_statements_printed_inside_another_item_leave_item_8_a_plain_pointer(self):
+        inside = (page(30, "Item 8. Financial Statements and Supplementary Data",
+                       "The information required by this item is set forth in our Consolidated Financial Statements and Notes thereto.",
+                       "Item 15. Exhibits and Financial Statement Schedules", "The following financial statements are filed:")
+                  + statement_page(31, "CONSOLIDATED STATEMENTS OF INCOME")
+                  + page(32, "Item 16. Form 10-K Summary", "None."))
+        sections = sections_from_html(inside)
+
+        self.assertEqual(sections["8"].located_by, "heading")
+
+    def test_a_quoted_section_that_cannot_be_found_is_unresolved_and_a_note_pointer_stays_a_pointer(self):
+        missing = page(30, "Item 7A. Quantitative and Qualitative Disclosures About Market Risk",
+                       "Reference is made to the section entitled “Price Exposure” in the Annual Supplement.",
+                       "Item 3. Legal Proceedings", "See Note 15, Contingencies, to the Consolidated Financial Statements.",
+                       "Item 8. Financial Statements and Supplementary Data", "The information is set forth in Item 15.")
+        sections = sections_from_html(missing)
+
+        self.assertEqual(sections["7A"].located_by, "unresolved")
+        self.assertEqual(sections["3"].located_by, "heading")
+        self.assertEqual(sections["8"].located_by, "heading")
+
+
+    def test_a_quoted_title_tied_to_a_note_or_an_item_stays_a_pointer(self):
+        sections = sections_from_html(self.TIED_FILING)
+
+        self.assertEqual(sections["3"].located_by, "heading")
+        self.assertEqual(sections["7A"].located_by, "heading")
+        self.assertNotIn("A patent claim", sections["3"].text)
+        self.assertNotIn("Swaps hedge", sections["7A"].text)
+
+    def test_only_quoted_titles_not_tied_to_an_item_or_a_note_are_read(self):
+        pointer = read_pointer("7A", "See the information under “Management's Discussion and Analysis,” under “Financial "
+                                     "Instrument Market Risk Information” and in Note 26, and in Note 4 — “Derivatives.”")
+
+        self.assertEqual(pointer.titles, ("Management's Discussion and Analysis", "Financial Instrument Market Risk Information"))
+        self.assertIsNone(read_pointer("3", "The section titled “Legal Proceedings” in Note 16 is incorporated by reference."))
 
 
 if __name__ == "__main__":

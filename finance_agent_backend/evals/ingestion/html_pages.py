@@ -63,6 +63,11 @@ ITEM_TITLES = {
 class PagedLine:
     text: str
     page: Optional[int]  # the number its page's footer prints; None when the page prints none
+    statement_page: bool = False  # its page carries a primary statement (income statement or balance sheet concepts)
+
+
+# Concepts printed only on a primary statement: total liabilities and equity, earnings per share.
+_STATEMENT_CONCEPT = re.compile(r'name="us-gaap:(?:LiabilitiesAndStockholdersEquity|EarningsPerShare(?:Basic|Diluted))"', re.IGNORECASE)
 
 
 def _norm(text: str) -> str:
@@ -85,7 +90,8 @@ def paged_lines(html: str) -> List[PagedLine]:
     for fragment in PAGE_BREAK.split(html):
         lines = html_lines(fragment)
         number = page_number(lines)
-        out += [PagedLine(line, number) for line in lines]
+        statement = bool(_STATEMENT_CONCEPT.search(fragment))
+        out += [PagedLine(line, number, statement) for line in lines]
     return out
 
 
@@ -192,13 +198,16 @@ def _cross_reference_titles(lines: Sequence[PagedLine]) -> Dict[str, str]:
 
 
 def sections_from_pages(lines: Sequence[PagedLine], ranges: Mapping[str, List[range]],
-                        titles: Optional[Mapping[str, str]] = None) -> Dict[str, HtmlSection]:
-    """Each item's text: the lines on its pages, shared pages split by where each item starts."""
+                        titles: Optional[Mapping[str, str]] = None,
+                        range_titles: Optional[Mapping[Tuple[str, int], str]] = None) -> Dict[str, HtmlSection]:
+    """Each item's text: the lines on its pages, shared pages split by where each item starts (its title printed on a
+    range's first page; `range_titles` gives a title per (item, first page) when a range starts at its own section)."""
     titles = {**_cross_reference_titles(lines), **(titles or {})}
+    range_titles = range_titles or {}
     starts: Dict[Tuple[str, int], int] = {}  # (item, range start page) -> line index where it starts
     for item, item_ranges_ in ranges.items():
-        title = _norm(titles.get(item, ""))
         for r in item_ranges_:
+            title = _norm(range_titles.get((item, r.start)) or titles.get(item, ""))
             on_page = [k for k, l in enumerate(lines) if l.page == r.start]
             if not on_page:
                 continue
