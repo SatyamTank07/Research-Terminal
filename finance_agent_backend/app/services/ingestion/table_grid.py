@@ -4,7 +4,8 @@ Nothing is reinterpreted: numbers keep their printed digits and sign, labels and
 filing puts them, a blank stays blank under its own year. Only the HTML's layout noise goes:
   - a lone "$" or "(" cell joins the number after it, a lone ")" or "%" cell the number before it;
   - a cell spanning several columns (a year over its "$" / number / ")" cells) sits in the spanned column most other
-    cells use, so it lands over its values;
+    cells use, so it lands over its values; where no cell of width one is there to vote (every number spans two
+    columns), the spanned column most other spanning cells cover decides, so a year and its values agree;
   - columns and rows left empty everywhere are dropped.
 """
 
@@ -68,17 +69,21 @@ def compact_grid(table: Tag) -> List[List[str]]:
     """The table's rows of printed cell texts, one column per HTML column that holds anything."""
     rows = [_join_fillers(_read_row(tr)) for tr in table.find_all("tr")]
     rows = [r for r in rows if r]
-    use: Dict[int, int] = {}
+    use: Dict[int, int] = {}  # cells of width one, per column
+    cover: Dict[int, int] = {}  # cells spanning several columns, per column covered
     for r in rows:
         for cell in r:
             if cell.span == 1:
                 use[cell.start] = use.get(cell.start, 0) + 1
+            else:
+                for c in range(cell.start, cell.start + cell.span):
+                    cover[c] = cover.get(c, 0) + 1
 
     def column_of(cell: _Cell) -> int:
         if cell.span == 1:
             return cell.start
         covered = range(cell.start, cell.start + cell.span)
-        return max(covered, key=lambda c: (use.get(c, 0), -c))
+        return max(covered, key=lambda c: (use.get(c, 0), cover.get(c, 0), -c))
 
     placed = [{column_of(cell): cell.text for cell in r} for r in rows]
     columns = sorted({c for r in placed for c in r})

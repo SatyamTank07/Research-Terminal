@@ -12,7 +12,9 @@ A row is found by its first label: its first cell with a letter, else its first 
 Three checks per filing, each PASS at MIN_SHARE or more:
   table_values  every tagged number is stored with its printed sign (a caption number: in the row's stored text);
   table_cells   every tagged number sits in its row and column: in a compact grid, the stored column most numbers of
-                its HTML column sit in (a row shifted away from its column's majority is caught); in a clean table,
+                its HTML column sit in (a row shifted away from its column's majority is caught), and the column of the
+                period header the HTML prints above it (a whole column shifted against its header is caught); in a
+                clean table,
                 the column at its HTML column's
                 position (the HTML value columns are those of the most common row layout with as many columns as the
                 stored table; each number snaps to the nearest, so a "$" cell or colspan shifting a row does not move
@@ -38,7 +40,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from app.services.financial_tables import markdown_to_rows, parse_value_token
 from evals.ingestion.check import CheckResult
 from evals.ingestion.html_statements import numbers_in
-from evals.ingestion.html_tables import LETTER, HtmlFact, HtmlRow, HtmlTable
+from evals.ingestion.html_tables import _PERIOD, LETTER, HtmlFact, HtmlRow, HtmlTable
 from evals.ingestion.stored import StoredTable
 
 MIN_SHARE = 0.99
@@ -163,6 +165,20 @@ def _cells_holding(stored_row: Sequence[str], value: float) -> List[int]:
     return [i for i, cell in enumerate(stored_row) if not LETTER.search(cell) and any(_close(v, value) for v in cell_values(cell))]
 
 
+def _period_column(chunk: Chunk, j: int, period: Tuple[str, int]) -> Optional[int]:
+    """The stored column of a period header above stored row j: the nearest row above it holding the header's text
+    (its nth copy, for a row printing the same text twice); None when no stored row above holds it. A period header
+    never sits in the label column: a year there is a row label ("2026  2,189") or a header row the filer printed
+    without its label cell (its years one column left of their values), so that row gives no column."""
+    text, nth = period
+    for stored in reversed(chunk.rows[:j]):
+        columns = [i for i, cell in enumerate(stored) if cell == text]
+        if not columns:
+            continue
+        return columns[nth] if not _PERIOD.match(stored[0]) and len(columns) > nth else None
+    return None
+
+
 def _grid_columns(table: HtmlTable, chunk: Chunk, matches: Sequence[Optional[int]]) -> Dict[int, int]:
     """HTML column -> the stored column most of its numbers sit in (the leftmost on a tie)."""
     votes: Dict[int, Counter] = defaultdict(Counter)
@@ -220,7 +236,11 @@ def grade_table(table: HtmlTable, chunk: Chunk) -> Grade:
             else:
                 at = fact.cell
             got = cell_values(stored_row[at]) if at is not None and at < len(stored_row) else []
-            if any(_close(v, fact.value) for v in got):
+            under_header = True
+            if chunk.grid and fact.period is not None:
+                header_at = _period_column(chunk, j, fact.period)
+                under_header = header_at is None or header_at in _cells_holding(stored_row, fact.value)
+            if under_header and any(_close(v, fact.value) for v in got):
                 grade.placed += 1
             else:
                 wrong["WRONG CELL"].append(fact.value)

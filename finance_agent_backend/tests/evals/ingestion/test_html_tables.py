@@ -60,5 +60,47 @@ class PlaceTests(unittest.TestCase):
         self.assertEqual([row.cells for row in tables[0].rows], [("Cost", "40")])
 
 
+class PeriodHeaderTests(unittest.TestCase):
+    def _periods(self, *rows):
+        return [f.period for f in find_tables(_table(*rows))[0].facts]
+
+    def test_a_number_takes_the_period_header_cell_covering_its_column(self):
+        header = _row("", '<td colspan="2">2025</td>', '<td colspan="2">2024</td>')
+
+        periods = self._periods(header, _row("Revenue", "$", _fact("100"), "$", _fact("90")))
+
+        self.assertEqual(periods, [("2025", 0), ("2024", 0)])
+
+    def test_numbers_sharing_one_period_cell_keep_no_period(self):
+        header = _row("", '<td colspan="3">2025</td>', '<td colspan="3">2024</td>')
+
+        periods = self._periods(header, _row("Patents", _fact("50"), _fact("(20)"), _fact("30"), _fact("45"), _fact("(15)"),
+                                             _fact("30")))
+
+        self.assertEqual(periods, [None] * 6)
+
+    def test_a_period_cell_over_two_number_columns_gives_no_period_even_on_a_row_with_one_number(self):
+        header = _row("", '<td colspan="2">2025</td>')
+
+        periods = self._periods(header, _row("Balance", _fact("957.6"), _fact("635")), _row("Repurchases", _fact("(18.1)"), ""))
+
+        self.assertEqual(periods, [None, None, None])
+
+    def test_a_dated_header_and_a_repeated_year_are_told_apart_by_position(self):
+        header = _row("Dec. 31,", "2025", "2025")
+
+        periods = self._periods(header, _row("Revenue", _fact("100"), _fact("90")))
+
+        self.assertEqual(periods, [("2025", 0), ("2025", 1)])
+
+    def test_a_row_of_other_text_is_no_period_header(self):
+        periods = self._periods(_row("", "2025"), _row("Balance at 2024", "Note 1", "2023"), _row("Revenue", _fact("100")))
+
+        self.assertEqual(periods, [("2025", 0)])
+
+    def test_a_number_under_no_period_cell_has_none(self):
+        self.assertEqual(self._periods(_row("", "2025"), _row("Revenue", "", _fact("100"))), [None])
+
+
 if __name__ == "__main__":
     unittest.main()

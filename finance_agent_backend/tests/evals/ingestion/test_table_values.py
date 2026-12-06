@@ -122,6 +122,52 @@ class GridTests(unittest.TestCase):
         self.assertTrue(all(r.passed for r in results.values()), wrong)
 
 
+class GridHeaderTests(unittest.TestCase):
+    """A number must sit in the stored column of the period header the HTML prints above it."""
+
+    HTML = find_tables(
+        "<table>"
+        '<tr><td></td><td colspan="2">2025</td><td colspan="2">2024</td></tr>'
+        f"<tr><td>Revenue</td><td>$</td><td>{_fact('1,000')}</td><td>$</td><td>{_fact('900')}</td></tr>"
+        f"<tr><td>Cost</td><td></td><td>{_fact('400')}</td><td></td><td>{_fact('350')}</td></tr>"
+        "</table>"
+    )
+
+    def test_values_in_the_columns_of_their_headers_pass(self):
+        chunk = _chunk(_grid(["", "2025", "2024"], ["Revenue", "$1,000", "$900"], ["Cost", "400", "350"]), grid=True)
+
+        results, wrong = _check(self.HTML, chunk)
+
+        self.assertTrue(all(r.passed for r in results.values()), wrong)
+
+    def test_a_whole_column_shifted_against_its_header_is_a_wrong_cell(self):
+        # every value sits one column right of its year: the majority of each HTML column agrees with itself
+        chunk = _chunk(_grid(["", "2025", "", "2024", ""], ["Revenue", "", "$1,000", "", "$900"], ["Cost", "", "400", "", "350"]),
+                       grid=True)
+
+        results, wrong = _check(self.HTML, chunk)
+
+        self.assertEqual(results["table_values"].shown, "100.0%")
+        self.assertFalse(results["table_cells"].passed)
+        self.assertEqual({w.reason for w in wrong}, {"WRONG CELL"})
+
+    def test_a_table_without_a_period_header_is_graded_by_columns_alone(self):
+        tables = _html(["Revenue", "#1,000", "#900"], ["Cost", "#400", "#350"])
+        chunk = _chunk(_grid(["Revenue", "", "1,000", "900"], ["Cost", "", "400", "350"]), grid=True)
+
+        results, wrong = _check(tables, chunk)
+
+        self.assertTrue(all(r.passed for r in results.values()), wrong)
+
+
+    def test_a_year_in_the_label_column_is_no_period_header(self):
+        # the filer printed the header row without its label cell, so the stored grid shows "2025" in the label column
+        chunk = _chunk(_grid(["2025", "", "2024"], ["Revenue", "$1,000", "$900"], ["Cost", "400", "350"]), grid=True)
+
+        results, wrong = _check(self.HTML, chunk)
+
+        self.assertTrue(results["table_cells"].passed, wrong)
+
 class UnlabelledRowTests(unittest.TestCase):
     def test_a_total_row_without_a_label_is_found_by_its_first_number_not_its_dollar_cell(self):
         tables = _html(["Intangible assets", "$", "#7,439", "$", "#8,034"], ["", "$", "#7,439", "$", "#8,034"])

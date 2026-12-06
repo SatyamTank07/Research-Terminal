@@ -48,6 +48,27 @@ class CompactGridTests(unittest.TestCase):
         body = row("Net sales", "$", "1,234", "", "$", "1,000", "")
         self.assertEqual(grid(header + body), [["", "2025", "2024"], ["Net sales", "$1,234", "$1,000"]])
 
+    def test_a_year_spanning_wider_than_its_spanned_values_sits_over_them(self):
+        # no cell of width one to vote: every number spans two columns, each year spans three
+        header = row("", '<td colspan="3">2025</td>', '<td colspan="3">2024</td>')
+        body = row("Revenue", "", '<td colspan="2">$1,000</td>', "", '<td colspan="2">$900</td>')
+        self.assertEqual(grid(header + body), [["", "2025", "2024"], ["Revenue", "$1,000", "$900"]])
+
+    def test_spanned_values_and_a_padding_cell_stay_under_their_year(self):
+        header = row("", '<td colspan="2">2025</td>', '<td colspan="2">2024</td>')
+        body = row("Revenue", '<td colspan="2">$1,000</td>', "", '<td colspan="2">$900</td>', "")
+        self.assertEqual(grid(header + body), [["", "2025", "2024"], ["Revenue", "$1,000", "$900"]])
+
+    def test_a_year_and_values_spanning_the_same_columns_stay_together(self):
+        header = row("", '<td colspan="2">2025</td>', '<td colspan="2">2024</td>')
+        body = row("Revenue", '<td colspan="2">$1,000</td>', '<td colspan="2">$900</td>')
+        self.assertEqual(grid(header + body), [["", "2025", "2024"], ["Revenue", "$1,000", "$900"]])
+
+    def test_a_year_over_a_dollar_cell_and_its_number_sits_over_the_number(self):
+        header = row("", '<td colspan="2">2025</td>', '<td colspan="2">2024</td>')
+        body = row("Revenue", "$", "1,000", "$", "900") + row("Cost", "", "(400)", "", "(350)")
+        self.assertEqual(grid(header + body), [["", "2025", "2024"], ["Revenue", "$1,000", "$900"], ["Cost", "(400)", "(350)"]])
+
     def test_a_missing_value_stays_blank_under_its_own_year(self):
         header = row("", "2026", "2025", "2024")
         self.assertEqual(
