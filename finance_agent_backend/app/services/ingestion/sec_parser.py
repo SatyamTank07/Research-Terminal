@@ -8,6 +8,7 @@ from datetime import date, datetime
 from typing import Dict, Any, Iterator, List, Optional, Sequence, Tuple, Union
 from bs4 import BeautifulSoup, NavigableString, Tag, XMLParsedAsHTMLWarning
 
+from app.services.ingestion.statement_tags import StatementTag, is_complete, statement_tag, table_concepts
 from app.services.ingestion.table_grid import compact_grid
 
 warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
@@ -159,6 +160,7 @@ class ParsedBlock:
         table_title: Optional[str] = None,
         table_data: Optional[List[List[str]]] = None,
         summary: Optional[str] = None,
+        statement: Optional[StatementTag] = None,
     ):
         self.block_type = block_type
         self.content = content
@@ -166,6 +168,7 @@ class ParsedBlock:
         self.table_title = table_title
         self.table_data = table_data or []
         self.summary = summary
+        self.statement = statement or StatementTag("none", 0)  # which primary statement the table is (statement_tags)
 
 
 class ParsedSection:
@@ -190,11 +193,18 @@ class _Event:
     label: Optional[str] = None
     title: str = ""
     table: Optional[Tuple[str, List[List[str]], Optional[str], str]] = field(default=None, repr=False)
+    statement: Optional[StatementTag] = None  # for a table: which primary statement it is
+    concepts: List[str] = field(default_factory=list, repr=False)  # for a table: the iXBRL concepts of its numbers
 
 
 _MONTH_ABBREVIATIONS = {"sept": "sep"}
 _DATE_FORMATS = ("%B %d, %Y", "%b %d, %Y", "%Y-%m-%d", "%m/%d/%Y")
 
+
+# Between two halves of a statement split by a page break: at most this many page-furniture events (a page number,
+# a running header, a page-footer table), each this short.
+PAGE_FURNITURE_MAX_EVENTS = 3
+PAGE_FURNITURE_MAX_WORDS = 12
 
 # Annual reports: their fiscal year is the year the period ends in. Quarterly reports keep the filer's tag, because a
 # first quarter often ends in the calendar year before its fiscal year.
@@ -441,6 +451,7 @@ class SECParser:
         events = self._collect_events(body)
         self._attach_split_titles(events)
         self._demote_toc_headings(events)
+        events = self._join_split_statements(events)
         sections = self._assemble_sections(events, metadata)
 
         logger.info(f"Parsed {len(sections)} sections from {file_path}")
@@ -501,7 +512,9 @@ class SECParser:
         md_table, grid, title = self.table_to_markdown(tbl)
         if not md_table or not grid:
             return None
-        return _Event(kind="table", table=(md_table, grid, title, tbl.get_text(" ", strip=True)))
+        concepts = table_concepts(tbl)
+        return _Event(kind="table", table=(md_table, grid, title, tbl.get_text(" ", strip=True)),
+                      statement=statement_tag(concepts), concepts=concepts)
 
     def _collect_events(self, body: Tag) -> List[_Event]:
         events: List[_Event] = []
@@ -584,6 +597,62 @@ class SECParser:
         for idx in demote:
             events[idx].kind, events[idx].label, events[idx].title = "text", None, ""
 
+    @staticmethod
+    def _is_page_furniture(event: _Event) -> bool:
+        """A page number, running header or page-footer table printed between two halves of a statement."""
+        if event.kind == "text":
+            return len(event.text.split()) <= PAGE_FURNITURE_MAX_WORDS
+        if event.kind == "table":
+            _, grid, _, raw_text = event.table
+            return not event.concepts and len(grid) <= 2 and len(raw_text.split()) <= PAGE_FURNITURE_MAX_WORDS
+        return False
+
+    @classmethod
+    def _join_split_statements(cls, events: List[_Event]) -> List[_Event]:
+        """A statement printed over a page break (two HTML tables, page furniture between) becomes one table event.
+
+        The second table joins the first only when the first is an incomplete statement on its own (a cash flow
+        without its financing section, a balance sheet without its liabilities page) and the second adds that
+        statement's concepts; a complete statement never absorbs the table after it (a balance sheet keeps the
+        equity statement that follows it apart)."""
+        out: List[_Event] = []
+        i = 0
+        while i < len(events):
+            event = events[i]
+            i += 1
+            if event.kind != "table":
+                out.append(event)
+                continue
+            while True:
+                j = i
+                while j < len(events) and j - i < PAGE_FURNITURE_MAX_EVENTS and cls._is_page_furniture(events[j]):
+                    j += 1
+                if j >= len(events) or events[j].kind != "table" or not cls._continues(event, events[j]):
+                    break
+                event = cls._joined(event, events[j])
+                i = j + 1
+            out.append(event)
+        return out
+
+    @staticmethod
+    def _continues(first: _Event, second: _Event) -> bool:
+        joined = statement_tag(first.concepts + second.concepts)
+        return (
+            joined.kind != "none"
+            and first.statement.kind in ("none", joined.kind)
+            and second.statement.kind in ("none", joined.kind)
+            and not is_complete(first.concepts, joined.kind)
+            and joined.score > first.statement.score
+        )
+
+    @staticmethod
+    def _joined(first: _Event, second: _Event) -> _Event:
+        md1, grid1, title1, raw1 = first.table
+        md2, grid2, title2, raw2 = second.table
+        concepts = first.concepts + [c for c in second.concepts if c not in first.concepts]
+        return _Event(kind="table", table=(f"{md1}\n\n{md2}", grid1 + grid2, title1 or title2, f"{raw1} {raw2}"),
+                      statement=statement_tag(concepts), concepts=concepts)
+
     def _assemble_sections(self, events: Sequence[_Event], metadata: SECFilingMetadata) -> List[ParsedSection]:
         sections: List[ParsedSection] = []
         current_part: Optional[str] = None
@@ -624,6 +693,7 @@ class SECParser:
                         table_title=title,
                         table_data=grid,
                         summary=self.generate_table_summary(title, grid, metadata, item_label),
+                        statement=event.statement,
                     )
                 )
             else:
