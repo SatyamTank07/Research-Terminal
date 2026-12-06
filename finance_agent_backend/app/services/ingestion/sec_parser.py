@@ -178,11 +178,13 @@ class ParsedSection:
         item: Optional[str],
         title: str,
         blocks: Optional[List[ParsedBlock]] = None,
+        heading: str = "",
     ):
         self.part = part
         self.item = item
         self.title = title
         self.blocks = blocks or []
+        self.heading = heading  # the item heading as printed ("Item 7A. Quantitative and ..."); "" for other sections
 
 
 @dataclass
@@ -658,6 +660,7 @@ class SECParser:
         current_part: Optional[str] = None
         current_item: Optional[str] = "Cover Page"
         current_title: str = "Document Overview"
+        current_heading: str = ""
         current_blocks: List[ParsedBlock] = []
 
         def flush_section():
@@ -669,6 +672,7 @@ class SECParser:
                         item=current_item,
                         title=current_title,
                         blocks=current_blocks,
+                        heading=current_heading,
                     )
                 )
                 current_blocks = []
@@ -678,10 +682,13 @@ class SECParser:
                 flush_section()
                 current_part = event.label
                 current_title = f"{current_part} Overview"
+                current_heading = ""
             elif event.kind == "item":
                 flush_section()
                 current_item = event.label
                 current_title = event.title or event.label
+                printed = " ".join(event.text.split())
+                current_heading = printed if not event.title or event.title.lower() in printed.lower() else f"{printed} {event.title}"
             elif event.kind == "table":
                 md_table, grid, title, raw_text = event.table
                 item_label = f"{current_item} ({current_title})" if current_item else ""

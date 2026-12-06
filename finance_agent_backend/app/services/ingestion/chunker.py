@@ -81,55 +81,74 @@ class SECChunker:
         for section in sections:
             breadcrumb = self.build_breadcrumb(metadata, section)
 
-            # Separate and process blocks in section
-            current_text_buffer: List[str] = []
-            current_buffer_len = 0
+            # Separate and process blocks in section. The section's stored text starts with its printed heading.
+            current_text_buffer: List[str] = [section.heading] if section.heading else []
+            current_buffer_len = len(section.heading)
+            table_intro = ""  # short text right before a table: stored as the table chunk's first line
+            section_narratives: List[ChunkItem] = []
 
-            def flush_text_buffer():
-                nonlocal current_text_buffer, current_buffer_len, global_index
-                if not current_text_buffer:
-                    return
+            def narrative_chunk(text: str) -> None:
+                nonlocal global_index
+                chunk_meta = {
+                    "ticker": metadata.ticker,
+                    "company": metadata.company_name,
+                    "filing": metadata.filing_type,
+                    "fiscal_year": metadata.fiscal_year,
+                    "part": section.part,
+                    "item": section.item,
+                    "section_title": section.title,
+                    "chunk_type": "narrative",
+                }
+                chunk = ChunkItem(
+                    part=section.part,
+                    item=section.item,
+                    sub_section=section.title,
+                    breadcrumb=breadcrumb,
+                    chunk_type="narrative",
+                    chunk_index=global_index,
+                    content=text,
+                    embedding_input=f"[{breadcrumb}]\n{text}",  # Search Face for narrative: breadcrumb + text
+                    metadata=chunk_meta,
+                )
+                global_index += 1
+                chunks.append(chunk)
+                section_narratives.append(chunk)
 
+            def flush_text_buffer(before_table: bool = False):
+                """Stores the buffered text. Text too short for a chunk of its own is never dropped: before a table
+                it becomes the table's first line (it usually says what the table is and its units), otherwise it
+                joins the section's last narrative chunk, or stands alone when the section has none."""
+                nonlocal current_text_buffer, current_buffer_len, table_intro
+                if before_table and current_text_buffer and len(current_text_buffer[-1].strip()) < self.min_chunk_chars:
+                    # the short line right before a table introduces it ("... as follows (in millions):")
+                    table_intro = current_text_buffer.pop().strip()
                 combined_text = "\n\n".join(current_text_buffer).strip()
-                if len(combined_text) >= self.min_chunk_chars:
-                    # Search Face for narrative includes breadcrumbs + text
-                    embed_text = f"[{breadcrumb}]\n{combined_text}"
-                    chunk_meta = {
-                        "ticker": metadata.ticker,
-                        "company": metadata.company_name,
-                        "filing": metadata.filing_type,
-                        "fiscal_year": metadata.fiscal_year,
-                        "part": section.part,
-                        "item": section.item,
-                        "section_title": section.title,
-                        "chunk_type": "narrative",
-                    }
-                    chunks.append(
-                        ChunkItem(
-                            part=section.part,
-                            item=section.item,
-                            sub_section=section.title,
-                            breadcrumb=breadcrumb,
-                            chunk_type="narrative",
-                            chunk_index=global_index,
-                            content=combined_text,
-                            embedding_input=embed_text,
-                            metadata=chunk_meta,
-                        )
-                    )
-                    global_index += 1
-
                 current_text_buffer = []
                 current_buffer_len = 0
+                if not combined_text:
+                    return
+                if len(combined_text) >= self.min_chunk_chars:
+                    narrative_chunk(combined_text)
+                elif before_table and not table_intro:
+                    table_intro = combined_text
+                elif before_table:
+                    table_intro = f"{combined_text}\n\n{table_intro}"
+                elif section_narratives:
+                    last = section_narratives[-1]
+                    last.content = f"{last.content}\n\n{combined_text}"
+                    last.embedding_input = f"{last.embedding_input}\n\n{combined_text}"
+                else:
+                    narrative_chunk(combined_text)
 
             for block in section.blocks:
                 if block.block_type == "table":
                     # Flush any preceding narrative before introducing a table
-                    flush_text_buffer()
+                    flush_text_buffer(before_table=True)
+                    intro, table_intro = table_intro, ""
 
                     # Process table block
                     table_summary = block.summary or block.table_title or "Financial Table"
-                    embed_text = f"[{breadcrumb}]\n{table_summary}"
+                    embed_text = f"[{breadcrumb}]\n{intro}\n{table_summary}" if intro else f"[{breadcrumb}]\n{table_summary}"
 
                     table_meta = {
                         "ticker": metadata.ticker,
@@ -156,7 +175,7 @@ class SECChunker:
                             breadcrumb=breadcrumb,
                             chunk_type="table",
                             chunk_index=global_index,
-                            content=block.content,
+                            content=f"{intro}\n\n{block.content}" if intro else block.content,
                             embedding_input=embed_text,
                             metadata=table_meta,
                         )
