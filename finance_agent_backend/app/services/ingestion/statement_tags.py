@@ -58,6 +58,14 @@ def statement_tag(concepts: Iterable[str]) -> StatementTag:
     return StatementTag("none", 0)
 
 
+_MARKERS = {"balance_sheet": _BALANCE, "cash_flow": _CASH_PREFIXES, "income_statement": _INCOME}
+
+
+def marker_count(concepts: Iterable[str], kind: str) -> int:
+    """How many of the statement's marker concepts a table carries (a partial statement carries some)."""
+    return _count({_local(c) for c in concepts}, _MARKERS.get(kind, ()))
+
+
 def is_complete(concepts: Iterable[str], kind: str) -> bool:
     """Whether a table carries the whole statement: both sides of the balance sheet, all three cash flow sections,
     earnings per share and the top line of the income statement. A statement split by a page break is not."""

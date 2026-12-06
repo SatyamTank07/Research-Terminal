@@ -10,7 +10,7 @@ from bs4 import BeautifulSoup, NavigableString, Tag, XMLParsedAsHTMLWarning
 
 from app.services.ingestion import item_pages
 from app.services.ingestion.item_pages import page_number
-from app.services.ingestion.statement_tags import StatementTag, is_complete, statement_tag, table_concepts
+from app.services.ingestion.statement_tags import StatementTag, is_complete, marker_count, statement_tag, table_concepts
 from app.services.ingestion.table_grid import compact_grid
 
 warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
@@ -636,10 +636,11 @@ class SECParser:
     def _join_split_statements(cls, events: List[_Event]) -> List[_Event]:
         """A statement printed over a page break (two HTML tables, page furniture between) becomes one table event.
 
-        The second table joins the first only when the first is an incomplete statement on its own (a cash flow
-        without its financing section, a balance sheet without its liabilities page) and the second adds that
-        statement's concepts; a complete statement never absorbs the table after it (a balance sheet keeps the
-        equity statement that follows it apart)."""
+        Two tables join only when both are pieces of the same statement: the first already carries some of the
+        statement's concepts without being complete (a cash flow without its financing section, an assets page),
+        the second adds concepts of that statement and is not complete on its own either. So a complete statement
+        never absorbs the table after it, and a table that is no statement (a page-footer table, the equity
+        statement) never absorbs the statement after it."""
         out: List[_Event] = []
         i = 0
         while i < len(events):
@@ -666,8 +667,10 @@ class SECParser:
             joined.kind != "none"
             and first.statement.kind in ("none", joined.kind)
             and second.statement.kind in ("none", joined.kind)
+            and marker_count(first.concepts, joined.kind) > 0
             and not is_complete(first.concepts, joined.kind)
-            and joined.score > first.statement.score
+            and not is_complete(second.concepts, joined.kind)
+            and marker_count(first.concepts + second.concepts, joined.kind) > marker_count(first.concepts, joined.kind)
         )
 
     @staticmethod

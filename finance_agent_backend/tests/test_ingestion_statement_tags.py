@@ -138,6 +138,19 @@ class StoredTagTests(unittest.TestCase):
 
         self.assertEqual(len(tables), 2)
 
+    def test_a_page_footer_table_before_a_complete_statement_stays_apart(self):
+        footer = "<table><tr><td>Example Holdings</td><td>2031 Form 10-K</td><td>52</td></tr></table>"
+        tables = self.tables(footer, BALANCE)
+
+        self.assertEqual([t.metadata["statement"] for t in tables], ["none", "balance_sheet"])
+        self.assertNotIn("Form 10-K", tables[1].content)
+
+    def test_a_statement_never_joins_a_non_statement_table_before_it(self):
+        equity = table(("", None, "2031"), ("Dividends", "PaymentsOfDividends", "(40)"), ("Total equity", "StockholdersEquity", "300"))
+        tables = self.tables(equity, CASH_OPERATING_INVESTING, CASH_FINANCING)
+
+        self.assertEqual([t.metadata["statement"] for t in tables], ["none", "cash_flow"])
+
     def test_tables_with_a_paragraph_between_are_not_joined(self):
         paragraph = "<div>" + "The following discussion explains the changes in cash flows during the year in detail. " * 3 + "</div>"
         tables = self.tables(CASH_OPERATING_INVESTING, paragraph, CASH_FINANCING)
