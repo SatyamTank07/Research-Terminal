@@ -48,6 +48,29 @@ class TestFinancialTableParsing(unittest.TestCase):
         self.assertEqual(scale("(in billions)"), 0.001)
         self.assertEqual(scale("Year ended"), 1.0)
 
+    def test_01e_the_unit_is_read_from_the_table_not_from_the_text_before_it(self):
+        grid_md = "| (In thousands) | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Net sales | $391,035 | $383,285 |"
+        long_intro = ("A" * 197 + ".") + "\n\n" + ("B" * 197 + ".")  # fills the window the unit used to be read in
+
+        def scale(md):
+            return parse_statement_table(md).scale_divisor
+
+        self.assertEqual(scale(f"{long_intro}\n\n{grid_md}"), 1000.0)
+        self.assertEqual(scale(f"{long_intro}\n\n### Statements of Operations\n\n{grid_md}"), 1000.0)
+        # The title names millions; the intro's prose mentions thousands of units.
+        self.assertEqual(
+            scale("Deliveries rose, with 12 in thousands of vehicles.\n\n### Net sales (in millions)\n\n"
+                  "| | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Net sales | $391,035 | $383,285 |"),
+            1.0,
+        )
+        # The table names no unit: the sentence introducing it does.
+        self.assertEqual(
+            scale("Lease balances were as follows (in thousands):\n\n"
+                  "| | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Operating | 391,035 | 383,285 |"),
+            1000.0,
+        )
+        self.assertEqual(scale("Lease balances were as follows:\n\n| | 2031 |\n| :--- | :--- |\n| Operating | 391 |"), 1.0)
+
     def test_02_legacy_income_statement_periods_and_alignment(self):
         grid = parse_statement_table(TSLA_FY2025_INCOME_STATEMENT)
         self.assertEqual(grid.periods, [2025, 2024, 2023])

@@ -96,14 +96,28 @@ def parse_value_token(cell: str):
     return -value if negative else value
 
 
-def _detect_scale_divisor(text: str) -> float:
-    """Converts '(in thousands)' / '(in billions)' captions into a divisor that yields $ millions."""
+def _find_scale_divisor(text: str) -> Optional[float]:
+    """The divisor that turns the first unit `text` names into $ millions, or None when it names none."""
     # The first unit the caption names is the table's: "In millions, except number of shares, which are reflected
     # in thousands" states values in millions.
     first = re.search(r"\bin (thousands|millions|billions)\b", text.lower())
     if first is None:
-        return 1.0
+        return None
     return {"thousands": 1000.0, "millions": 1.0, "billions": 0.001}[first.group(1)]
+
+
+def _detect_scale_divisor(table_text: str, intro_text: str = "") -> float:
+    """
+    Converts '(in thousands)' / '(in billions)' captions into a divisor that yields $ millions.
+
+    The table's own title and header rows decide; the sentence printed before the table ("... as follows
+    (in millions):") is read only when the table names no unit, so a prose mention in it cannot override one.
+    """
+    for text in (table_text, intro_text):
+        divisor = _find_scale_divisor(text)
+        if divisor is not None:
+            return divisor
+    return 1.0
 
 
 def parse_statement_rows(
@@ -141,10 +155,19 @@ def parse_statement_rows(
                 periods.append(y)
         body_start = i + 1
 
+    # The unit sits in the title or the header rows: the rows up to the first one carrying values.
+    header_end = next(
+        (i for i in range(body_start, len(rows)) if any(
+            t is not None and t is not _NOT_NUMERIC for t in (parse_value_token(c) for c in rows[i][1:])
+        )),
+        len(rows),
+    )
+    header_text = " ".join(" ".join(c for c in row if c) for row in rows[:header_end])
+
     grid = StatementGrid(
         periods=periods,
         title=title,
-        scale_divisor=_detect_scale_divisor(f"{title or ''} {context_text}"),
+        scale_divisor=_detect_scale_divisor(f"{title or ''} {header_text}", context_text),
     )
 
     section: Optional[str] = None
@@ -210,6 +233,17 @@ def markdown_to_rows(markdown: str):
     return title, rows
 
 
+def _table_intro(markdown: str) -> str:
+    """The text the chunker printed before the table (title, grid): the sentence that introduces it."""
+    intro: List[str] = []
+    for line in (markdown or "").splitlines():
+        stripped = line.strip()
+        if stripped.startswith(("#", "|", "**")):
+            break
+        intro.append(stripped)
+    return " ".join(intro)
+
+
 def parse_statement_table(
     markdown: str,
     chunk_id: Optional[str] = None,
@@ -217,7 +251,7 @@ def parse_statement_table(
 ) -> StatementGrid:
     """Parses a stored markdown statement table (including legacy Col_n layouts) into a StatementGrid."""
     title, rows = markdown_to_rows(markdown)
-    grid = parse_statement_rows(rows, title=title, context_text=markdown[:400] if markdown else "")
+    grid = parse_statement_rows(rows, title=title, context_text=_table_intro(markdown))
     grid.chunk_id = chunk_id
     grid.filing_year = filing_year
     return grid
