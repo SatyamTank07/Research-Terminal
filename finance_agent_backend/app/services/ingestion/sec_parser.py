@@ -4,7 +4,7 @@ import html
 import logging
 import warnings
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from typing import Dict, Any, Iterator, List, Optional, Sequence, Tuple, Union
 from bs4 import BeautifulSoup, NavigableString, Tag, XMLParsedAsHTMLWarning
 
@@ -196,6 +196,19 @@ _MONTH_ABBREVIATIONS = {"sept": "sep"}
 _DATE_FORMATS = ("%B %d, %Y", "%b %d, %Y", "%Y-%m-%d", "%m/%d/%Y")
 
 
+# Annual reports: their fiscal year is the year the period ends in. Quarterly reports keep the filer's tag, because a
+# first quarter often ends in the calendar year before its fiscal year.
+ANNUAL_FORMS = ("10-K", "10-K/A", "20-F", "40-F")
+# A 52/53-week year ending on or before this day of January ran almost entirely in the year before.
+EARLY_JANUARY_LAST_DAY = 7
+
+
+def fiscal_year_of_period_end(period_end_date: str) -> int:
+    """The fiscal year of an annual period ending on this ISO date (January 1-7 counts as the year before)."""
+    end = date.fromisoformat(period_end_date)
+    return end.year - 1 if end.month == 1 and end.day <= EARLY_JANUARY_LAST_DAY else end.year
+
+
 def _parse_filing_date(value: Optional[str]) -> Optional[str]:
     """Normalizes a cover-page date ("September 27, 2025", "Sept. 27, 2025", "2025-09-27") to ISO."""
     if not value:
@@ -304,12 +317,23 @@ class SECParser:
             logger.warning(f"{basename}: period end date not found in dei facts, cover page or file name.")
 
         fiscal_year_text = _dei_fact(head_sample, "DocumentFiscalYearFocus") or ""
-        fiscal_year = int(fiscal_year_text) if re.fullmatch(r"(?:19|20)\d{2}", fiscal_year_text) else None
-        if fiscal_year is None and period_end_date:
+        tagged_year = int(fiscal_year_text) if re.fullmatch(r"(?:19|20)\d{2}", fiscal_year_text) else None
+        fiscal_year = tagged_year
+        if filing_type in ANNUAL_FORMS and period_end_date:
+            # An annual report belongs to the year its period ends in, whatever the filer tags: a wrong tag would put
+            # two different 10-Ks under one fiscal year.
+            fiscal_year = fiscal_year_of_period_end(period_end_date)
+            if tagged_year is None:
+                logger.warning(f"{basename}: no dei:DocumentFiscalYearFocus; FY{fiscal_year} from the period end date {period_end_date}.")
+            elif tagged_year != fiscal_year:
+                logger.warning(f"{basename}: the filing tags fiscal year {tagged_year} but its period ends {period_end_date}; stored as FY{fiscal_year}.")
+        elif fiscal_year is None and period_end_date:
             fiscal_year = int(period_end_date[:4])
             logger.warning(f"{basename}: no dei:DocumentFiscalYearFocus; fiscal year {fiscal_year} taken from the period end date {period_end_date}.")
         if fiscal_year is None:
             raise FilingMetadataError(f"{basename}: cannot determine the fiscal year (no dei:DocumentFiscalYearFocus or period end date).")
+        if period_end_date is None:
+            logger.warning(f"{basename}: no period end date; fiscal year {fiscal_year} taken from dei:DocumentFiscalYearFocus.")
 
         return SECFilingMetadata(
             ticker=ticker,

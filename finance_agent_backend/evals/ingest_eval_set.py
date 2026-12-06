@@ -30,7 +30,7 @@ import requests
 
 from app.database import SessionLocal
 from app.models import Document
-from app.services.ingestion.pipeline import SECIngestionPipeline
+from app.services.ingestion.pipeline import FilingConflictError, SECIngestionPipeline
 from app.services.ingestion.sec_parser import FilingMetadataError
 from evals.extraction.sec_xbrl import cik
 from evals.ingestion.sample import SAMPLE, in_sample
@@ -92,8 +92,8 @@ def _with_retries(what: str, action: Callable[[], object]) -> object:
     for attempt, wait in enumerate((*RETRY_WAITS_SECONDS, None), start=1):
         try:
             return action()
-        except FilingMetadataError:
-            raise  # the filing does not identify itself; retrying cannot help
+        except (FilingMetadataError, FilingConflictError):
+            raise  # the filing does not identify itself, or its year is already stored from another file: a retry cannot help
         except Exception as error:
             if wait is None:
                 raise
