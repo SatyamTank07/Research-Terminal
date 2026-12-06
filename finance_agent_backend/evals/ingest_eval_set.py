@@ -9,12 +9,12 @@ retried with growing waits, a filing that still fails is reported at the end whi
 filing already ingested (same ticker and period end) or already downloaded is skipped, so a rerun resumes.
 
 `--reingest-sample` instead ingests the fixed ingestion-fix sample (`evals.ingestion.sample`) again from the HTML
-already saved, replacing what is stored, so a parser change can be measured on it; it calls neither the SEC nor skips.
+already saved, replacing what is stored (`--reingest-all`: every stored eval filing), so a parser change can be measured on it; it calls neither the SEC nor skips.
 
 Usage (inside the backend container; SEC_USER_AGENT is needed to download):
     docker exec -e SEC_USER_AGENT="Name email@example.com" finance_agent python -m evals.ingest_eval_set \
         [--tickers WMT KO] [--years 3] [--dry-run]
-    docker exec finance_agent python -m evals.ingest_eval_set --reingest-sample [--dry-run]
+    docker exec finance_agent python -m evals.ingest_eval_set --reingest-sample | --reingest-all [--dry-run]
 """
 
 import argparse
@@ -24,7 +24,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Callable, List, Optional, Tuple
+from typing import Callable, List, Optional, Sequence, Tuple
 
 import requests
 
@@ -33,7 +33,7 @@ from app.models import Document
 from app.services.ingestion.pipeline import FilingConflictError, SECIngestionPipeline
 from app.services.ingestion.sec_parser import FilingMetadataError
 from evals.extraction.sec_xbrl import cik
-from evals.ingestion.sample import SAMPLE, in_sample
+from evals.ingestion.sample import SAMPLE
 from evals.ingestion.stored import stored_10ks
 
 EVAL_SET = {
@@ -181,10 +181,19 @@ def ingest(path: Path) -> dict:
 
 def reingest_sample(dry_run: bool) -> Tuple[List[str], List[str]]:
     """Ingest each sample filing again from its saved HTML; (ingested, failed) labels. Nothing is downloaded."""
-    stored = {(f.ticker, f.fiscal_year): f for f in in_sample(stored_10ks())}
+    return _reingest(SAMPLE, dry_run)
+
+
+def reingest_all(dry_run: bool) -> Tuple[List[str], List[str]]:
+    """Ingest every stored 10-K of the eval companies again from its saved HTML; (ingested, failed) labels."""
+    return _reingest([(f.ticker, f.fiscal_year) for f in stored_10ks() if f.ticker in EVAL_SET], dry_run)
+
+
+def _reingest(wanted: Sequence[Tuple[str, int]], dry_run: bool) -> Tuple[List[str], List[str]]:
+    stored = {(f.ticker, f.fiscal_year): f for f in stored_10ks()}
     ingested: List[str] = []
     failed: List[str] = []
-    for ticker, fiscal_year in SAMPLE:
+    for ticker, fiscal_year in wanted:
         filing = stored.get((ticker, fiscal_year))
         if filing is None:
             failed.append(f"{ticker} {fiscal_year}: not stored")
@@ -217,12 +226,13 @@ def main() -> int:
     parser.add_argument("--years", type=int, default=YEARS, help="Latest 10-Ks per company (default: %(default)s).")
     parser.add_argument("--dry-run", action="store_true", help="List what would be downloaded and ingested; change nothing.")
     parser.add_argument("--reingest-sample", action="store_true", help="Ingest the ingestion-fix sample again from its saved HTML.")
+    parser.add_argument("--reingest-all", action="store_true", help="Ingest every stored eval filing again from its saved HTML.")
     args = parser.parse_args()
 
-    if args.reingest_sample:
+    if args.reingest_sample or args.reingest_all:
         logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
-        ingested, failed = reingest_sample(args.dry_run)
-        _say(f"Done. Ingested {len(ingested)} of {len(SAMPLE)}, failed {len(failed)}.")
+        ingested, failed = reingest_all(args.dry_run) if args.reingest_all else reingest_sample(args.dry_run)
+        _say(f"Done. Ingested {len(ingested)}, failed {len(failed)}.")
         for line in failed:
             _say(f"  FAILED {line}")
         return 1 if failed else 0

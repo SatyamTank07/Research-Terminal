@@ -82,6 +82,27 @@ class ReingestSampleTests(unittest.TestCase):
         self.assertEqual(ingested, [])
 
 
+class ReingestAllTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        for name, value in (("FILINGS_DIR", self.dir), ("FILING_PAUSE_SECONDS", 0)):
+            patcher = patch.object(ingest_eval_set, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_every_stored_eval_filing_is_ingested_again_and_other_companies_are_left_alone(self):
+        filings = [stored("WMT", 2024), stored("WMT", 2025), stored("XYZ", 2025)]
+        for filing in filings:
+            path = self.dir / filing.ticker / filing.source_filename
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("<html></html>")
+        with patch.object(ingest_eval_set, "stored_10ks", return_value=filings),              patch.object(ingest_eval_set, "ingest", return_value={"fiscal_year": 2025, "total_chunks": 9}) as ingest:
+            ingested, failed = ingest_eval_set.reingest_all(dry_run=False)
+
+        self.assertEqual([call.args[0].name for call in ingest.call_args_list], ["wmt-20241231.htm", "wmt-20251231.htm"])
+        self.assertEqual((len(ingested), failed), (2, []))
+
+
 class ScorecardSampleTests(unittest.TestCase):
     def test_a_sample_run_cannot_be_saved_as_the_baseline(self):
         from evals.ingestion import scorecard
