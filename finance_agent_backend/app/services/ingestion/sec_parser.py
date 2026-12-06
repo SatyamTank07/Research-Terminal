@@ -8,6 +8,8 @@ from datetime import date, datetime
 from typing import Dict, Any, Iterator, List, Optional, Sequence, Tuple, Union
 from bs4 import BeautifulSoup, NavigableString, Tag, XMLParsedAsHTMLWarning
 
+from app.services.ingestion import item_pages
+from app.services.ingestion.item_pages import page_number
 from app.services.ingestion.statement_tags import StatementTag, is_complete, statement_tag, table_concepts
 from app.services.ingestion.table_grid import compact_grid
 
@@ -36,6 +38,9 @@ CORE_SECTIONS = {
     "10-K": ("Item 1", "Item 1A", "Item 7", "Item 8"),
     "10-Q": ("Item 1", "Item 2"),
 }
+
+# Items placed from the filing's own index (item_pages) when it has no heading for them: the items the agents read.
+INDEX_PLACED_ITEMS = ("1", "1A", "3", "7", "7A", "8")
 
 # Headings are short; a longer block opening with "Item 7" is prose that cites the item.
 HEADING_MAX_CHARS = 200
@@ -137,6 +142,7 @@ class SECFilingMetadata:
         self.period_end_date = period_end_date
         self.cik = cik
         self.source_filename = source_filename
+        self.sections_located_by = "headings"  # "index" when items were placed from the filing's own index (item_pages)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -197,11 +203,17 @@ class _Event:
     table: Optional[Tuple[str, List[List[str]], Optional[str], str]] = field(default=None, repr=False)
     statement: Optional[StatementTag] = None  # for a table: which primary statement it is
     concepts: List[str] = field(default_factory=list, repr=False)  # for a table: the iXBRL concepts of its numbers
+    page: Optional[int] = None  # the number its printed page's footer shows
+    placed_item: Optional[str] = None  # the item the filing's own index places it in (item_pages), when used
 
 
 _MONTH_ABBREVIATIONS = {"sept": "sep"}
 _DATE_FORMATS = ("%B %d, %Y", "%b %d, %Y", "%Y-%m-%d", "%m/%d/%Y")
 
+
+# A CSS page break: the filing's printed pages, whose footer numbers the filing's own index refers to (item_pages).
+_PAGE_BREAK_STYLE = re.compile(r"page-break-(after|before)\s*:\s*always", re.IGNORECASE)
+PAGE_BREAK = object()  # yielded by _iter_blocks between two printed pages
 
 # Between two halves of a statement split by a page break: at most this many page-furniture events (a page number,
 # a running header, a page-footer table), each this short.
@@ -450,10 +462,11 @@ class SECParser:
             tag.decompose()
 
         body = soup.find("body") or soup
-        events = self._collect_events(body)
+        events = self._number_pages(self._collect_events(body))
         self._attach_split_titles(events)
         self._demote_toc_headings(events)
         events = self._join_split_statements(events)
+        metadata.sections_located_by = self._place_items_from_index(events)
         sections = self._assemble_sections(events, metadata)
 
         logger.info(f"Parsed {len(sections)} sections from {file_path}")
@@ -465,7 +478,7 @@ class SECParser:
             )
         return metadata, sections
 
-    def _iter_blocks(self, container: Tag) -> Iterator[Union[Tag, str]]:
+    def _iter_blocks(self, container: Tag) -> Iterator[Union[Tag, str, object]]:
         """Yields the filing's leaf blocks in reading order: tables, block elements holding only inline
         content, and runs of loose inline text (as strings). Wrappers (a page div, an iXBRL text block)
         are descended into, so text sitting next to a table and headings nested inside wrappers are
@@ -485,6 +498,10 @@ class SECParser:
                 continue
             if not isinstance(child, Tag):
                 continue
+            page_break = _PAGE_BREAK_STYLE.search(child.get("style") or "")
+            if page_break and page_break.group(1).lower() == "before":
+                yield from flush_run()
+                yield PAGE_BREAK
             if child.name == "table":
                 yield from flush_run()
                 yield child
@@ -496,6 +513,9 @@ class SECParser:
                 yield child
             else:
                 inline_run.append(child.get_text(" ", strip=True))
+            if page_break and page_break.group(1).lower() == "after":
+                yield from flush_run()
+                yield PAGE_BREAK
         yield from flush_run()
 
     def _table_event(self, tbl: Tag) -> Optional[_Event]:
@@ -521,6 +541,9 @@ class SECParser:
     def _collect_events(self, body: Tag) -> List[_Event]:
         events: List[_Event] = []
         for block in self._iter_blocks(body):
+            if block is PAGE_BREAK:
+                events.append(_Event(kind="page"))
+                continue
             if isinstance(block, Tag) and block.name == "table":
                 event = self._table_event(block)
                 if event:
@@ -653,7 +676,71 @@ class SECParser:
         md2, grid2, title2, raw2 = second.table
         concepts = first.concepts + [c for c in second.concepts if c not in first.concepts]
         return _Event(kind="table", table=(f"{md1}\n\n{md2}", grid1 + grid2, title1 or title2, f"{raw1} {raw2}"),
-                      statement=statement_tag(concepts), concepts=concepts)
+                      statement=statement_tag(concepts), concepts=concepts, page=first.page)
+
+    @staticmethod
+    def _number_pages(events: List[_Event]) -> List[_Event]:
+        """Gives every event the number its printed page shows and drops the page-break markers."""
+        pages: List[List[_Event]] = [[]]
+        for event in events:
+            if event.kind == "page":
+                pages.append([])
+            else:
+                pages[-1].append(event)
+        out: List[_Event] = []
+        for page in pages:
+            number = page_number([e.table[3] if e.kind == "table" else e.text for e in page])
+            for event in page:
+                event.page = number
+            out += page
+        return out
+
+    @staticmethod
+    def _index_lines(event: _Event) -> List[str]:
+        """The event as index lines: a table gives one line per row (a cross-reference index is a table)."""
+        if event.kind == "table":
+            return [" ".join(cell for cell in row if cell) for row in event.table[1]]
+        return [event.text]
+
+    @classmethod
+    def _place_items_from_index(cls, events: List[_Event]) -> str:
+        """Places events from the filing's own index (item_pages) when it prints no usable "Item N" heading: a
+        required item with no heading, or an item whose body only points to a named index. Returns how the items
+        were located: "index" when any event was placed so, else "headings"."""
+        found = {e.label for e in events if e.kind == "item"}
+        missing = [item for item in INDEX_PLACED_ITEMS if f"Item {item}" not in found]
+        pointers: Dict[str, str] = {}
+        for k, event in enumerate(events):
+            if event.kind != "item":
+                continue
+            body = []
+            for following in events[k + 1:]:
+                if following.kind in ("item", "part"):
+                    break
+                body.append(following.text if following.kind == "text" else "")
+            text = " ".join(body)
+            match = item_pages.POINTER_TO_INDEX.search(text)
+            if match and len(text.split()) <= item_pages.POINTER_MAX_WORDS:
+                pointers[event.label.replace("Item ", "")] = match.group(1)
+        if not missing and not pointers:
+            return "headings"
+
+        lines = [(text, e.page) for e in events for text in cls._index_lines(e)]
+        ranges, titles = item_pages.cross_reference(lines)
+        for name in set(pointers.values()):
+            ranges.update(item_pages.named_index(lines, name, [i for i, n in pointers.items() if n == name]))
+        # Every item the index lists that has no heading of its own is placed (so a neighbour sharing a page with a
+        # required item takes its own text); items with a real heading keep it.
+        ranges = {item: r for item, r in ranges.items() if f"Item {item}" not in found or item in pointers}
+        if not ranges:
+            return "headings"
+        units = [((e.table[2] or "") if e.kind == "table" else e.text, e.page) for e in events]
+        placed = 0
+        for event, owner in zip(events, item_pages.owners(units, ranges, titles)):
+            if owner is not None and event.kind in ("text", "table"):
+                event.placed_item = f"Item {owner}"
+                placed += 1
+        return "index" if placed else "headings"
 
     def _assemble_sections(self, events: Sequence[_Event], metadata: SECFilingMetadata) -> List[ParsedSection]:
         sections: List[ParsedSection] = []
@@ -677,18 +764,28 @@ class SECParser:
                 )
                 current_blocks = []
 
+        flow: Tuple[Optional[str], str, str] = (current_item, current_title, current_heading)  # set by the headings
         for event in events:
+            # An event the filing's own index places in an item goes there; the heading flow resumes after it.
+            wanted = flow
+            if event.placed_item:
+                wanted = (event.placed_item, item_pages.ITEM_TITLES.get(event.placed_item.replace("Item ", ""), ""), "")
+            if event.kind in ("text", "table") and wanted[0] != current_item:
+                flush_section()
+                current_item, current_title, current_heading = wanted
             if event.kind == "part":
                 flush_section()
                 current_part = event.label
                 current_title = f"{current_part} Overview"
                 current_heading = ""
+                flow = (current_item, current_title, current_heading)
             elif event.kind == "item":
                 flush_section()
                 current_item = event.label
                 current_title = event.title or event.label
                 printed = " ".join(event.text.split())
                 current_heading = printed if not event.title or event.title.lower() in printed.lower() else f"{printed} {event.title}"
+                flow = (current_item, current_title, current_heading)
             elif event.kind == "table":
                 md_table, grid, title, raw_text = event.table
                 item_label = f"{current_item} ({current_title})" if current_item else ""

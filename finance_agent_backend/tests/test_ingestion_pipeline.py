@@ -71,6 +71,13 @@ class ReplaceOwnFilingOnlyTests(unittest.TestCase):
         db.commit.assert_called_once()
         self.assertEqual(result["status"], "success")
 
+    def test_the_document_records_how_its_items_were_located(self):
+        db, result = self.run_with_stored(None)
+
+        document = db.add.call_args_list[0].args[0]
+        self.assertEqual(document.sections_located_by, "headings")
+        self.assertEqual(result["sections_located_by"], "headings")
+
 
 if __name__ == "__main__":
     unittest.main()

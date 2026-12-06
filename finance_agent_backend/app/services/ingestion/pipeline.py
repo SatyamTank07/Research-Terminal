@@ -133,6 +133,7 @@ class SECIngestionPipeline:
             period_end_date=metadata.period_end_date,
             source_filename=metadata.source_filename,
             total_chunks=len(chunks),
+            sections_located_by=metadata.sections_located_by,
         )
         self.db.add(doc)
         self.db.flush()  # Populates doc.id
@@ -176,6 +177,7 @@ class SECIngestionPipeline:
             "narrative_chunks": narrative_count,
             "table_chunks": table_count,
             "missing_core_sections": missing_sections,
+            "sections_located_by": doc.sections_located_by,
             "timing": {
                 "parse_seconds": round(parse_duration, 2),
                 "chunk_seconds": round(chunk_duration, 2),
