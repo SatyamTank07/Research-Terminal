@@ -55,6 +55,18 @@ class StatementTagSearchTests(unittest.TestCase):
 
         self.assertEqual(self.find("balance_sheet"), full)
 
+    def test_the_fullest_tagged_statement_wins_even_outside_item_8(self):
+        self.table("Item 8", "| | 2031 |\n| Net income | 10 |\n| Diluted EPS | 1.1 |", "income_statement", 4)
+        statement = self.table("Item 14", "| | 2031 |\n| Revenues | 100 |\n| Net income | 10 |\n| Diluted EPS | 1.1 |", "income_statement", 8)
+
+        self.assertEqual(self.find("income_statement"), statement)
+
+    def test_item_8_breaks_a_tie(self):
+        self.table("Item 7", "| | 2031 |\n| Total assets | 900 |", "balance_sheet", 6)
+        statement = self.table("Item 8", "| | 2031 |\n| Total assets | 900 |", "balance_sheet", 6)
+
+        self.assertEqual(self.find("balance_sheet"), statement)
+
     def test_a_filing_without_tags_is_still_searched_by_its_captions(self):
         self.table("Item 8", "| Leases | 2031 |\n| Operating leases | 40 |")
         income = self.table("Item 8", "| | 2031 | 2030 |\n| Total net sales | 100 | 90 |\n| Net income | 10 | 9 |\n| Diluted earnings per share | 1.1 | 1.0 |")

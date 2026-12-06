@@ -217,8 +217,10 @@ def retrieve_10k_tables(
                 ]
 
         def _tagged_statements(target_sec: Optional[str]):
-            """Tables ingestion named as this statement by their iXBRL concepts (statement_tags), the fullest first."""
-            q = (
+            """Tables ingestion named as this statement by their iXBRL concepts (statement_tags) anywhere in the
+            filing: the fullest first, a table in `target_sec` first on a tie (a weaker copy inside Item 8, such
+            as a note carrying a few statement concepts, never beats the statement printed elsewhere)."""
+            pairs = (
                 db.query(DocumentChunk, Document)
                 .join(Document, Document.id == DocumentChunk.document_id)
                 .filter(
@@ -228,11 +230,14 @@ def retrieve_10k_tables(
                     DocumentChunk.chunk_type == "table",
                     DocumentChunk.metadata_["statement"].astext == normalized_statement,
                 )
+                .all()
             )
-            if target_sec:
-                q = q.filter(DocumentChunk.item.ilike(f"%{target_sec.strip()}%"))
-            pairs = q.all()
-            pairs.sort(key=lambda pair: (-int((pair[0].metadata_ or {}).get("statement_score") or 0), pair[0].chunk_index))
+            in_section = lambda chunk: bool(target_sec) and target_sec.strip().lower() in (chunk.item or "").lower()
+            pairs.sort(key=lambda pair: (
+                -int((pair[0].metadata_ or {}).get("statement_score") or 0),
+                not in_section(pair[0]),
+                pair[0].chunk_index,
+            ))
             return pairs[:limit]
 
         def _execute_query(target_sec: Optional[str]):
