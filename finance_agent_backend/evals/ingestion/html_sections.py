@@ -21,6 +21,8 @@ BLOCK_TAGS = ["div", "p", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", 
 SKIPPED_TAGS = {"script", "style", "head", "title", "ix:header"}
 HEADING = re.compile(r"^[\s|*]*item\s*(\d{1,2}[a-c]?)\b[\s.:\-—–|]*", re.IGNORECASE)
 TITLE_LOOKAHEAD_CHARS = 150
+# An item line ending with page numbers ("... 6", "... 24-31", "... 4-7, 9-10, 71-73") lists the item, it is not it.
+INDEX_ENTRY_PAGES = re.compile(r"[A-Za-z)\]]\s+(?:F-)?\d{1,3}(?:\s*[-–]\s*\d{1,3})?(?:\s*,\s*(?:F-)?\d{1,3}(?:\s*[-–]\s*\d{1,3})?)*$")
 _MARKDOWN_COLUMN = re.compile(r"Col_\d+")
 _WORD = re.compile(r"[A-Za-z0-9]+")
 
@@ -92,6 +94,8 @@ def heading_item(lines: List[str], i: int) -> Optional[str]:
     title = TEN_K_ITEM_TITLES.get(item)
     if title is None:
         return None
+    if INDEX_ENTRY_PAGES.search(lines[i]):
+        return None  # "Item 1A. Risk Factors 24-31": a table-of-contents / cross-reference entry, not the item
     same_line = lines[i][match.end():match.end() + TITLE_LOOKAHEAD_CHARS]
     next_line = lines[i + 1][:TITLE_LOOKAHEAD_CHARS] if i + 1 < len(lines) else ""
     pattern = re.compile(rf"[\W_]*(?:{title})", re.IGNORECASE)

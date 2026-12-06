@@ -61,7 +61,8 @@ PART_HEADING_PATTERN = re.compile(
 )
 
 # A heading title ending in a page number is a table-of-contents entry ("Risk Factors 6").
-_TOC_PAGE_SUFFIX = re.compile(r"\s(?:F-)?\d{1,3}$")
+# A table-of-contents or cross-reference entry ends with its page(s): "6", "24-31", "4-7, 9-10, 71-73".
+_TOC_PAGE_SUFFIX = re.compile(r"\s(?:F-)?\d{1,3}(?:\s*[-–]\s*\d{1,3})?(?:\s*,\s*(?:F-)?\d{1,3}(?:\s*[-–]\s*\d{1,3})?)*$")
 # Text that may sit between table-of-contents entries without being section content.
 _TOC_FILLER = re.compile(r"^(?:page|table\s+of\s+contents|index)?\s*(?:F-)?(?:\d{1,3}|[ivxl]{1,6})?$", re.IGNORECASE)
 

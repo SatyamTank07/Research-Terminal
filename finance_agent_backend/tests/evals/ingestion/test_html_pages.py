@@ -49,6 +49,8 @@ class PageNumberTests(unittest.TestCase):
         self.assertEqual(page_number(["Some text here that runs long.", "29 Example Holdings Inc."]), 29)
         self.assertEqual(page_number(["Some text here that runs long.", "30"]), 30)
         self.assertEqual(page_number(["Example Holdings | 2031 Annual Report | 47"]), 47)
+        self.assertEqual(page_number(["Some text here that runs long.", "6 2031 FORM 10-K"]), 6)
+        self.assertEqual(page_number(["Some text here that runs long.", "2031 FORM 10-K 7"]), 7)
 
     def test_a_page_without_a_footer_number_has_none(self):
         self.assertIsNone(page_number(["A long paragraph with 2031 and 450 million dollars in it and many more words."]))
@@ -89,6 +91,41 @@ class CrossReferenceTests(unittest.TestCase):
 
         self.assertIn("Example makes widgets", sections["1"].text)
         self.assertEqual(sections["1"].located_by, "heading")
+
+
+class ItemFirstIndexTests(unittest.TestCase):
+    INDEX = page(
+        60, "FORM 10-K CROSS REFERENCE INDEX Page(s)",
+        "Item 1. Business 1",
+        "Item 1A. Risk Factors 4-5",
+        "Item 1B. Unresolved Staff Comments Not applicable",
+        "Item 2. Properties 6",
+        "Item 3. Legal Proceedings 6",
+        "Item 7. Management's Discussion and Analysis of Financial Condition and Results of Operations 2-3, 7-8",
+        "Item 7A. Quantitative and Qualitative Disclosures About Market Risk 7",
+        "Item 8. Financial Statements and Supplementary Data 9",
+        "Item 10. Directors, Executive Officers and Corporate Governance (a)",
+        "Item 15. Exhibits and Financial Statement Schedules 59",
+    )
+
+    def test_an_index_printing_the_item_before_its_pages_gives_the_same_ranges(self):
+        lines = paged_lines(INTEGRATED.replace(CROSS_REFERENCE, self.INDEX))
+        ranges = item_ranges(lines, pointers={})
+
+        self.assertEqual(ranges["7"], [range(2, 4), range(7, 9)])
+        self.assertEqual(ranges["1A"], [range(4, 6)])
+        self.assertEqual(ranges["7A"], [range(7, 8)])
+        self.assertNotIn("1B", ranges)
+        self.assertNotIn("10", ranges)
+
+
+class ItemFirstIndexSectionsTests(unittest.TestCase):
+    def test_index_lines_naming_items_are_not_taken_as_the_items_themselves(self):
+        sections = sections_from_html(INTEGRATED.replace(CROSS_REFERENCE, ItemFirstIndexTests.INDEX))
+
+        self.assertIn("Example makes widgets", sections["1"].text)
+        self.assertIn("Warranty reserves", sections["7"].text)
+        self.assertEqual(sections["7"].located_by, "index")
 
 
 class NamedIndexTests(unittest.TestCase):

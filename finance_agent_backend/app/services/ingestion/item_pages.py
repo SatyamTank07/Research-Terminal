@@ -37,10 +37,13 @@ ITEM_TITLES: Dict[str, str] = {
 }
 
 FOOTER_MAX_WORDS = 8
-_LEADING_NUMBER = re.compile(r"^(\d{1,3})(?:\s+\D.*)?$")
+_LEADING_NUMBER = re.compile(r"^(\d{1,3})(?:\s+.*)?$")  # "29 Honeywell International Inc.", "6 2025 FORM 10-K"
 _TRAILING_NUMBER = re.compile(r"^(?:.*\D)?\s*(\d{1,3})$")
 _PAGES = r"\d{1,3}(?:\s*[-–]\s*\d{1,3})?(?:\s*,\s*\d{1,3}(?:\s*[-–]\s*\d{1,3})?)*"
+# An index line names an item and its pages, in either order: "15 - 29,40 - 48 ITEM 7 Management's ..." (Honeywell)
+# or "Item 7. Management's ... 7-22" (GE). A line with no pages ("Not applicable", "(a)") places nothing.
 _CROSS_REFERENCE_ROW = re.compile(rf"^(?P<pages>{_PAGES})\s+ITEM\s+(?P<item>\d{{1,2}}[A-C]?)\b\.?\s*(?P<title>.*)$", re.IGNORECASE)
+_CROSS_REFERENCE_ROW_ITEM_FIRST = re.compile(rf"^ITEM\s+(?P<item>\d{{1,2}}[A-C]?)\b\.?\s*(?P<title>.*?)\s+(?P<pages>{_PAGES})$", re.IGNORECASE)
 CROSS_REFERENCE_MIN_ITEMS = 5
 _INDEX_ENTRY = re.compile(r"^(?P<title>.*[A-Za-z].*?)\s+(?P<page>\d{1,3})$")
 GROUP_HEADER_MAX_WORDS = 14
@@ -85,7 +88,8 @@ def cross_reference(lines: Sequence[Line]) -> Tuple[Dict[str, List[range]], Dict
     """Item page ranges and titles from a "Form 10-K Cross-Reference Index"; empty when the filing has none."""
     rows = []
     for text, _ in lines:
-        match = _CROSS_REFERENCE_ROW.match(" ".join(text.split()))
+        line = " ".join(text.split())
+        match = _CROSS_REFERENCE_ROW.match(line) or _CROSS_REFERENCE_ROW_ITEM_FIRST.match(line)
         if match:
             rows.append((match.group("item").upper(), _page_list(match.group("pages")), match.group("title").strip()))
     if len({item for item, _, _ in rows}) < CROSS_REFERENCE_MIN_ITEMS:

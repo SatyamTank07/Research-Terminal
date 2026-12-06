@@ -25,10 +25,12 @@ from evals.ingestion.html_sections import HtmlSection, HEADING, html_lines, word
 
 PAGE_BREAK = re.compile(r"<[^>]*page-break-(?:after|before)\s*:\s*always[^>]*>", re.IGNORECASE)
 FOOTER_MAX_WORDS = 8
-_LEADING_NUMBER = re.compile(r"^(\d{1,3})(?:\s+\D.*)?$")
+_LEADING_NUMBER = re.compile(r"^(\d{1,3})(?:\s+.*)?$")  # "29 Honeywell International Inc.", "6 2025 FORM 10-K"
 _TRAILING_NUMBER = re.compile(r"^(?:.*\D)?\s*(\d{1,3})$")
 _PAGES = r"\d{1,3}(?:\s*[-–]\s*\d{1,3})?(?:\s*,\s*\d{1,3}(?:\s*[-–]\s*\d{1,3})?)*"
+# An index line names an item and its pages, in either order: "15 - 29,40 - 48 ITEM 7 ..." or "Item 7. ... 7-22".
 CROSS_REFERENCE_ROW = re.compile(rf"^(?P<pages>{_PAGES})\s+ITEM\s+(?P<item>\d{{1,2}}[A-C]?)\b\.?\s*(?P<title>.*)$", re.IGNORECASE)
+CROSS_REFERENCE_ROW_ITEM_FIRST = re.compile(rf"^ITEM\s+(?P<item>\d{{1,2}}[A-C]?)\b\.?\s*(?P<title>.*?)\s+(?P<pages>{_PAGES})$", re.IGNORECASE)
 CROSS_REFERENCE_MIN_ROWS = 5
 INDEX_ENTRY = re.compile(r"^(?P<title>.*[A-Za-z].*?)\s+(?P<page>\d{1,3})$")
 GROUP_HEADER_MAX_WORDS = 14
@@ -98,7 +100,7 @@ def _page_list(pages: str) -> List[Tuple[int, Optional[int]]]:
 
 def _cross_reference(lines: Sequence[PagedLine]) -> Tuple[Dict[str, List[range]], Dict[str, str]]:
     rows = [(m.group("item").upper(), _page_list(m.group("pages")), m.group("title").strip())
-            for m in (CROSS_REFERENCE_ROW.match(l.text) for l in lines) if m]
+            for m in (CROSS_REFERENCE_ROW.match(l.text) or CROSS_REFERENCE_ROW_ITEM_FIRST.match(l.text) for l in lines) if m]
     if len({item for item, _, _ in rows}) < CROSS_REFERENCE_MIN_ROWS:
         return {}, {}
     starts = sorted({start for _, pages, _ in rows for start, _ in pages})

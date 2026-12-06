@@ -68,6 +68,22 @@ NAMED_INDEX = (
 )
 
 
+ITEM_FIRST_INDEX = page(
+    60, "FORM 10-K CROSS REFERENCE INDEX Page(s)",
+    "Part I",
+    "Item 1. Business 1",
+    "Item 1A. Risk Factors 4-5",
+    "Item 1B. Unresolved Staff Comments Not applicable",
+    "Item 2. Properties 6",
+    "Item 3. Legal Proceedings 6",
+    "Item 7. Management's Discussion and Analysis of Financial Condition and Results of Operations 2-3, 7-8",
+    "Item 7A. Quantitative and Qualitative Disclosures About Market Risk 7",
+    "Item 8. Financial Statements and Supplementary Data 9",
+    "Item 10. Directors, Executive Officers and Corporate Governance (a)",
+    "Item 15. Exhibits and Financial Statement Schedules 59",
+)
+
+
 class ItemPagesTests(unittest.TestCase):
     def parse(self, body: str):
         tmp = tempfile.mkdtemp()
@@ -84,6 +100,8 @@ class ItemPagesTests(unittest.TestCase):
     def test_the_page_number_comes_from_the_footer(self):
         self.assertEqual(page_number(["A long paragraph that keeps going for a while.", "29 Example Holdings Inc."]), 29)
         self.assertEqual(page_number(["Example Holdings | 2031 Annual Report | 47"]), 47)
+        self.assertEqual(page_number(["A long paragraph that keeps going for a while.", "6 2031 FORM 10-K"]), 6)
+        self.assertEqual(page_number(["A long paragraph that keeps going for a while.", "2031 FORM 10-K 7"]), 7)
         self.assertIsNone(page_number(["A long paragraph with 2031 and 450 million dollars in it and many more words."]))
 
     def test_a_filing_with_only_a_cross_reference_index_gets_its_items_from_it(self):
@@ -97,6 +115,16 @@ class ItemPagesTests(unittest.TestCase):
         self.assertIn("Suppliers may fail", text["Item 1A"])
         self.assertIn("routine litigation", text["Item 3"])
         self.assertNotIn("two plants", text["Item 3"])
+        self.assertIn("Consolidated statement of income follows", text["Item 8"])
+        self.assertEqual(metadata.sections_located_by, "index")
+
+    def test_an_index_printing_the_item_before_its_pages_is_read_the_same_way(self):
+        metadata, text = self.parse(INTEGRATED.replace(CROSS_REFERENCE, ITEM_FIRST_INDEX))
+
+        self.assertIn("Example makes widgets", text["Item 1"])
+        self.assertIn("Warranty reserves", text["Item 7"])
+        self.assertIn("Interest rate moves", text["Item 7A"])
+        self.assertIn("routine litigation", text["Item 3"])
         self.assertIn("Consolidated statement of income follows", text["Item 8"])
         self.assertEqual(metadata.sections_located_by, "index")
 

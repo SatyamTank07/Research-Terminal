@@ -319,6 +319,18 @@ class TestSectionDetection(_ParserCase):
         self.assertEqual(missing_core_sections("10-K/A", []), [])
 
 
+class TestIndexEntriesAreNotHeadings(unittest.TestCase):
+    def test_an_item_line_ending_in_a_page_list_is_an_index_entry(self):
+        for line in ("Item 1A. Risk Factors 24-31", "Item 7. Management's Discussion and Analysis 7-22",
+                     "Item 1. Business 4-7, 9-10, 71-73", "Item 7A. Quantitative and Qualitative Disclosures 13, 68-69",
+                     "Item 2. Properties 4"):
+            with self.subTest(line=line):
+                self.assertIsNone(classify_heading(line))
+
+    def test_a_real_heading_still_opens_its_item(self):
+        self.assertEqual(classify_heading("Item 1A. Risk Factors")[1], "Item 1A")
+
+
 class TestFilingMetadata(_ParserCase):
 
     def test_01_dei_facts(self):
