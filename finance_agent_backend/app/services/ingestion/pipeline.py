@@ -13,6 +13,10 @@ from app.services.ingestion.embedder import SECBatchEmbedder
 logger = logging.getLogger("finance_agent.ingestion.pipeline")
 
 
+class FilingConflictError(ValueError):
+    """Another filing is already stored for the same ticker, form and fiscal year."""
+
+
 class SECIngestionPipeline:
     """End-to-end ingestion pipeline for SEC filings into PostgreSQL."""
 
@@ -42,6 +46,23 @@ class SECIngestionPipeline:
         metadata, sections = self.parser.parse(file_path)
         parse_duration = time.time() - t0
         logger.info(f"Parsed filing in {parse_duration:.2f}s: {metadata.company_name} ({metadata.ticker}) FY{metadata.fiscal_year}")
+        # Re-ingesting a filing replaces its earlier ingestion; a different file claiming the same year is refused
+        # before anything is embedded or deleted (one of the two years is wrong, and replacing would lose a filing).
+        existing_doc = (
+            self.db.query(Document)
+            .filter(
+                Document.ticker == metadata.ticker,
+                Document.filing_type == metadata.filing_type,
+                Document.fiscal_year == metadata.fiscal_year,
+            )
+            .first()
+        )
+        if existing_doc and existing_doc.source_filename != metadata.source_filename:
+            raise FilingConflictError(
+                f"{metadata.ticker} {metadata.filing_type} FY{metadata.fiscal_year} is already stored from "
+                f"{existing_doc.source_filename} (document {existing_doc.id}); {metadata.source_filename} "
+                f"(period ending {metadata.period_end_date}) was not ingested. Delete the stored filing first if it is wrong."
+            )
         missing_sections = missing_core_sections(metadata.filing_type, sections)
         section_warning = (
             f" Warning: no section headings found for {', '.join(missing_sections)}." if missing_sections else ""
@@ -97,16 +118,7 @@ class SECIngestionPipeline:
         # Step 4: PostgreSQL Storage
         t0 = time.time()
 
-        # Idempotency: Remove previous ingestion of the exact same filing if it exists
-        existing_doc = (
-            self.db.query(Document)
-            .filter(
-                Document.ticker == metadata.ticker,
-                Document.filing_type == metadata.filing_type,
-                Document.fiscal_year == metadata.fiscal_year,
-            )
-            .first()
-        )
+        # Idempotency: remove the earlier ingestion of this same file
         if existing_doc:
             logger.info(f"Replacing existing document record for {metadata.ticker} FY{metadata.fiscal_year} (ID: {existing_doc.id})")
             self.db.delete(existing_doc)
@@ -121,6 +133,7 @@ class SECIngestionPipeline:
             period_end_date=metadata.period_end_date,
             source_filename=metadata.source_filename,
             total_chunks=len(chunks),
+            sections_located_by=metadata.sections_located_by,
         )
         self.db.add(doc)
         self.db.flush()  # Populates doc.id
@@ -164,6 +177,7 @@ class SECIngestionPipeline:
             "narrative_chunks": narrative_count,
             "table_chunks": table_count,
             "missing_core_sections": missing_sections,
+            "sections_located_by": doc.sections_located_by,
             "timing": {
                 "parse_seconds": round(parse_duration, 2),
                 "chunk_seconds": round(chunk_duration, 2),

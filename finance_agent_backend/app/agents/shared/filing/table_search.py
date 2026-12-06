@@ -82,6 +82,9 @@ STATEMENT_TYPE_ALIASES: Dict[str, str] = {
     "segment_reporting": "segments",
 }
 
+# Statements ingestion names by their iXBRL concepts (chunk metadata "statement", app/services/ingestion/statement_tags.py)
+TAGGED_STATEMENTS = ("income_statement", "balance_sheet", "cash_flow")
+
 # Non-financial index/TOC table markers to filter out
 INDEX_TABLE_PATTERNS = [
     "%index to consolidated financial statements%",
@@ -213,7 +216,38 @@ def retrieve_10k_tables(
                     DocumentChunk.content.ilike(f"%{sig}%") for sig in signatures
                 ]
 
+        def _tagged_statements(target_sec: Optional[str]):
+            """Tables ingestion named as this statement by their iXBRL concepts (statement_tags) anywhere in the
+            filing: the fullest first, a table in `target_sec` first on a tie (a weaker copy inside Item 8, such
+            as a note carrying a few statement concepts, never beats the statement printed elsewhere)."""
+            pairs = (
+                db.query(DocumentChunk, Document)
+                .join(Document, Document.id == DocumentChunk.document_id)
+                .filter(
+                    Document.ticker == ticker.strip().upper(),
+                    Document.fiscal_year == fiscal_year,
+                    Document.filing_type == ANNUAL_REPORT_FILING_TYPE,
+                    DocumentChunk.chunk_type == "table",
+                    DocumentChunk.metadata_["statement"].astext == normalized_statement,
+                )
+                .all()
+            )
+            in_section = lambda chunk: bool(target_sec) and target_sec.strip().lower() in (chunk.item or "").lower()
+            pairs.sort(key=lambda pair: (
+                -int((pair[0].metadata_ or {}).get("statement_score") or 0),
+                not in_section(pair[0]),
+                pair[0].chunk_index,
+            ))
+            return pairs[:limit]
+
         def _execute_query(target_sec: Optional[str]):
+            # A table named as the statement at ingestion wins: captions vary by filer ("Sales and revenues",
+            # "Operations / Investing / Financing"), the tagged concepts do not.
+            if normalized_statement in TAGGED_STATEMENTS and not keyword_filter:
+                tagged = _tagged_statements(target_sec)
+                if tagged:
+                    return tagged
+
             q = (
                 db.query(DocumentChunk, Document)
                 .join(Document, Document.id == DocumentChunk.document_id)
@@ -249,8 +283,8 @@ def retrieve_10k_tables(
                     )
                 )
 
-            # Retrieve candidate tables (up to 25) and score them to rank consolidated statements first
-            candidate_chunks = q.order_by(DocumentChunk.chunk_index.asc()).limit(25).all()
+            # Score every candidate table to rank consolidated statements first
+            candidate_chunks = q.order_by(DocumentChunk.chunk_index.asc()).all()
             if normalized_statement and len(candidate_chunks) > 1:
                 candidate_chunks.sort(
                     key=lambda pair: (

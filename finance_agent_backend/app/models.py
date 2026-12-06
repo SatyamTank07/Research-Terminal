@@ -134,6 +134,9 @@ class Document(Base):
     period_end_date = Column(String(20), nullable=True)  # e.g. 2025-09-27
     source_filename = Column(String(255), nullable=False)  # e.g. aapl-20250927.htm
     total_chunks = Column(Integer, default=0, nullable=False)
+    # "headings": items found by their "Item N" headings; "index": placed from the filing's own index and page
+    # numbers (integrated-report layouts), so item boundaries are a best guess.
+    sections_located_by = Column(String(20), nullable=False, default="headings", server_default="headings")
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     chunks = relationship("DocumentChunk", back_populates="document", cascade="all, delete-orphan")
@@ -148,6 +151,7 @@ class Document(Base):
             "period_end_date": self.period_end_date,
             "source_filename": self.source_filename,
             "total_chunks": self.total_chunks,
+            "sections_located_by": self.sections_located_by,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 

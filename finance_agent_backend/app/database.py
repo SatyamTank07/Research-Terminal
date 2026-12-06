@@ -70,6 +70,16 @@ def init_db():
     except Exception as e:
         logger.warning(f"Could not auto-add session_state column to conversations table (may already exist): {e}")
 
+    # Idempotent migration: how each document's items were located (sec_parser / item_pages)
+    try:
+        with engine.connect() as conn:
+            conn.execute(
+                text("ALTER TABLE documents ADD COLUMN IF NOT EXISTS sections_located_by VARCHAR(20) NOT NULL DEFAULT 'headings';")
+            )
+            conn.commit()
+    except Exception as e:
+        logger.warning(f"Could not auto-add sections_located_by column to documents table: {e}")
+
     db = SessionLocal()
     try:
         existing_user = db.query(models.User).first()

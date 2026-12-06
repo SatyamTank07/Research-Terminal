@@ -319,6 +319,18 @@ class TestSectionDetection(_ParserCase):
         self.assertEqual(missing_core_sections("10-K/A", []), [])
 
 
+class TestIndexEntriesAreNotHeadings(unittest.TestCase):
+    def test_an_item_line_ending_in_a_page_list_is_an_index_entry(self):
+        for line in ("Item 1A. Risk Factors 24-31", "Item 7. Management's Discussion and Analysis 7-22",
+                     "Item 1. Business 4-7, 9-10, 71-73", "Item 7A. Quantitative and Qualitative Disclosures 13, 68-69",
+                     "Item 2. Properties 4"):
+            with self.subTest(line=line):
+                self.assertIsNone(classify_heading(line))
+
+    def test_a_real_heading_still_opens_its_item(self):
+        self.assertEqual(classify_heading("Item 1A. Risk Factors")[1], "Item 1A")
+
+
 class TestFilingMetadata(_ParserCase):
 
     def test_01_dei_facts(self):
@@ -360,6 +372,36 @@ class TestFilingMetadata(_ParserCase):
         ).replace("EXCO", "AAPL")
         with self.assertRaises(FilingMetadataError):
             SECParser().extract_metadata(_filing(_div("FORM 10-K"), header), "/tmp/aapl-20310930.htm")
+
+    @staticmethod
+    def _header(period_end: str, tagged_year: str = "2031", form: str = "10-K") -> str:
+        return (
+            DEI_HEADER.replace(">2031<", f">{tagged_year}<").replace(">10-K<", f">{form}<")
+            .replace("</ix:hidden>", f'<ix:nonNumeric name="dei:DocumentPeriodEndDate" contextRef="c-1">{period_end}</ix:nonNumeric></ix:hidden>')
+        )
+
+    def test_05_fiscal_year_is_the_year_the_period_ends_not_the_filers_tag(self):
+        with self.assertLogs("finance_agent.ingestion.sec_parser", level="WARNING") as logs:
+            meta = SECParser().extract_metadata(_filing("", self._header("January 31, 2032", tagged_year="2031")), "/tmp/x.htm")
+        self.assertEqual((meta.fiscal_year, meta.period_end_date), (2032, "2032-01-31"))
+        self.assertIn("tags fiscal year 2031", logs.output[0])
+        self.assertIn("FY2032", logs.output[0])
+
+    def test_06_a_year_ending_in_the_first_week_of_january_is_the_year_before(self):
+        for period_end, year in (("January 3, 2032", 2031), ("January 7, 2032", 2031), ("January 8, 2032", 2032), ("December 28, 2031", 2031)):
+            with self.subTest(period_end=period_end):
+                meta = SECParser().extract_metadata(_filing("", self._header(period_end, tagged_year=str(year + 1))), "/tmp/x.htm")
+                self.assertEqual(meta.fiscal_year, year)
+
+    def test_07_without_a_period_end_the_filers_tag_is_used(self):
+        with self.assertLogs("finance_agent.ingestion.sec_parser", level="WARNING"):
+            meta = SECParser().extract_metadata(_filing(_div("FORM 10-K")), "/tmp/report.htm")
+        self.assertEqual((meta.fiscal_year, meta.period_end_date), (2031, None))
+
+    def test_08_a_quarterly_report_keeps_the_filers_fiscal_year(self):
+        # A 10-Q's first quarter often ends in the calendar year before its fiscal year (Q1 FY2032 ending December 2031).
+        meta = SECParser().extract_metadata(_filing("", self._header("December 27, 2031", tagged_year="2032", form="10-Q")), "/tmp/x.htm")
+        self.assertEqual(meta.fiscal_year, 2032)
 
 
 class TestPipelineQualityFlag(_ParserCase):

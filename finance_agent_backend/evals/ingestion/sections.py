@@ -28,9 +28,15 @@ from evals.ingestion.html_sections import HtmlSection, words
 REQUIRED_ITEMS = ("1", "1A", "3", "7", "7A", "8")
 MIN_STORED_SHARE = 0.95
 POINTER_MAX_WORDS = 250
+# Words an item may keep outside its pointer sentences and still be a pointer: its heading and a short lead-in
+# ("Item 3. Legal Proceedings"), not a described matter. A real description runs well past this, so a substantive item
+# with a "described in Note 14" tail is graded on its stored words instead.
+POINTER_MAX_OTHER_WORDS = 30
+# The ways a 10-K says an item's content is printed elsewhere ("... is provided in Note 15", "refer to Item 7").
 POINTER_PHRASE = re.compile(
-    r"refer to|\bsee\b|incorporated (?:herein )?by reference(?: to)?|included in|set forth (?:in|under)|appears in"
-    r"|contained in|presented in|discussed in|not applicable",
+    r"refer to|\bsee\b|incorporated (?:herein )?by reference(?: to)?|set forth (?:in|under)"
+    r"|(?:included|contained|presented|discussed|provided|described|disclosed|found|reported|located|explained|appears) in"
+    r"|not applicable",
     re.IGNORECASE,
 )
 # How far after a pointer phrase its target is read.
@@ -57,7 +63,15 @@ PASSING = {SectionStatus.STORED, SectionStatus.REFERENCED}
 
 
 def is_pointer(section: HtmlSection) -> bool:
-    return section.words <= POINTER_MAX_WORDS and POINTER_PHRASE.search(section.text) is not None
+    """Whether the item is only a pointer: short, carrying a pointer phrase and little text outside the sentences that
+    carry one. A section the answer key already followed to its real text (located_by "pointer") is never one."""
+    if section.located_by == "pointer" or section.words > POINTER_MAX_WORDS:
+        return False
+    sentences = re.split(r"(?<=[.;!?])\s+", section.text)
+    others = [s for s in sentences if POINTER_PHRASE.search(s) is None]
+    if len(others) == len(sentences):
+        return False
+    return sum(len(words(s)) for s in others) <= POINTER_MAX_OTHER_WORDS
 
 
 def points_inside(section: HtmlSection) -> bool:
@@ -80,6 +94,9 @@ def grade_item(item: str, html: Optional[HtmlSection], stored_words: int) -> Che
         if stored_words:
             return result(SectionStatus.UNVERIFIED, f"{stored_words:,} words stored, no Item {item} heading in the HTML")
         return result(SectionStatus.NOT_FOUND, f"no Item {item} heading in the HTML and nothing stored under its label")
+    if html.located_by == "unresolved":
+        pointer = " ".join(html.text.split())[:160]
+        return result(SectionStatus.UNPLACED, f'points to a quoted section never found: "{pointer}"', "UNPLACED")
     if is_pointer(html):
         pointer = " ".join(html.text.split())[:160]
         if points_inside(html):

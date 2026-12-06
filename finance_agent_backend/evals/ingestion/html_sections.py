@@ -21,6 +21,8 @@ BLOCK_TAGS = ["div", "p", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", 
 SKIPPED_TAGS = {"script", "style", "head", "title", "ix:header"}
 HEADING = re.compile(r"^[\s|*]*item\s*(\d{1,2}[a-c]?)\b[\s.:\-—–|]*", re.IGNORECASE)
 TITLE_LOOKAHEAD_CHARS = 150
+# An item line ending with page numbers ("... 6", "... 24-31", "... 4-7, 9-10, 71-73") lists the item, it is not it.
+INDEX_ENTRY_PAGES = re.compile(r"[A-Za-z)\]]\s+(?:F-)?\d{1,3}(?:\s*[-–]\s*\d{1,3})?(?:\s*,\s*(?:F-)?\d{1,3}(?:\s*[-–]\s*\d{1,3})?)*$")
 _MARKDOWN_COLUMN = re.compile(r"Col_\d+")
 _WORD = re.compile(r"[A-Za-z0-9]+")
 
@@ -30,6 +32,9 @@ class HtmlSection:
     item: str  # "1", "1A", "7"...
     words: int
     text: str
+    # "heading": its "Item N" heading; "index": the filing's own index and page numbers (html_pages); "pointer": the quoted
+    # section its heading's body points to (html_pointers); "unresolved": a pointer to a quoted section never found
+    located_by: str = "heading"
 
 
 def words(text: str) -> List[str]:
@@ -91,6 +96,8 @@ def heading_item(lines: List[str], i: int) -> Optional[str]:
     title = TEN_K_ITEM_TITLES.get(item)
     if title is None:
         return None
+    if INDEX_ENTRY_PAGES.search(lines[i]):
+        return None  # "Item 1A. Risk Factors 24-31": a table-of-contents / cross-reference entry, not the item
     same_line = lines[i][match.end():match.end() + TITLE_LOOKAHEAD_CHARS]
     next_line = lines[i + 1][:TITLE_LOOKAHEAD_CHARS] if i + 1 < len(lines) else ""
     pattern = re.compile(rf"[\W_]*(?:{title})", re.IGNORECASE)
@@ -111,5 +118,52 @@ def sections_from_lines(lines: List[str]) -> Dict[str, HtmlSection]:
     return found
 
 
+REQUIRED_FOR_INDEX = ("1", "1A", "3", "7", "7A", "8")
+
+
+def sections_from_html(html: str) -> Dict[str, HtmlSection]:
+    """Every item, by its "Item N" heading; an item with no heading, or whose body only points to a named index
+    ("... is presented in the Financial Table of Contents"), is placed from the filing's own index instead (html_pages)."""
+    from evals.ingestion import html_pages  # html_pages builds on this module's line reader
+
+    from evals.ingestion import html_pointers
+
+    found = sections_from_lines(html_lines(html))
+    pointers = {item: m.group(1) for item, section in found.items()
+                if section.words <= html_pages.POINTER_MAX_WORDS and (m := html_pages.POINTER_TO_INDEX.search(section.text))}
+    titled = {item: pointer for item, section in found.items()
+              if item not in pointers and section.words <= html_pointers.POINTER_MAX_WORDS
+              and (pointer := html_pointers.read_pointer(item, " ".join(section.text.split("\n")[1:]) or section.text))}
+    missing = [item for item in REQUIRED_FOR_INDEX if item not in found]
+    if not pointers and not missing and not titled:
+        return found
+    lines = html_pages.paged_lines(html)
+    if pointers or missing:
+        titles = {item: html_pages.ITEM_TITLES[item] for item in pointers if item in html_pages.ITEM_TITLES}
+        ranges = html_pages.item_ranges(lines, pointers, titles)
+        placed = html_pages.sections_from_pages(lines, ranges, titles)
+        for item, section in placed.items():
+            if item in pointers or item not in found:
+                found[item] = section
+    if titled:
+        positions = {item: (pointer, _position(lines, found[item].text)) for item, pointer in titled.items()}
+        resolved = html_pointers.resolve(positions, lines)
+        for item, pointer in titled.items():
+            if item in resolved:
+                found[item] = resolved[item]
+            elif (pointer.titles or pointer.part) and not pointer.names_item_or_note:
+                found[item] = HtmlSection(item, found[item].words, found[item].text, "unresolved")
+    return found
+
+
+def _position(lines, section_text: str) -> int:
+    """The paged line where a section's heading sits (its first two lines matched), else the start."""
+    first, second = (section_text.split("\n") + [""])[:2]
+    for k in range(len(lines) - 1):
+        if lines[k].text == first and (not second or lines[k + 1].text == second):
+            return k
+    return 0
+
+
 def read_sections(path: Path) -> Dict[str, HtmlSection]:
-    return sections_from_lines(html_lines(path.read_text(encoding="utf-8", errors="ignore")))
+    return sections_from_html(path.read_text(encoding="utf-8", errors="ignore"))

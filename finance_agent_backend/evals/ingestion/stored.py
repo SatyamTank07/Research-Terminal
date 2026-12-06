@@ -42,6 +42,7 @@ class StoredTable:
     chunk_id: str
     item: str  # the label it is stored under ("Item 8", "Cover Page"...)
     content: str
+    grid: bool = False  # stored as ingestion's compact HTML grid (chunk metadata table_format "grid")
 
 
 def stored_tables(filing: StoredFiling) -> List[StoredTable]:
@@ -49,7 +50,7 @@ def stored_tables(filing: StoredFiling) -> List[StoredTable]:
     db = SessionLocal()
     try:
         rows = (
-            db.query(DocumentChunk.id, DocumentChunk.item, DocumentChunk.content)
+            db.query(DocumentChunk.id, DocumentChunk.item, DocumentChunk.content, DocumentChunk.metadata_)
             .join(Document, Document.id == DocumentChunk.document_id)
             .filter(
                 Document.ticker == filing.ticker,
@@ -59,7 +60,10 @@ def stored_tables(filing: StoredFiling) -> List[StoredTable]:
             )
             .order_by(DocumentChunk.chunk_index)
         )
-        return [StoredTable(str(chunk_id), label or "", content) for chunk_id, label, content in rows]
+        return [
+            StoredTable(str(chunk_id), label or "", content, (meta or {}).get("table_format") == "grid")
+            for chunk_id, label, content, meta in rows
+        ]
     finally:
         db.close()
 

@@ -4,11 +4,14 @@ import html
 import logging
 import warnings
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from typing import Dict, Any, Iterator, List, Optional, Sequence, Tuple, Union
 from bs4 import BeautifulSoup, NavigableString, Tag, XMLParsedAsHTMLWarning
 
-from app.services.financial_tables import is_well_formed, parse_statement_rows, render_clean_statement
+from app.services.ingestion import item_pages
+from app.services.ingestion.item_pages import first_use_only, page_number
+from app.services.ingestion.statement_tags import StatementTag, is_complete, marker_count, statement_tag, table_concepts
+from app.services.ingestion.table_grid import compact_grid
 
 warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
 
@@ -36,6 +39,9 @@ CORE_SECTIONS = {
     "10-Q": ("Item 1", "Item 2"),
 }
 
+# Items placed from the filing's own index (item_pages) when it has no heading for them: the items the agents read.
+INDEX_PLACED_ITEMS = ("1", "1A", "3", "7", "7A", "8")
+
 # Headings are short; a longer block opening with "Item 7" is prose that cites the item.
 HEADING_MAX_CHARS = 200
 
@@ -55,7 +61,8 @@ PART_HEADING_PATTERN = re.compile(
 )
 
 # A heading title ending in a page number is a table-of-contents entry ("Risk Factors 6").
-_TOC_PAGE_SUFFIX = re.compile(r"\s(?:F-)?\d{1,3}$")
+# A table-of-contents or cross-reference entry ends with its page(s): "6", "24-31", "4-7, 9-10, 71-73".
+_TOC_PAGE_SUFFIX = re.compile(r"\s(?:F-)?\d{1,3}(?:\s*[-–]\s*\d{1,3})?(?:\s*,\s*(?:F-)?\d{1,3}(?:\s*[-–]\s*\d{1,3})?)*$")
 # Text that may sit between table-of-contents entries without being section content.
 _TOC_FILLER = re.compile(r"^(?:page|table\s+of\s+contents|index)?\s*(?:F-)?(?:\d{1,3}|[ivxl]{1,6})?$", re.IGNORECASE)
 
@@ -136,6 +143,7 @@ class SECFilingMetadata:
         self.period_end_date = period_end_date
         self.cik = cik
         self.source_filename = source_filename
+        self.sections_located_by = "headings"  # "index" when items were placed from the filing's own index (item_pages)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -159,6 +167,7 @@ class ParsedBlock:
         table_title: Optional[str] = None,
         table_data: Optional[List[List[str]]] = None,
         summary: Optional[str] = None,
+        statement: Optional[StatementTag] = None,
     ):
         self.block_type = block_type
         self.content = content
@@ -166,6 +175,7 @@ class ParsedBlock:
         self.table_title = table_title
         self.table_data = table_data or []
         self.summary = summary
+        self.statement = statement or StatementTag("none", 0)  # which primary statement the table is (statement_tags)
 
 
 class ParsedSection:
@@ -175,11 +185,13 @@ class ParsedSection:
         item: Optional[str],
         title: str,
         blocks: Optional[List[ParsedBlock]] = None,
+        heading: str = "",
     ):
         self.part = part
         self.item = item
         self.title = title
         self.blocks = blocks or []
+        self.heading = heading  # the item heading as printed ("Item 7A. Quantitative and ..."); "" for other sections
 
 
 @dataclass
@@ -190,10 +202,36 @@ class _Event:
     label: Optional[str] = None
     title: str = ""
     table: Optional[Tuple[str, List[List[str]], Optional[str], str]] = field(default=None, repr=False)
+    statement: Optional[StatementTag] = None  # for a table: which primary statement it is
+    concepts: List[str] = field(default_factory=list, repr=False)  # for a table: the iXBRL concepts of its numbers
+    page: Optional[int] = None  # the number its printed page's footer shows
+    placed_item: Optional[str] = None  # the item the filing's own index places it in (item_pages), when used
 
 
 _MONTH_ABBREVIATIONS = {"sept": "sep"}
 _DATE_FORMATS = ("%B %d, %Y", "%b %d, %Y", "%Y-%m-%d", "%m/%d/%Y")
+
+
+# A CSS page break: the filing's printed pages, whose footer numbers the filing's own index refers to (item_pages).
+_PAGE_BREAK_STYLE = re.compile(r"page-break-(after|before)\s*:\s*always", re.IGNORECASE)
+PAGE_BREAK = object()  # yielded by _iter_blocks between two printed pages
+
+# Between two halves of a statement split by a page break: at most this many page-furniture events (a page number,
+# a running header, a page-footer table), each this short.
+PAGE_FURNITURE_MAX_EVENTS = 3
+PAGE_FURNITURE_MAX_WORDS = 12
+
+# Annual reports: their fiscal year is the year the period ends in. Quarterly reports keep the filer's tag, because a
+# first quarter often ends in the calendar year before its fiscal year.
+ANNUAL_FORMS = ("10-K", "10-K/A", "20-F", "40-F")
+# A 52/53-week year ending on or before this day of January ran almost entirely in the year before.
+EARLY_JANUARY_LAST_DAY = 7
+
+
+def fiscal_year_of_period_end(period_end_date: str) -> int:
+    """The fiscal year of an annual period ending on this ISO date (January 1-7 counts as the year before)."""
+    end = date.fromisoformat(period_end_date)
+    return end.year - 1 if end.month == 1 and end.day <= EARLY_JANUARY_LAST_DAY else end.year
 
 
 def _parse_filing_date(value: Optional[str]) -> Optional[str]:
@@ -304,12 +342,23 @@ class SECParser:
             logger.warning(f"{basename}: period end date not found in dei facts, cover page or file name.")
 
         fiscal_year_text = _dei_fact(head_sample, "DocumentFiscalYearFocus") or ""
-        fiscal_year = int(fiscal_year_text) if re.fullmatch(r"(?:19|20)\d{2}", fiscal_year_text) else None
-        if fiscal_year is None and period_end_date:
+        tagged_year = int(fiscal_year_text) if re.fullmatch(r"(?:19|20)\d{2}", fiscal_year_text) else None
+        fiscal_year = tagged_year
+        if filing_type in ANNUAL_FORMS and period_end_date:
+            # An annual report belongs to the year its period ends in, whatever the filer tags: a wrong tag would put
+            # two different 10-Ks under one fiscal year.
+            fiscal_year = fiscal_year_of_period_end(period_end_date)
+            if tagged_year is None:
+                logger.warning(f"{basename}: no dei:DocumentFiscalYearFocus; FY{fiscal_year} from the period end date {period_end_date}.")
+            elif tagged_year != fiscal_year:
+                logger.warning(f"{basename}: the filing tags fiscal year {tagged_year} but its period ends {period_end_date}; stored as FY{fiscal_year}.")
+        elif fiscal_year is None and period_end_date:
             fiscal_year = int(period_end_date[:4])
             logger.warning(f"{basename}: no dei:DocumentFiscalYearFocus; fiscal year {fiscal_year} taken from the period end date {period_end_date}.")
         if fiscal_year is None:
             raise FilingMetadataError(f"{basename}: cannot determine the fiscal year (no dei:DocumentFiscalYearFocus or period end date).")
+        if period_end_date is None:
+            logger.warning(f"{basename}: no period end date; fiscal year {fiscal_year} taken from dei:DocumentFiscalYearFocus.")
 
         return SECFilingMetadata(
             ticker=ticker,
@@ -339,68 +388,29 @@ class SECParser:
         return False
 
     def table_to_markdown(self, table: Tag) -> Tuple[str, List[List[str]], Optional[str]]:
-        """Converts an HTML table into a clean Markdown table with row data extracted."""
-        raw_rows = table.find_all("tr")
-        grid: List[List[str]] = []
-
-        for row in raw_rows:
-            cells = row.find_all(["td", "th"])
-            if not cells:
-                continue
-            row_data = []
-            for cell in cells:
-                # Remove nested junk while keeping text
-                text = " ".join(cell.get_text(" ", strip=True).split())
-                # Normalize currency and percentages
-                text = text.replace("$ ", "$").replace(" %", "%")
-                row_data.append(text)
-            # Filter out rows that are entirely empty
-            if any(cell.strip() for cell in row_data):
-                grid.append(row_data)
-
+        """The table as markdown: its compact grid (every cell's printed text in its own column, `table_grid`),
+        the grid itself, and its title when the first row is a single cell."""
+        grid = compact_grid(table)
         if not grid:
             return "", [], None
+        # A one-column table is a formatted paragraph.
+        if len(grid[0]) <= 1:
+            return "\n".join(" ".join(r) for r in grid if r), grid, None
 
-        # Normalize column counts across rows
-        max_cols = max(len(r) for r in grid)
-        # If the table has only 1 column, it's likely a formatted paragraph
-        if max_cols <= 1:
-            full_text = "\n".join(" ".join(r) for r in grid if r)
-            return full_text, grid, None
-
-        padded_grid = [r + [""] * (max_cols - len(r)) for r in grid]
-
-        # Extract title/caption if first row is a header title spanning all columns
         table_title = None
         start_row = 0
-        if len(padded_grid) > 1 and sum(1 for c in padded_grid[0] if c.strip()) == 1:
-            # First row has single merged title
-            table_title = next(c for c in padded_grid[0] if c.strip())
+        if len(grid) > 1 and sum(1 for c in grid[0] if c.strip()) == 1:
+            table_title = next(c for c in grid[0] if c.strip())
             start_row = 1
-
-        # Financial statements: collapse split "$" / ")" cells and colspan misalignment into
-        # a compact `| Line item | 2025 | 2024 |` table when every row maps cleanly onto the periods.
-        statement = parse_statement_rows(padded_grid[start_row:], title=table_title)
-        if is_well_formed(statement, min_ratio=0.9):
-            return render_clean_statement(statement, period_label=""), padded_grid, table_title
-
-        # Use the next row as column headers
-        headers = padded_grid[start_row]
-        # Clean empty header labels
-        headers = [h if h.strip() else f"Col_{idx+1}" for idx, h in enumerate(headers)]
 
         md_lines = []
         if table_title:
             md_lines.append(f"### {table_title}\n")
-
-        md_lines.append("| " + " | ".join(headers) + " |")
-        md_lines.append("| " + " | ".join([":---"] * max_cols) + " |")
-
-        for r in padded_grid[start_row + 1:]:
+        md_lines.append("| " + " | ".join(grid[start_row]) + " |")
+        md_lines.append("| " + " | ".join([":---"] * len(grid[0])) + " |")
+        for r in grid[start_row + 1:]:
             md_lines.append("| " + " | ".join(r) + " |")
-
-        markdown_text = "\n".join(md_lines)
-        return markdown_text, padded_grid, table_title
+        return "\n".join(md_lines), grid, table_title
 
     def generate_table_summary(
         self,
@@ -453,9 +463,11 @@ class SECParser:
             tag.decompose()
 
         body = soup.find("body") or soup
-        events = self._collect_events(body)
+        events = self._number_pages(self._collect_events(body))
         self._attach_split_titles(events)
         self._demote_toc_headings(events)
+        events = self._join_split_statements(events)
+        metadata.sections_located_by = self._place_items_from_index(events)
         sections = self._assemble_sections(events, metadata)
 
         logger.info(f"Parsed {len(sections)} sections from {file_path}")
@@ -467,7 +479,7 @@ class SECParser:
             )
         return metadata, sections
 
-    def _iter_blocks(self, container: Tag) -> Iterator[Union[Tag, str]]:
+    def _iter_blocks(self, container: Tag) -> Iterator[Union[Tag, str, object]]:
         """Yields the filing's leaf blocks in reading order: tables, block elements holding only inline
         content, and runs of loose inline text (as strings). Wrappers (a page div, an iXBRL text block)
         are descended into, so text sitting next to a table and headings nested inside wrappers are
@@ -487,6 +499,10 @@ class SECParser:
                 continue
             if not isinstance(child, Tag):
                 continue
+            page_break = _PAGE_BREAK_STYLE.search(child.get("style") or "")
+            if page_break and page_break.group(1).lower() == "before":
+                yield from flush_run()
+                yield PAGE_BREAK
             if child.name == "table":
                 yield from flush_run()
                 yield child
@@ -498,6 +514,9 @@ class SECParser:
                 yield child
             else:
                 inline_run.append(child.get_text(" ", strip=True))
+            if page_break and page_break.group(1).lower() == "after":
+                yield from flush_run()
+                yield PAGE_BREAK
         yield from flush_run()
 
     def _table_event(self, tbl: Tag) -> Optional[_Event]:
@@ -516,11 +535,16 @@ class SECParser:
         md_table, grid, title = self.table_to_markdown(tbl)
         if not md_table or not grid:
             return None
-        return _Event(kind="table", table=(md_table, grid, title, tbl.get_text(" ", strip=True)))
+        concepts = table_concepts(tbl)
+        return _Event(kind="table", table=(md_table, grid, title, tbl.get_text(" ", strip=True)),
+                      statement=statement_tag(concepts), concepts=concepts)
 
     def _collect_events(self, body: Tag) -> List[_Event]:
         events: List[_Event] = []
         for block in self._iter_blocks(body):
+            if block is PAGE_BREAK:
+                events.append(_Event(kind="page"))
+                continue
             if isinstance(block, Tag) and block.name == "table":
                 event = self._table_event(block)
                 if event:
@@ -599,11 +623,175 @@ class SECParser:
         for idx in demote:
             events[idx].kind, events[idx].label, events[idx].title = "text", None, ""
 
+    @staticmethod
+    def _is_page_furniture(event: _Event) -> bool:
+        """A page number, running header or page-footer table printed between two halves of a statement."""
+        if event.kind == "text":
+            return len(event.text.split()) <= PAGE_FURNITURE_MAX_WORDS
+        if event.kind == "table":
+            _, grid, _, raw_text = event.table
+            return not event.concepts and len(grid) <= 2 and len(raw_text.split()) <= PAGE_FURNITURE_MAX_WORDS
+        return False
+
+    @classmethod
+    def _join_split_statements(cls, events: List[_Event]) -> List[_Event]:
+        """A statement printed over a page break (two HTML tables, page furniture between) becomes one table event.
+
+        Two tables join only when both are pieces of the same statement: the first already carries some of the
+        statement's concepts without being complete (a cash flow without its financing section, an assets page),
+        the second adds concepts of that statement and is not complete on its own either. So a complete statement
+        never absorbs the table after it, and a table that is no statement (a page-footer table, the equity
+        statement) never absorbs the statement after it."""
+        out: List[_Event] = []
+        i = 0
+        while i < len(events):
+            event = events[i]
+            i += 1
+            if event.kind != "table":
+                out.append(event)
+                continue
+            while True:
+                j = i
+                while j < len(events) and j - i < PAGE_FURNITURE_MAX_EVENTS and cls._is_page_furniture(events[j]):
+                    j += 1
+                if j >= len(events) or events[j].kind != "table" or not cls._continues(event, events[j]):
+                    break
+                event = cls._joined(event, events[j])
+                i = j + 1
+            out.append(event)
+        return out
+
+    @staticmethod
+    def _continues(first: _Event, second: _Event) -> bool:
+        joined = statement_tag(first.concepts + second.concepts)
+        return (
+            joined.kind != "none"
+            and first.statement.kind in ("none", joined.kind)
+            and second.statement.kind in ("none", joined.kind)
+            and marker_count(first.concepts, joined.kind) > 0
+            and not is_complete(first.concepts, joined.kind)
+            and not is_complete(second.concepts, joined.kind)
+            and marker_count(first.concepts + second.concepts, joined.kind) > marker_count(first.concepts, joined.kind)
+        )
+
+    @staticmethod
+    def _joined(first: _Event, second: _Event) -> _Event:
+        md1, grid1, title1, raw1 = first.table
+        md2, grid2, title2, raw2 = second.table
+        concepts = first.concepts + [c for c in second.concepts if c not in first.concepts]
+        return _Event(kind="table", table=(f"{md1}\n\n{md2}", grid1 + grid2, title1 or title2, f"{raw1} {raw2}"),
+                      statement=statement_tag(concepts), concepts=concepts, page=first.page)
+
+    @staticmethod
+    def _number_pages(events: List[_Event]) -> List[_Event]:
+        """Gives every event the number its printed page shows and drops the page-break markers."""
+        pages: List[List[_Event]] = [[]]
+        for event in events:
+            if event.kind == "page":
+                pages.append([])
+            else:
+                pages[-1].append(event)
+        numbers = first_use_only([page_number([e.table[3] if e.kind == "table" else e.text for e in page]) for page in pages])
+        out: List[_Event] = []
+        for page, number in zip(pages, numbers):
+            for event in page:
+                event.page = number
+            out += page
+        return out
+
+    @staticmethod
+    def _index_lines(event: _Event) -> List[str]:
+        """The event as index lines: a table gives one line per row (a cross-reference index is a table)."""
+        if event.kind == "table":
+            return [" ".join(cell for cell in row if cell) for row in event.table[1]]
+        return [event.text]
+
+    @classmethod
+    def _place_items_from_index(cls, events: List[_Event]) -> str:
+        """Places events from the filing's own index (item_pages) when it prints no usable "Item N" heading: a
+        required item with no heading, or an item whose body only points to a named index. Returns how the items
+        were located: "index" when any event was placed so, else "headings"."""
+        found = {e.label for e in events if e.kind == "item"}
+        missing = [item for item in INDEX_PLACED_ITEMS if f"Item {item}" not in found]
+        pointers: Dict[str, str] = {}
+        titled: Dict[str, Tuple[item_pages.Pointer, int]] = {}  # item -> (pointer to quoted sections, its heading)
+        for k, event in enumerate(events):
+            if event.kind != "item":
+                continue
+            body = []
+            for following in events[k + 1:]:
+                if following.kind in ("item", "part"):
+                    break
+                body.append(following.text if following.kind == "text" else "")
+            text = " ".join(body)
+            if len(text.split()) > item_pages.POINTER_MAX_WORDS:
+                continue
+            item = event.label.replace("Item ", "")
+            match = item_pages.POINTER_TO_INDEX.search(text)
+            if match:
+                pointers[item] = match.group(1)
+            elif (pointer := item_pages.read_pointer(item, text)) is not None:
+                titled[item] = (pointer, k)
+        if not missing and not pointers and not titled:
+            return "headings"
+
+        lines = [(text, e.page) for e in events for text in cls._index_lines(e)]
+        units = [((e.table[2] or "") if e.kind == "table" else e.text, e.page) for e in events]
+        ranges, titles = item_pages.cross_reference(lines)
+        for name in set(pointers.values()):
+            ranges.update(item_pages.named_index(lines, name, [i for i, n in pointers.items() if n == name]))
+        # Every item the index lists that has no heading of its own is placed (so a neighbour sharing a page with a
+        # required item takes its own text); items with a real heading keep it.
+        ranges = {item: r for item, r in ranges.items() if f"Item {item}" not in found or item in pointers}
+
+        # Items pointing to a quoted section printed after the numbered items (item_pages, modes A, B and C).
+        range_titles: Dict[Tuple[str, int], str] = {}
+        spans: List[Tuple[int, str]] = []
+        claimed: set = set()
+        statement_pages = {e.page for e in events if e.kind == "table" and e.page is not None
+                           and e.statement.kind in ("income_statement", "balance_sheet")}
+        order = list(item_pages.ITEM_TITLES)
+        for item in sorted(titled, key=lambda i: order.index(i) if i in order else len(order)):
+            pointer, at = titled[item]
+            part_ranges, starts = item_pages.part_ranges(pointer, lines) if pointer.part else ([], {})
+            if part_ranges:
+                ranges[item] = part_ranges
+                range_titles.update({(item, page): title for page, title in starts.items()})
+                continue
+            headings = [k for k in (item_pages.titled_heading(units, t, at, claimed) for t in pointer.titles) if k is not None]
+            if headings:
+                claimed.update(headings)
+                spans += [(k, item) for k in headings]
+            elif pointer.statements:
+                k = item_pages.statements_start(units, statement_pages, at)
+                if k is not None:
+                    spans.append((k, item))
+        if not ranges and not spans:
+            return "headings"
+
+        placed = 0
+        if ranges:
+            for event, owner in zip(events, item_pages.owners(units, ranges, titles, range_titles)):
+                if owner is not None and event.kind in ("text", "table"):
+                    event.placed_item = f"Item {owner}"
+                    placed += 1
+        spans.sort()
+        for n, (start, item) in enumerate(spans):
+            stop = spans[n + 1][0] if n + 1 < len(spans) else len(events)
+            for event in events[start:stop]:
+                if event.kind == "item":
+                    break  # an "Item N" heading ends the section
+                if event.kind in ("text", "table"):
+                    event.placed_item = f"Item {item}"
+                    placed += 1
+        return "index" if placed else "headings"
+
     def _assemble_sections(self, events: Sequence[_Event], metadata: SECFilingMetadata) -> List[ParsedSection]:
         sections: List[ParsedSection] = []
         current_part: Optional[str] = None
         current_item: Optional[str] = "Cover Page"
         current_title: str = "Document Overview"
+        current_heading: str = ""
         current_blocks: List[ParsedBlock] = []
 
         def flush_section():
@@ -615,19 +803,37 @@ class SECParser:
                         item=current_item,
                         title=current_title,
                         blocks=current_blocks,
+                        heading=current_heading,
                     )
                 )
                 current_blocks = []
 
+        outside = (current_item, current_title, current_heading)  # text no heading and no index range claims
+        flow: Tuple[Optional[str], str, str] = outside  # set by the headings
         for event in events:
+            # An event the filing's own index places in an item goes there. The heading flow ends with it: text no
+            # range covers after placed content is outside the items, not the last heading's item reopened (its
+            # heading line stored again); the next heading starts a flow again.
+            wanted = flow
+            if event.placed_item:
+                wanted = (event.placed_item, item_pages.ITEM_TITLES.get(event.placed_item.replace("Item ", ""), ""), "")
+                flow = outside
+            if event.kind in ("text", "table") and wanted[0] != current_item:
+                flush_section()
+                current_item, current_title, current_heading = wanted
             if event.kind == "part":
                 flush_section()
                 current_part = event.label
                 current_title = f"{current_part} Overview"
+                current_heading = ""
+                flow = (flow[0], current_title, current_heading)
             elif event.kind == "item":
                 flush_section()
                 current_item = event.label
                 current_title = event.title or event.label
+                printed = " ".join(event.text.split())
+                current_heading = printed if not event.title or event.title.lower() in printed.lower() else f"{printed} {event.title}"
+                flow = (current_item, current_title, current_heading)
             elif event.kind == "table":
                 md_table, grid, title, raw_text = event.table
                 item_label = f"{current_item} ({current_title})" if current_item else ""
@@ -639,6 +845,7 @@ class SECParser:
                         table_title=title,
                         table_data=grid,
                         summary=self.generate_table_summary(title, grid, metadata, item_label),
+                        statement=event.statement,
                     )
                 )
             else:
