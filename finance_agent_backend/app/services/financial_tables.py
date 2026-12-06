@@ -82,7 +82,7 @@ def parse_value_token(cell: str):
     s = (cell or "").replace(" ", " ").replace(" ", " ").strip()
     if s in _SKIP_TOKENS:
         return None
-    if s in _DASH_TOKENS:
+    if s in _DASH_TOKENS or (s.startswith("$") and s[1:].strip() in _DASH_TOKENS):  # "$—": a "$" cell joined to its dash
         return 0.0
     if len(re.findall(r"\d[\d,]*(?:\.\d+)?", s)) > 1:
         return _NOT_NUMERIC  # a range ("0% - 14%", "2026 - 2062"): gluing its digits would invent a number

@@ -32,6 +32,11 @@ class TestFinancialTableParsing(unittest.TestCase):
         self.assertEqual(parse_value_token("$(159)"), -159.0)
         self.assertEqual(parse_value_token("21.0%"), 21.0)
 
+    def test_01c_a_dollar_sign_joined_to_a_dash_is_zero(self):
+        for cell in ("$—", "$ —", "$–", "$-"):
+            with self.subTest(cell=cell):
+                self.assertEqual(parse_value_token(cell), 0.0)
+
     def test_02_legacy_income_statement_periods_and_alignment(self):
         grid = parse_statement_table(TSLA_FY2025_INCOME_STATEMENT)
         self.assertEqual(grid.periods, [2025, 2024, 2023])
