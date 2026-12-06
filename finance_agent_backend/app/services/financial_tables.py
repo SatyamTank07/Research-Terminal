@@ -84,6 +84,8 @@ def parse_value_token(cell: str):
         return None
     if s in _DASH_TOKENS:
         return 0.0
+    if len(re.findall(r"\d[\d,]*(?:\.\d+)?", s)) > 1:
+        return _NOT_NUMERIC  # a range ("0% - 14%", "2026 - 2062"): gluing its digits would invent a number
     negative = s.startswith("(") or s.endswith(")") or s.startswith("-") or s.startswith("−")
     core = re.sub(r"[\s$%,()−\-]", "", s)
     if not core:

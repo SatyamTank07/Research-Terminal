@@ -140,6 +140,7 @@ class SECChunker:
                         "item": section.item,
                         "section_title": section.title,
                         "chunk_type": "table",
+                        "table_format": "grid",  # sec_parser.table_to_markdown: the compact HTML grid (table_grid)
                         "table_title": block.table_title,
                         "row_count": len(block.table_data),
                         "column_count": len(block.table_data[0]) if block.table_data else 0,

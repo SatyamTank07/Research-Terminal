@@ -8,7 +8,7 @@ from datetime import date, datetime
 from typing import Dict, Any, Iterator, List, Optional, Sequence, Tuple, Union
 from bs4 import BeautifulSoup, NavigableString, Tag, XMLParsedAsHTMLWarning
 
-from app.services.financial_tables import is_well_formed, parse_statement_rows, render_clean_statement
+from app.services.ingestion.table_grid import compact_grid
 
 warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
 
@@ -363,68 +363,29 @@ class SECParser:
         return False
 
     def table_to_markdown(self, table: Tag) -> Tuple[str, List[List[str]], Optional[str]]:
-        """Converts an HTML table into a clean Markdown table with row data extracted."""
-        raw_rows = table.find_all("tr")
-        grid: List[List[str]] = []
-
-        for row in raw_rows:
-            cells = row.find_all(["td", "th"])
-            if not cells:
-                continue
-            row_data = []
-            for cell in cells:
-                # Remove nested junk while keeping text
-                text = " ".join(cell.get_text(" ", strip=True).split())
-                # Normalize currency and percentages
-                text = text.replace("$ ", "$").replace(" %", "%")
-                row_data.append(text)
-            # Filter out rows that are entirely empty
-            if any(cell.strip() for cell in row_data):
-                grid.append(row_data)
-
+        """The table as markdown: its compact grid (every cell's printed text in its own column, `table_grid`),
+        the grid itself, and its title when the first row is a single cell."""
+        grid = compact_grid(table)
         if not grid:
             return "", [], None
+        # A one-column table is a formatted paragraph.
+        if len(grid[0]) <= 1:
+            return "\n".join(" ".join(r) for r in grid if r), grid, None
 
-        # Normalize column counts across rows
-        max_cols = max(len(r) for r in grid)
-        # If the table has only 1 column, it's likely a formatted paragraph
-        if max_cols <= 1:
-            full_text = "\n".join(" ".join(r) for r in grid if r)
-            return full_text, grid, None
-
-        padded_grid = [r + [""] * (max_cols - len(r)) for r in grid]
-
-        # Extract title/caption if first row is a header title spanning all columns
         table_title = None
         start_row = 0
-        if len(padded_grid) > 1 and sum(1 for c in padded_grid[0] if c.strip()) == 1:
-            # First row has single merged title
-            table_title = next(c for c in padded_grid[0] if c.strip())
+        if len(grid) > 1 and sum(1 for c in grid[0] if c.strip()) == 1:
+            table_title = next(c for c in grid[0] if c.strip())
             start_row = 1
-
-        # Financial statements: collapse split "$" / ")" cells and colspan misalignment into
-        # a compact `| Line item | 2025 | 2024 |` table when every row maps cleanly onto the periods.
-        statement = parse_statement_rows(padded_grid[start_row:], title=table_title)
-        if is_well_formed(statement, min_ratio=0.9):
-            return render_clean_statement(statement, period_label=""), padded_grid, table_title
-
-        # Use the next row as column headers
-        headers = padded_grid[start_row]
-        # Clean empty header labels
-        headers = [h if h.strip() else f"Col_{idx+1}" for idx, h in enumerate(headers)]
 
         md_lines = []
         if table_title:
             md_lines.append(f"### {table_title}\n")
-
-        md_lines.append("| " + " | ".join(headers) + " |")
-        md_lines.append("| " + " | ".join([":---"] * max_cols) + " |")
-
-        for r in padded_grid[start_row + 1:]:
+        md_lines.append("| " + " | ".join(grid[start_row]) + " |")
+        md_lines.append("| " + " | ".join([":---"] * len(grid[0])) + " |")
+        for r in grid[start_row + 1:]:
             md_lines.append("| " + " | ".join(r) + " |")
-
-        markdown_text = "\n".join(md_lines)
-        return markdown_text, padded_grid, table_title
+        return "\n".join(md_lines), grid, table_title
 
     def generate_table_summary(
         self,

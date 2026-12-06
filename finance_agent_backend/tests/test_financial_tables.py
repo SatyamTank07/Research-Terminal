@@ -25,6 +25,13 @@ class TestFinancialTableParsing(unittest.TestCase):
         self.assertEqual(parse_value_token("$3,794"), 3794.0)
         self.assertEqual(parse_value_token("1.08"), 1.08)
 
+    def test_01b_a_range_is_never_read_as_one_number(self):
+        for cell in ("0% - 14%", "1.03%- 2%", "0.000% – 4.850%", "2026 - 2062"):
+            with self.subTest(cell=cell):
+                self.assertIsNot(type(parse_value_token(cell)), float)
+        self.assertEqual(parse_value_token("$(159)"), -159.0)
+        self.assertEqual(parse_value_token("21.0%"), 21.0)
+
     def test_02_legacy_income_statement_periods_and_alignment(self):
         grid = parse_statement_table(TSLA_FY2025_INCOME_STATEMENT)
         self.assertEqual(grid.periods, [2025, 2024, 2023])

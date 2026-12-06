@@ -32,8 +32,15 @@ def _raw(*rows):
     return "\n".join(lines + ["| " + " | ".join(row) + " |" for row in rows])
 
 
-def _chunk(content, chunk_id="c1", item="Item 8"):
-    return StoredTable(chunk_id, item, content)
+def _grid(*rows):
+    """A compact-grid chunk (ingestion's table_grid): its first row is the markdown header."""
+    width = max(len(row) for row in rows)
+    lines = ["| " + " | ".join(rows[0]) + " |", "| " + " | ".join(":---" for _ in range(width)) + " |"]
+    return "\n".join(lines + ["| " + " | ".join(row) + " |" for row in rows[1:]])
+
+
+def _chunk(content, chunk_id="c1", item="Item 8", grid=False):
+    return StoredTable(chunk_id, item, content, grid)
 
 
 def _check(tables, *chunks):
@@ -83,6 +90,46 @@ class StoredRightTests(unittest.TestCase):
         results, _ = _check(tables, misaligned, aligned)
 
         self.assertTrue(results["table_cells"].passed)
+
+
+class GridTests(unittest.TestCase):
+    """A compact grid keeps every printed cell in its own column, joined "$" / ")" cells and empty columns aside."""
+
+    def test_a_grid_with_every_number_in_its_column_passes_all_three(self):
+        chunk = _chunk(_grid(["Revenue", "$1,000", "$900"], ["Cost", "(400)", "(350)"], ["Net income", "$600", "$550"]), grid=True)
+
+        results, wrong = _check(INCOME, chunk)
+
+        self.assertEqual([results[c].shown for c in ("table_values", "table_cells", "table_labels")], ["100.0%"] * 3)
+        self.assertEqual(wrong, [])
+
+    def test_a_number_out_of_the_column_its_html_column_lands_in_is_a_wrong_cell(self):
+        tables = _html(["Notes due 2027", "#100", "#90"], ["Notes due 2026", "#200", "#180"], ["Notes due 2025", "—", "#750"])
+        chunk = _chunk(_grid(["Notes due 2027", "100", "90"], ["Notes due 2026", "200", "180"], ["Notes due 2025", "750", ""]), grid=True)
+
+        results, wrong = _check(tables, chunk)
+
+        self.assertEqual(results["table_values"].shown, "100.0%")
+        self.assertFalse(results["table_cells"].passed)
+        self.assertEqual({r for r in _reasons(wrong) if r[1] == "WRONG CELL"}, {("Notes due 2025", "WRONG CELL")})
+
+    def test_a_label_in_the_second_html_cell_is_found(self):
+        tables = _html(["", "Sales", "#196,913", "#235,717"], ["", "Equity income", "#5,131", "#8,585"])
+        chunk = _chunk(_grid(["Sales", "196,913", "235,717"], ["Equity income", "5,131", "8,585"]), grid=True)
+
+        results, wrong = _check(tables, chunk)
+
+        self.assertTrue(all(r.passed for r in results.values()), wrong)
+
+
+class UnlabelledRowTests(unittest.TestCase):
+    def test_a_total_row_without_a_label_is_found_by_its_first_number_not_its_dollar_cell(self):
+        tables = _html(["Intangible assets", "$", "#7,439", "$", "#8,034"], ["", "$", "#7,439", "$", "#8,034"])
+        chunk = _chunk(_grid(["Intangible assets", "$7,439", "$8,034"], ["", "$7,439", "$8,034"]), grid=True)
+
+        results, wrong = _check(tables, chunk)
+
+        self.assertTrue(all(r.passed for r in results.values()), wrong)
 
 
 class WrongNumberTests(unittest.TestCase):
