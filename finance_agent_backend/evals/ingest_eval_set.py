@@ -9,7 +9,7 @@ retried with growing waits, a filing that still fails is reported at the end whi
 filing already ingested (same ticker and period end) or already downloaded is skipped, so a rerun resumes.
 
 `--reingest-sample` instead ingests the fixed ingestion-fix sample (`evals.ingestion.sample`) again from the HTML
-already saved, replacing what is stored (`--reingest-all`: every stored eval filing), so a parser change can be measured on it; it calls neither the SEC nor skips.
+already saved, replacing what is stored (`--reingest-all`: every stored eval filing, or those of `--tickers`), so a parser change can be measured on it; it calls neither the SEC nor skips.
 
 Usage (inside the backend container; SEC_USER_AGENT is needed to download):
     docker exec -e SEC_USER_AGENT="Name email@example.com" finance_agent python -m evals.ingest_eval_set \
@@ -54,6 +54,17 @@ EVAL_SET = {
     "AMD": "Advanced Micro Devices (CPU and GPU chips)",
 }
 YEARS = 3
+
+# Companies never looked at while fixing ingestion or extraction (roadmap step 14b): they show whether the fixes
+# generalize. Scored only on request (`--holdout`), never part of a baseline. Latest 10-K each.
+HOLDOUT = {
+    "GE": "GE Aerospace (integrated report with a Form 10-K cross-reference index)",
+    "XOM": "Exxon Mobil (financial section with its own table of contents)",
+    "ORCL": "Oracle (software; fiscal year ends May 31)",
+    "ABBV": "AbbVie (pharmaceuticals)",
+    "DE": "Deere (machinery and a finance arm; 52/53-week year ending early November)",
+    "LOW": "Lowe's (home-improvement retail; fiscal year ends about February 1)",
+}
 
 FILINGS_DIR = Path(__file__).resolve().parents[1] / "data" / "sec_filings"
 SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
@@ -184,9 +195,10 @@ def reingest_sample(dry_run: bool) -> Tuple[List[str], List[str]]:
     return _reingest(SAMPLE, dry_run)
 
 
-def reingest_all(dry_run: bool) -> Tuple[List[str], List[str]]:
-    """Ingest every stored 10-K of the eval companies again from its saved HTML; (ingested, failed) labels."""
-    return _reingest([(f.ticker, f.fiscal_year) for f in stored_10ks() if f.ticker in EVAL_SET], dry_run)
+def reingest_all(dry_run: bool, tickers: Optional[Sequence[str]] = None) -> Tuple[List[str], List[str]]:
+    """Ingest every stored 10-K of the eval companies (or of `tickers`) again from its saved HTML; (ingested, failed)."""
+    wanted = {t.upper() for t in tickers} if tickers else set(EVAL_SET)
+    return _reingest([(f.ticker, f.fiscal_year) for f in stored_10ks() if f.ticker in wanted], dry_run)
 
 
 def _reingest(wanted: Sequence[Tuple[str, int]], dry_run: bool) -> Tuple[List[str], List[str]]:
@@ -231,7 +243,7 @@ def main() -> int:
 
     if args.reingest_sample or args.reingest_all:
         logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
-        ingested, failed = reingest_all(args.dry_run) if args.reingest_all else reingest_sample(args.dry_run)
+        ingested, failed = reingest_all(args.dry_run, args.tickers) if args.reingest_all else reingest_sample(args.dry_run)
         _say(f"Done. Ingested {len(ingested)}, failed {len(failed)}.")
         for line in failed:
             _say(f"  FAILED {line}")

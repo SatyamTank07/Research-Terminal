@@ -7,9 +7,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from evals import ingest_eval_set
-from evals.ingest_eval_set import EVAL_SET
+from evals.ingest_eval_set import EVAL_SET, HOLDOUT
 from evals.ingestion import sample as module
-from evals.ingestion.sample import SAMPLE, in_sample
+from evals.ingestion.sample import SAMPLE, in_sample, in_scope
 from evals.ingestion.stored import StoredFiling
 
 
@@ -101,6 +101,39 @@ class ReingestAllTests(unittest.TestCase):
 
         self.assertEqual([call.args[0].name for call in ingest.call_args_list], ["wmt-20241231.htm", "wmt-20251231.htm"])
         self.assertEqual((len(ingested), failed), (2, []))
+
+
+class ReingestSomeTests(unittest.TestCase):
+    def test_only_the_named_companies_are_ingested_again(self):
+        filings = [stored("WMT", 2025), stored("PFE", 2025), stored("PG", 2025)]
+        with patch.object(ingest_eval_set, "stored_10ks", return_value=filings), \
+             patch.object(ingest_eval_set, "_reingest", return_value=([], [])) as reingest:
+            ingest_eval_set.reingest_all(dry_run=True, tickers=["pfe", "PG"])
+
+        self.assertEqual(reingest.call_args.args[0], [("PFE", 2025), ("PG", 2025)])
+
+
+class HoldoutScopeTests(unittest.TestCase):
+    def test_the_holdout_never_overlaps_the_eval_set(self):
+        self.assertEqual(set(HOLDOUT) & set(EVAL_SET), set())
+        self.assertEqual(len(HOLDOUT), 6)
+
+    def test_scorecards_score_the_eval_set_by_default_and_the_holdout_on_request(self):
+        filings = [stored("WMT", 2025), stored("GE", 2025), stored("XYZ", 2025)]
+
+        self.assertEqual([f.ticker for f in in_scope(filings, holdout=False)], ["WMT"])
+        self.assertEqual([f.ticker for f in in_scope(filings, holdout=True)], ["GE"])
+
+    def test_a_holdout_run_cannot_be_saved_as_either_baseline(self):
+        from evals.extraction import scorecard as extraction
+        from evals.ingestion import scorecard as ingestion
+
+        for module in (ingestion, extraction):
+            with self.subTest(module=module.__name__):
+                with patch.object(sys, "argv", ["scorecard", "--holdout", "--save-baseline"]):
+                    with self.assertRaises(SystemExit) as stop:
+                        module.main()
+                self.assertIn("full run", str(stop.exception))
 
 
 class ScorecardSampleTests(unittest.TestCase):
