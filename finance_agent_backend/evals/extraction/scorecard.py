@@ -25,7 +25,7 @@ from evals.extraction.printing import WHERE_LEGEND, print_table
 from evals.extraction.score import score, scores_by
 from evals.extraction.sec_xbrl import us_gaap_facts
 
-CELL = {Band.PASS: "PASS", Band.MINOR: "MINOR", Band.MAJOR: "MAJOR", Band.CRITICAL: "CRIT", Band.NO_KEY: "NOKEY"}
+CELL = {Band.PASS: "PASS", Band.MINOR: "MINOR", Band.MAJOR: "MAJOR", Band.CRITICAL: "CRIT", Band.NO_KEY: "NOKEY", Band.ACCEPTED: "ACCPT"}
 
 
 def _column(filing: IngestedFiling) -> str:
@@ -46,7 +46,8 @@ def _print_grid(results: List[Tuple[IngestedFiling, List[CheckedField]]]) -> Non
 
 
 def _print_fails(results: List[Tuple[IngestedFiling, List[CheckedField]]]) -> None:
-    fails = [(filing, c) for filing, checked in results for c in checked if c.result.band not in (Band.PASS, Band.NO_KEY)]
+    fails = [(filing, c) for filing, checked in results for c in checked
+             if c.result.band not in (Band.PASS, Band.NO_KEY, Band.ACCEPTED)]
     print(f"FAILs ({len(fails)}):")
     for filing, c in fails:
         ours = "-" if c.ours is None else f"{c.ours:,.1f}"
@@ -56,6 +57,11 @@ def _print_fails(results: List[Tuple[IngestedFiling, List[CheckedField]]]) -> No
         print(describe(heading, c.locations) if c.locations else f"  {heading}")
     no_keys = [f"{_column(filing)} {c.field.name}" for filing, checked in results for c in checked if c.result.band is Band.NO_KEY]
     print(f"NO KEY, to find the SEC tag ({len(no_keys)}): {', '.join(no_keys) or 'none'}")
+    accepted = [(filing, c) for filing, checked in results for c in checked if c.result.band is Band.ACCEPTED]
+    print(f"ACCEPTED definition differences, left out of the score ({len(accepted)}):")
+    for filing, c in accepted:
+        diff = f" {c.result.diff_pct:+.2f}%" if c.result.diff_pct is not None else ""
+        print(f"  {_column(filing)} {c.field.name}: ours {_value(c.ours)} vs SEC {_value(c.sec)}{diff}: {c.result.reason}")
 
 
 def _cases(results: List[Tuple[IngestedFiling, List[CheckedField]]]) -> List[Case]:
@@ -87,7 +93,7 @@ def _print_diff(saved: Baseline, changes: Diff) -> None:
         ("FIXED (FAIL -> PASS)", changes.fixed),
         ("WORSE (FAIL band up)", changes.worse),
         ("BETTER (FAIL band down)", changes.better),
-        ("ANSWER KEY CHANGED (to or from NO KEY)", changes.key_changed),
+        ("ANSWER KEY CHANGED (to or from NO KEY or ACCEPTED)", changes.key_changed),
     ):
         print(f"{title} ({len(items)}):")
         for change in items:

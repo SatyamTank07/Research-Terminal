@@ -19,6 +19,7 @@ from app.agents.specialized.financial_auditor.context.fetch import (
 )
 from app.database import SessionLocal
 from app.models import Document, DocumentChunk
+from evals.extraction.accepted import accepted_reason
 from evals.extraction.compare import Band, Comparison, grade
 from evals.extraction.diagnose import Location, StoredChunk, diagnose
 from evals.extraction.field import SecAnswer, XbrlField
@@ -116,6 +117,9 @@ def check_filing(filing: IngestedFiling, us_gaap: Dict[str, Any]) -> Tuple[Optio
             ours = field.our_value(ours_by_name)
             answer = sec_answer(us_gaap, field, filing.period_end, accession)
             result = grade(ours, answer.value if answer else None)
+            reason = accepted_reason(filing.ticker, filing.fiscal_year, field.name)
+            if reason and result.band not in (Band.PASS, Band.NO_KEY):
+                result = Comparison(Band.ACCEPTED, result.diff_musd, result.diff_pct, reason)
             locations: Tuple[Location, ...] = ()
             # A SEC value of 0 has nothing to search for: every dash in the filing would match it.
             if result.band not in (Band.PASS, Band.NO_KEY) and answer.value:
