@@ -21,6 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from app.services.financial_tables import (
     StatementGrid,
     StatementRow,
+    normalize_label,
     parse_statement_table,
     render_clean_statement,
 )
@@ -217,6 +218,10 @@ SHARE_COUNT_ROW = re.compile(r"(weighted|average).*shares|shares used|equivalent
 NOT_A_SHARE_COUNT = re.compile(r"anti-?dilut|excluded")
 # Lines read from a note when the statements print none: the note's own total line, anchored so a tax-effect or
 # after-tax line is never it. Interest is gross cost, as on the income statement.
+# A payables line that also holds accrued liabilities (wages, taxes, interest), which move differently from what
+# suppliers are owed; the note that breaks it down (it prints the same total) gives the trade payables line.
+COMBINED_PAYABLES = re.compile(r"payables? and (accrued|other)|accrued .*and .*payables?")
+TRADE_PAYABLES_ROW = re.compile(r"^(trade )?(accounts )?payables?(\s*[-–—]\s*trade)?(, trade)?(, net)?$")
 NOTE_LINE_PATTERNS: Dict[str, List[str]] = {
     "stock_based_compensation": [r"^(total )?(stock|share)[- ]?(based )?(compensation|payments?)( expense| cost)?$"],
     "interest_expense": INCOME_STATEMENT_SYNONYMS["interest_expense"],
@@ -659,6 +664,50 @@ def _note_line(
     return None
 
 
+def _trade_payables_from_notes(
+    notes: List[StatementGrid], year: int, combined: float
+) -> Optional[Tuple[float, StatementRow, StatementGrid]]:
+    """Trade payables from the note that breaks down a combined payables line: a table printing that line's total
+    for `year` and a payables row below it. None when no note ties out."""
+    tolerance = max(0.5, 0.001 * abs(combined))
+    for grid in notes:
+        if year not in grid.periods:
+            continue
+        values = [abs(_scaled(grid, r.values[year])) for r in grid.value_rows if year in r.values]
+        if not any(abs(v - abs(combined)) <= tolerance for v in values):
+            continue
+        for row in grid.value_rows:
+            if year in row.values and TRADE_PAYABLES_ROW.search(row.norm_label):
+                value = abs(_scaled(grid, row.values[year]))
+                if value < abs(combined) - tolerance:
+                    return value, row, grid
+    return None
+
+
+def _split_trade_payables(
+    result: "ExtractionResult", balance: Dict[int, Dict[str, float]], years: List[int], notes: List[StatementGrid]
+) -> None:
+    """Replaces a combined "payables and accrued liabilities" value with the trade payables its note prints."""
+    for year in years:
+        combined = balance.get(year, {}).get("accounts_payable")
+        key = f"FY{year}.accounts_payable"
+        labels = result.field_provenance.get(key, {}).get("labels") or [""]
+        if combined is None or not COMBINED_PAYABLES.search(normalize_label(labels[0])):
+            continue
+        filing_year = result.field_provenance[key].get("filing_year")
+        found = _trade_payables_from_notes([n for n in notes if n.filing_year == filing_year], year, combined)
+        if found is None:
+            result.warnings.append(
+                f"FY{year}: accounts payable ({combined:,.1f}) includes accrued liabilities; no note splits them out."
+            )
+            continue
+        value, row, grid = found
+        balance[year]["accounts_payable"] = value
+        result.field_provenance[key] = {
+            "statement": "supporting_note", "labels": [row.label], "chunk_id": grid.chunk_id, "filing_year": grid.filing_year,
+        }
+
+
 def _fill_from_supporting_notes(
     result: "ExtractionResult",
     annual: Dict[int, Dict[str, float]],
@@ -667,6 +716,7 @@ def _fill_from_supporting_notes(
     notes: List[StatementGrid],
 ) -> None:
     """Values the statements do not print, from the filing's own supporting notes (latest filing first)."""
+    _split_trade_payables(result, balance, years, notes)
     filing_years = sorted({n.filing_year for n in notes if n.filing_year is not None}, reverse=True)
     for year in years:
         for fname, patterns in NOTE_LINE_PATTERNS.items():

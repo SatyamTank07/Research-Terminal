@@ -1,8 +1,8 @@
 {
   "run_on": "2026-12-07",
   "score": {
-    "pct": 96.0539,
-    "passed": 998,
+    "pct": 96.3426,
+    "passed": 1001,
     "graded": 1039,
     "no_key": 89
   },
@@ -715,7 +715,7 @@
     {"ticker": "KO", "fiscal_year": 2023, "group": "working_capital_and_returns", "field": "net_income_total", "ours": 10703.0, "sec": 10703.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "KO", "fiscal_year": 2023, "group": "working_capital_and_returns", "field": "accounts_receivable", "ours": 3410.0, "sec": 3410.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "KO", "fiscal_year": 2023, "group": "working_capital_and_returns", "field": "inventories", "ours": 4424.0, "sec": 4424.0, "band": "PASS", "diff_pct": 0.0},
-    {"ticker": "KO", "fiscal_year": 2023, "group": "working_capital_and_returns", "field": "accounts_payable", "ours": 15485.0, "sec": 5590.0, "band": "CRITICAL", "diff_pct": 177.0125},
+    {"ticker": "KO", "fiscal_year": 2023, "group": "working_capital_and_returns", "field": "accounts_payable", "ours": 5590.0, "sec": 5590.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "KO", "fiscal_year": 2023, "group": "working_capital_and_returns", "field": "current_assets", "ours": 26732.0, "sec": 26732.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "KO", "fiscal_year": 2023, "group": "working_capital_and_returns", "field": "current_liabilities", "ours": 23571.0, "sec": 23571.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "KO", "fiscal_year": 2023, "group": "working_capital_and_returns", "field": "total_assets", "ours": 97703.0, "sec": 97703.0, "band": "PASS", "diff_pct": 0.0},
@@ -739,7 +739,7 @@
     {"ticker": "KO", "fiscal_year": 2024, "group": "working_capital_and_returns", "field": "net_income_total", "ours": 10649.0, "sec": 10649.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "KO", "fiscal_year": 2024, "group": "working_capital_and_returns", "field": "accounts_receivable", "ours": 3569.0, "sec": 3569.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "KO", "fiscal_year": 2024, "group": "working_capital_and_returns", "field": "inventories", "ours": 4728.0, "sec": 4728.0, "band": "PASS", "diff_pct": 0.0},
-    {"ticker": "KO", "fiscal_year": 2024, "group": "working_capital_and_returns", "field": "accounts_payable", "ours": 21715.0, "sec": 5468.0, "band": "CRITICAL", "diff_pct": 297.1287},
+    {"ticker": "KO", "fiscal_year": 2024, "group": "working_capital_and_returns", "field": "accounts_payable", "ours": 5468.0, "sec": 5468.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "KO", "fiscal_year": 2024, "group": "working_capital_and_returns", "field": "current_assets", "ours": 25997.0, "sec": 25997.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "KO", "fiscal_year": 2024, "group": "working_capital_and_returns", "field": "current_liabilities", "ours": 25249.0, "sec": 25249.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "KO", "fiscal_year": 2024, "group": "working_capital_and_returns", "field": "total_assets", "ours": 100549.0, "sec": 100549.0, "band": "PASS", "diff_pct": 0.0},
@@ -763,7 +763,7 @@
     {"ticker": "KO", "fiscal_year": 2025, "group": "working_capital_and_returns", "field": "net_income_total", "ours": 13137.0, "sec": 13137.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "KO", "fiscal_year": 2025, "group": "working_capital_and_returns", "field": "accounts_receivable", "ours": 3038.0, "sec": 3038.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "KO", "fiscal_year": 2025, "group": "working_capital_and_returns", "field": "inventories", "ours": 4425.0, "sec": 4425.0, "band": "PASS", "diff_pct": 0.0},
-    {"ticker": "KO", "fiscal_year": 2025, "group": "working_capital_and_returns", "field": "accounts_payable", "ours": 14813.0, "sec": 5649.0, "band": "CRITICAL", "diff_pct": 162.2234},
+    {"ticker": "KO", "fiscal_year": 2025, "group": "working_capital_and_returns", "field": "accounts_payable", "ours": 5649.0, "sec": 5649.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "KO", "fiscal_year": 2025, "group": "working_capital_and_returns", "field": "current_assets", "ours": 31044.0, "sec": 31044.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "KO", "fiscal_year": 2025, "group": "working_capital_and_returns", "field": "current_liabilities", "ours": 21281.0, "sec": 21281.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "KO", "fiscal_year": 2025, "group": "working_capital_and_returns", "field": "total_assets", "ours": 104816.0, "sec": 104816.0, "band": "PASS", "diff_pct": 0.0},

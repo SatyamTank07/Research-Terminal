@@ -809,6 +809,27 @@ class TestDebtRowNames(unittest.TestCase):
         self.assertEqual(fields["long_term_debt"], 34241.0)
 
 
+class TestTradePayablesSplitOutOfACombinedLine(unittest.TestCase):
+    BALANCE = ("|  | December 31, 2031 | December 31, 2030 |\n| :--- | :--- | :--- |\n| Total assets | 100,000 | 95,000 |\n"
+               "| Accounts payable and accrued expenses | 21,715 | 15,485 |\n| Total current liabilities | 30,000 | 25,000 |")
+
+    def test_the_note_that_ties_to_the_combined_line_gives_trade_payables(self):
+        note = ("Accounts payable and accrued expenses consisted of the following:\n\n"
+                "|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Accounts payable | $5,468 | $5,590 |\n"
+                "| Accrued marketing expenses | 5,200 | 4,000 |\n| Other accrued expenses | 11,047 | 5,895 |\n"
+                "| Accounts payable and accrued expenses | $21,715 | $15,485 |")
+        result = _with_notes(self.BALANCE, [note])
+        self.assertEqual(result.balance[2031]["accounts_payable"], 5468.0)
+        self.assertEqual(result.field_provenance["FY2031.accounts_payable"]["statement"], "supporting_note")
+
+    def test_a_note_that_does_not_tie_out_is_not_used(self):
+        other = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Accounts payable | $900 | $800 |\n"
+                 "| Total | $1,500 | $1,300 |")
+        result = _with_notes(self.BALANCE, [other])
+        self.assertEqual(result.balance[2031]["accounts_payable"], 21715.0)
+        self.assertTrue(any("accrued" in w for w in result.warnings))
+
+
 class TestLabelAnnotations(unittest.TestCase):
     """A note reference or an allowance clause on a line item does not hide it."""
 
