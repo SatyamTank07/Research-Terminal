@@ -636,6 +636,35 @@ class TestOperatingCashFlowAndCompensationNames(unittest.TestCase):
         self.assertNotIn("stock_based_compensation", fields)
 
 
+class TestDilutedShareNamesAndShareScale(unittest.TestCase):
+    def test_diluted_share_rows_as_filers_word_them(self):
+        def diluted(rows):
+            return _income_fields([("Revenues", "1,000", "900")] + rows).get("diluted_weighted_shares")
+
+        self.assertEqual(diluted([("Diluted net income per share", "$16.70", "$12.36"),
+                                  ("Shares used to compute diluted net income per share", "427", "449.7")]), 427.0)
+        self.assertEqual(diluted([("Average shares outstanding — basic", "4,303", "4,308"),
+                                  ("Average shares outstanding — diluted", "4,313", "4,320")]), 4313.0)
+        self.assertEqual(diluted([("Profit per common share — diluted 2", "$18.81", "$22.05"),
+                                  ("Weighted-average common shares outstanding (millions)", "", ""),
+                                  ("- Basic", "470.0", "486.7"),
+                                  ("- Diluted 2", "472.3", "489.4")]), 472.3)
+
+    def test_earnings_per_share_is_never_the_share_count(self):
+        self.assertNotIn("diluted_weighted_shares", _income_fields([
+            ("Revenues", "1,000", "900"),
+            ("Diluted net income per share", "$16.70", "$12.36"),
+        ]))
+
+    def test_a_share_count_printed_in_units_is_read_in_millions(self):
+        fields = _balance_fields([
+            ("Total assets", "130,000", "125,000"),
+            ("Common stock (1,048,766,702 and 1,073,692,183 shares outstanding at December 31, 2031 and "
+             "December 31, 2030, respectively)", "15", "15"),
+        ])
+        self.assertAlmostEqual(fields["period_end_shares_outstanding"], 1048.766702, places=4)
+
+
 class TestLabelAnnotations(unittest.TestCase):
     """A note reference or an allowance clause on a line item does not hide it."""
 

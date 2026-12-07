@@ -29,6 +29,8 @@ logger = logging.getLogger("finance_agent.agents.financial_auditor")
 
 # Share counts above this are assumed to be reported in thousands (normalized to millions).
 SHARE_THOUSANDS_THRESHOLD = 100_000.0
+# Above this a count is in single shares (no filer has 100 billion shares, so no thousands figure gets here).
+SHARE_UNITS_THRESHOLD = 100_000_000.0
 CROSS_FILING_TOLERANCE_PCT = 0.5
 # How close pretax -/+ tax must come to net income for the tax line's sign to be read from it.
 TAX_SIGN_TIE_PCT = 2.0
@@ -193,6 +195,12 @@ SHARES_OUTSTANDING_AFTER_LABEL = re.compile(r"outstanding shares\s*[—–-]\s*(
 SHARES_OUTSTANDING_AS_OF = re.compile(
     r"([\d,]+(?:\.\d+)?) shares (?:were )?(?:issued and )?outstanding as of [a-z]+ \d{1,2}, ((?:19|20)\d{2})"
 )
+# A row naming diluted together with an average / weighted share count, or the shares used to compute diluted EPS;
+# an earnings-per-share row ("Diluted net income per share") names neither.
+DILUTED_SHARE_ROW = re.compile(
+    r"weighted.average.*diluted|diluted.*weighted|^diluted .*shares|(average|weighted).*shares.*diluted"
+    r"|^shares used .*diluted|fully diluted"
+)
 DILUTED_SHARE_SECTION = re.compile(r"weighted|shares used|number of shares|shares outstanding|denominator")
 DILUTED_SHARE_LABEL = re.compile(r"^diluted( shares)?$|weighted.average.*diluted|diluted.*weighted|^diluted .*shares")
 
@@ -314,7 +322,9 @@ def _scaled(grid: StatementGrid, value: float) -> float:
 
 
 def _normalize_shares(value: float) -> float:
-    """Normalizes a share count to millions (counts reported in thousands are divided by 1,000)."""
+    """Normalizes a share count to millions: counts in single shares are divided by 1,000,000, in thousands by 1,000."""
+    if abs(value) > SHARE_UNITS_THRESHOLD:
+        return round(value / 1_000_000.0, 6)
     return round(value / 1000.0, 4) if abs(value) > SHARE_THOUSANDS_THRESHOLD else value
 
 
@@ -323,9 +333,11 @@ def _find_diluted_shares_row(grid: StatementGrid, year: int) -> Optional[Stateme
         if year not in row.values:
             continue
         label = row.norm_label
-        if re.search(r"weighted.average.*diluted|diluted.*weighted|^diluted .*shares", label):
+        if DILUTED_SHARE_ROW.search(label):
             return row
-        if re.fullmatch(r"diluted( shares)?", label) and row.section and DILUTED_SHARE_SECTION.search(row.section):
+        # A bare "Diluted" sub-row under a share-count heading ("- Diluted 2": a list dash and a footnote digit).
+        bare = re.sub(r"^[-–—\s]+|\s+\d$", "", label)
+        if re.fullmatch(r"diluted( shares)?", bare) and row.section and DILUTED_SHARE_SECTION.search(row.section):
             return row
     return None
 
