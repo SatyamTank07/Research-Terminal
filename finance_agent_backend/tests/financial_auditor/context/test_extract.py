@@ -795,6 +795,20 @@ class TestCompensationAndInterestFromNotes(unittest.TestCase):
         self.assertNotIn("stock_based_compensation", annual)
 
 
+class TestDebtRowNames(unittest.TestCase):
+    def test_notes_and_loans_payable_is_short_term_debt(self):
+        fields = _balance_fields([
+            ("Total assets", "450,000", "440,000"),
+            ("Notes and loans payable", "9,296", "4,955"),
+            ("Accounts payable and accrued liabilities", "60,911", "61,000"),
+            ("Total current liabilities", "70,207", "65,955"),
+            ("Long-term debt", "34,241", "36,755"),
+            ("Total liabilities", "180,000", "170,000"),
+        ])
+        self.assertEqual(fields["short_term_debt"], 9296.0)
+        self.assertEqual(fields["long_term_debt"], 34241.0)
+
+
 class TestLabelAnnotations(unittest.TestCase):
     """A note reference or an allowance clause on a line item does not hide it."""
 

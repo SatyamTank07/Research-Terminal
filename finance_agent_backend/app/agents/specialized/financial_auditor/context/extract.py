@@ -170,7 +170,8 @@ SECURITIES_PATTERNS = [
     r"^available-for-sale (debt )?securities",
 ]
 DEBT_ROW_PATTERN = re.compile(
-    r"\b(debt|borrowings|commercial paper|notes payable|term loans?|senior notes|convertible .*notes)\b"
+    r"\b(debt|borrowings|commercial paper|notes payable|(notes and )?loans payable|term loans?|senior notes"
+    r"|convertible .*notes)\b"
 )
 DEBT_ROW_EXCLUDE = re.compile(r"^total|deferred|issuance|interest payable|accrued")
 # Debt note rows: the current portion moved out of long-term debt, and the long-term remainder the balance sheet shows.
