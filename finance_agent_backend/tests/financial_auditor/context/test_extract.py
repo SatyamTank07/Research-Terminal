@@ -912,6 +912,18 @@ class TestEquityStatementsWithARowPerDate(unittest.TestCase):
         self.assertEqual(_with_notes(INCOME_WITHOUT_SHARES, [self.EQUITY]).annual[2031]["stock_based_compensation"], 232.0)
 
 
+class TestDilutedColumnUnderEachYear(unittest.TestCase):
+    def test_the_diluted_column_of_an_eps_note(self):
+        note = ("|  | 2031 |  | 2030 |  |\n| :--- | :--- | :--- | :--- | :--- |\n"
+                "| (shares in millions, per-share amounts in dollars) | Diluted | Basic | Diluted | Basic |\n"
+                "| Net income attributable to common shareholders | 8,701 | 8,704 | 6,556 | 6,556 |\n"
+                "| Shares of common stock outstanding | 1,061 | 1,061 | 1,085 | 1,085 |\n"
+                "| Employee compensation-related shares | 8 | — | 10 | — |\n"
+                "| Total average equivalent shares | 1,068 | 1,061 | 1,094 | 1,085 |\n"
+                "| Net EPS | 8.14 | 8.20 | 5.99 | 6.04 |")
+        self.assertEqual(_with_notes(INCOME_WITHOUT_SHARES, [note]).annual[2031]["diluted_weighted_shares"], 1068.0)
+
+
 class TestLabelAnnotations(unittest.TestCase):
     """A note reference or an allowance clause on a line item does not hide it."""
 

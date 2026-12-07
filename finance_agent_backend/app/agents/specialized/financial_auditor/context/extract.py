@@ -706,6 +706,13 @@ def _diluted_shares_from_notes(notes: List[StatementGrid], year: int) -> Optiona
         row = named[0] if named else (under_heading[-1] if under_heading else None)
         if row is not None:
             return _normalize_shares(row.values[year]), row, grid
+        # A diluted and a basic column under each year: the last share-count row, read in the diluted column.
+        diluted = [j for j in grid.period_columns.get(year, []) if "dilut" in grid.column_heads[j].lower()]
+        share_rows = [r for r in rows if SHARE_COUNT_ROW.search(r.norm_label) and not NOT_A_SHARE_COUNT.search(r.norm_label)]
+        if diluted and share_rows:
+            count = _cell_number(share_rows[-1], diluted[0])
+            if count is not None:
+                return _normalize_shares(count), share_rows[-1], grid
     return None
 
 
