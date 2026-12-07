@@ -426,6 +426,19 @@ class TestTopLinePretaxAndNetIncomeNames(unittest.TestCase):
         ])
         self.assertEqual(fields["revenue"], 196913.0)
 
+    def test_a_bare_total_under_a_revenues_heading(self):
+        fields = _income_fields([
+            ("Net sales and revenues", "", ""),
+            ("Net sales", "38,917", "44,759"),
+            ("Finance and interest income", "5,600", "5,800"),
+            ("Other income", "1,167", "1,277"),
+            ("Total", "45,684", "51,836"),
+            ("Costs and expenses", "", ""),
+            ("Cost of sales", "28,000", "31,000"),
+            ("Total", "38,000", "41,000"),
+        ])
+        self.assertEqual(fields["revenue"], 45684.0)
+
     def test_a_total_with_other_income_is_used_when_nothing_else_is_printed(self):
         fields = _income_fields([("Total revenues and other income", "201,913", "206,849")])
         self.assertEqual(fields["revenue"], 201913.0)

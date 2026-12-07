@@ -384,6 +384,16 @@ def _extract_income_fields(grid: StatementGrid, year: int) -> Dict[str, Tuple[fl
         if row is not None:
             value = _scaled(grid, row.values[year])
             found[fname] = (abs(value) if fname == "interest_expense" else value, row)
+    # A bare "Total" under a heading the filer names as its revenues ("Net sales and revenues") is the top line,
+    # unless the statement prints an explicit total revenue line.
+    explicit_total = "revenue" in found and found["revenue"][1].norm_label.startswith("total")
+    bare_total = next((
+        r for r in grid.value_rows
+        if r.norm_label == "total" and year in r.values and r.section
+        and re.search(r"\b(sales|revenues?)\b", r.section) and "other income" not in r.section
+    ), None)
+    if bare_total is not None and not explicit_total:
+        found["revenue"] = (_scaled(grid, bare_total.values[year]), bare_total)
     shares_row = _find_diluted_shares_row(grid, year)
     if shares_row is not None:
         found["diluted_weighted_shares"] = (_normalize_shares(shares_row.values[year]), shares_row)
