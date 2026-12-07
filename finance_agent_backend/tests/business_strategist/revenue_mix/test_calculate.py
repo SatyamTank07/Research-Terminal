@@ -224,6 +224,17 @@ class TestRevenueLines(unittest.TestCase):
         self.assertEqual(by_year[("Online stores", 2025)], 500.0)
         self.assertEqual(by_year[("Cloud services", 2024)], 150.0)
 
+    def test_percent_of_total_rows_are_never_revenue_lines(self):
+        mdna = md(
+            [("Subscription", "900", "750"), ("Percentage of total revenue", "90%", "88%"),
+             ("Product", "60", "60"), ("Percentage of total revenue", "6%", "7%"),
+             ("Services and other", "40", "40"), ("Percentage of total revenue", "4%", "4%"),
+             ("Total revenue", "1,000", "850")],
+            header=("(dollars in millions)", "2025", "2024", "% Change 2025-2024"),
+        )
+        ex = extract_segment_disclosures(filing(disaggregation=mdna), 2025)
+        self.assertEqual(sorted({f.name for f in ex.revenue_lines}), ["Product", "Services and other", "Subscription"])
+
     def test_partial_breakdown_not_matching_revenue_rejected(self):
         inventory = md([("Automotive", "90", "80"), ("Energy", "30", "20"), ("Total", "120", "100")])
         ex = extract_segment_disclosures(filing(disaggregation=inventory), 2025)

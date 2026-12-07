@@ -74,6 +74,8 @@ _NON_REPORTABLE = re.compile(
     r"corporate|unallocated|eliminat|intersegment|inter-segment|reconcil|^other$|all\s+other|other\s+(?:operating\s+)?segments?|adjustments?$"
 )
 _INCOME_STATEMENT_ROW = re.compile(r"^net\s+(?:income|earnings|loss)|^(?:total\s+)?cost\s+of|earnings\s+per\s+share|per\s+share")
+# A ratio printed under an amount ("Percentage of total revenue", "% of net sales"): never an amount itself.
+_PERCENT_ROW = re.compile(r"\bpercent(?:age)?\b|%")
 _SEGMENT_SIGNAL = re.compile(r"segment|chief\s+operating\s+decision\s+maker|\bcodm\b", re.IGNORECASE)
 _REVENUE_SIGNAL = re.compile(r"revenue|net\s+sales|\bsales\b", re.IGNORECASE)
 _DISAGGREGATION_SIGNAL = re.compile(
@@ -603,6 +605,8 @@ def _parse_revenue_block(table: _Table) -> Optional[Tuple[List[Tuple[StatementRo
     lines: List[StatementRow] = []
     best: Optional[Tuple[List[StatementRow], StatementRow]] = None
     for row in block:
+        if _PERCENT_ROW.search(row.norm_label):
+            continue
         if not _complete(row, grid):
             if best is None:
                 return None  # change / % columns or a ragged row before the total: not reliable
