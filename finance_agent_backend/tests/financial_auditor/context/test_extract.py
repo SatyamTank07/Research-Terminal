@@ -133,10 +133,10 @@ class TestTeslaExtraction(unittest.TestCase):
 class TestCrossFilingDifferences(unittest.TestCase):
     def test_01_latest_filing_precedence_and_restatement_candidates(self):
         payloads = tsla_payloads()
-        older_is = TSLA_FY2025_INCOME_STATEMENT.replace("| 2025 | Col_3 | 2024 | Col_5 | 2023 |",
-                                                        "| 2024 | Col_3 | 2023 | Col_5 | 2022 |")
+        older_is = TSLA_FY2025_INCOME_STATEMENT.replace("|  | 2025 | 2024 | 2023 |",
+                                                        "|  | 2024 | 2023 | 2022 |")
         # Prior filing reported FY2024 revenue differently (simulated reclassification).
-        older_is = older_is.replace("| Total revenues | 94,827 |  |  | 97,690 |", "| Total revenues | 97,000 |  |  | 97,690 |")
+        older_is = older_is.replace("| Total revenues | 94,827 | 97,690 |", "| Total revenues | 97,000 | 97,690 |")
         payloads["income_statement"].append({"chunk_id": "tsla-is-2024", "fiscal_year": 2024,
                                              "statement_type": "income_statement", "table_markdown": older_is})
         result = extract_audit_inputs(build_statement_grids(payloads), 2025, [2023, 2024, 2025])

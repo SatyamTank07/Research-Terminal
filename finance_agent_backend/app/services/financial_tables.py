@@ -1,10 +1,10 @@
 """Deterministic parsing and rendering of SEC financial statement tables.
 
-SEC iXBRL statements split one logical value across several HTML cells (a lone
-``$`` cell, the number, a lone ``)`` cell) and use colspans that leave values
-misaligned against the header row. This module reduces every row to its label
-plus the ordered numeric tokens it carries, then maps those tokens positionally
-onto the fiscal periods detected in the header rows.
+Ingestion stores every table as a compact copy of its HTML grid (`ingestion/table_grid.py`): each printed cell in its
+own column, blanks kept. This module reads each row's value for a year from that year's column. The year header row
+names the years; a column headed by other text ("Note", "Change", "%") is never a year; the remaining columns that
+carry numbers are paired with the years left to right, so a year row printed one column off its numbers, or a year
+spread over two number columns, still lands on its own numbers. A blank cell is a missing value, never a neighbour's.
 
 Shared by the ingestion parser (clean markdown for new filings) and the
 Financial Auditor's statement extractor (re-parsing chunks already stored in
@@ -120,6 +120,68 @@ def _detect_scale_divisor(table_text: str, intro_text: str = "") -> float:
     return 1.0
 
 
+_MONTH_DAY_RE = re.compile(r"[A-Za-z]{3,}\.?\s+\d{1,2},?")
+_PERCENT_HEAD_RE = re.compile(r"%|\bpercent|\bchange\b", re.IGNORECASE)
+
+
+def _year_cell(cell: str) -> Optional[int]:
+    """The year a header cell names as a period ("2031", "December 31, 2031", "Fiscal 2031"), else None."""
+    years = _YEAR_RE.findall(cell or "")
+    if len(years) != 1:
+        return None  # no year, or a range / comparison ("2031 vs. 2030")
+    rest = _MONTH_DAY_RE.sub("", _YEAR_RE.sub("", cell, count=1))
+    return None if re.search(r"\d", rest) else int(years[0])
+
+
+def _is_number(cell: str) -> bool:
+    token = parse_value_token(cell)
+    return token is not None and token is not _NOT_NUMERIC
+
+
+def _year_columns(
+    header: List[List[str]], column_heads: List[List[str]], body: List[List[str]], periods: List[int]
+) -> Dict[int, List[int]]:
+    """
+    Each period's columns: the year header row's years paired, left to right, with the columns that carry numbers.
+
+    The year row is the header row naming the most years. A column it heads with other text is never a year, nor is a
+    column any header row above the numbers (`column_heads`) names as a percent or a change. When the number columns match the years one to one, or in equal groups (shares and dollars under each year), they pair by
+    order; otherwise each number column takes the header cell at or left of it, and only a year heading counts.
+    A year printed twice (one block per plan or segment) keeps the block of its first heading.
+    """
+    year_row = max(header, key=lambda row: sum(_year_cell(c) is not None for c in row), default=[])
+    heads = [(j, _year_cell(c)) for j, c in enumerate(year_row) if c.strip()]
+    text_columns = {j for j, year in heads if year is None and j > 0}
+    text_columns |= {j for row in column_heads for j, c in enumerate(row) if j > 0 and _PERCENT_HEAD_RE.search(c)}
+    width = max((len(row) for row in body), default=0)
+    number_columns = [
+        j for j in range(1, width)
+        if j not in text_columns and any(j < len(row) and _is_number(row[j]) for row in body)
+    ]
+    years = [year for _, year in heads if year is not None] or list(periods)  # years in one caption cell: order only
+
+    heading_of: Dict[int, int] = {}  # number column -> index of its year heading in `years`
+    if years and number_columns and len(number_columns) % len(years) == 0:
+        size = len(number_columns) // len(years)
+        heading_of = {j: i // size for i, j in enumerate(number_columns)}
+    else:
+        year_heads = [j for j, year in heads if year is not None]
+        for j in number_columns:
+            at_or_left = [hj for hj, _ in heads if hj <= j]
+            if at_or_left and at_or_left[-1] in year_heads:
+                heading_of[j] = year_heads.index(at_or_left[-1])
+
+    first_heading = {}
+    for i, year in enumerate(years):
+        first_heading.setdefault(year, i)
+    columns: Dict[int, List[int]] = {}
+    for j in sorted(heading_of):
+        year = years[heading_of[j]]
+        if heading_of[j] == first_heading[year]:
+            columns.setdefault(year, []).append(j)
+    return columns
+
+
 def parse_statement_rows(
     rows: List[List[str]],
     title: Optional[str] = None,
@@ -128,8 +190,10 @@ def parse_statement_rows(
     """
     Parses raw cell rows (first cell = label) into a StatementGrid.
 
-    Periods are the distinct years found in the leading rows before the first row that
-    carries numeric values. Value tokens are mapped positionally onto those periods.
+    Periods are the distinct years found in the leading rows before the first row that carries numeric values. Each
+    row's value for a period is the one number in that period's columns (`_year_columns`); an empty column is a missing
+    value, two numbers under one period are no value (never a guess). `tokens` holds the row's numbers in the period
+    columns, or every number when the table has no periods (a note with "Current / Long-Term" columns).
     """
     periods: List[int] = []
     body_start = 0
@@ -169,18 +233,21 @@ def parse_statement_rows(
         title=title,
         scale_divisor=_detect_scale_divisor(f"{title or ''} {header_text}", context_text),
     )
+    header = [[c or "" for c in row] for row in rows[:body_start]]
+    body = [[c or "" for c in row] for row in rows[body_start:]]
+    column_heads = [[c or "" for c in row] for row in rows[:header_end]]
+    columns = _year_columns(header, column_heads, body, periods) if periods else {}
+    period_columns = sorted(j for cols in columns.values() for j in cols)
 
     section: Optional[str] = None
-    for i, row in enumerate(rows[body_start:], start=body_start):
+    for i, row in enumerate(body, start=body_start):
         if not row:
             continue
-        label = (row[0] or "").strip().strip("*").strip()
-        tokens: List[float] = []
-        for cell in row[1:]:
-            tok = parse_value_token(cell)
-            if tok is None or tok is _NOT_NUMERIC:
-                continue
-            tokens.append(tok)
+        label = row[0].strip().strip("*").strip()
+        if periods:
+            tokens = [parse_value_token(row[j]) for j in period_columns if j < len(row) and _is_number(row[j])]
+        else:
+            tokens = [parse_value_token(c) for c in row[1:] if _is_number(c)]
 
         if not label and not tokens:
             continue
@@ -193,8 +260,10 @@ def parse_statement_rows(
             continue
 
         values: Dict[int, float] = {}
-        for period, tok in zip(periods, tokens):
-            values[period] = tok
+        for period, cols in columns.items():
+            numbers = [parse_value_token(row[j]) for j in cols if j < len(row) and _is_number(row[j])]
+            if len(numbers) == 1:
+                values[period] = numbers[0]
         grid.rows.append(
             StatementRow(
                 label=label,
@@ -203,7 +272,7 @@ def parse_statement_rows(
                 tokens=tokens,
                 index=i,
                 section=normalize_label(section) if section else None,
-                complete=len(tokens) >= len(periods) > 0,
+                complete=bool(periods) and all(p in values for p in periods),
             )
         )
     return grid

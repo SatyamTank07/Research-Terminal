@@ -20,7 +20,7 @@ def _extract(payloads):
 def _broken_balance_sheet():
     payloads = tsla_payloads()
     payloads["balance_sheet"][0]["table_markdown"] = TSLA_FY2025_BALANCE_SHEET.replace(
-        "| Total liabilities and equity | $ | 137,806 |", "| Total liabilities and equity | $ | 147,806 |"
+        "| Total liabilities and equity | $137,806 |", "| Total liabilities and equity | $147,806 |"
     )
     return _extract(payloads)
 
@@ -61,9 +61,9 @@ class TestRestatementNotes(unittest.TestCase):
 
     def test_a_restated_figure_names_both_filings_and_keeps_the_latest(self):
         payloads = tsla_payloads()
-        older = TSLA_FY2025_INCOME_STATEMENT.replace("| 2025 | Col_3 | 2024 | Col_5 | 2023 |",
-                                                     "| 2024 | Col_3 | 2023 | Col_5 | 2022 |")
-        older = older.replace("| Total revenues | 94,827 |  |  | 97,690 |", "| Total revenues | 97,000 |  |  | 97,690 |")
+        older = TSLA_FY2025_INCOME_STATEMENT.replace("|  | 2025 | 2024 | 2023 |",
+                                                     "|  | 2024 | 2023 | 2022 |")
+        older = older.replace("| Total revenues | 94,827 | 97,690 |", "| Total revenues | 97,000 | 97,690 |")
         payloads["income_statement"].append({"chunk_id": "old", "fiscal_year": 2024,
                                              "statement_type": "income_statement", "table_markdown": older})
         notes = note_restatements(_extract(payloads), payloads)

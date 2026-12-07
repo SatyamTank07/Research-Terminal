@@ -212,14 +212,17 @@ class TestRevenueLines(unittest.TestCase):
         self.assertEqual(ex.revenue_lines, [])
         self.assertTrue(any("disaggregation" in n for n in ex.notes))
 
-    def test_change_columns_rejected(self):
+    def test_change_columns_are_read_past(self):
+        # The year columns are read by their headers; the Change and % columns between them are never a year.
         mdna = md(
             [("Online stores", "500", "11", "%", "450"), ("Seller services", "300", "20", "%", "250"),
              ("Cloud services", "200", "33", "%", "150"), ("Total net sales", "1,000", "18", "%", "850")],
             header=("", "2025", "Change", "", "2024"),
         )
         ex = extract_segment_disclosures(filing(disaggregation=mdna), 2025)
-        self.assertEqual(ex.revenue_lines, [])
+        by_year = {(f.name, f.fiscal_year): f.revenue for f in ex.revenue_lines}
+        self.assertEqual(by_year[("Online stores", 2025)], 500.0)
+        self.assertEqual(by_year[("Cloud services", 2024)], 150.0)
 
     def test_partial_breakdown_not_matching_revenue_rejected(self):
         inventory = md([("Automotive", "90", "80"), ("Energy", "30", "20"), ("Total", "120", "100")])
