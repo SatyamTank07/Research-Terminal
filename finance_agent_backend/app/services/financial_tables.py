@@ -11,6 +11,7 @@ Financial Auditor's statement extractor (re-parsing chunks already stored in
 the database, no re-ingestion required).
 """
 
+import logging
 import re
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
@@ -21,6 +22,8 @@ _SKIP_TOKENS = {"", "$", "%", ")", "(", "$)", "(%"}
 _FOOTNOTE_RE = re.compile(r"\s*\((?:\d{1,2}|[a-z])\)\s*$")
 _MD_SEPARATOR_RE = re.compile(r"^\|?\s*:?-{3,}")
 _PLACEHOLDER_HEADER_RE = re.compile(r"^Col_\d+$")
+
+logger = logging.getLogger("finance_agent.financial_tables")
 
 
 @dataclass
@@ -313,14 +316,81 @@ def _table_intro(markdown: str) -> str:
     return " ".join(intro)
 
 
+def _table_blocks(markdown: str) -> List[str]:
+    """The chunk's tables, each with the text printed above it: a statement split by a page break holds two."""
+    blocks: List[List[str]] = [[]]
+    has_rows = ended = False  # a table ends at the first line that is not a row (markdown tables hold no blank line)
+    for line in (markdown or "").splitlines():
+        stripped = line.strip()
+        is_row = stripped.startswith("|")
+        if has_rows and ended and stripped:
+            blocks.append([])
+            has_rows = ended = False
+        if is_row:
+            has_rows = True
+        elif has_rows:
+            ended = True
+        blocks[-1].append(line)
+    return ["\n".join(block) for block in blocks]
+
+
+def _is_title_table(rows: List[List[str]]) -> bool:
+    """A one- or two-cell table printing only words (a statement's name set as a table), no year or number."""
+    cells = [c for row in rows for c in row if c.strip()]
+    return (
+        bool(cells)
+        and all(sum(1 for c in row if c.strip()) <= 2 for row in rows)
+        and not any(_is_number(c) or _YEAR_RE.search(c) for c in cells)
+    )
+
+
 def parse_statement_table(
     markdown: str,
     chunk_id: Optional[str] = None,
     filing_year: Optional[int] = None,
 ) -> StatementGrid:
-    """Parses a stored markdown statement table (including legacy Col_n layouts) into a StatementGrid."""
-    title, rows = markdown_to_rows(markdown)
-    grid = parse_statement_rows(rows, title=title, context_text=_table_intro(markdown))
+    """
+    Parses a stored markdown statement chunk into one StatementGrid.
+
+    A chunk can hold several tables (a statement split by a page break, joined at ingestion). Each is read with its own
+    year header; one printed without a header is read with the previous table's header when it has as many columns,
+    else skipped with a warning; a title-only table names the statement. Row indexes run on across the tables, so
+    statement order (sections, subtotals) holds.
+    """
+    grid: Optional[StatementGrid] = None
+    title_table: Optional[str] = None
+    previous_header: List[List[str]] = []
+    offset = 0
+    for block in _table_blocks(markdown):
+        block_title, rows = markdown_to_rows(block)
+        if not rows:
+            continue
+        if _is_title_table(rows):
+            title_table = title_table or " ".join(c for row in rows for c in row if c.strip())
+            continue
+        part = parse_statement_rows(rows, title=block_title, context_text=_table_intro(block))
+        if not part.periods and grid is not None and grid.periods:
+            if not previous_header or len(previous_header[0]) != max(len(r) for r in rows):
+                logger.warning(f"parse_statement_table: chunk {chunk_id}: a table without a year header and with "
+                               f"another width than the one before it is skipped")
+                continue
+            rows = previous_header + rows
+            part = parse_statement_rows(rows, title=block_title)
+        body_start = min((r.index for r in part.rows), default=len(rows))
+        if part.periods:
+            previous_header = rows[:body_start]
+        for row in part.rows:
+            row.index += offset
+        offset += len(rows)
+        if grid is None:
+            grid = part
+        elif part.periods and not set(part.periods) & set(grid.periods):
+            logger.warning(f"parse_statement_table: chunk {chunk_id}: a table with other years is skipped")
+        else:
+            grid.rows.extend(part.rows)
+            grid.periods = grid.periods or part.periods
+    grid = grid or StatementGrid(periods=[])
+    grid.title = grid.title or title_table
     grid.chunk_id = chunk_id
     grid.filing_year = filing_year
     return grid

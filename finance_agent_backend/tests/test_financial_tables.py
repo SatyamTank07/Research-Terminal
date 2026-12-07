@@ -242,5 +242,65 @@ class TestColumnAwareReading(unittest.TestCase):
         self.assertEqual(grid.value_rows[0].tokens, [50.0, 450.0, 500.0])
 
 
+class TestChunksHoldingSeveralTables(unittest.TestCase):
+    """A statement split by a page break is stored as one chunk holding each half's table (made-up filers)."""
+
+    FIRST_HALF = _md(
+        "| 2031 |  | 2030 |  |",
+        "|  | (Dollars in millions) |  |  |",
+        "| Net cash provided by operating activities | 6,408 |  | 6,097 |",
+        "| Capital expenditures | ( 986 ) |  | ( 871 ) |",
+    )
+
+    def test_each_half_is_read_with_its_own_year_header(self):
+        second_half = _md(
+            "|  | 2031 | 2030 |",
+            "| Cash dividends paid | ( 2,976 ) | ( 2,902 ) |",
+            "| Net cash used for financing activities | ( 1,953 ) | 6,839 |",
+        )
+        grid = parse_statement_table(
+            f"STATEMENT OF CASH FLOWS\n\n### Years Ended December 31,\n\n{self.FIRST_HALF}\n\n"
+            f"### Years Ended December 31,\n\n{second_half}"
+        )
+        self.assertEqual(grid.periods, [2031, 2030])
+        values = _values(grid)
+        self.assertEqual(values["capital expenditures"], {2031: -986.0, 2030: -871.0})
+        self.assertEqual(values["cash dividends paid"], {2031: -2976.0, 2030: -2902.0})
+        self.assertNotIn("", values)  # the second header row is never read as a body row
+        indexes = [r.index for r in grid.rows]
+        self.assertEqual(indexes, sorted(indexes))  # statement order runs on across the halves
+
+    def test_a_continuation_without_a_header_uses_the_previous_columns_when_it_has_as_many(self):
+        continuation = _md(
+            "| Cash dividends paid | ( 2,976 ) |  | ( 2,902 ) |",
+            "| Repurchases of common stock | ( 3,804 ) |  | ( 1,655 ) |",
+        )
+        grid = parse_statement_table(f"{self.FIRST_HALF}\n\n{continuation}")
+        self.assertEqual(_values(grid)["repurchases of common stock"], {2031: -3804.0, 2030: -1655.0})
+
+    def test_a_continuation_with_another_width_and_no_header_is_skipped(self):
+        continuation = _md(
+            "| Cash dividends paid | ( 2,976 ) | ( 2,902 ) |",
+        )
+        with self.assertLogs("finance_agent.financial_tables", level="WARNING"):
+            grid = parse_statement_table(f"{self.FIRST_HALF}\n\n{continuation}")
+        self.assertNotIn("cash dividends paid", _values(grid))
+        self.assertIn("capital expenditures", _values(grid))
+
+    def test_a_title_only_table_names_the_statement(self):
+        title_table = _md("| CONSOLIDATED STATEMENTS OF CASH FLOWS |")
+        grid = parse_statement_table(f"{title_table}\n\n{self.FIRST_HALF}")
+        self.assertEqual(grid.title, "CONSOLIDATED STATEMENTS OF CASH FLOWS")
+        self.assertEqual(grid.periods, [2031, 2030])
+        self.assertNotIn("consolidated statements of cash flows", _values(grid))
+
+    def test_the_unit_in_the_sentence_before_the_first_table_still_scales_it(self):
+        grid = parse_statement_table(
+            "Cash flows were as follows (in thousands):\n\n"
+            + _md("|  | 2031 | 2030 |", "| Net cash provided by operating activities | 6,408 | 6,097 |")
+        )
+        self.assertEqual(grid.scale_divisor, 1000.0)
+
+
 if __name__ == "__main__":
     unittest.main()
