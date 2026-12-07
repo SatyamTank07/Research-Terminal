@@ -759,6 +759,42 @@ class TestDilutedSharesFromAnEpsNote(unittest.TestCase):
         self.assertEqual(_with_notes(INCOME_WITH_DILUTED, [note]).annual[2031]["diluted_weighted_shares"], 1640.0)
 
 
+class TestCompensationAndInterestFromNotes(unittest.TestCase):
+    SBC_NOTE = ("### Fiscal Years Ended January 31,\n\n| (Amounts in millions) | 2031 | 2030 |\n| :--- | :--- | :--- |\n"
+                "| Restricted stock units | $1,258 | $927 |\n| Other | 226 | 207 |\n"
+                "| Share-based compensation expense | $2,093 | $1,578 |")
+    INTEREST_NOTE = ("The components of other income (expense), net were as follows:\n\n"
+                     "| (In thousands) | 2031 | 2030 |\n| :--- | :--- | :--- |\n"
+                     "| Interest and dividends income | $3,157,000 | $2,994,000 |\n| Interest expense | (2,935,000) | (1,968,000) |\n"
+                     "| Other, net | (1,319,000) | (223,000) |")
+
+    def test_compensation_and_interest_the_statements_do_not_print(self):
+        annual = _with_notes(INCOME_WITHOUT_SHARES, [self.SBC_NOTE, self.INTEREST_NOTE]).annual[2031]
+        self.assertEqual(annual["stock_based_compensation"], 2093.0)
+        self.assertEqual(annual["interest_expense"], 2935.0)  # gross cost, positive, in millions
+
+    def test_the_statement_value_wins(self):
+        income = INCOME_WITHOUT_SHARES + "\n| Interest expense | 600 | 550 |"
+        self.assertEqual(_with_notes(income, [self.INTEREST_NOTE]).annual[2031]["interest_expense"], 600.0)
+
+    def test_a_reconciling_item_is_never_the_total(self):
+        reconciliation = ("### Reconciliation of Consolidated profit before taxes:\n\n"
+                          "| (Millions of dollars) | 2031 | 2030 |\n| :--- | :--- | :--- |\n"
+                          "| Total profit from reportable segments | 14,047 | 15,371 |\n"
+                          "| Stock-based compensation expense | ( 230 ) | ( 223 ) |")
+        self.assertNotIn("stock_based_compensation", _with_notes(INCOME_WITHOUT_SHARES, [reconciliation]).annual[2031])
+
+    def test_net_interest_after_tax_compensation_and_segment_tables_are_refused(self):
+        notes = [
+            "|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Interest expense, net | 585 | 987 |",
+            "|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Compensation expense (after-tax) | 325 | 300 |",
+            "|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Revenues | 500 | 450 |\n| Interest expense | 20 | 18 |",
+        ]
+        annual = _with_notes(INCOME_WITHOUT_SHARES, notes).annual[2031]
+        self.assertNotIn("interest_expense", annual)
+        self.assertNotIn("stock_based_compensation", annual)
+
+
 class TestLabelAnnotations(unittest.TestCase):
     """A note reference or an allowance clause on a line item does not hide it."""
 

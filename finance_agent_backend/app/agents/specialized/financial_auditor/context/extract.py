@@ -214,6 +214,12 @@ NOTE_SHARES_TO_DILUTED = (0.7, 1.3)
 EPS_ROW = re.compile(r"per (common )?share|\beps\b|earnings per|assuming (full )?dilution")
 SHARE_COUNT_ROW = re.compile(r"(weighted|average).*shares|shares used|equivalent shares")
 NOT_A_SHARE_COUNT = re.compile(r"anti-?dilut|excluded")
+# Lines read from a note when the statements print none: the note's own total line, anchored so a tax-effect or
+# after-tax line is never it. Interest is gross cost, as on the income statement.
+NOTE_LINE_PATTERNS: Dict[str, List[str]] = {
+    "stock_based_compensation": [r"^(total )?(stock|share)[- ]?(based )?(compensation|payments?)( expense| cost)?$"],
+    "interest_expense": INCOME_STATEMENT_SYNONYMS["interest_expense"],
+}
 DILUTED_SHARE_SECTION = re.compile(r"weighted|shares used|number of shares|shares outstanding|denominator")
 DILUTED_SHARE_LABEL = re.compile(r"^diluted( shares)?$|weighted.average.*diluted|diluted.*weighted|^diluted .*shares")
 
@@ -633,6 +639,25 @@ def _diluted_shares_from_notes(notes: List[StatementGrid], year: int) -> Optiona
     return None
 
 
+def _note_line(
+    notes: List[StatementGrid], year: int, patterns: List[str]
+) -> Optional[Tuple[float, StatementRow, StatementGrid]]:
+    """The first note line matching `patterns` (pattern order) with a value for `year`, as a positive amount in $M.
+    A table with a revenue line is a segment or statement table, and a reconciliation's lines are reconciling items
+    (the part not already inside segment profit): neither is the note."""
+    revenue = [re.compile(p) for p in INCOME_STATEMENT_SYNONYMS["revenue"]]
+    candidates = [g for g in notes if year in g.periods
+                  and not re.search(r"reconcil", f"{g.title or ''} {g.intro}", re.IGNORECASE)
+                  and not any(rx.search(r.norm_label) for r in g.value_rows for rx in revenue)]
+    for pattern in patterns:
+        rx = re.compile(pattern)
+        for grid in candidates:
+            for row in grid.value_rows:
+                if year in row.values and rx.search(row.norm_label):
+                    return abs(_scaled(grid, row.values[year])), row, grid
+    return None
+
+
 def _fill_from_supporting_notes(
     result: "ExtractionResult",
     annual: Dict[int, Dict[str, float]],
@@ -642,6 +667,17 @@ def _fill_from_supporting_notes(
 ) -> None:
     """Values the statements do not print, from the filing's own supporting notes (latest filing first)."""
     filing_years = sorted({n.filing_year for n in notes if n.filing_year is not None}, reverse=True)
+    for year in years:
+        for fname, patterns in NOTE_LINE_PATTERNS.items():
+            if fname in annual.get(year, {}):
+                continue
+            for filing_year in filing_years:
+                found = _note_line([n for n in notes if n.filing_year == filing_year], year, patterns)
+                if found is not None:
+                    value, row, grid = found
+                    _record(annual, result.field_provenance, result.cross_filing_differences,
+                            year, fname, value, row, grid, "supporting_note")
+                    break
     for year in years:  # diluted first: the period-end count is checked against it
         if "diluted_weighted_shares" in annual.get(year, {}):
             continue
