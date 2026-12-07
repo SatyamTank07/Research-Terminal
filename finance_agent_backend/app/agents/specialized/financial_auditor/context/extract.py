@@ -114,12 +114,22 @@ BALANCE_SHEET_SYNONYMS: Dict[str, List[str]] = {
     "accounts_payable": [r"^accounts payable"],
     "current_liabilities": [r"^total current liabilities$"],
     "total_liabilities": [r"^total liabilities$"],
+    # The owners' equity: a line naming the company or its owners wins over the group total, which also holds the
+    # noncontrolling interests; the generic total is the owners' equity only when the filer prints no such line.
     "stockholders_equity": [
-        r"^total (stockholders|shareholders)'?s?'? (equity|deficit|investment)",
-        r"^total .*(stockholders|shareholders)'?s?'? equity$",
+        r"^total (?!.*liabilit)(?!(stockholders|shareholders|shareowners)\b).+ (stockholders|shareholders|shareowners)'?s?'? "
+        r"(equity|deficit|investment)$",
+        r"^(total )?(stockholders|shareholders|shareowners)'?s?'? equity attributable to (?!non)",
+        r"^(total )?equity attributable to (the )?(stockholders|shareholders|shareowners|owners)\b",
+        r"^(?!.*non-?controlling)(?!.*liabilit).+ share of (total )?equity$",
+        r"^total (stockholders|shareholders|shareowners)'?s?'? (equity|deficit|investment)",
+        r"^total (?!.*liabilit).*(stockholders|shareholders|shareowners)'?s?'? equity$",
         r"^total equity$",
     ],
-    "noncontrolling_interests": [r"^non-?controlling interests?( in (consolidated )?subsidiaries)?$"],
+    "noncontrolling_interests": [
+        r"^(total )?(non-?redeemable )?non-?controlling interests?( in (consolidated )?subsidiaries)?( \(.*\))?$",
+        r"^(total )?equity attributable to non-?controlling interests?$",
+    ],
     "redeemable_noncontrolling_interests": [r"^redeemable non-?controlling"],
     "total_liabilities_and_equity": [r"^total liabilities(,)? .*and .*equity"],
 }

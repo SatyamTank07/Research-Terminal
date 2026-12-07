@@ -463,6 +463,52 @@ class TestTopLinePretaxAndNetIncomeNames(unittest.TestCase):
         self.assertNotIn("net_income_total", fields)
 
 
+class TestEquityAndNoncontrollingInterestNames(unittest.TestCase):
+    """Parent equity is the owners' line, not the group total; NCI is every noncontrolling line the filer prints."""
+
+    ASSETS = [("Total assets", "300,000", "280,000")]
+
+    def test_a_company_named_parent_line_wins_over_the_group_total(self):
+        fields = _balance_fields(self.ASSETS + [
+            ("Total liabilities", "190,000", "180,000"),
+            ("Redeemable noncontrolling interest", "293", "271"),
+            ("Total Example shareholders' equity", "99,617", "91,013"),
+            ("Nonredeemable noncontrolling interest", "6,270", "6,408"),
+            ("Total shareholders' equity", "105,887", "97,421"),
+            ("Total liabilities, redeemable noncontrolling interest, and shareholders' equity", "300,000", "280,000"),
+        ])
+        self.assertEqual(fields["stockholders_equity"], 99617.0)
+        self.assertEqual(fields["noncontrolling_interests"], 6563.0)  # redeemable NCI folded in (293 + 6,270)
+        self.assertEqual(fields["redeemable_noncontrolling_interests"], 293.0)
+
+    def test_equity_attributable_to_owners_and_to_noncontrolling_interests(self):
+        fields = _balance_fields(self.ASSETS + [
+            ("Equity Attributable to Shareowners of The Example Company", "32,169", "24,856"),
+            ("Equity attributable to noncontrolling interests", "2,106", "1,516"),
+            ("Total Equity", "34,275", "26,372"),
+        ])
+        self.assertEqual(fields["stockholders_equity"], 32169.0)
+        self.assertEqual(fields["noncontrolling_interests"], 2106.0)
+
+    def test_a_company_share_of_equity_and_an_annotated_noncontrolling_line(self):
+        fields = _balance_fields(self.ASSETS + [
+            ("Example share of equity", "259,386", "263,705"),
+            ("Noncontrolling interests (includes redeemable noncontrolling interests of $64 and $87)", "7,240", "7,295"),
+            ("Total equity", "266,626", "271,000"),
+        ])
+        self.assertEqual(fields["stockholders_equity"], 259386.0)
+        self.assertEqual(fields["noncontrolling_interests"], 7240.0)
+
+    def test_without_noncontrolling_interests_the_total_is_the_owners_equity(self):
+        fields = _balance_fields(self.ASSETS + [
+            ("Total liabilities", "200,000", "190,000"),
+            ("Total stockholders' equity", "100,000", "90,000"),
+            ("Total liabilities and stockholders' equity", "300,000", "280,000"),
+        ])
+        self.assertEqual(fields["stockholders_equity"], 100000.0)
+        self.assertNotIn("noncontrolling_interests", fields)
+
+
 class TestLabelAnnotations(unittest.TestCase):
     """A note reference or an allowance clause on a line item does not hide it."""
 
