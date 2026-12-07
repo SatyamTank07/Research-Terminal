@@ -596,6 +596,46 @@ class TestTaxInterestOperatingAndCurrentTotalNames(unittest.TestCase):
         self.assertEqual(fields["current_liabilities"], 38980.0)
 
 
+def _cash_flow_fields(rows, year=2031):
+    """Annual fields our extraction reads from a made-up two-year cash flow statement (`rows`: label, value, value)."""
+    md = "\n".join(["|  | 2031 | 2030 |", "| :--- | :--- | :--- |"]
+                   + [f"| {label} | {a} | {b} |" for label, a, b in rows])
+    payloads = {"cash_flow": [{"chunk_id": "cf", "fiscal_year": year, "table_markdown": md}]}
+    return extract_audit_inputs(build_statement_grids(payloads), year, [year - 1, year]).annual[year]
+
+
+class TestOperatingCashFlowAndCompensationNames(unittest.TestCase):
+    def test_net_cash_from_operations_and_stock_compensation_expense(self):
+        fields = _cash_flow_fields([
+            ("Net income", "88,136", "72,361"),
+            ("Depreciation, amortization, and other", "22,287", "13,861"),
+            ("Stock compensation expense", "196", "189"),
+            ("Net cash from operations", "118,548", "87,582"),
+            ("Additions to property and equipment", "(44,477)", "(28,107)"),
+        ])
+        self.assertEqual(fields["operating_cash_flow"], 118548.0)
+        self.assertEqual(fields["stock_based_compensation"], 196.0)
+        self.assertEqual(fields["capital_expenditures"], 44477.0)
+
+    def test_a_total_operating_activities_line_bounds_the_operating_section(self):
+        fields = _cash_flow_fields([
+            ("Net earnings", "14,879", "14,738"),
+            ("Share-based payment expense", "247", "232"),
+            ("TOTAL OPERATING ACTIVITIES", "19,846", "16,848"),
+            ("Capital expenditures", "(3,322)", "(3,062)"),
+        ])
+        self.assertEqual(fields["operating_cash_flow"], 19846.0)
+        self.assertEqual(fields["stock_based_compensation"], 247.0)
+
+    def test_compensation_rows_below_the_operating_total_are_never_the_expense(self):
+        fields = _cash_flow_fields([
+            ("Net income", "500", "450"),
+            ("Net cash from operations", "700", "650"),
+            ("Shares withheld for stock-based compensation taxes", "(30)", "(25)"),
+        ])
+        self.assertNotIn("stock_based_compensation", fields)
+
+
 class TestLabelAnnotations(unittest.TestCase):
     """A note reference or an allowance clause on a line item does not hide it."""
 

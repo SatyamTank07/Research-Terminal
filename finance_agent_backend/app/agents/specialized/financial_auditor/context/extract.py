@@ -108,9 +108,16 @@ INCOME_STATEMENT_SYNONYMS: Dict[str, List[str]] = {
 CASH_FLOW_SYNONYMS: Dict[str, List[str]] = {
     "net_income_cf": [r"^net (income|earnings|loss)( \(loss\))?( including .*)?$"],
     "depreciation_amortization": [r"depreciation"],
-    "stock_based_compensation": [r"(stock|share)[- ]based compensation"],
+    "stock_based_compensation": [
+        r"(stock|share)[- ]based compensation",
+        r"^(stock|share)[- ]?(based )?(compensation|payments?)( expense)?$",
+    ],
     "deferred_income_taxes": [r"^deferred (income )?tax"],
-    "operating_cash_flow": [r"cash.*(provided|generated|from|used).*operating activities"],
+    "operating_cash_flow": [
+        r"cash.*(provided|generated|from|used).*operating activities",
+        r"^(?!.*discontinued)net cash\b.*\b(from|by|in|for) operations$",
+        r"^total operating activities$",
+    ],
     "capital_expenditures": [
         r"^capital expenditures",
         r"^(purchases?|payments? for( the)?( acquisition of)?|additions? to|acquisitions? of|expenditures? for)\b"
@@ -346,7 +353,10 @@ def _extract_income_fields(grid: StatementGrid, year: int) -> Dict[str, Tuple[fl
 
 def _extract_cash_flow_fields(grid: StatementGrid, year: int) -> Dict[str, Tuple[float, StatementRow]]:
     found: Dict[str, Tuple[float, StatementRow]] = {}
-    ocf_idx = grid.index_of(CASH_FLOW_SYNONYMS["operating_cash_flow"][0])
+    # The operating total bounds the operating section, whichever wording names it.
+    ocf_idx = next(
+        (i for i in (grid.index_of(p) for p in CASH_FLOW_SYNONYMS["operating_cash_flow"]) if i is not None), None
+    )
     for fname, patterns in CASH_FLOW_SYNONYMS.items():
         # Operating adjustments must come from the operating section (above the OCF subtotal).
         end = ocf_idx if fname in ("depreciation_amortization", "stock_based_compensation", "deferred_income_taxes") else None
