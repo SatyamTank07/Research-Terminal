@@ -1,8 +1,8 @@
 {
   "run_on": "2026-12-07",
   "score": {
-    "pct": 97.6631,
-    "passed": 1003,
+    "pct": 97.9552,
+    "passed": 1006,
     "graded": 1027,
     "no_key": 89,
     "accepted": 12
@@ -423,7 +423,7 @@
     {"ticker": "CAT", "fiscal_year": 2023, "group": "free_cash_flow", "field": "depreciation_amortization", "ours": 2144.0, "sec": 2144.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "CAT", "fiscal_year": 2023, "group": "free_cash_flow", "field": "capital_expenditures", "ours": 1597.0, "sec": 1597.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "CAT", "fiscal_year": 2023, "group": "free_cash_flow", "field": "operating_cash_flow", "ours": 12885.0, "sec": 12885.0, "band": "PASS", "diff_pct": 0.0},
-    {"ticker": "CAT", "fiscal_year": 2023, "group": "free_cash_flow", "field": "stock_based_compensation", "ours": null, "sec": 208.0, "band": "CRITICAL", "diff_pct": null},
+    {"ticker": "CAT", "fiscal_year": 2023, "group": "free_cash_flow", "field": "stock_based_compensation", "ours": 208.0, "sec": 208.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "CAT", "fiscal_year": 2023, "group": "working_capital_and_returns", "field": "net_income", "ours": 10332.0, "sec": null, "band": "NO KEY", "diff_pct": null},
     {"ticker": "CAT", "fiscal_year": 2023, "group": "working_capital_and_returns", "field": "net_income_total", "ours": 10332.0, "sec": 10332.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "CAT", "fiscal_year": 2023, "group": "working_capital_and_returns", "field": "accounts_receivable", "ours": 9310.0, "sec": 9310.0, "band": "PASS", "diff_pct": 0.0},
@@ -447,7 +447,7 @@
     {"ticker": "CAT", "fiscal_year": 2024, "group": "free_cash_flow", "field": "depreciation_amortization", "ours": 2153.0, "sec": 2153.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "CAT", "fiscal_year": 2024, "group": "free_cash_flow", "field": "capital_expenditures", "ours": 1988.0, "sec": 1988.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "CAT", "fiscal_year": 2024, "group": "free_cash_flow", "field": "operating_cash_flow", "ours": 12035.0, "sec": 12035.0, "band": "PASS", "diff_pct": 0.0},
-    {"ticker": "CAT", "fiscal_year": 2024, "group": "free_cash_flow", "field": "stock_based_compensation", "ours": null, "sec": 223.0, "band": "CRITICAL", "diff_pct": null},
+    {"ticker": "CAT", "fiscal_year": 2024, "group": "free_cash_flow", "field": "stock_based_compensation", "ours": 223.0, "sec": 223.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "CAT", "fiscal_year": 2024, "group": "working_capital_and_returns", "field": "net_income", "ours": 10788.0, "sec": null, "band": "NO KEY", "diff_pct": null},
     {"ticker": "CAT", "fiscal_year": 2024, "group": "working_capital_and_returns", "field": "net_income_total", "ours": 10788.0, "sec": 10788.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "CAT", "fiscal_year": 2024, "group": "working_capital_and_returns", "field": "accounts_receivable", "ours": 9282.0, "sec": 9282.0, "band": "PASS", "diff_pct": 0.0},
@@ -471,7 +471,7 @@
     {"ticker": "CAT", "fiscal_year": 2025, "group": "free_cash_flow", "field": "depreciation_amortization", "ours": 2262.0, "sec": 2262.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "CAT", "fiscal_year": 2025, "group": "free_cash_flow", "field": "capital_expenditures", "ours": 2821.0, "sec": 2821.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "CAT", "fiscal_year": 2025, "group": "free_cash_flow", "field": "operating_cash_flow", "ours": 11739.0, "sec": 11739.0, "band": "PASS", "diff_pct": 0.0},
-    {"ticker": "CAT", "fiscal_year": 2025, "group": "free_cash_flow", "field": "stock_based_compensation", "ours": null, "sec": 242.0, "band": "CRITICAL", "diff_pct": null},
+    {"ticker": "CAT", "fiscal_year": 2025, "group": "free_cash_flow", "field": "stock_based_compensation", "ours": 242.0, "sec": 242.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "CAT", "fiscal_year": 2025, "group": "working_capital_and_returns", "field": "net_income", "ours": 8882.0, "sec": null, "band": "NO KEY", "diff_pct": null},
     {"ticker": "CAT", "fiscal_year": 2025, "group": "working_capital_and_returns", "field": "net_income_total", "ours": 8882.0, "sec": 8882.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "CAT", "fiscal_year": 2025, "group": "working_capital_and_returns", "field": "accounts_receivable", "ours": 10920.0, "sec": 10920.0, "band": "PASS", "diff_pct": 0.0},

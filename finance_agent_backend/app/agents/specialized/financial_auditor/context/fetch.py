@@ -34,10 +34,11 @@ DEBT_NOTE_KEYWORDS = ("long-term debt", "total debt")
 DEBT_NOTE_RESULTS = 10
 # Notes that print what the primary statements may not: the period-end share count (a share roll-forward or an
 # EPS note line), the diluted share count (the EPS note), stock compensation and interest expense (their notes),
-# and trade payables (the note breaking down a combined payables and accrued liabilities line). Searched in every item, since filers place them in Item 8 notes or schedules elsewhere; each keyword is
+# trade payables (the note breaking down a combined payables and accrued liabilities line), and the equity statement
+# printed with a balance row per date (its share count and stock compensation). Searched in every item, since filers place them in Item 8 notes or schedules elsewhere; each keyword is
 # matched as printed, so it is a phrase filers print ("shares of common stock outstanding").
 SUPPORTING_NOTE_KEYWORDS = ("shares outstanding", "common stock outstanding", "diluted", "compensation expense",
-                            "interest expense", "accounts payable", "trade payables")
+                            "interest expense", "accounts payable", "trade payables", "balance")
 SUPPORTING_NOTE_RESULTS = 10
 
 

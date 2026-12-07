@@ -864,6 +864,54 @@ class TestDepreciationAndAmortizationRows(unittest.TestCase):
         self.assertEqual(fields["depreciation_amortization"], 1388.0)
 
 
+class TestEquityStatementsWithARowPerDate(unittest.TestCase):
+    """Equity statements that print a balance row per date and a column per equity component."""
+
+    EQUITY = ("Consolidated Statements of Shareholders' Deficit\n\n"
+              "|  |  | Common Stock | Capital in Excess of Par Value | Retained Earnings | Total |\n"
+              "| :--- | :--- | :--- | :--- | :--- | :--- |\n"
+              "|  | Shares | Amount |  |  |  |\n"
+              "| Balance January 31, 2030 | 568 | $284 | $— | $( 14,862 ) | $( 14,578 ) |\n"
+              "| Share-based payment expense | — | — | 232 | — | 232 |\n"
+              "| Repurchases of common stock | ( 7 ) | ( 4 ) | ( 100 ) | ( 1,500 ) | ( 1,604 ) |\n"
+              "| Balance January 30, 2031 | 561 | $280 | $132 | $( 16,362 ) | $( 15,950 ) |")
+
+    def test_the_period_end_balance_row_in_the_shares_column(self):
+        income = INCOME_WITH_DILUTED.replace("| 1,640 | 1,630 |", "| 560 | 568 |")
+        result = _with_notes(income, [self.EQUITY])
+        self.assertEqual(result.balance[2031]["period_end_shares_outstanding"], 561.0)
+
+    def test_an_outstanding_column_in_a_share_activity_table(self):
+        activity = ("| Common Stock Share Activity (millions of shares) | Issued | Held in Treasury | Outstanding |\n"
+                    "| :--- | :--- | :--- | :--- |\n| Balance as of December 31, 2030 | 8,019 | ( 3,666 ) | 4,353 |\n"
+                    "| Share repurchases, at cost | — | ( 182 ) | ( 182 ) |\n"
+                    "| Balance as of December 31, 2031 | 8,019 | ( 3,840 ) | 4,179 |")
+        income = INCOME_WITH_DILUTED.replace("| 1,640 | 1,630 |", "| 4,200 | 4,300 |")
+        self.assertEqual(_with_notes(income, [activity]).balance[2031]["period_end_shares_outstanding"], 4179.0)
+
+    def test_a_preferred_shares_column_is_never_the_common_count(self):
+        equity = ("|  |  | Preferred and Common Stock |  |  |\n| :--- | :--- | :--- | :--- | :--- |\n"
+                  "| (in millions) | Preferred Stock Shares | Common Stock Shares | Amount | Total |\n"
+                  "| Balances as of May 31, 2030 | 9 | 2,846 | $34,000 | $20,000 |\n"
+                  "| Balances as of May 31, 2031 | 8 | 2,880 | $38,000 | $43,000 |")
+        income = INCOME_WITH_DILUTED.replace("| 1,640 | 1,630 |", "| 2,900 | 2,880 |")
+        self.assertEqual(_with_notes(income, [equity]).balance[2031]["period_end_shares_outstanding"], 2880.0)
+
+    def test_a_share_of_equity_column_is_dollars_not_a_share_count(self):
+        equity = ("|  | Common Stock | Company Share of Equity | Total Equity |\n| :--- | :--- | :--- | :--- |\n"
+                  "| Balance as of December 31, 2030 | 15,752 | 263,705 | 270,000 |\n"
+                  "| Balance as of December 31, 2031 | 16,000 | 259,386 | 266,626 |")
+        self.assertNotIn("period_end_shares_outstanding", _with_notes(INCOME_WITHOUT_SHARES, [equity]).balance.get(2031, {}))
+
+    def test_a_paid_in_capital_credit_is_not_the_compensation_expense(self):
+        equity = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Beginning balance | 24,266 | 26,962 |\n"
+                  "| Stock-based compensation | 371 | 380 |\n| Ending balance | 24,637 | 27,342 |")
+        self.assertNotIn("stock_based_compensation", _with_notes(INCOME_WITHOUT_SHARES, [equity]).annual[2031])
+
+    def test_a_flow_row_inside_the_year_block_in_the_total_column(self):
+        self.assertEqual(_with_notes(INCOME_WITHOUT_SHARES, [self.EQUITY]).annual[2031]["stock_based_compensation"], 232.0)
+
+
 class TestLabelAnnotations(unittest.TestCase):
     """A note reference or an allowance clause on a line item does not hide it."""
 

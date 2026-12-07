@@ -41,6 +41,7 @@ class StatementRow:
     section: Optional[str] = None
     is_header: bool = False
     complete: bool = True
+    cells: List[str] = field(default_factory=list)  # the row as printed, one entry per column
 
 
 @dataclass
@@ -54,6 +55,8 @@ class StatementGrid:
     chunk_id: Optional[str] = None
     filing_year: Optional[int] = None
     intro: str = ""  # the sentence printed above the table ("Shares of common stock outstanding were as follows:")
+    column_heads: List[str] = field(default_factory=list)  # each column's lowest header cell ("Shares", "Diluted")
+    period_columns: Dict[int, List[int]] = field(default_factory=dict)  # each period's columns
 
     @property
     def value_rows(self) -> List[StatementRow]:
@@ -248,6 +251,12 @@ def parse_statement_rows(
     column_heads = [[c or "" for c in row] for row in rows[:header_end]]
     columns = _year_columns(header, column_heads, body, periods) if periods else {}
     period_columns = sorted(j for cols in columns.values() for j in cols)
+    grid.period_columns = columns
+    width = max((len(row) for row in rows), default=0)
+    grid.column_heads = [
+        next((row[j].strip() for row in reversed(column_heads) if j < len(row) and row[j].strip()), "")
+        for j in range(width)
+    ]
 
     section: Optional[str] = None
     for i, row in enumerate(body, start=body_start):
@@ -265,7 +274,7 @@ def parse_statement_rows(
             section = label
             grid.rows.append(
                 StatementRow(label=label, norm_label=normalize_label(label), values={},
-                             tokens=[], index=i, section=None, is_header=True)
+                             tokens=[], index=i, section=None, is_header=True, cells=row)
             )
             continue
 
@@ -283,6 +292,7 @@ def parse_statement_rows(
                 index=i,
                 section=normalize_label(section) if section else None,
                 complete=bool(periods) and all(p in values for p in periods),
+                cells=row,
             )
         )
     return grid

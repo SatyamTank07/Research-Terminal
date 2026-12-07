@@ -23,6 +23,7 @@ from app.services.financial_tables import (
     StatementRow,
     normalize_label,
     parse_statement_table,
+    parse_value_token,
     render_clean_statement,
 )
 
@@ -213,6 +214,13 @@ SHARES_OUTSTANDING_AT = re.compile(r"^(common )?shares (of common stock )?outsta
 # A period-end count from a note must sit near the year's diluted weighted count (buybacks or issuance move it by a
 # few percent a year); a dollar roll-forward read as shares lands far away.
 NOTE_SHARES_TO_DILUTED = (0.7, 1.3)
+# An equity statement printed with a balance row per date ("Balance January 30, 2031", "Balances as of May 31, 2031")
+# and a column per equity component: the share count sits in the column headed shares (common, not preferred or
+# treasury) or "Outstanding" in a table about shares; a flow (stock compensation) sits between two balance rows.
+BALANCE_DATE_ROW = re.compile(
+    r"^balances?,?\s+(?:at\s+|as of\s+)?(?P<month>[a-z]+)\.?\s+(?P<day>\d{1,2}),?\s+(?P<year>(?:19|20)\d{2})$"
+)
+NOT_COMMON_SHARES_HEAD = re.compile(r"preferred|treasury|amount|\$|value")
 # An EPS note: it prints earnings per share and no revenue line. Its diluted count is a row naming diluted shares,
 # else the last share-count row under a diluted heading (the total after the dilutive securities are added).
 EPS_ROW = re.compile(r"per (common )?share|\beps\b|earnings per|assuming (full )?dilution")
@@ -225,7 +233,9 @@ NOT_A_SHARE_COUNT = re.compile(r"anti-?dilut|excluded")
 COMBINED_PAYABLES = re.compile(r"payables? and (accrued|other)|accrued .*and .*payables?")
 TRADE_PAYABLES_ROW = re.compile(r"^(trade )?(accounts )?payables?(\s*[-–—]\s*trade)?(, trade)?(, net)?$")
 NOTE_LINE_PATTERNS: Dict[str, List[str]] = {
-    "stock_based_compensation": [r"^(total )?(stock|share)[- ]?(based )?(compensation|payments?)( expense| cost)?$"],
+    # The expense line: a "Stock-based compensation" line without it can be the paid-in capital credit, which
+    # differs from the charge (capitalized or liability-classified awards).
+    "stock_based_compensation": [r"^(total )?(stock|share)[- ]?(based )?(compensation|payments?) (expense|cost)$"],
     "interest_expense": INCOME_STATEMENT_SYNONYMS["interest_expense"],
 }
 DILUTED_SHARE_SECTION = re.compile(r"weighted|shares used|number of shares|shares outstanding|denominator")
@@ -624,11 +634,45 @@ def _is_share_roll_forward(grid: StatementGrid) -> bool:
     return bool(re.search(r"\bshares\b", text)) and any(SHARE_ROLL_START.search(r.norm_label) for r in grid.value_rows)
 
 
+def _cell_number(row: StatementRow, column: int) -> Optional[float]:
+    if column >= len(row.cells):
+        return None
+    token = parse_value_token(row.cells[column])
+    return token if isinstance(token, float) else None
+
+
+def _balance_row_year(row: StatementRow) -> Optional[int]:
+    """The fiscal year a "Balance <date>" row closes (a date in the first week of January closes the year before)."""
+    m = BALANCE_DATE_ROW.match(row.norm_label)
+    if m is None:
+        return None
+    year = int(m.group("year"))
+    return year - 1 if m.group("month").startswith("jan") and int(m.group("day")) <= 7 else year
+
+
+def _shares_column(grid: StatementGrid) -> Optional[int]:
+    heads = [h.lower() for h in grid.column_heads]
+    # A share count column says "shares"; "Share of equity" is a dollar column.
+    about_shares = re.search(r"\bshares\b", f"{grid.title or ''} {grid.intro} {heads[0] if heads else ''}".lower())
+    columns = [j for j, h in enumerate(heads) if j > 0 and not NOT_COMMON_SHARES_HEAD.search(h)]
+    outstanding = [j for j in columns if re.search(r"\boutstanding\b", heads[j]) and (about_shares or "shares" in heads[j])]
+    shares = [j for j in columns if re.search(r"\bshares\b", heads[j])]
+    return (outstanding or shares or [None])[0]
+
+
 def _period_end_shares_from_notes(
     notes: List[StatementGrid], year: int, diluted: Optional[float]
 ) -> Optional[Tuple[float, StatementRow, StatementGrid]]:
     """The period-end share count a supporting note prints for `year`, in millions, or None."""
+    low, high = NOTE_SHARES_TO_DILUTED
     for grid in notes:
+        column = _shares_column(grid)
+        for row in grid.value_rows if column is not None else []:
+            count = _cell_number(row, column) if _balance_row_year(row) == year else None
+            if count is not None:
+                value = _normalize_shares(count)
+                if not diluted or low <= value / diluted <= high:
+                    return value, row, grid
         if year not in grid.periods:
             continue
         roll_forward = _is_share_roll_forward(grid)
@@ -681,6 +725,28 @@ def _note_line(
             for row in grid.value_rows:
                 if year in row.values and rx.search(row.norm_label):
                     return abs(_scaled(grid, row.values[year])), row, grid
+    return None
+
+
+def _equity_statement_flow(
+    notes: List[StatementGrid], year: int, patterns: List[str]
+) -> Optional[Tuple[float, StatementRow, StatementGrid]]:
+    """A flow an equity statement prints between the balance rows that open and close `year` (stock compensation),
+    read in its "Total" column, else as the row's one non-zero number; a positive amount in $M."""
+    for grid in notes:
+        closing = next((r.index for r in grid.value_rows if _balance_row_year(r) == year), None)
+        if closing is None:
+            continue
+        opening = max((r.index for r in grid.value_rows if r.index < closing and _balance_row_year(r)), default=-1)
+        total = next((j for j, h in enumerate(grid.column_heads) if j > 0 and h.strip().lower().startswith("total")), None)
+        for pattern in patterns:
+            for row in grid.value_rows:
+                if not opening < row.index < closing or not re.search(pattern, row.norm_label):
+                    continue
+                numbers = [n for n in (_cell_number(row, j) for j in range(1, len(row.cells))) if n]
+                value = _cell_number(row, total) if total is not None else (numbers[0] if len(numbers) == 1 else None)
+                if value:
+                    return abs(_scaled(grid, value)), row, grid
     return None
 
 
@@ -743,7 +809,10 @@ def _fill_from_supporting_notes(
             if fname in annual.get(year, {}):
                 continue
             for filing_year in filing_years:
-                found = _note_line([n for n in notes if n.filing_year == filing_year], year, patterns)
+                filing_notes = [n for n in notes if n.filing_year == filing_year]
+                found = _note_line(filing_notes, year, patterns)
+                if found is None and fname == "stock_based_compensation":
+                    found = _equity_statement_flow(filing_notes, year, patterns)
                 if found is not None:
                     value, row, grid = found
                     _record(annual, result.field_provenance, result.cross_filing_differences,
