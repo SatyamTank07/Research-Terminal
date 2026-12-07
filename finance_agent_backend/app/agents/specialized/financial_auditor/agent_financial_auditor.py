@@ -40,6 +40,7 @@ from app.agents.specialized.financial_auditor.context import (
     check_audit_window,
     extract_audit_inputs,
     fetch_debt_note_tables,
+    fetch_supporting_tables,
     fetch_footnote_tables,
     fetch_statement_tables,
     gap_fill_transcribed_inputs,
@@ -267,7 +268,8 @@ class FinancialAuditorAgent:
                 "statement, balance sheet and cash flow statement."
             )
         debt_notes = fetch_debt_note_tables(ticker, fiscal_year, available_fiscal_years)
-        extraction, integrity = self._parse(tables, debt_notes, ticker, fiscal_year, target_years)
+        supporting = fetch_supporting_tables(ticker, fiscal_year, available_fiscal_years)
+        extraction, integrity = self._parse(tables, debt_notes, supporting, ticker, fiscal_year, target_years)
 
         log: List[str] = []
         inputs, baseline = self._deterministic_baseline(extraction, integrity, ticker, fiscal_year)
@@ -351,6 +353,7 @@ class FinancialAuditorAgent:
     def _parse(
         tables: Dict[str, List[Dict[str, Any]]],
         debt_notes: List[Dict[str, Any]],
+        supporting: List[Dict[str, Any]],
         ticker: str,
         fiscal_year: int,
         target_years: List[int],
@@ -359,7 +362,8 @@ class FinancialAuditorAgent:
             return None, None
         try:
             parsed = extract_audit_inputs(
-                build_statement_grids(tables), fiscal_year, target_years, debt_notes=build_note_grids(debt_notes)
+                build_statement_grids(tables), fiscal_year, target_years, debt_notes=build_note_grids(debt_notes),
+                supporting_notes=build_note_grids(supporting),
             )
             return parsed, assess_statement_integrity(parsed)
         except Exception as e:

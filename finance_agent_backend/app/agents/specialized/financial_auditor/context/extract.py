@@ -201,6 +201,14 @@ DILUTED_SHARE_ROW = re.compile(
     r"weighted.average.*diluted|diluted.*weighted|^diluted .*shares|(average|weighted).*shares.*diluted"
     r"|^shares used .*diluted|fully diluted"
 )
+# Period-end shares in a supporting note: the closing row of a share roll-forward (a table about shares that also
+# opens with a beginning balance), or a "shares outstanding as of / at" line.
+SHARE_ROLL_END = re.compile(r"^balances?,? (at |as of )?(the )?end of (the )?(period|year)$")
+SHARE_ROLL_START = re.compile(r"^balances?,? (at |as of )?(the )?beginning of")
+SHARES_OUTSTANDING_AT = re.compile(r"^(common )?shares (of common stock )?outstanding,? (as of|at)\b")
+# A period-end count from a note must sit near the year's diluted weighted count (buybacks or issuance move it by a
+# few percent a year); a dollar roll-forward read as shares lands far away.
+NOTE_SHARES_TO_DILUTED = (0.7, 1.3)
 DILUTED_SHARE_SECTION = re.compile(r"weighted|shares used|number of shares|shares outstanding|denominator")
 DILUTED_SHARE_LABEL = re.compile(r"^diluted( shares)?$|weighted.average.*diluted|diluted.*weighted|^diluted .*shares")
 
@@ -574,11 +582,59 @@ def _record(
     }
 
 
+def _is_share_roll_forward(grid: StatementGrid) -> bool:
+    text = f"{grid.title or ''} {grid.intro}".lower()
+    return bool(re.search(r"\bshares\b", text)) and any(SHARE_ROLL_START.search(r.norm_label) for r in grid.value_rows)
+
+
+def _period_end_shares_from_notes(
+    notes: List[StatementGrid], year: int, diluted: Optional[float]
+) -> Optional[Tuple[float, StatementRow, StatementGrid]]:
+    """The period-end share count a supporting note prints for `year`, in millions, or None."""
+    for grid in notes:
+        if year not in grid.periods:
+            continue
+        roll_forward = _is_share_roll_forward(grid)
+        for row in grid.value_rows:
+            if year not in row.values:
+                continue
+            if not (SHARES_OUTSTANDING_AT.search(row.norm_label) or (roll_forward and SHARE_ROLL_END.search(row.norm_label))):
+                continue
+            value = _normalize_shares(row.values[year])
+            low, high = NOTE_SHARES_TO_DILUTED
+            if diluted and not low <= value / diluted <= high:
+                continue
+            return value, row, grid
+    return None
+
+
+def _fill_from_supporting_notes(
+    result: "ExtractionResult",
+    annual: Dict[int, Dict[str, float]],
+    balance: Dict[int, Dict[str, float]],
+    years: List[int],
+    notes: List[StatementGrid],
+) -> None:
+    """Values the statements do not print, from the filing's own supporting notes (latest filing first)."""
+    for year in years:
+        if "period_end_shares_outstanding" in balance.get(year, {}):
+            continue
+        diluted = annual.get(year, {}).get("diluted_weighted_shares")
+        for filing_year in sorted({n.filing_year for n in notes if n.filing_year is not None}, reverse=True):
+            found = _period_end_shares_from_notes([n for n in notes if n.filing_year == filing_year], year, diluted)
+            if found is not None:
+                value, row, grid = found
+                _record(balance, result.field_provenance, result.cross_filing_differences,
+                        year, "period_end_shares_outstanding", value, row, grid, "supporting_note")
+                break
+
+
 def extract_audit_inputs(
     statements: Dict[str, List[StatementGrid]],
     fiscal_year: int,
     target_years: Optional[List[int]] = None,
     debt_notes: Optional[List[StatementGrid]] = None,
+    supporting_notes: Optional[List[StatementGrid]] = None,
 ) -> ExtractionResult:
     """
     Extracts audit inputs from parsed statement grids.
@@ -591,6 +647,8 @@ def extract_audit_inputs(
         debt_notes: Debt note tables of the same filings (`build_note_grids`); a balance sheet takes from its own
                     filing's note the current portion of long-term debt it does not print, or its debt without the
                     finance leases its debt lines merge in.
+        supporting_notes: Other note tables of the same filings (`build_note_grids` over `fetch_supporting_tables`);
+                    a value missing from the statements is taken from one whose structure checks out.
     """
     target_years = sorted(target_years or [fiscal_year - 2, fiscal_year - 1, fiscal_year])
     result = ExtractionResult(fiscal_year=fiscal_year)
@@ -621,6 +679,8 @@ def extract_audit_inputs(
                         continue
                     _record(target, result.field_provenance, result.cross_filing_differences,
                             year, fname, value, source, grid, statement)
+
+    _fill_from_supporting_notes(result, annual, balance, candidate_years, supporting_notes or [])
 
     # Derived per-year fields
     for year, vals in annual.items():

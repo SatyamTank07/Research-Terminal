@@ -53,6 +53,7 @@ class StatementGrid:
     scale_divisor: float = 1.0
     chunk_id: Optional[str] = None
     filing_year: Optional[int] = None
+    intro: str = ""  # the sentence printed above the table ("Shares of common stock outstanding were as follows:")
 
     @property
     def value_rows(self) -> List[StatementRow]:
@@ -397,6 +398,7 @@ def parse_statement_table(
             grid.periods = grid.periods or part.periods
     grid = grid or StatementGrid(periods=[])
     grid.title = grid.title or title_table
+    grid.intro = _table_intro(markdown)
     grid.chunk_id = chunk_id
     grid.filing_year = filing_year
     return grid

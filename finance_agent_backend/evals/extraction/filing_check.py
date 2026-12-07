@@ -12,7 +12,11 @@ from app.agents.specialized.financial_auditor.context.extract import (
     build_statement_grids,
     extract_audit_inputs,
 )
-from app.agents.specialized.financial_auditor.context.fetch import fetch_debt_note_tables, fetch_statement_tables
+from app.agents.specialized.financial_auditor.context.fetch import (
+    fetch_debt_note_tables,
+    fetch_statement_tables,
+    fetch_supporting_tables,
+)
 from app.database import SessionLocal
 from app.models import Document, DocumentChunk
 from evals.extraction.compare import Band, Comparison, grade
@@ -94,7 +98,9 @@ def our_extraction(ticker: str, fiscal_year: int) -> ExtractionResult:
     """The filing's fields in millions ($ or shares), extracted exactly as the Financial Auditor does it."""
     tables = fetch_statement_tables(ticker, fiscal_year, [fiscal_year])
     debt_notes = build_note_grids(fetch_debt_note_tables(ticker, fiscal_year, [fiscal_year]))
-    return extract_audit_inputs(build_statement_grids(tables), fiscal_year, debt_notes=debt_notes)
+    supporting = build_note_grids(fetch_supporting_tables(ticker, fiscal_year, [fiscal_year]))
+    return extract_audit_inputs(build_statement_grids(tables), fiscal_year, debt_notes=debt_notes,
+                                supporting_notes=supporting)
 
 
 def check_filing(filing: IngestedFiling, us_gaap: Dict[str, Any]) -> Tuple[Optional[str], List[CheckedField]]:

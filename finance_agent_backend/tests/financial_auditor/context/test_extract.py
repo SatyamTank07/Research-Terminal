@@ -665,6 +665,52 @@ class TestDilutedShareNamesAndShareScale(unittest.TestCase):
         self.assertAlmostEqual(fields["period_end_shares_outstanding"], 1048.766702, places=4)
 
 
+def _with_notes(statement_md, notes, year=2031):
+    """Extraction over one made-up statement (balance sheet unless it names revenue) plus supporting note tables."""
+    kind = "income_statement" if "Revenues" in statement_md else "balance_sheet"
+    payloads = {kind: [{"chunk_id": "st", "fiscal_year": year, "table_markdown": statement_md}]}
+    note_payloads = [{"chunk_id": f"n{i}", "fiscal_year": year, "table_markdown": md} for i, md in enumerate(notes)]
+    return extract_audit_inputs(build_statement_grids(payloads), year, [year - 1, year],
+                                supporting_notes=build_note_grids(note_payloads))
+
+
+INCOME_WITH_DILUTED = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Revenues | 1,000 | 900 |\n"
+                       "| Weighted-average diluted shares | 1,640 | 1,630 |")
+SHARE_ROLL_FORWARD = ("Shares of common stock outstanding were as follows:\n\n### Year Ended\n\n"
+                      "|  | December 27, 2031 | December 28, 2030 |\n| :--- | :--- | :--- |\n|  | (In millions) |  |\n"
+                      "| Balance, beginning of period | 1,622 | 1,616 |\n| Repurchases of common stock | ( 12 ) | ( 6 ) |\n"
+                      "| Balance, end of period | 1,630 | 1,622 |")
+
+
+class TestPeriodEndSharesFromSupportingNotes(unittest.TestCase):
+    def test_a_share_roll_forward_gives_the_period_end_count(self):
+        result = _with_notes(INCOME_WITH_DILUTED, [SHARE_ROLL_FORWARD])
+        self.assertEqual(result.balance[2031]["period_end_shares_outstanding"], 1630.0)
+        self.assertEqual(result.field_provenance["FY2031.period_end_shares_outstanding"]["statement"], "supporting_note")
+
+    def test_a_shares_outstanding_line_in_an_eps_note(self):
+        note = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Profit for the period | $8,884 | $10,792 |\n"
+                "| Shares outstanding as of December 31, (in millions) | 1,620.0 | 1,640.0 |")
+        self.assertEqual(_with_notes(INCOME_WITH_DILUTED, [note]).balance[2031]["period_end_shares_outstanding"], 1620.0)
+
+    def test_a_dollar_roll_forward_far_from_the_share_count_is_refused(self):
+        dollars = SHARE_ROLL_FORWARD.replace("| 1,630 | 1,622 |", "| 98,630 | 91,622 |")
+        result = _with_notes(INCOME_WITH_DILUTED, [dollars])
+        self.assertNotIn("period_end_shares_outstanding", result.balance.get(2031, {}))
+
+    def test_a_table_not_about_shares_is_not_a_share_roll_forward(self):
+        reserve = SHARE_ROLL_FORWARD.replace("Shares of common stock outstanding were as follows:",
+                                             "Restructuring reserves were as follows:")
+        result = _with_notes(INCOME_WITH_DILUTED, [reserve])
+        self.assertNotIn("period_end_shares_outstanding", result.balance.get(2031, {}))
+
+    def test_the_balance_sheet_caption_wins_over_a_note(self):
+        balance = ("|  | December 31, 2031 | December 31, 2030 |\n| :--- | :--- | :--- |\n| Total assets | 9,000 | 8,000 |\n"
+                   "| Common stock; 1,700 and 1,690 shares issued and outstanding | 2 | 2 |")
+        result = _with_notes(balance, [SHARE_ROLL_FORWARD])
+        self.assertEqual(result.balance[2031]["period_end_shares_outstanding"], 1700.0)
+
+
 class TestLabelAnnotations(unittest.TestCase):
     """A note reference or an allowance clause on a line item does not hide it."""
 

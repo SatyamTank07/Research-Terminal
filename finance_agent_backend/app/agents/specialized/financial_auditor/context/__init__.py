@@ -19,6 +19,7 @@ from app.agents.specialized.financial_auditor.context.fetch import (
     fetch_debt_note_tables,
     fetch_footnote_tables,
     fetch_statement_tables,
+    fetch_supporting_tables,
     resolve_audit_window,
 )
 from app.agents.specialized.financial_auditor.context.transcribe import (
@@ -41,6 +42,7 @@ __all__ = [
     "fetch_debt_note_tables",
     "fetch_footnote_tables",
     "fetch_statement_tables",
+    "fetch_supporting_tables",
     "gap_fill_transcribed_inputs",
     "render_transcription_prompt",
     "resolve_audit_window",
