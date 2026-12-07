@@ -711,6 +711,54 @@ class TestPeriodEndSharesFromSupportingNotes(unittest.TestCase):
         self.assertEqual(result.balance[2031]["period_end_shares_outstanding"], 1700.0)
 
 
+INCOME_WITHOUT_SHARES = "|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Revenues | 1,000 | 900 |\n| Net income | 100 | 90 |"
+
+
+class TestDilutedSharesFromAnEpsNote(unittest.TestCase):
+    def test_the_last_share_count_under_a_diluted_heading(self):
+        note = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Basic EPS Calculation |  |  |\n"
+                "| Total weighted-average number of common shares outstanding | 1,873 | 1,931 |\n"
+                "| Earnings per share of common stock - Basic | $11.41 | $18.36 |\n| Diluted EPS Calculation |  |  |\n"
+                "| Weighted-average number of common shares outstanding | 1,873 | 1,931 |\n"
+                "| Add: Dilutive effect of employee stock-based awards | 7 | 9 |\n"
+                "| Total weighted-average number of common shares outstanding | 1,880 | 1,940 |\n"
+                "| Earnings per share of common stock - Diluted | $11.36 | $18.28 |")
+        self.assertEqual(_with_notes(INCOME_WITHOUT_SHARES, [note]).annual[2031]["diluted_weighted_shares"], 1880.0)
+
+    def test_an_excluded_anti_dilutive_count_is_never_the_diluted_count(self):
+        note = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Diluted earnings per common share: |  |  |\n"
+                "| Net earnings allocable to common shares, diluted | $6,636 | $6,940 |\n"
+                "| Weighted-average common shares outstanding | 559 | 567 |\n"
+                "| Dilutive effect of non-participating share-based awards | 1 | 1 |\n"
+                "| Weighted-average common shares, as adjusted | 560 | 568 |\n"
+                "| Diluted earnings per common share | $11.85 | $12.23 |\n"
+                "| Anti-dilutive securities excluded from diluted weighted-average common shares | 0.2 | 0.1 |")
+        self.assertEqual(_with_notes(INCOME_WITHOUT_SHARES, [note]).annual[2031]["diluted_weighted_shares"], 560.0)
+
+    def test_a_named_diluted_row(self):
+        note = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Weighted average shares outstanding | 663.0 | 677.1 |\n"
+                "| Total weighted average diluted shares outstanding | 668.2 | 683.1 |\n"
+                "| Earnings per share of common stock—assuming dilution | $8.47 | $7.27 |")
+        self.assertEqual(_with_notes(INCOME_WITHOUT_SHARES, [note]).annual[2031]["diluted_weighted_shares"], 668.2)
+
+    def test_earnings_per_share_named_by_its_heading(self):
+        note = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| SHARES IN MILLIONS |  |  |\n"
+                "| Basic weighted average common shares outstanding | 2,360.1 | 2,368.2 |\n"
+                "| Diluted weighted average common shares outstanding | 2,471.9 | 2,484.0 |\n"
+                "| NET EARNINGS PER COMMON SHARE |  |  |\n| Basic | $6.18 | $6.07 |\n| Diluted | $6.02 | $5.90 |")
+        self.assertEqual(_with_notes(INCOME_WITHOUT_SHARES, [note]).annual[2031]["diluted_weighted_shares"], 2471.9)
+
+    def test_a_table_with_revenue_is_not_an_eps_note(self):
+        segment = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Revenues | 1,000 | 900 |\n"
+                   "| Diluted weighted average shares | 50 | 45 |\n| Diluted earnings per share | $2.00 | $2.00 |")
+        self.assertNotIn("diluted_weighted_shares", _with_notes(INCOME_WITHOUT_SHARES, [segment]).annual[2031])
+
+    def test_the_income_statement_count_wins_over_a_note(self):
+        note = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n"
+                "| Total weighted average diluted shares outstanding | 1,700 | 1,690 |\n| Diluted EPS | $1.00 | $1.00 |")
+        self.assertEqual(_with_notes(INCOME_WITH_DILUTED, [note]).annual[2031]["diluted_weighted_shares"], 1640.0)
+
+
 class TestLabelAnnotations(unittest.TestCase):
     """A note reference or an allowance clause on a line item does not hide it."""
 

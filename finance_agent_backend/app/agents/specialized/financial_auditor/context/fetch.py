@@ -33,9 +33,10 @@ FOOTNOTE_CHAR_BUDGET = 20_000
 DEBT_NOTE_KEYWORDS = ("long-term debt", "total debt")
 DEBT_NOTE_RESULTS = 10
 # Notes that print what the primary statements may not: the period-end share count (a share roll-forward or an
-# EPS note line). Searched in every item, since filers place them in Item 8 notes or schedules elsewhere; each
-# keyword is matched as printed, so it is a phrase filers print ("shares of common stock outstanding").
-SUPPORTING_NOTE_KEYWORDS = ("shares outstanding", "common stock outstanding")
+# EPS note line) and the diluted share count (the EPS note). Searched in every item, since filers place them in
+# Item 8 notes or schedules elsewhere; each keyword is matched as printed, so it is a phrase filers print
+# ("shares of common stock outstanding").
+SUPPORTING_NOTE_KEYWORDS = ("shares outstanding", "common stock outstanding", "diluted")
 SUPPORTING_NOTE_RESULTS = 10
 
 

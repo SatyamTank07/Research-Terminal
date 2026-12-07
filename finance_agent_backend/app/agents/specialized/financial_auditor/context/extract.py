@@ -209,6 +209,11 @@ SHARES_OUTSTANDING_AT = re.compile(r"^(common )?shares (of common stock )?outsta
 # A period-end count from a note must sit near the year's diluted weighted count (buybacks or issuance move it by a
 # few percent a year); a dollar roll-forward read as shares lands far away.
 NOTE_SHARES_TO_DILUTED = (0.7, 1.3)
+# An EPS note: it prints earnings per share and no revenue line. Its diluted count is a row naming diluted shares,
+# else the last share-count row under a diluted heading (the total after the dilutive securities are added).
+EPS_ROW = re.compile(r"per (common )?share|\beps\b|earnings per|assuming (full )?dilution")
+SHARE_COUNT_ROW = re.compile(r"(weighted|average).*shares|shares used|equivalent shares")
+NOT_A_SHARE_COUNT = re.compile(r"anti-?dilut|excluded")
 DILUTED_SHARE_SECTION = re.compile(r"weighted|shares used|number of shares|shares outstanding|denominator")
 DILUTED_SHARE_LABEL = re.compile(r"^diluted( shares)?$|weighted.average.*diluted|diluted.*weighted|^diluted .*shares")
 
@@ -608,6 +613,26 @@ def _period_end_shares_from_notes(
     return None
 
 
+def _diluted_shares_from_notes(notes: List[StatementGrid], year: int) -> Optional[Tuple[float, StatementRow, StatementGrid]]:
+    """The diluted weighted share count an EPS note prints for `year`, in millions, or None."""
+    revenue = [re.compile(p) for p in INCOME_STATEMENT_SYNONYMS["revenue"]]
+    for grid in notes:
+        if year not in grid.periods:
+            continue
+        rows = grid.value_rows
+        if not any(EPS_ROW.search(f"{r.section or ''} {r.norm_label}") for r in rows):  # "Basic" under "... per share"
+            continue
+        if any(rx.search(r.norm_label) for r in rows for rx in revenue):
+            continue
+        counts = [r for r in rows if year in r.values and not NOT_A_SHARE_COUNT.search(r.norm_label)]
+        named = [r for r in counts if DILUTED_SHARE_ROW.search(r.norm_label)]
+        under_heading = [r for r in counts if SHARE_COUNT_ROW.search(r.norm_label) and "dilut" in (r.section or "")]
+        row = named[0] if named else (under_heading[-1] if under_heading else None)
+        if row is not None:
+            return _normalize_shares(row.values[year]), row, grid
+    return None
+
+
 def _fill_from_supporting_notes(
     result: "ExtractionResult",
     annual: Dict[int, Dict[str, float]],
@@ -616,6 +641,17 @@ def _fill_from_supporting_notes(
     notes: List[StatementGrid],
 ) -> None:
     """Values the statements do not print, from the filing's own supporting notes (latest filing first)."""
+    filing_years = sorted({n.filing_year for n in notes if n.filing_year is not None}, reverse=True)
+    for year in years:  # diluted first: the period-end count is checked against it
+        if "diluted_weighted_shares" in annual.get(year, {}):
+            continue
+        for filing_year in filing_years:
+            found = _diluted_shares_from_notes([n for n in notes if n.filing_year == filing_year], year)
+            if found is not None:
+                value, row, grid = found
+                _record(annual, result.field_provenance, result.cross_filing_differences,
+                        year, "diluted_weighted_shares", value, row, grid, "supporting_note")
+                break
     for year in years:
         if "period_end_shares_outstanding" in balance.get(year, {}):
             continue
