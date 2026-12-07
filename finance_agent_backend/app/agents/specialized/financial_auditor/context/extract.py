@@ -30,6 +30,8 @@ logger = logging.getLogger("finance_agent.agents.financial_auditor")
 # Share counts above this are assumed to be reported in thousands (normalized to millions).
 SHARE_THOUSANDS_THRESHOLD = 100_000.0
 CROSS_FILING_TOLERANCE_PCT = 0.5
+# How close pretax -/+ tax must come to net income for the tax line's sign to be read from it.
+TAX_SIGN_TIE_PCT = 2.0
 
 REQUIRED_ANNUAL_FIELDS = [
     "revenue",
@@ -69,10 +71,19 @@ INCOME_STATEMENT_SYNONYMS: Dict[str, List[str]] = {
         r"^(total )?operating income( \(loss\))?$",
         r"^(income|loss)( \(loss\))? from operations$",
         r"^operating (profit|loss|income \(loss\))$",
+        r"^operating earnings( \(loss\))?$",
+        r"^(earnings|profit)( \(loss\))? from operations$",
     ],
     "interest_income": [r"^interest income(, net)?$", r"^interest and dividend income$"],
     # Gross interest cost only: "interest expense, net" / "interest and other income" are rejected.
-    "interest_expense": [r"^interest expense$", r"^interest expense on (debt|borrowings)$", r"^interest and debt expense$"],
+    # Gross interest cost; interest capitalized into assets was never expensed, so "net of portion capitalized" is
+    # still gross. "Interest expense, net" (of interest income) is not.
+    "interest_expense": [
+        r"^interest expense$",
+        r"^interest expense on (debt|borrowings)$",
+        r"^interest and debt expense$",
+        r"^interest expense, net of (the )?(portion|amounts?|interest) capitalized$",
+    ],
     "pretax_income": [
         r"^(consolidated )?(income|earnings|profit|loss)( \(loss\))?.* before .*tax",
         r"^(total )?pre-?tax (income|earnings|profit)( \(loss\))?$",
@@ -80,6 +91,8 @@ INCOME_STATEMENT_SYNONYMS: Dict[str, List[str]] = {
     "income_tax_expense": [
         r"^(?!.*\bbefore\b)(?!.*net of tax)(?=.*\b(provision|benefit|expense)\b).*\bincome tax",
         r"^(provision for )?income taxes$",
+        r"^(?!.*\bbefore\b)(?!.*\bother than\b)(provision|benefit|\(?provision\)?/\(?benefit\)?).* taxes on income$",
+        r"^(income )?tax expense( \(benefit\))?$",
     ],
     # Net income of the whole group, the noncontrolling share included.
     "net_income_total": [
@@ -115,10 +128,11 @@ BALANCE_SHEET_SYNONYMS: Dict[str, List[str]] = {
     ],
     # A total under its component lines (raw materials, finished goods) first, so a component is never the total.
     "inventories": [r"^total inventor(y|ies)$", r"^(merchandise )?inventor(y|ies)"],
-    "current_assets": [r"^total current assets$"],
+    # A bare "Current assets" row carries values only as the subtotal (as a heading it has none).
+    "current_assets": [r"^total current assets$", r"^current assets$"],
     "total_assets": [r"^total assets$"],
     "accounts_payable": [r"^accounts payable", r"^trade (accounts )?payables?(, net)?$"],
-    "current_liabilities": [r"^total current liabilities$"],
+    "current_liabilities": [r"^total current liabilities$", r"^current liabilities$"],
     "total_liabilities": [r"^total liabilities$"],
     # The owners' equity: a line naming the company or its owners wins over the group total, which also holds the
     # noncontrolling interests; the generic total is the owners' equity only when the filer prints no such line.
@@ -594,10 +608,13 @@ def extract_audit_inputs(
         if vals.get("net_income_total") is None and vals.get("net_income_cf") is not None:
             vals["net_income_total"] = vals["net_income_cf"]
         # Filers present the tax line either expense-positive or benefit-positive regardless of its label
-        # ("Provision for income taxes" shown as (19,087)). Orient it with pretax - tax ~= net income.
+        # ("Provision for income taxes" shown as (19,087)). Orient it with pretax - tax ~= net income, but only when
+        # the turned reading ties out and the printed one does not: discontinued operations or equity income below
+        # the tax line leave neither reading tied, and then the printed sign stands.
         tax, pretax, ni_total = vals.get("income_tax_expense"), vals.get("pretax_income"), vals.get("net_income_total")
         if tax and pretax is not None and ni_total is not None:
-            if abs(pretax + tax - ni_total) < abs(pretax - tax - ni_total):
+            tolerance = max(1.0, TAX_SIGN_TIE_PCT / 100.0 * abs(ni_total))
+            if abs(pretax + tax - ni_total) <= tolerance < abs(pretax - tax - ni_total):
                 vals["income_tax_expense"] = -tax
                 result.warnings.append(
                     f"FY{year}: income tax line is presented benefit-positive; normalized to expense-positive "

@@ -539,6 +539,63 @@ class TestWorkingCapitalNames(unittest.TestCase):
         self.assertEqual(fields["accounts_payable"], 6710.0)
 
 
+class TestTaxInterestOperatingAndCurrentTotalNames(unittest.TestCase):
+    def test_tax_interest_and_operating_earnings_wording(self):
+        fields = _income_fields([
+            ("Net sales", "60,000", "58,000"),
+            ("Operating earnings", "15,075", "12,000"),
+            ("Interest expense, net of portion capitalized", "772", "755"),
+            ("Earnings before provision for taxes on income", "14,000", "11,000"),
+            ("Provision/(benefit) for taxes on income", "(1,115)", "2,621"),
+        ])
+        self.assertEqual(fields["operating_income"], 15075.0)
+        self.assertEqual(fields["interest_expense"], 772.0)
+        self.assertEqual(fields["income_tax_expense"], -1115.0)
+        self.assertEqual(_income_fields([("Net sales", "1,000", "900"), ("Tax expense", "120", "110")])["income_tax_expense"],
+                         120.0)
+
+    def test_the_tax_sign_is_kept_when_neither_reading_ties_to_net_income(self):
+        # Net income holds a large gain from discontinued operations, so neither sign of tax ties out to it.
+        fields = _income_fields([
+            ("Sales to customers", "85,159", "79,990"),
+            ("Earnings before provision for taxes on income", "15,062", "19,359"),
+            ("Provision for taxes on income", "1,736", "2,989"),
+            ("Net earnings from discontinued operations, net of tax", "21,827", "1,571"),
+            ("Net earnings", "35,153", "17,941"),
+        ])
+        self.assertEqual(fields["income_tax_expense"], 1736.0)
+
+    def test_a_benefit_positive_tax_line_is_turned_when_that_ties_to_net_income(self):
+        fields = _income_fields([
+            ("Revenues", "1,000", "900"),
+            ("Income before income taxes", "200", "180"),
+            ("Provision for income taxes", "(50)", "(45)"),
+            ("Net income", "150", "135"),
+        ])
+        self.assertEqual(fields["income_tax_expense"], 50.0)
+
+    def test_net_interest_and_other_taxes_are_never_these_lines(self):
+        fields = _income_fields([
+            ("Net sales", "1,000", "900"),
+            ("Taxes other than income taxes", "40", "38"),
+            ("Interest expense, net", "25", "20"),
+        ])
+        self.assertNotIn("income_tax_expense", fields)
+        self.assertNotIn("interest_expense", fields)
+
+    def test_a_bare_current_subtotal_that_carries_values(self):
+        fields = _balance_fields([
+            ("Cash and cash equivalents", "12,000", "11,000"),
+            ("Current receivables", "16,000", "15,000"),
+            ("Current assets", "40,596", "38,000"),
+            ("Total assets", "130,000", "125,000"),
+            ("Accounts payable", "9,000", "8,500"),
+            ("Current liabilities", "38,980", "36,000"),
+        ])
+        self.assertEqual(fields["current_assets"], 40596.0)
+        self.assertEqual(fields["current_liabilities"], 38980.0)
+
+
 class TestLabelAnnotations(unittest.TestCase):
     """A note reference or an allowance clause on a line item does not hide it."""
 
