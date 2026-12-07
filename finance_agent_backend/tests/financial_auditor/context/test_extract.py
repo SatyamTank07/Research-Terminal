@@ -509,6 +509,36 @@ class TestEquityAndNoncontrollingInterestNames(unittest.TestCase):
         self.assertNotIn("noncontrolling_interests", fields)
 
 
+class TestWorkingCapitalNames(unittest.TestCase):
+    """Receivables, payables and inventories under the names filers print."""
+
+    def test_trade_wording_and_a_total_under_inventory_components(self):
+        fields = _balance_fields([
+            ("Cash and cash equivalents", "1,000", "900"),
+            ("Receivables – trade and other", "9,310", "8,856"),
+            ("Inventories:", "", ""),
+            ("Raw materials", "7,434", "6,681"),
+            ("Finished goods", "8,725", "8,329"),
+            ("Total inventories", "16,159", "15,010"),
+            ("Total current assets", "26,469", "24,766"),
+            ("Total assets", "90,000", "85,000"),
+            ("Trade payables", "417", "361"),
+            ("Total current liabilities", "9,000", "8,000"),
+        ])
+        self.assertEqual(fields["accounts_receivable"], 9310.0)
+        self.assertEqual(fields["inventories"], 16159.0)
+        self.assertEqual(fields["accounts_payable"], 417.0)
+
+    def test_trade_accounts_payable_and_merchandise_inventory(self):
+        fields = _balance_fields([
+            ("Merchandise inventory - net", "17,300", "17,409"),
+            ("Total assets", "45,000", "43,000"),
+            ("Trade accounts payable", "6,710", "10,742"),
+        ])
+        self.assertEqual(fields["inventories"], 17300.0)
+        self.assertEqual(fields["accounts_payable"], 6710.0)
+
+
 class TestLabelAnnotations(unittest.TestCase):
     """A note reference or an allowance clause on a line item does not hide it."""
 

@@ -107,11 +107,17 @@ CASH_FLOW_SYNONYMS: Dict[str, List[str]] = {
 
 BALANCE_SHEET_SYNONYMS: Dict[str, List[str]] = {
     "cash_and_equivalents": [r"^cash and cash equivalents$", r"^cash and equivalents$", r"^cash$"],
-    "accounts_receivable": [r"^accounts receivable", r"^(trade )?receivables?(, net)?$", r"^trade accounts receivable"],
-    "inventories": [r"^inventor(y|ies)"],
+    "accounts_receivable": [
+        r"^accounts receivable",
+        r"^(trade )?receivables?(, net)?$",
+        r"^trade (accounts )?receivables?",
+        r"^receivables?\s*[-–—]+\s*trade\b",
+    ],
+    # A total under its component lines (raw materials, finished goods) first, so a component is never the total.
+    "inventories": [r"^total inventor(y|ies)$", r"^(merchandise )?inventor(y|ies)"],
     "current_assets": [r"^total current assets$"],
     "total_assets": [r"^total assets$"],
-    "accounts_payable": [r"^accounts payable"],
+    "accounts_payable": [r"^accounts payable", r"^trade (accounts )?payables?(, net)?$"],
     "current_liabilities": [r"^total current liabilities$"],
     "total_liabilities": [r"^total liabilities$"],
     # The owners' equity: a line naming the company or its owners wins over the group total, which also holds the
