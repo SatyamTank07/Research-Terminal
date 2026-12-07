@@ -1,8 +1,8 @@
 {
   "run_on": "2026-12-07",
   "score": {
-    "pct": 97.4684,
-    "passed": 1001,
+    "pct": 97.6631,
+    "passed": 1003,
     "graded": 1027,
     "no_key": 89,
     "accepted": 12
@@ -564,7 +564,7 @@
     {"ticker": "HON", "fiscal_year": 2023, "group": "free_cash_flow", "field": "operating_income", "ours": null, "sec": null, "band": "NO KEY", "diff_pct": null},
     {"ticker": "HON", "fiscal_year": 2023, "group": "free_cash_flow", "field": "pretax_income", "ours": 7159.0, "sec": 7159.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "HON", "fiscal_year": 2023, "group": "free_cash_flow", "field": "income_tax_expense", "ours": 1487.0, "sec": 1487.0, "band": "PASS", "diff_pct": 0.0},
-    {"ticker": "HON", "fiscal_year": 2023, "group": "free_cash_flow", "field": "depreciation_amortization", "ours": 659.0, "sec": null, "band": "NO KEY", "diff_pct": null},
+    {"ticker": "HON", "fiscal_year": 2023, "group": "free_cash_flow", "field": "depreciation_amortization", "ours": 1176.0, "sec": null, "band": "NO KEY", "diff_pct": null},
     {"ticker": "HON", "fiscal_year": 2023, "group": "free_cash_flow", "field": "capital_expenditures", "ours": 1039.0, "sec": 1039.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "HON", "fiscal_year": 2023, "group": "free_cash_flow", "field": "operating_cash_flow", "ours": 5340.0, "sec": 5340.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "HON", "fiscal_year": 2023, "group": "free_cash_flow", "field": "stock_based_compensation", "ours": 202.0, "sec": 202.0, "band": "PASS", "diff_pct": 0.0},
@@ -588,7 +588,7 @@
     {"ticker": "HON", "fiscal_year": 2024, "group": "free_cash_flow", "field": "operating_income", "ours": null, "sec": 8699.0, "band": "CRITICAL", "diff_pct": null},
     {"ticker": "HON", "fiscal_year": 2024, "group": "free_cash_flow", "field": "pretax_income", "ours": 7213.0, "sec": 7213.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "HON", "fiscal_year": 2024, "group": "free_cash_flow", "field": "income_tax_expense", "ours": 1473.0, "sec": 1473.0, "band": "PASS", "diff_pct": 0.0},
-    {"ticker": "HON", "fiscal_year": 2024, "group": "free_cash_flow", "field": "depreciation_amortization", "ours": 671.0, "sec": 1334.0, "band": "CRITICAL", "diff_pct": -49.7001},
+    {"ticker": "HON", "fiscal_year": 2024, "group": "free_cash_flow", "field": "depreciation_amortization", "ours": 1334.0, "sec": 1334.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "HON", "fiscal_year": 2024, "group": "free_cash_flow", "field": "capital_expenditures", "ours": 1164.0, "sec": 1164.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "HON", "fiscal_year": 2024, "group": "free_cash_flow", "field": "operating_cash_flow", "ours": 6097.0, "sec": 6097.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "HON", "fiscal_year": 2024, "group": "free_cash_flow", "field": "stock_based_compensation", "ours": 194.0, "sec": 194.0, "band": "PASS", "diff_pct": 0.0},
@@ -612,7 +612,7 @@
     {"ticker": "HON", "fiscal_year": 2025, "group": "free_cash_flow", "field": "operating_income", "ours": null, "sec": 8127.0, "band": "CRITICAL", "diff_pct": null},
     {"ticker": "HON", "fiscal_year": 2025, "group": "free_cash_flow", "field": "pretax_income", "ours": 5476.0, "sec": 5476.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "HON", "fiscal_year": 2025, "group": "free_cash_flow", "field": "income_tax_expense", "ours": 1008.0, "sec": 1008.0, "band": "PASS", "diff_pct": 0.0},
-    {"ticker": "HON", "fiscal_year": 2025, "group": "free_cash_flow", "field": "depreciation_amortization", "ours": 546.0, "sec": 1388.0, "band": "CRITICAL", "diff_pct": -60.6628},
+    {"ticker": "HON", "fiscal_year": 2025, "group": "free_cash_flow", "field": "depreciation_amortization", "ours": 1388.0, "sec": 1388.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "HON", "fiscal_year": 2025, "group": "free_cash_flow", "field": "capital_expenditures", "ours": 986.0, "sec": 986.0, "band": "PASS", "diff_pct": 0.0},
     {"ticker": "HON", "fiscal_year": 2025, "group": "free_cash_flow", "field": "operating_cash_flow", "ours": 6075.0, "sec": 6408.0, "band": "ACCEPTED", "diff_pct": -5.1966},
     {"ticker": "HON", "fiscal_year": 2025, "group": "free_cash_flow", "field": "stock_based_compensation", "ours": 196.0, "sec": 196.0, "band": "PASS", "diff_pct": 0.0},

@@ -830,6 +830,27 @@ class TestTradePayablesSplitOutOfACombinedLine(unittest.TestCase):
         self.assertTrue(any("accrued" in w for w in result.warnings))
 
 
+class TestDepreciationAndAmortizationRows(unittest.TestCase):
+    def test_separate_depreciation_and_amortization_rows_add_up(self):
+        fields = _cash_flow_fields([
+            ("Net income", "4,772", "5,740"),
+            ("Depreciation", "546", "493"),
+            ("Amortization", "842", "659"),
+            ("Amortization of debt issuance costs", "12", "10"),
+            ("Net cash provided by operating activities", "6,408", "6,097"),
+        ])
+        self.assertEqual(fields["depreciation_amortization"], 1388.0)
+
+    def test_a_combined_row_is_taken_as_printed(self):
+        fields = _cash_flow_fields([
+            ("Net income", "4,772", "5,740"),
+            ("Depreciation and amortization", "1,388", "1,152"),
+            ("Amortization of intangible assets", "842", "659"),
+            ("Net cash provided by operating activities", "6,408", "6,097"),
+        ])
+        self.assertEqual(fields["depreciation_amortization"], 1388.0)
+
+
 class TestLabelAnnotations(unittest.TestCase):
     """A note reference or an allowance clause on a line item does not hide it."""
 

@@ -128,6 +128,8 @@ CASH_FLOW_SYNONYMS: Dict[str, List[str]] = {
     ],
 }
 
+# Amortization of intangible assets printed on its own row (not of debt costs, premiums or leases).
+AMORTIZATION_ROW = r"^amortization( of (acquired |purchased )?intangibles?( assets)?)?$"
 BALANCE_SHEET_SYNONYMS: Dict[str, List[str]] = {
     "cash_and_equivalents": [r"^cash and cash equivalents$", r"^cash and equivalents$", r"^cash$"],
     "accounts_receivable": [
@@ -404,6 +406,14 @@ def _extract_cash_flow_fields(grid: StatementGrid, year: int) -> Dict[str, Tuple
             if fname == "capital_expenditures":
                 value = abs(value)
             found[fname] = (value, row)
+    # Depreciation and amortization of intangibles printed as two rows: the charge is their sum.
+    if "depreciation_amortization" in found and "amortiz" not in found["depreciation_amortization"][1].norm_label:
+        depreciation, dep_row = found["depreciation_amortization"]
+        amortization = _find_row(grid, [AMORTIZATION_ROW], year, end=ocf_idx)
+        if amortization is not None:
+            found["depreciation_amortization"] = (
+                depreciation + _scaled(grid, amortization.values[year]), [dep_row, amortization]
+            )
     return found
 
 
