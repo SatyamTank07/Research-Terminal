@@ -46,15 +46,17 @@ SHARE_COUNT_FIELDS = ["weighted_diluted_shares", "period_end_shares_outstanding"
 # 1. Generic US-GAAP Label Synonyms (ordered: earlier patterns win)
 # ==============================================================================
 INCOME_STATEMENT_SYNONYMS: Dict[str, List[str]] = {
+    # The sales / revenue caption (S-X 5-03 caption 1). A total that adds other income (equity affiliates, interest,
+    # gains: captions 7 and 12) is the top line only when the filer prints nothing else.
     "revenue": [
-        r"^total (net )?revenues?$",
-        r"^total net sales$",
-        r"^net sales$",
-        r"^total net revenues?$",
-        r"^net revenues?$",
-        r"^revenues?$",
+        r"^total (net )?(operating )?revenues?$",
+        r"^total (net )?sales( and (other )?(operating )?revenues?)?$",
+        r"^total (net )?revenues? and (net )?sales$",
+        r"^(net )?sales$",
+        r"^(net )?(operating )?revenues?$",
+        r"^sales and other operating revenues?$",
+        r"^sales to customers$",
         r"^total revenues? and other income$",
-        r"^sales$",
     ],
     "cost_of_revenue": [
         r"^total cost of (revenues?|sales|goods sold)$",
@@ -71,14 +73,22 @@ INCOME_STATEMENT_SYNONYMS: Dict[str, List[str]] = {
     "interest_income": [r"^interest income(, net)?$", r"^interest and dividend income$"],
     # Gross interest cost only: "interest expense, net" / "interest and other income" are rejected.
     "interest_expense": [r"^interest expense$", r"^interest expense on (debt|borrowings)$", r"^interest and debt expense$"],
-    "pretax_income": [r"^(income|earnings|loss)( \(loss\))?.* before .*tax"],
+    "pretax_income": [
+        r"^(consolidated )?(income|earnings|profit|loss)( \(loss\))?.* before .*tax",
+        r"^(total )?pre-?tax (income|earnings|profit)( \(loss\))?$",
+    ],
     "income_tax_expense": [
         r"^(?!.*\bbefore\b)(?!.*net of tax)(?=.*\b(provision|benefit|expense)\b).*\bincome tax",
         r"^(provision for )?income taxes$",
     ],
-    "net_income_total": [r"^net (income|earnings|loss)( \(loss\))?$", r"^net income \(loss\)$"],
+    # Net income of the whole group, the noncontrolling share included.
+    "net_income_total": [
+        r"^(consolidated )?net (income|earnings|loss)( \(loss\))?$",
+        r"^net (income|earnings)( \(loss\))? before allocation to non-?controlling interests?$",
+        r"^(net )?(profit|income|earnings) of consolidated and affiliated compan(y|ies)$",
+    ],
     "net_income_attributable": [
-        r"^net (income|earnings)( \(loss\))? attributable to (?!non|redeemable)",
+        r"^(consolidated )?(net )?(income|earnings|profit)( \(loss\))? \(?attributable to (?!non|redeemable)",
     ],
 }
 

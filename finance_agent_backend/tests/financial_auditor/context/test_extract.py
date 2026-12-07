@@ -388,6 +388,81 @@ def _balance_fields(rows, year=2031):
     return extract_audit_inputs(build_statement_grids(payloads), year, [year - 1, year]).balance[year]
 
 
+def _income_fields(rows, year=2031):
+    """Annual fields our extraction reads from a made-up two-year income statement (`rows`: label, value, value)."""
+    md = "\n".join(["|  | 2031 | 2030 |", "| :--- | :--- | :--- |"]
+                   + [f"| {label} | {a} | {b} |" for label, a, b in rows])
+    payloads = {"income_statement": [{"chunk_id": "is", "fiscal_year": year, "table_markdown": md}]}
+    return extract_audit_inputs(build_statement_grids(payloads), year, [year - 1, year]).annual[year]
+
+
+class TestTopLinePretaxAndNetIncomeNames(unittest.TestCase):
+    """Revenue is the sales / revenue caption (S-X 5-03 caption 1), never a total that adds other income to it."""
+
+    def test_a_profit_vocabulary_filer(self):
+        fields = _income_fields([
+            ("Sales of Machinery and Energy", "60,000", "58,000"),
+            ("Revenues of Financial Products", "4,000", "3,800"),
+            ("Total sales and revenues", "64,000", "61,800"),
+            ("Selling, general and administrative expenses", "6,000", "5,800"),
+            ("Consolidated profit before taxes", "13,000", "12,000"),
+            ("Profit of consolidated companies", "10,000", "9,500"),
+            ("Equity in profit (loss) of affiliated companies", "300", "250"),
+            ("Profit of consolidated and affiliated companies", "10,300", "9,750"),
+            ("Less: Profit attributable to noncontrolling interests", "10", "8"),
+            ("Profit (attributable to common shareholders)", "10,290", "9,742"),
+        ])
+        self.assertEqual(fields["revenue"], 64000.0)
+        self.assertEqual(fields["pretax_income"], 13000.0)
+        self.assertEqual(fields["net_income_total"], 10300.0)
+        self.assertEqual(fields["net_income"], 10290.0)
+
+    def test_sales_win_over_a_total_that_adds_other_income(self):
+        fields = _income_fields([
+            ("Sales and other operating revenues", "196,913", "200,949"),
+            ("Income from equity affiliates", "4,000", "5,000"),
+            ("Other income", "1,000", "900"),
+            ("Total revenues and other income", "201,913", "206,849"),
+        ])
+        self.assertEqual(fields["revenue"], 196913.0)
+
+    def test_a_total_with_other_income_is_used_when_nothing_else_is_printed(self):
+        fields = _income_fields([("Total revenues and other income", "201,913", "206,849")])
+        self.assertEqual(fields["revenue"], 201913.0)
+
+    def test_operating_revenues_sales_to_customers_and_consolidated_net_income(self):
+        fields = _income_fields([
+            ("Net Operating Revenues", "47,941", "47,061"),
+            ("Income before income taxes", "15,000", "14,000"),
+            ("Consolidated Net Income", "13,137", "10,649"),
+            ("Less: Net income attributable to noncontrolling interests", "37", "18"),
+            ("Net Income Attributable to Shareowners of The Example Company", "13,100", "10,631"),
+        ])
+        self.assertEqual(fields["revenue"], 47941.0)
+        self.assertEqual(fields["net_income_total"], 13137.0)
+        self.assertEqual(fields["net_income"], 13100.0)
+        self.assertEqual(_income_fields([("Sales to customers", "94,193", "88,821")])["revenue"], 94193.0)
+
+    def test_pre_tax_earnings_and_net_income_before_allocation(self):
+        fields = _income_fields([
+            ("Net sales", "86,286", "83,674"),
+            ("Pre-tax earnings", "8,747", "9,153"),
+            ("Net income before allocation to noncontrolling interests", "7,812", "8,062"),
+            ("Consolidated net income attributable to Example", "7,700", "8,000"),
+        ])
+        self.assertEqual(fields["pretax_income"], 8747.0)
+        self.assertEqual(fields["net_income_total"], 7812.0)
+        self.assertEqual(fields["net_income"], 7700.0)
+
+    def test_the_noncontrolling_share_is_never_the_company_net_income(self):
+        fields = _income_fields([
+            ("Revenues", "1,000", "900"),
+            ("Net income attributable to noncontrolling interests", "12", "10"),
+        ])
+        self.assertNotIn("net_income", fields)
+        self.assertNotIn("net_income_total", fields)
+
+
 class TestLabelAnnotations(unittest.TestCase):
     """A note reference or an allowance clause on a line item does not hide it."""
 
