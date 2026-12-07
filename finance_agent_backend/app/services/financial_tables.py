@@ -20,6 +20,9 @@ _YEAR_RE = re.compile(r"(?<![\d,.])((?:19|20)\d{2})(?![\d,.]\d)")
 _DASH_TOKENS = {"—", "–", "-", "−", "— —"}
 _SKIP_TOKENS = {"", "$", "%", ")", "(", "$)", "(%"}
 _FOOTNOTE_RE = re.compile(r"\s*\((?:\d{1,2}|[a-z])\)\s*$")
+# Annotations printed on a line item, not part of its name: a note reference and an allowance / reserve clause.
+_NOTE_REFERENCE_RE = re.compile(r"\s*\((?:see\s+)?notes?\s+\d[\w\s,&-]*\)", re.IGNORECASE)
+_ALLOWANCE_CLAUSE_RE = re.compile(r",?\s+(?:net of|less)\s+(?:the\s+)?(?:allowances?|reserves?)\b.*$", re.IGNORECASE)
 _MD_SEPARATOR_RE = re.compile(r"^\|?\s*:?-{3,}")
 _PLACEHOLDER_HEADER_RE = re.compile(r"^Col_\d+$")
 
@@ -65,9 +68,12 @@ class StatementGrid:
 
 
 def normalize_label(label: str) -> str:
-    """Lowercases a line-item label, unifies quotes and whitespace, and strips footnote markers."""
+    """Lowercases a line-item label, unifies quotes and whitespace, and strips footnote markers, note references
+    ("(Notes 1 and 2)") and allowance clauses (", net of allowances of $16 and $23")."""
     s = (label or "").replace("’", "'").replace("‘", "'").replace("`", "'")
     s = " ".join(s.split()).strip().lower()
+    s = _NOTE_REFERENCE_RE.sub("", s)
+    s = _ALLOWANCE_CLAUSE_RE.sub("", s)
     s = _FOOTNOTE_RE.sub("", s)
     return s.rstrip(":,;").strip()
 

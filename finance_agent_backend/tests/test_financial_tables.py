@@ -8,6 +8,7 @@ import unittest
 
 from app.services.financial_tables import (
     is_well_formed,
+    normalize_label,
     parse_statement_rows,
     parse_statement_table,
     parse_value_token,
@@ -123,6 +124,26 @@ def _md(*rows: str) -> str:
 
 def _values(grid):
     return {r.norm_label: r.values for r in grid.value_rows}
+
+
+class TestLabelCleanUp(unittest.TestCase):
+    """Annotations printed on a line item are not part of its name."""
+
+    def test_note_references_are_dropped(self):
+        self.assertEqual(normalize_label("Cash and cash equivalents (Notes 1 and 2)"), "cash and cash equivalents")
+        self.assertEqual(normalize_label("Provision for taxes on income (Note 8)"), "provision for taxes on income")
+        self.assertEqual(normalize_label("Goodwill (Notes 3, 5 and 12)"), "goodwill")
+
+    def test_an_allowance_clause_is_dropped(self):
+        self.assertEqual(
+            normalize_label("Trade receivables, net of allowances for doubtful accounts of $16 and of $23 , respectively"),
+            "trade receivables",
+        )
+        self.assertEqual(normalize_label("Receivables, less allowance for credit losses of $5"), "receivables")
+
+    def test_numbers_inside_a_caption_stay(self):
+        caption = "Common stock, $0.01 par value; 3,751 and 3,216 shares issued and outstanding"
+        self.assertEqual(normalize_label(caption), caption.lower())
 
 
 class TestColumnAwareReading(unittest.TestCase):

@@ -380,5 +380,29 @@ class TestSecondFilerVocabulary(unittest.TestCase):
         self.assertEqual(audit["balance_sheet"]["share_count_source"], "weighted_average_diluted")
 
 
+def _balance_fields(rows, year=2031):
+    """Balance-sheet fields our extraction reads from a made-up two-year balance sheet (`rows`: label, value, value)."""
+    md = "\n".join(["|  | December 31, 2031 | December 31, 2030 |", "| :--- | :--- | :--- |"]
+                   + [f"| {label} | {a} | {b} |" for label, a, b in rows])
+    payloads = {"balance_sheet": [{"chunk_id": "bs", "fiscal_year": year, "table_markdown": md}]}
+    return extract_audit_inputs(build_statement_grids(payloads), year, [year - 1, year]).balance[year]
+
+
+class TestLabelAnnotations(unittest.TestCase):
+    """A note reference or an allowance clause on a line item does not hide it."""
+
+    def test_note_references_and_allowance_clauses(self):
+        fields = _balance_fields([
+            ("Cash and cash equivalents (Notes 1 and 2)", "1,250", "980"),
+            ("Marketable securities (Notes 1 and 2)", "400", "300"),
+            ("Trade receivables, net of allowances for doubtful accounts of $16 and of $23 , respectively", "2,224", "2,100"),
+            ("Total current assets", "3,874", "3,380"),
+            ("Total assets", "9,000", "8,000"),
+        ])
+        self.assertEqual(fields["cash_and_equivalents"], 1250.0)
+        self.assertEqual(fields["marketable_securities"], 400.0)
+        self.assertEqual(fields["accounts_receivable"], 2224.0)
+
+
 if __name__ == "__main__":
     unittest.main()
