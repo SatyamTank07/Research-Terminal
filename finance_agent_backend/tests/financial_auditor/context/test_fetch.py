@@ -8,9 +8,11 @@ from app.agents.specialized.financial_auditor.context.fetch import (
     FOOTNOTE_CHAR_BUDGET,
     FOOTNOTE_KEYWORDS,
     STATEMENT_TYPES,
+    SUPPORTING_NOTE_KEYWORDS,
     fetch_debt_note_tables,
     fetch_footnote_tables,
     fetch_statement_tables,
+    fetch_supporting_tables,
     resolve_audit_window,
 )
 
@@ -107,6 +109,18 @@ class TestFetchDebtNoteTables(unittest.TestCase):
         with patch("app.database.SessionLocal"), patch(RETRIEVE, side_effect=search):
             tables = fetch_debt_note_tables("AMZN", 2025, [2025, 2024])
         self.assertEqual([t["chunk_id"] for t in tables], ["d2025"])
+
+
+class TestFetchSupportingTables(unittest.TestCase):
+    def test_searches_every_item_of_each_filing_once_per_keyword(self):
+        with patch("app.database.SessionLocal"), patch(RETRIEVE, side_effect=lambda t, fy, **k: [_table(f"s{fy}")]) as retrieve:
+            tables = fetch_supporting_tables("AMD", 2025, [2025, 2024])
+        self.assertEqual(
+            [(c.args[1], c.kwargs["keyword_filter"]) for c in retrieve.call_args_list],
+            [(fy, kw) for fy in (2025, 2024) for kw in SUPPORTING_NOTE_KEYWORDS],
+        )
+        self.assertTrue(all(c.kwargs["section_item"] is None for c in retrieve.call_args_list))
+        self.assertEqual([t["chunk_id"] for t in tables], ["s2025", "s2024"])
 
 
 if __name__ == "__main__":

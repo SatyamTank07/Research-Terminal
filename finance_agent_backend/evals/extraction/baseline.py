@@ -66,7 +66,8 @@ def to_json(baseline: Baseline) -> str:
     total = baseline.score
     header = {
         "run_on": baseline.run_on,
-        "score": {"pct": _round(total.pct), "passed": total.passed, "graded": total.graded, "no_key": total.no_key},
+        "score": {"pct": _round(total.pct), "passed": total.passed, "graded": total.graded, "no_key": total.no_key,
+                  "accepted": total.accepted},
         "answer_key_downloaded": baseline.answer_key_downloaded,
         "answer_key_filings": baseline.answer_key_filings,
     }
@@ -139,7 +140,7 @@ def diff(baseline: Baseline, current: Iterable[Case]) -> Diff:
         if before.band == after.band:
             continue
         change = Change(before, after)
-        if Band.NO_KEY in (before.band, after.band):
+        if {Band.NO_KEY, Band.ACCEPTED} & {before.band, after.band}:
             key_changed.append(change)
         elif after.band is Band.PASS:
             fixed.append(change)

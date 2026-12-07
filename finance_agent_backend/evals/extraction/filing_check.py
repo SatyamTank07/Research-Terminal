@@ -12,9 +12,14 @@ from app.agents.specialized.financial_auditor.context.extract import (
     build_statement_grids,
     extract_audit_inputs,
 )
-from app.agents.specialized.financial_auditor.context.fetch import fetch_debt_note_tables, fetch_statement_tables
+from app.agents.specialized.financial_auditor.context.fetch import (
+    fetch_debt_note_tables,
+    fetch_statement_tables,
+    fetch_supporting_tables,
+)
 from app.database import SessionLocal
 from app.models import Document, DocumentChunk
+from evals.extraction.accepted import accepted_reason
 from evals.extraction.compare import Band, Comparison, grade
 from evals.extraction.diagnose import Location, StoredChunk, diagnose
 from evals.extraction.field import SecAnswer, XbrlField
@@ -94,7 +99,9 @@ def our_extraction(ticker: str, fiscal_year: int) -> ExtractionResult:
     """The filing's fields in millions ($ or shares), extracted exactly as the Financial Auditor does it."""
     tables = fetch_statement_tables(ticker, fiscal_year, [fiscal_year])
     debt_notes = build_note_grids(fetch_debt_note_tables(ticker, fiscal_year, [fiscal_year]))
-    return extract_audit_inputs(build_statement_grids(tables), fiscal_year, debt_notes=debt_notes)
+    supporting = build_note_grids(fetch_supporting_tables(ticker, fiscal_year, [fiscal_year]))
+    return extract_audit_inputs(build_statement_grids(tables), fiscal_year, debt_notes=debt_notes,
+                                supporting_notes=supporting)
 
 
 def check_filing(filing: IngestedFiling, us_gaap: Dict[str, Any]) -> Tuple[Optional[str], List[CheckedField]]:
@@ -110,6 +117,9 @@ def check_filing(filing: IngestedFiling, us_gaap: Dict[str, Any]) -> Tuple[Optio
             ours = field.our_value(ours_by_name)
             answer = sec_answer(us_gaap, field, filing.period_end, accession)
             result = grade(ours, answer.value if answer else None)
+            reason = accepted_reason(filing.ticker, filing.fiscal_year, field.name)
+            if reason and result.band not in (Band.PASS, Band.NO_KEY):
+                result = Comparison(Band.ACCEPTED, result.diff_musd, result.diff_pct, reason)
             locations: Tuple[Location, ...] = ()
             # A SEC value of 0 has nothing to search for: every dash in the filing would match it.
             if result.band not in (Band.PASS, Band.NO_KEY) and answer.value:

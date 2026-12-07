@@ -56,6 +56,39 @@ class TotalDebtAnswerKeyTests(unittest.TestCase):
             (1, "CommercialPaper"), (1, "LongTermDebtCurrent"), (1, "LongTermDebt"), (-1, "LongTermDebtCurrent"),
         ])
 
+    def test_one_current_amount_filed_under_two_tags_counts_once(self):
+        # A filer tags the same 874 as short-term borrowings and as the current part of long-term debt.
+        answer = TOTAL_DEBT.recipe(_lookup(ShortTermBorrowings=874.0, LongTermDebtCurrent=874.0, LongTermDebtNoncurrent=2_348.0))
+
+        self.assertAlmostEqual(answer.value, 3_222.0)
+
+    def test_long_term_debt_filed_with_its_finance_leases_loses_the_lease_part(self):
+        answer = TOTAL_DEBT.recipe(_lookup(
+            CommercialPaper=1_495.0, LongTermDebtAndCapitalLeaseObligations=42_119.0, FinanceLeaseLiabilityNoncurrent=119.0,
+        ))
+
+        self.assertAlmostEqual(answer.value, 1_495.0 + 42_000.0)
+
+    def test_current_pieces_filed_under_their_other_names(self):
+        answer = TOTAL_DEBT.recipe(_lookup(
+            CommercialPaper=1_495.0, OtherShortTermBorrowings=56.0, LongTermDebtAndCapitalLeaseObligationsCurrent=1_822.0,
+            LongTermDebtAndCapitalLeaseObligations=42_119.0,
+        ))
+
+        self.assertAlmostEqual(answer.value, 1_495.0 + 56.0 + 1_822.0 + 42_119.0)
+
+    def test_long_term_debt_loses_its_current_part_under_whichever_tag_it_was_filed(self):
+        answer = TOTAL_DEBT.recipe(_lookup(
+            ShortTermBorrowings=2_085.0, LongTermDebtAndCapitalLeaseObligationsCurrent=1_796.0, LongTermDebt=18_358.0,
+        ))
+
+        self.assertAlmostEqual(answer.value, 2_085.0 + 18_358.0)
+
+    def test_long_term_notes_payable_when_nothing_else_is_filed(self):
+        answer = TOTAL_DEBT.recipe(_lookup(DebtCurrent=7_199.0, LongTermNotesPayable=122_342.0))
+
+        self.assertAlmostEqual(answer.value, 129_541.0)
+
     def test_finance_leases_are_not_debt(self):
         answer = TOTAL_DEBT.recipe(_lookup(DebtCurrent=1_569.0, LongTermDebt=6_584.0, FinanceLeaseLiability=223.0))
 

@@ -1,16 +1,17 @@
 """Deterministic parsing and rendering of SEC financial statement tables.
 
-SEC iXBRL statements split one logical value across several HTML cells (a lone
-``$`` cell, the number, a lone ``)`` cell) and use colspans that leave values
-misaligned against the header row. This module reduces every row to its label
-plus the ordered numeric tokens it carries, then maps those tokens positionally
-onto the fiscal periods detected in the header rows.
+Ingestion stores every table as a compact copy of its HTML grid (`ingestion/table_grid.py`): each printed cell in its
+own column, blanks kept. This module reads each row's value for a year from that year's column. The year header row
+names the years; a column headed by other text ("Note", "Change", "%") is never a year; the remaining columns that
+carry numbers are paired with the years left to right, so a year row printed one column off its numbers, or a year
+spread over two number columns, still lands on its own numbers. A blank cell is a missing value, never a neighbour's.
 
 Shared by the ingestion parser (clean markdown for new filings) and the
 Financial Auditor's statement extractor (re-parsing chunks already stored in
 the database, no re-ingestion required).
 """
 
+import logging
 import re
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
@@ -19,8 +20,13 @@ _YEAR_RE = re.compile(r"(?<![\d,.])((?:19|20)\d{2})(?![\d,.]\d)")
 _DASH_TOKENS = {"—", "–", "-", "−", "— —"}
 _SKIP_TOKENS = {"", "$", "%", ")", "(", "$)", "(%"}
 _FOOTNOTE_RE = re.compile(r"\s*\((?:\d{1,2}|[a-z])\)\s*$")
+# Annotations printed on a line item, not part of its name: a note reference and an allowance / reserve clause.
+_NOTE_REFERENCE_RE = re.compile(r"\s*\((?:see\s+)?notes?\s+\d[\w\s,&-]*\)", re.IGNORECASE)
+_ALLOWANCE_CLAUSE_RE = re.compile(r",?\s+(?:net of|less)\s+(?:the\s+)?(?:allowances?|reserves?)\b.*$", re.IGNORECASE)
 _MD_SEPARATOR_RE = re.compile(r"^\|?\s*:?-{3,}")
 _PLACEHOLDER_HEADER_RE = re.compile(r"^Col_\d+$")
+
+logger = logging.getLogger("finance_agent.financial_tables")
 
 
 @dataclass
@@ -35,6 +41,7 @@ class StatementRow:
     section: Optional[str] = None
     is_header: bool = False
     complete: bool = True
+    cells: List[str] = field(default_factory=list)  # the row as printed, one entry per column
 
 
 @dataclass
@@ -47,6 +54,9 @@ class StatementGrid:
     scale_divisor: float = 1.0
     chunk_id: Optional[str] = None
     filing_year: Optional[int] = None
+    intro: str = ""  # the sentence printed above the table ("Shares of common stock outstanding were as follows:")
+    column_heads: List[str] = field(default_factory=list)  # each column's lowest header cell ("Shares", "Diluted")
+    period_columns: Dict[int, List[int]] = field(default_factory=dict)  # each period's columns
 
     @property
     def value_rows(self) -> List[StatementRow]:
@@ -62,9 +72,12 @@ class StatementGrid:
 
 
 def normalize_label(label: str) -> str:
-    """Lowercases a line-item label, unifies quotes and whitespace, and strips footnote markers."""
+    """Lowercases a line-item label, unifies quotes and whitespace, and strips footnote markers, note references
+    ("(Notes 1 and 2)") and allowance clauses (", net of allowances of $16 and $23")."""
     s = (label or "").replace("’", "'").replace("‘", "'").replace("`", "'")
     s = " ".join(s.split()).strip().lower()
+    s = _NOTE_REFERENCE_RE.sub("", s)
+    s = _ALLOWANCE_CLAUSE_RE.sub("", s)
     s = _FOOTNOTE_RE.sub("", s)
     return s.rstrip(":,;").strip()
 
@@ -120,6 +133,68 @@ def _detect_scale_divisor(table_text: str, intro_text: str = "") -> float:
     return 1.0
 
 
+_MONTH_DAY_RE = re.compile(r"[A-Za-z]{3,}\.?\s+\d{1,2},?")
+_PERCENT_HEAD_RE = re.compile(r"%|\bpercent|\bchange\b", re.IGNORECASE)
+
+
+def _year_cell(cell: str) -> Optional[int]:
+    """The year a header cell names as a period ("2031", "December 31, 2031", "Fiscal 2031"), else None."""
+    years = _YEAR_RE.findall(cell or "")
+    if len(years) != 1:
+        return None  # no year, or a range / comparison ("2031 vs. 2030")
+    rest = _MONTH_DAY_RE.sub("", _YEAR_RE.sub("", cell, count=1))
+    return None if re.search(r"\d", rest) else int(years[0])
+
+
+def _is_number(cell: str) -> bool:
+    token = parse_value_token(cell)
+    return token is not None and token is not _NOT_NUMERIC
+
+
+def _year_columns(
+    header: List[List[str]], column_heads: List[List[str]], body: List[List[str]], periods: List[int]
+) -> Dict[int, List[int]]:
+    """
+    Each period's columns: the year header row's years paired, left to right, with the columns that carry numbers.
+
+    The year row is the header row naming the most years. A column it heads with other text is never a year, nor is a
+    column any header row above the numbers (`column_heads`) names as a percent or a change. When the number columns match the years one to one, or in equal groups (shares and dollars under each year), they pair by
+    order; otherwise each number column takes the header cell at or left of it, and only a year heading counts.
+    A year printed twice (one block per plan or segment) keeps the block of its first heading.
+    """
+    year_row = max(header, key=lambda row: sum(_year_cell(c) is not None for c in row), default=[])
+    heads = [(j, _year_cell(c)) for j, c in enumerate(year_row) if c.strip()]
+    text_columns = {j for j, year in heads if year is None and j > 0}
+    text_columns |= {j for row in column_heads for j, c in enumerate(row) if j > 0 and _PERCENT_HEAD_RE.search(c)}
+    width = max((len(row) for row in body), default=0)
+    number_columns = [
+        j for j in range(1, width)
+        if j not in text_columns and any(j < len(row) and _is_number(row[j]) for row in body)
+    ]
+    years = [year for _, year in heads if year is not None] or list(periods)  # years in one caption cell: order only
+
+    heading_of: Dict[int, int] = {}  # number column -> index of its year heading in `years`
+    if years and number_columns and len(number_columns) % len(years) == 0:
+        size = len(number_columns) // len(years)
+        heading_of = {j: i // size for i, j in enumerate(number_columns)}
+    else:
+        year_heads = [j for j, year in heads if year is not None]
+        for j in number_columns:
+            at_or_left = [hj for hj, _ in heads if hj <= j]
+            if at_or_left and at_or_left[-1] in year_heads:
+                heading_of[j] = year_heads.index(at_or_left[-1])
+
+    first_heading = {}
+    for i, year in enumerate(years):
+        first_heading.setdefault(year, i)
+    columns: Dict[int, List[int]] = {}
+    for j in sorted(heading_of):
+        year = years[heading_of[j]]
+        if heading_of[j] == first_heading[year]:
+            columns.setdefault(year, []).append(j)
+    return columns
+
+
 def parse_statement_rows(
     rows: List[List[str]],
     title: Optional[str] = None,
@@ -128,8 +203,10 @@ def parse_statement_rows(
     """
     Parses raw cell rows (first cell = label) into a StatementGrid.
 
-    Periods are the distinct years found in the leading rows before the first row that
-    carries numeric values. Value tokens are mapped positionally onto those periods.
+    Periods are the distinct years found in the leading rows before the first row that carries numeric values. Each
+    row's value for a period is the one number in that period's columns (`_year_columns`); an empty column is a missing
+    value, two numbers under one period are no value (never a guess). `tokens` holds the row's numbers in the period
+    columns, or every number when the table has no periods (a note with "Current / Long-Term" columns).
     """
     periods: List[int] = []
     body_start = 0
@@ -169,18 +246,27 @@ def parse_statement_rows(
         title=title,
         scale_divisor=_detect_scale_divisor(f"{title or ''} {header_text}", context_text),
     )
+    header = [[c or "" for c in row] for row in rows[:body_start]]
+    body = [[c or "" for c in row] for row in rows[body_start:]]
+    column_heads = [[c or "" for c in row] for row in rows[:header_end]]
+    columns = _year_columns(header, column_heads, body, periods) if periods else {}
+    period_columns = sorted(j for cols in columns.values() for j in cols)
+    grid.period_columns = columns
+    width = max((len(row) for row in rows), default=0)
+    grid.column_heads = [
+        next((row[j].strip() for row in reversed(column_heads) if j < len(row) and row[j].strip()), "")
+        for j in range(width)
+    ]
 
     section: Optional[str] = None
-    for i, row in enumerate(rows[body_start:], start=body_start):
+    for i, row in enumerate(body, start=body_start):
         if not row:
             continue
-        label = (row[0] or "").strip().strip("*").strip()
-        tokens: List[float] = []
-        for cell in row[1:]:
-            tok = parse_value_token(cell)
-            if tok is None or tok is _NOT_NUMERIC:
-                continue
-            tokens.append(tok)
+        label = row[0].strip().strip("*").strip()
+        if periods:
+            tokens = [parse_value_token(row[j]) for j in period_columns if j < len(row) and _is_number(row[j])]
+        else:
+            tokens = [parse_value_token(c) for c in row[1:] if _is_number(c)]
 
         if not label and not tokens:
             continue
@@ -188,13 +274,15 @@ def parse_statement_rows(
             section = label
             grid.rows.append(
                 StatementRow(label=label, norm_label=normalize_label(label), values={},
-                             tokens=[], index=i, section=None, is_header=True)
+                             tokens=[], index=i, section=None, is_header=True, cells=row)
             )
             continue
 
         values: Dict[int, float] = {}
-        for period, tok in zip(periods, tokens):
-            values[period] = tok
+        for period, cols in columns.items():
+            numbers = [parse_value_token(row[j]) for j in cols if j < len(row) and _is_number(row[j])]
+            if len(numbers) == 1:
+                values[period] = numbers[0]
         grid.rows.append(
             StatementRow(
                 label=label,
@@ -203,7 +291,8 @@ def parse_statement_rows(
                 tokens=tokens,
                 index=i,
                 section=normalize_label(section) if section else None,
-                complete=len(tokens) >= len(periods) > 0,
+                complete=bool(periods) and all(p in values for p in periods),
+                cells=row,
             )
         )
     return grid
@@ -244,14 +333,82 @@ def _table_intro(markdown: str) -> str:
     return " ".join(intro)
 
 
+def _table_blocks(markdown: str) -> List[str]:
+    """The chunk's tables, each with the text printed above it: a statement split by a page break holds two."""
+    blocks: List[List[str]] = [[]]
+    has_rows = ended = False  # a table ends at the first line that is not a row (markdown tables hold no blank line)
+    for line in (markdown or "").splitlines():
+        stripped = line.strip()
+        is_row = stripped.startswith("|")
+        if has_rows and ended and stripped:
+            blocks.append([])
+            has_rows = ended = False
+        if is_row:
+            has_rows = True
+        elif has_rows:
+            ended = True
+        blocks[-1].append(line)
+    return ["\n".join(block) for block in blocks]
+
+
+def _is_title_table(rows: List[List[str]]) -> bool:
+    """A one- or two-cell table printing only words (a statement's name set as a table), no year or number."""
+    cells = [c for row in rows for c in row if c.strip()]
+    return (
+        bool(cells)
+        and all(sum(1 for c in row if c.strip()) <= 2 for row in rows)
+        and not any(_is_number(c) or _YEAR_RE.search(c) for c in cells)
+    )
+
+
 def parse_statement_table(
     markdown: str,
     chunk_id: Optional[str] = None,
     filing_year: Optional[int] = None,
 ) -> StatementGrid:
-    """Parses a stored markdown statement table (including legacy Col_n layouts) into a StatementGrid."""
-    title, rows = markdown_to_rows(markdown)
-    grid = parse_statement_rows(rows, title=title, context_text=_table_intro(markdown))
+    """
+    Parses a stored markdown statement chunk into one StatementGrid.
+
+    A chunk can hold several tables (a statement split by a page break, joined at ingestion). Each is read with its own
+    year header; one printed without a header is read with the previous table's header when it has as many columns,
+    else skipped with a warning; a title-only table names the statement. Row indexes run on across the tables, so
+    statement order (sections, subtotals) holds.
+    """
+    grid: Optional[StatementGrid] = None
+    title_table: Optional[str] = None
+    previous_header: List[List[str]] = []
+    offset = 0
+    for block in _table_blocks(markdown):
+        block_title, rows = markdown_to_rows(block)
+        if not rows:
+            continue
+        if _is_title_table(rows):
+            title_table = title_table or " ".join(c for row in rows for c in row if c.strip())
+            continue
+        part = parse_statement_rows(rows, title=block_title, context_text=_table_intro(block))
+        if not part.periods and grid is not None and grid.periods:
+            if not previous_header or len(previous_header[0]) != max(len(r) for r in rows):
+                logger.warning(f"parse_statement_table: chunk {chunk_id}: a table without a year header and with "
+                               f"another width than the one before it is skipped")
+                continue
+            rows = previous_header + rows
+            part = parse_statement_rows(rows, title=block_title)
+        body_start = min((r.index for r in part.rows), default=len(rows))
+        if part.periods:
+            previous_header = rows[:body_start]
+        for row in part.rows:
+            row.index += offset
+        offset += len(rows)
+        if grid is None:
+            grid = part
+        elif part.periods and not set(part.periods) & set(grid.periods):
+            logger.warning(f"parse_statement_table: chunk {chunk_id}: a table with other years is skipped")
+        else:
+            grid.rows.extend(part.rows)
+            grid.periods = grid.periods or part.periods
+    grid = grid or StatementGrid(periods=[])
+    grid.title = grid.title or title_table
+    grid.intro = _table_intro(markdown)
     grid.chunk_id = chunk_id
     grid.filing_year = filing_year
     return grid

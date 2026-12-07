@@ -31,17 +31,35 @@ class _Terms:
 def _total_debt(fact: FactLookup) -> Optional[SecAnswer]:
     """Borrowings due within a year plus borrowings due later; finance and operating leases are left out.
 
-    Due within a year: `DebtCurrent` when filed, else commercial paper + short-term borrowings + the current
-    part of long-term debt. Due later: `LongTermDebtNoncurrent` when filed, else `LongTermDebt` less its
-    current part when that is filed, else `LongTermDebt` alone (TSLA files only the later part under it).
+    Due within a year: `DebtCurrent` when filed, else commercial paper + short-term borrowings (or other short-term
+    borrowings) + the current part of long-term debt (or of long-term debt filed with its finance leases, less the
+    lease part), an amount filed under two of those tags counted once. Due later:
+    `LongTermDebtNoncurrent` when filed, else `LongTermDebt` less its current part when that is filed (TSLA files
+    only the later part under it), else long-term debt filed with its finance leases less the finance-lease part,
+    else long-term notes payable.
     """
     terms = _Terms(fact)
+    current_part = "LongTermDebtCurrent"  # the tag the current part of long-term debt was filed under
     if not terms.add("DebtCurrent"):
-        for tag in ("CommercialPaper", "ShortTermBorrowings", "LongTermDebtCurrent"):
-            terms.add(tag)
-    if not terms.add("LongTermDebtNoncurrent") and terms.add("LongTermDebt"):
+        added: List[float] = []
+        for tags in (("CommercialPaper",), ("ShortTermBorrowings", "OtherShortTermBorrowings"),
+                     ("LongTermDebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent")):
+            tag, found = next(((t, fact(t)) for t in tags if fact(t) is not None), (None, None))
+            if found is not None and found.value not in added:  # one amount filed under two tags
+                terms.add(tag)
+                added.append(found.value)
+                if tag == "LongTermDebtAndCapitalLeaseObligationsCurrent":
+                    current_part = tag
+                    terms.add("FinanceLeaseLiabilityCurrent", sign=-1)
+    if terms.add("LongTermDebtNoncurrent"):
+        pass
+    elif terms.add("LongTermDebt"):
         # `LongTermDebt` includes its current part when the filer also tags that part separately.
-        terms.add("LongTermDebtCurrent", sign=-1)
+        terms.add(current_part, sign=-1)
+    elif terms.add("LongTermDebtAndCapitalLeaseObligations"):
+        terms.add("FinanceLeaseLiabilityNoncurrent", sign=-1)
+    else:
+        terms.add("LongTermNotesPayable")
     return terms.answer()
 
 

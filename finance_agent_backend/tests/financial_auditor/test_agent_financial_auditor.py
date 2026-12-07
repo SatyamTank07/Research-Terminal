@@ -23,6 +23,7 @@ AGENT_MODULE = "app.agents.specialized.financial_auditor.agent_financial_auditor
 FETCH = f"{AGENT_MODULE}.fetch_statement_tables"
 FOOTNOTES = f"{AGENT_MODULE}.fetch_footnote_tables"
 DEBT_NOTES = f"{AGENT_MODULE}.fetch_debt_note_tables"
+SUPPORTING = f"{AGENT_MODULE}.fetch_supporting_tables"
 COMPLETE = f"{AGENT_MODULE}.complete_once"
 
 SUMMARY = (
@@ -78,6 +79,7 @@ def _run(reply=None, tables=None, footnotes=(), transcription=None, judge_error=
     with patch(FETCH, return_value=tsla_payloads() if tables is None else tables), \
             patch(FOOTNOTES, return_value=list(footnotes)), \
             patch(DEBT_NOTES, return_value=list(debt_notes)), \
+            patch(SUPPORTING, return_value=[]), \
             patch.object(FinancialAuditorAgent, "_run_judgement_llm", **judge_kwargs) as judge, \
             patch.object(FinancialAuditorAgent, "_run_transcription_llm",
                          return_value=json.dumps(transcription or {})) as transcribe, \
@@ -244,6 +246,7 @@ class TestJudgeEvidence(unittest.TestCase):
         with patch(FETCH, return_value=tsla_payloads()), \
                 patch(FOOTNOTES, return_value=[]) as footnotes, \
                 patch(DEBT_NOTES, return_value=[]), \
+                patch(SUPPORTING, return_value=[]), \
                 patch.object(FinancialAuditorAgent, "_run_judgement_llm", return_value=_reply()):
             FinancialAuditorAgent().audit(ticker="TSLA", fiscal_year=2025)
         self.assertEqual(footnotes.call_args.args, ("TSLA", 2025, {"tsla-is", "tsla-bs", "tsla-cf"}))

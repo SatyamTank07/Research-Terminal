@@ -35,7 +35,7 @@ class FileTests(unittest.TestCase):
     def test_the_file_holds_the_score_and_one_case_per_line(self):
         text = to_json(baseline(case("AMZN", "total_debt", Band.PASS), case("AMZN", "cash_and_equivalents", Band.MAJOR)))
 
-        self.assertEqual(json.loads(text)["score"], {"pct": 50.0, "passed": 1, "graded": 2, "no_key": 0})
+        self.assertEqual(json.loads(text)["score"], {"pct": 50.0, "passed": 1, "graded": 2, "no_key": 0, "accepted": 0})
         self.assertEqual(sum('"field": ' in line for line in text.splitlines()), 2)
         self.assertEqual(len([line for line in text.splitlines() if '"field": "total_debt"' in line]), 1)
 

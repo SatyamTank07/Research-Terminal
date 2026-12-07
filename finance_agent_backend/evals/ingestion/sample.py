@@ -5,7 +5,7 @@ re-ingest closes the work. Each one is the company's year with the most Layer 0 
 2026-12-03, so every fix has filings it should move; WMT 2025 was clean and is the control. The list stays the same
 for the whole fix series so each diff compares like with like.
 
-It also says which companies a scorecard run covers: the eval set by default, the holdout only on request.
+It also says which companies a scorecard run covers: the eval set by default, the dev set or the holdout on request.
 """
 
 from typing import Iterable, List, Set, Tuple
@@ -37,14 +37,21 @@ def in_sample(filings: Iterable[StoredFiling]) -> List[StoredFiling]:
     return [f for f in filings if (f.ticker, f.fiscal_year) in wanted]
 
 
-def scope_tickers(holdout: bool) -> Set[str]:
-    """The companies a scorecard run covers: the eval set, or only the holdout (`--holdout`)."""
-    from evals.ingest_eval_set import EVAL_SET, HOLDOUT  # ingest_eval_set imports this module
+def scope_tickers(scope: str = "eval") -> Set[str]:
+    """The companies a scorecard run covers: "eval" (the eval set), "dev" (`--dev`) or "holdout" (`--holdout`)."""
+    from evals.ingest_eval_set import DEV_SET, EVAL_SET, HOLDOUT  # ingest_eval_set imports this module
 
-    return set(HOLDOUT if holdout else EVAL_SET)
+    return set({"eval": EVAL_SET, "dev": DEV_SET, "holdout": HOLDOUT}[scope])
 
 
-def in_scope(filings: Iterable[StoredFiling], holdout: bool) -> List[StoredFiling]:
+def run_scope(dev: bool, holdout: bool) -> str:
+    """The scope the `--dev` / `--holdout` flags of a scorecard run name; both at once is refused."""
+    if dev and holdout:
+        raise SystemExit("--dev and --holdout are separate sets: pick one.")
+    return "dev" if dev else "holdout" if holdout else "eval"
+
+
+def in_scope(filings: Iterable[StoredFiling], scope: str = "eval") -> List[StoredFiling]:
     """The filings of the companies a scorecard run covers, in their given order."""
-    tickers = scope_tickers(holdout)
+    tickers = scope_tickers(scope)
     return [f for f in filings if f.ticker in tickers]

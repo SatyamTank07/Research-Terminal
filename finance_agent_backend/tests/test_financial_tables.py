@@ -1,13 +1,14 @@
 """Unit tests for the Item 8 statement-table parser (`app/services/financial_tables.py`).
 
-Validates legacy `Col_n` markdown (split `$` cells, colspan drift), date headers, clean rendering
-round trips and raw ingestion grid rows.
+Validates stored compact-grid tables (a real filer's statements and made-up filers' layouts), date headers, clean
+rendering round trips and raw ingestion grid rows.
 """
 
 import unittest
 
 from app.services.financial_tables import (
     is_well_formed,
+    normalize_label,
     parse_statement_rows,
     parse_statement_table,
     parse_value_token,
@@ -71,7 +72,7 @@ class TestFinancialTableParsing(unittest.TestCase):
         )
         self.assertEqual(scale("Lease balances were as follows:\n\n| | 2031 |\n| :--- | :--- |\n| Operating | 391 |"), 1.0)
 
-    def test_02_legacy_income_statement_periods_and_alignment(self):
+    def test_02_stored_income_statement_periods_and_alignment(self):
         grid = parse_statement_table(TSLA_FY2025_INCOME_STATEMENT)
         self.assertEqual(grid.periods, [2025, 2024, 2023])
         self.assertTrue(is_well_formed(grid))
@@ -113,6 +114,213 @@ class TestFinancialTableParsing(unittest.TestCase):
         vals = {r.norm_label: r.values for r in grid.value_rows}
         self.assertEqual(vals["total revenues"], {2025: 100.0, 2024: 90.0})
         self.assertEqual(vals["net income"], {2025: -5.0, 2024: 7.0})
+
+
+def _md(*rows: str) -> str:
+    """A stored compact-grid table: the first row is the markdown header, then the separator, then the rest."""
+    width = rows[0].count("|") - 1
+    return "\n".join([rows[0], "|" + " :--- |" * width, *rows[1:]])
+
+
+def _values(grid):
+    return {r.norm_label: r.values for r in grid.value_rows}
+
+
+class TestLabelCleanUp(unittest.TestCase):
+    """Annotations printed on a line item are not part of its name."""
+
+    def test_note_references_are_dropped(self):
+        self.assertEqual(normalize_label("Cash and cash equivalents (Notes 1 and 2)"), "cash and cash equivalents")
+        self.assertEqual(normalize_label("Provision for taxes on income (Note 8)"), "provision for taxes on income")
+        self.assertEqual(normalize_label("Goodwill (Notes 3, 5 and 12)"), "goodwill")
+
+    def test_an_allowance_clause_is_dropped(self):
+        self.assertEqual(
+            normalize_label("Trade receivables, net of allowances for doubtful accounts of $16 and of $23 , respectively"),
+            "trade receivables",
+        )
+        self.assertEqual(normalize_label("Receivables, less allowance for credit losses of $5"), "receivables")
+
+    def test_numbers_inside_a_caption_stay(self):
+        caption = "Common stock, $0.01 par value; 3,751 and 3,216 shares issued and outstanding"
+        self.assertEqual(normalize_label(caption), caption.lower())
+
+
+class TestColumnAwareReading(unittest.TestCase):
+    """Each value is read from its year's column: years and value columns are paired by order (made-up filers)."""
+
+    def test_a_note_reference_column_is_never_a_year(self):
+        grid = parse_statement_table(_md(
+            "| (millions of dollars) | Note Reference Number | 2031 | 2030 | 2029 |",
+            "| Sales | 3 | 323,905 | 339,247 | 334,697 |",
+            "| Other income |  | 3,269 | 4,144 | 3,500 |",
+            "| Income tax expense | 15 | 11,504 | 13,810 | 15,429 |",
+        ))
+        self.assertEqual(grid.periods, [2031, 2030, 2029])
+        self.assertEqual(_values(grid)["income tax expense"], {2031: 11504.0, 2030: 13810.0, 2029: 15429.0})
+        self.assertEqual(grid.value_rows[0].tokens, [323905.0, 339247.0, 334697.0])
+        self.assertTrue(is_well_formed(grid))
+
+    def test_an_unlabelled_note_column_left_of_the_years_gets_no_year(self):
+        grid = parse_statement_table(_md(
+            "|  |  | 2031 | 2030 |",
+            "| Sales | 7 | 100 | 90 |",
+            "| Cost of sales |  | 50 | 40 |",
+        ))
+        self.assertEqual(_values(grid)["sales"], {2031: 100.0, 2030: 90.0})
+
+    def test_change_and_percent_columns_are_skipped(self):
+        grid = parse_statement_table(_md(
+            "|  | 2031 | Change | 2030 | Change | 2029 |",
+            "| Northern region | $178,353 | 7% | $167,045 | 3% | $162,560 |",
+            "| Southern region | 101,328 | (1)% | 102,300 | 4% | 98,410 |",
+        ))
+        self.assertEqual(grid.periods, [2031, 2030, 2029])
+        self.assertEqual(_values(grid)["southern region"], {2031: 101328.0, 2030: 102300.0, 2029: 98410.0})
+        self.assertTrue(all(r.complete for r in grid.value_rows))
+
+    def test_a_percent_column_under_each_year_is_never_the_amount(self):
+        # A second header row names an amount and a percent-of-sales column under each year.
+        grid = parse_statement_table(_md(
+            "|  | January 30, 2032 |  | January 31, 2031 |  |",
+            "| Current Earnings | Amount | % Sales | Amount | % Sales |",
+            "| Net sales | $86,286 | 100.00% | $83,674 | 100.00% |",
+            "| Operating income | 10,153 | 11.77 | 10,466 | 12.51 |",
+        ))
+        self.assertEqual(grid.periods, [2032, 2031])
+        self.assertEqual(_values(grid)["operating income"], {2032: 10153.0, 2031: 10466.0})
+        self.assertEqual(grid.value_rows[0].tokens, [86286.0, 83674.0])
+
+    def test_a_blank_cell_stays_blank_and_never_takes_a_neighbour(self):
+        grid = parse_statement_table(_md(
+            "|  | 2031 | 2030 | 2029 |",
+            "| Revenue | 500 | 450 | 400 |",
+            "| Goodwill impairment |  | 25 |  |",
+            "| Restructuring | $— | 12 | ( 7 ) |",
+        ))
+        rows = {r.norm_label: r for r in grid.value_rows}
+        self.assertEqual(rows["goodwill impairment"].values, {2030: 25.0})
+        self.assertFalse(rows["goodwill impairment"].complete)
+        self.assertEqual(rows["restructuring"].values, {2031: 0.0, 2030: 12.0, 2029: -7.0})
+
+    def test_a_year_row_printed_without_its_label_cell_is_read_over_its_values(self):
+        # The year row has no label cell, so every year is stored one column left of its numbers.
+        grid = parse_statement_table(_md(
+            "|  | Home plans |  | Foreign plans |  |",
+            "| 2031 | 2030 | 2031 | 2030 |  |",
+            "| Service cost | 517 | 499 | 324 | 338 |",
+            "| Interest cost | 677 | 671 | 842 | 823 |",
+        ))
+        self.assertEqual(grid.periods, [2031, 2030])
+        self.assertEqual(_values(grid)["service cost"], {2031: 517.0, 2030: 499.0})
+
+    def test_years_spanning_two_value_columns_each_are_read_by_group(self):
+        # An equity statement: each year covers a shares column and a dollars column.
+        grid = parse_statement_table(_md(
+            "| 2031 |  |  |  | 2030 |  |  |",
+            "| Stock compensation expense |  | 206 |  |  | 194 |  |",
+            "| Ending balance | ( 322.3 ) | ( 43,029 ) |  | ( 307.8 ) | ( 39,378 ) |  |",
+        ))
+        rows = {r.norm_label: r for r in grid.value_rows}
+        self.assertEqual(rows["stock compensation expense"].values, {2031: 206.0, 2030: 194.0})
+        # Two numbers under one year: no guess is made, the numbers stay in the row's tokens.
+        self.assertEqual(rows["ending balance"].values, {})
+        self.assertEqual(rows["ending balance"].tokens, [-322.3, -43029.0, -307.8, -39378.0])
+
+    def test_a_parenthesized_number_stored_one_column_off_still_reads_under_its_year(self):
+        # How the grid stores a year spanning "$" + number and "(338" + ")": the two shapes land in neighbouring columns.
+        grid = parse_statement_table(_md(
+            "|  |  | 2031 |  | 2030 |",
+            "| Total revenues |  | $94,827 |  | $97,690 |",
+            "| Interest expense | (338) |  | (350) |  |",
+        ))
+        self.assertEqual(_values(grid)["total revenues"], {2031: 94827.0, 2030: 97690.0})
+        self.assertEqual(_values(grid)["interest expense"], {2031: -338.0, 2030: -350.0})
+
+    def test_oldest_year_first_is_read_by_column(self):
+        grid = parse_statement_table(_md(
+            "|  | 2029 | 2030 | 2031 |",
+            "| Net sales | 80 | 90 | 100 |",
+        ))
+        self.assertEqual(_values(grid)["net sales"], {2029: 80.0, 2030: 90.0, 2031: 100.0})
+
+    def test_a_two_row_header_and_date_captions(self):
+        grid = parse_statement_table(_md(
+            "|  | Year Ended |  |",
+            "|  | December 31, 2031 | December 31, 2030 |",
+            "| Cash and cash equivalents | $1,250 | $980 |",
+        ))
+        self.assertEqual(grid.periods, [2031, 2030])
+        self.assertEqual(_values(grid)["cash and cash equivalents"], {2031: 1250.0, 2030: 980.0})
+
+    def test_a_note_without_year_columns_keeps_its_numbers_and_invents_no_period(self):
+        grid = parse_statement_table(_md(
+            "|  | Current | Long-Term | Total |",
+            "| Term loan | 50 | 450 | 500 |",
+        ))
+        self.assertEqual(grid.periods, [])
+        self.assertEqual(grid.value_rows[0].values, {})
+        self.assertEqual(grid.value_rows[0].tokens, [50.0, 450.0, 500.0])
+
+
+class TestChunksHoldingSeveralTables(unittest.TestCase):
+    """A statement split by a page break is stored as one chunk holding each half's table (made-up filers)."""
+
+    FIRST_HALF = _md(
+        "| 2031 |  | 2030 |  |",
+        "|  | (Dollars in millions) |  |  |",
+        "| Net cash provided by operating activities | 6,408 |  | 6,097 |",
+        "| Capital expenditures | ( 986 ) |  | ( 871 ) |",
+    )
+
+    def test_each_half_is_read_with_its_own_year_header(self):
+        second_half = _md(
+            "|  | 2031 | 2030 |",
+            "| Cash dividends paid | ( 2,976 ) | ( 2,902 ) |",
+            "| Net cash used for financing activities | ( 1,953 ) | 6,839 |",
+        )
+        grid = parse_statement_table(
+            f"STATEMENT OF CASH FLOWS\n\n### Years Ended December 31,\n\n{self.FIRST_HALF}\n\n"
+            f"### Years Ended December 31,\n\n{second_half}"
+        )
+        self.assertEqual(grid.periods, [2031, 2030])
+        values = _values(grid)
+        self.assertEqual(values["capital expenditures"], {2031: -986.0, 2030: -871.0})
+        self.assertEqual(values["cash dividends paid"], {2031: -2976.0, 2030: -2902.0})
+        self.assertNotIn("", values)  # the second header row is never read as a body row
+        indexes = [r.index for r in grid.rows]
+        self.assertEqual(indexes, sorted(indexes))  # statement order runs on across the halves
+
+    def test_a_continuation_without_a_header_uses_the_previous_columns_when_it_has_as_many(self):
+        continuation = _md(
+            "| Cash dividends paid | ( 2,976 ) |  | ( 2,902 ) |",
+            "| Repurchases of common stock | ( 3,804 ) |  | ( 1,655 ) |",
+        )
+        grid = parse_statement_table(f"{self.FIRST_HALF}\n\n{continuation}")
+        self.assertEqual(_values(grid)["repurchases of common stock"], {2031: -3804.0, 2030: -1655.0})
+
+    def test_a_continuation_with_another_width_and_no_header_is_skipped(self):
+        continuation = _md(
+            "| Cash dividends paid | ( 2,976 ) | ( 2,902 ) |",
+        )
+        with self.assertLogs("finance_agent.financial_tables", level="WARNING"):
+            grid = parse_statement_table(f"{self.FIRST_HALF}\n\n{continuation}")
+        self.assertNotIn("cash dividends paid", _values(grid))
+        self.assertIn("capital expenditures", _values(grid))
+
+    def test_a_title_only_table_names_the_statement(self):
+        title_table = _md("| CONSOLIDATED STATEMENTS OF CASH FLOWS |")
+        grid = parse_statement_table(f"{title_table}\n\n{self.FIRST_HALF}")
+        self.assertEqual(grid.title, "CONSOLIDATED STATEMENTS OF CASH FLOWS")
+        self.assertEqual(grid.periods, [2031, 2030])
+        self.assertNotIn("consolidated statements of cash flows", _values(grid))
+
+    def test_the_unit_in_the_sentence_before_the_first_table_still_scales_it(self):
+        grid = parse_statement_table(
+            "Cash flows were as follows (in thousands):\n\n"
+            + _md("|  | 2031 | 2030 |", "| Net cash provided by operating activities | 6,408 | 6,097 |")
+        )
+        self.assertEqual(grid.scale_divisor, 1000.0)
 
 
 if __name__ == "__main__":

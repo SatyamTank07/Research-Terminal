@@ -7,9 +7,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from evals import ingest_eval_set
-from evals.ingest_eval_set import EVAL_SET, HOLDOUT
+from evals.ingest_eval_set import DEV_SET, EVAL_SET, HOLDOUT
 from evals.ingestion import sample as module
-from evals.ingestion.sample import SAMPLE, in_sample, in_scope
+from evals.ingestion.sample import SAMPLE, in_sample, in_scope, run_scope
 from evals.ingestion.stored import StoredFiling
 
 
@@ -114,26 +114,37 @@ class ReingestSomeTests(unittest.TestCase):
 
 
 class HoldoutScopeTests(unittest.TestCase):
-    def test_the_holdout_never_overlaps_the_eval_set(self):
+    def test_the_eval_set_dev_set_and_holdout_never_overlap(self):
         self.assertEqual(set(HOLDOUT) & set(EVAL_SET), set())
-        self.assertEqual(len(HOLDOUT), 6)
+        self.assertEqual(set(DEV_SET) & set(EVAL_SET), set())
+        self.assertEqual(set(HOLDOUT) & set(DEV_SET), set())
+        self.assertEqual((len(DEV_SET), len(HOLDOUT)), (6, 6))
 
-    def test_scorecards_score_the_eval_set_by_default_and_the_holdout_on_request(self):
-        filings = [stored("WMT", 2025), stored("GE", 2025), stored("XYZ", 2025)]
+    def test_scorecards_score_the_eval_set_by_default_and_the_dev_set_or_holdout_on_request(self):
+        filings = [stored("WMT", 2025), stored("GE", 2025), stored("COST", 2025), stored("XYZ", 2025)]
 
-        self.assertEqual([f.ticker for f in in_scope(filings, holdout=False)], ["WMT"])
-        self.assertEqual([f.ticker for f in in_scope(filings, holdout=True)], ["GE"])
+        self.assertEqual([f.ticker for f in in_scope(filings)], ["WMT"])
+        self.assertEqual([f.ticker for f in in_scope(filings, "dev")], ["GE"])
+        self.assertEqual([f.ticker for f in in_scope(filings, "holdout")], ["COST"])
 
-    def test_a_holdout_run_cannot_be_saved_as_either_baseline(self):
+    def test_the_scope_flags_name_one_set(self):
+        self.assertEqual(run_scope(dev=False, holdout=False), "eval")
+        self.assertEqual(run_scope(dev=True, holdout=False), "dev")
+        self.assertEqual(run_scope(dev=False, holdout=True), "holdout")
+        with self.assertRaises(SystemExit):
+            run_scope(dev=True, holdout=True)
+
+    def test_a_dev_or_holdout_run_cannot_be_saved_as_either_baseline(self):
         from evals.extraction import scorecard as extraction
         from evals.ingestion import scorecard as ingestion
 
         for module in (ingestion, extraction):
-            with self.subTest(module=module.__name__):
-                with patch.object(sys, "argv", ["scorecard", "--holdout", "--save-baseline"]):
-                    with self.assertRaises(SystemExit) as stop:
-                        module.main()
-                self.assertIn("full run", str(stop.exception))
+            for flag in ("--dev", "--holdout"):
+                with self.subTest(module=module.__name__, flag=flag):
+                    with patch.object(sys, "argv", ["scorecard", flag, "--save-baseline"]):
+                        with self.assertRaises(SystemExit) as stop:
+                            module.main()
+                    self.assertIn("full run", str(stop.exception))
 
 
 class ScorecardSampleTests(unittest.TestCase):

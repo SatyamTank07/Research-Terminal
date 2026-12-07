@@ -133,10 +133,10 @@ class TestTeslaExtraction(unittest.TestCase):
 class TestCrossFilingDifferences(unittest.TestCase):
     def test_01_latest_filing_precedence_and_restatement_candidates(self):
         payloads = tsla_payloads()
-        older_is = TSLA_FY2025_INCOME_STATEMENT.replace("| 2025 | Col_3 | 2024 | Col_5 | 2023 |",
-                                                        "| 2024 | Col_3 | 2023 | Col_5 | 2022 |")
+        older_is = TSLA_FY2025_INCOME_STATEMENT.replace("|  | 2025 | 2024 | 2023 |",
+                                                        "|  | 2024 | 2023 | 2022 |")
         # Prior filing reported FY2024 revenue differently (simulated reclassification).
-        older_is = older_is.replace("| Total revenues | 94,827 |  |  | 97,690 |", "| Total revenues | 97,000 |  |  | 97,690 |")
+        older_is = older_is.replace("| Total revenues | 94,827 | 97,690 |", "| Total revenues | 97,000 | 97,690 |")
         payloads["income_statement"].append({"chunk_id": "tsla-is-2024", "fiscal_year": 2024,
                                              "statement_type": "income_statement", "table_markdown": older_is})
         result = extract_audit_inputs(build_statement_grids(payloads), 2025, [2023, 2024, 2025])
@@ -378,6 +378,566 @@ class TestSecondFilerVocabulary(unittest.TestCase):
         audit = build_audit_from_inputs(result.to_tool_kwargs())
         self.assertEqual(audit["balance_sheet"]["net_debt"], -33763.0)
         self.assertEqual(audit["balance_sheet"]["share_count_source"], "weighted_average_diluted")
+
+
+def _balance_fields(rows, year=2031):
+    """Balance-sheet fields our extraction reads from a made-up two-year balance sheet (`rows`: label, value, value)."""
+    md = "\n".join(["|  | December 31, 2031 | December 31, 2030 |", "| :--- | :--- | :--- |"]
+                   + [f"| {label} | {a} | {b} |" for label, a, b in rows])
+    payloads = {"balance_sheet": [{"chunk_id": "bs", "fiscal_year": year, "table_markdown": md}]}
+    return extract_audit_inputs(build_statement_grids(payloads), year, [year - 1, year]).balance[year]
+
+
+def _income_fields(rows, year=2031):
+    """Annual fields our extraction reads from a made-up two-year income statement (`rows`: label, value, value)."""
+    md = "\n".join(["|  | 2031 | 2030 |", "| :--- | :--- | :--- |"]
+                   + [f"| {label} | {a} | {b} |" for label, a, b in rows])
+    payloads = {"income_statement": [{"chunk_id": "is", "fiscal_year": year, "table_markdown": md}]}
+    return extract_audit_inputs(build_statement_grids(payloads), year, [year - 1, year]).annual[year]
+
+
+class TestTopLinePretaxAndNetIncomeNames(unittest.TestCase):
+    """Revenue is the sales / revenue caption (S-X 5-03 caption 1), never a total that adds other income to it."""
+
+    def test_a_profit_vocabulary_filer(self):
+        fields = _income_fields([
+            ("Sales of Machinery and Energy", "60,000", "58,000"),
+            ("Revenues of Financial Products", "4,000", "3,800"),
+            ("Total sales and revenues", "64,000", "61,800"),
+            ("Selling, general and administrative expenses", "6,000", "5,800"),
+            ("Consolidated profit before taxes", "13,000", "12,000"),
+            ("Profit of consolidated companies", "10,000", "9,500"),
+            ("Equity in profit (loss) of affiliated companies", "300", "250"),
+            ("Profit of consolidated and affiliated companies", "10,300", "9,750"),
+            ("Less: Profit attributable to noncontrolling interests", "10", "8"),
+            ("Profit (attributable to common shareholders)", "10,290", "9,742"),
+        ])
+        self.assertEqual(fields["revenue"], 64000.0)
+        self.assertEqual(fields["pretax_income"], 13000.0)
+        self.assertEqual(fields["net_income_total"], 10300.0)
+        self.assertEqual(fields["net_income"], 10290.0)
+
+    def test_sales_win_over_a_total_that_adds_other_income(self):
+        fields = _income_fields([
+            ("Sales and other operating revenues", "196,913", "200,949"),
+            ("Income from equity affiliates", "4,000", "5,000"),
+            ("Other income", "1,000", "900"),
+            ("Total revenues and other income", "201,913", "206,849"),
+        ])
+        self.assertEqual(fields["revenue"], 196913.0)
+
+    def test_a_bare_total_under_a_revenues_heading(self):
+        fields = _income_fields([
+            ("Net sales and revenues", "", ""),
+            ("Net sales", "38,917", "44,759"),
+            ("Finance and interest income", "5,600", "5,800"),
+            ("Other income", "1,167", "1,277"),
+            ("Total", "45,684", "51,836"),
+            ("Costs and expenses", "", ""),
+            ("Cost of sales", "28,000", "31,000"),
+            ("Total", "38,000", "41,000"),
+        ])
+        self.assertEqual(fields["revenue"], 45684.0)
+
+    def test_a_total_with_other_income_is_used_when_nothing_else_is_printed(self):
+        fields = _income_fields([("Total revenues and other income", "201,913", "206,849")])
+        self.assertEqual(fields["revenue"], 201913.0)
+
+    def test_operating_revenues_sales_to_customers_and_consolidated_net_income(self):
+        fields = _income_fields([
+            ("Net Operating Revenues", "47,941", "47,061"),
+            ("Income before income taxes", "15,000", "14,000"),
+            ("Consolidated Net Income", "13,137", "10,649"),
+            ("Less: Net income attributable to noncontrolling interests", "37", "18"),
+            ("Net Income Attributable to Shareowners of The Example Company", "13,100", "10,631"),
+        ])
+        self.assertEqual(fields["revenue"], 47941.0)
+        self.assertEqual(fields["net_income_total"], 13137.0)
+        self.assertEqual(fields["net_income"], 13100.0)
+        self.assertEqual(_income_fields([("Sales to customers", "94,193", "88,821")])["revenue"], 94193.0)
+
+    def test_pre_tax_earnings_and_net_income_before_allocation(self):
+        fields = _income_fields([
+            ("Net sales", "86,286", "83,674"),
+            ("Pre-tax earnings", "8,747", "9,153"),
+            ("Net income before allocation to noncontrolling interests", "7,812", "8,062"),
+            ("Consolidated net income attributable to Example", "7,700", "8,000"),
+        ])
+        self.assertEqual(fields["pretax_income"], 8747.0)
+        self.assertEqual(fields["net_income_total"], 7812.0)
+        self.assertEqual(fields["net_income"], 7700.0)
+
+    def test_the_noncontrolling_share_is_never_the_company_net_income(self):
+        fields = _income_fields([
+            ("Revenues", "1,000", "900"),
+            ("Net income attributable to noncontrolling interests", "12", "10"),
+        ])
+        self.assertNotIn("net_income", fields)
+        self.assertNotIn("net_income_total", fields)
+
+
+class TestEquityAndNoncontrollingInterestNames(unittest.TestCase):
+    """Parent equity is the owners' line, not the group total; NCI is every noncontrolling line the filer prints."""
+
+    ASSETS = [("Total assets", "300,000", "280,000")]
+
+    def test_a_company_named_parent_line_wins_over_the_group_total(self):
+        fields = _balance_fields(self.ASSETS + [
+            ("Total liabilities", "190,000", "180,000"),
+            ("Redeemable noncontrolling interest", "293", "271"),
+            ("Total Example shareholders' equity", "99,617", "91,013"),
+            ("Nonredeemable noncontrolling interest", "6,270", "6,408"),
+            ("Total shareholders' equity", "105,887", "97,421"),
+            ("Total liabilities, redeemable noncontrolling interest, and shareholders' equity", "300,000", "280,000"),
+        ])
+        self.assertEqual(fields["stockholders_equity"], 99617.0)
+        self.assertEqual(fields["noncontrolling_interests"], 6563.0)  # redeemable NCI folded in (293 + 6,270)
+        self.assertEqual(fields["redeemable_noncontrolling_interests"], 293.0)
+
+    def test_equity_attributable_to_owners_and_to_noncontrolling_interests(self):
+        fields = _balance_fields(self.ASSETS + [
+            ("Equity Attributable to Shareowners of The Example Company", "32,169", "24,856"),
+            ("Equity attributable to noncontrolling interests", "2,106", "1,516"),
+            ("Total Equity", "34,275", "26,372"),
+        ])
+        self.assertEqual(fields["stockholders_equity"], 32169.0)
+        self.assertEqual(fields["noncontrolling_interests"], 2106.0)
+
+    def test_a_company_share_of_equity_and_an_annotated_noncontrolling_line(self):
+        fields = _balance_fields(self.ASSETS + [
+            ("Example share of equity", "259,386", "263,705"),
+            ("Noncontrolling interests (includes redeemable noncontrolling interests of $64 and $87)", "7,240", "7,295"),
+            ("Total equity", "266,626", "271,000"),
+        ])
+        self.assertEqual(fields["stockholders_equity"], 259386.0)
+        self.assertEqual(fields["noncontrolling_interests"], 7240.0)
+
+    def test_without_noncontrolling_interests_the_total_is_the_owners_equity(self):
+        fields = _balance_fields(self.ASSETS + [
+            ("Total liabilities", "200,000", "190,000"),
+            ("Total stockholders' equity", "100,000", "90,000"),
+            ("Total liabilities and stockholders' equity", "300,000", "280,000"),
+        ])
+        self.assertEqual(fields["stockholders_equity"], 100000.0)
+        self.assertNotIn("noncontrolling_interests", fields)
+
+
+class TestWorkingCapitalNames(unittest.TestCase):
+    """Receivables, payables and inventories under the names filers print."""
+
+    def test_trade_wording_and_a_total_under_inventory_components(self):
+        fields = _balance_fields([
+            ("Cash and cash equivalents", "1,000", "900"),
+            ("Receivables – trade and other", "9,310", "8,856"),
+            ("Inventories:", "", ""),
+            ("Raw materials", "7,434", "6,681"),
+            ("Finished goods", "8,725", "8,329"),
+            ("Total inventories", "16,159", "15,010"),
+            ("Total current assets", "26,469", "24,766"),
+            ("Total assets", "90,000", "85,000"),
+            ("Trade payables", "417", "361"),
+            ("Total current liabilities", "9,000", "8,000"),
+        ])
+        self.assertEqual(fields["accounts_receivable"], 9310.0)
+        self.assertEqual(fields["inventories"], 16159.0)
+        self.assertEqual(fields["accounts_payable"], 417.0)
+
+    def test_trade_accounts_payable_and_merchandise_inventory(self):
+        fields = _balance_fields([
+            ("Merchandise inventory - net", "17,300", "17,409"),
+            ("Total assets", "45,000", "43,000"),
+            ("Trade accounts payable", "6,710", "10,742"),
+        ])
+        self.assertEqual(fields["inventories"], 17300.0)
+        self.assertEqual(fields["accounts_payable"], 6710.0)
+
+
+class TestTaxInterestOperatingAndCurrentTotalNames(unittest.TestCase):
+    def test_tax_interest_and_operating_earnings_wording(self):
+        fields = _income_fields([
+            ("Net sales", "60,000", "58,000"),
+            ("Operating earnings", "15,075", "12,000"),
+            ("Interest expense, net of portion capitalized", "772", "755"),
+            ("Earnings before provision for taxes on income", "14,000", "11,000"),
+            ("Provision/(benefit) for taxes on income", "(1,115)", "2,621"),
+        ])
+        self.assertEqual(fields["operating_income"], 15075.0)
+        self.assertEqual(fields["interest_expense"], 772.0)
+        self.assertEqual(fields["income_tax_expense"], -1115.0)
+        self.assertEqual(_income_fields([("Net sales", "1,000", "900"), ("Tax expense", "120", "110")])["income_tax_expense"],
+                         120.0)
+
+    def test_the_tax_sign_is_kept_when_neither_reading_ties_to_net_income(self):
+        # Net income holds a large gain from discontinued operations, so neither sign of tax ties out to it.
+        fields = _income_fields([
+            ("Sales to customers", "85,159", "79,990"),
+            ("Earnings before provision for taxes on income", "15,062", "19,359"),
+            ("Provision for taxes on income", "1,736", "2,989"),
+            ("Net earnings from discontinued operations, net of tax", "21,827", "1,571"),
+            ("Net earnings", "35,153", "17,941"),
+        ])
+        self.assertEqual(fields["income_tax_expense"], 1736.0)
+
+    def test_a_benefit_positive_tax_line_is_turned_when_that_ties_to_net_income(self):
+        fields = _income_fields([
+            ("Revenues", "1,000", "900"),
+            ("Income before income taxes", "200", "180"),
+            ("Provision for income taxes", "(50)", "(45)"),
+            ("Net income", "150", "135"),
+        ])
+        self.assertEqual(fields["income_tax_expense"], 50.0)
+
+    def test_net_interest_and_other_taxes_are_never_these_lines(self):
+        fields = _income_fields([
+            ("Net sales", "1,000", "900"),
+            ("Taxes other than income taxes", "40", "38"),
+            ("Interest expense, net", "25", "20"),
+        ])
+        self.assertNotIn("income_tax_expense", fields)
+        self.assertNotIn("interest_expense", fields)
+
+    def test_a_bare_current_subtotal_that_carries_values(self):
+        fields = _balance_fields([
+            ("Cash and cash equivalents", "12,000", "11,000"),
+            ("Current receivables", "16,000", "15,000"),
+            ("Current assets", "40,596", "38,000"),
+            ("Total assets", "130,000", "125,000"),
+            ("Accounts payable", "9,000", "8,500"),
+            ("Current liabilities", "38,980", "36,000"),
+        ])
+        self.assertEqual(fields["current_assets"], 40596.0)
+        self.assertEqual(fields["current_liabilities"], 38980.0)
+
+
+def _cash_flow_fields(rows, year=2031):
+    """Annual fields our extraction reads from a made-up two-year cash flow statement (`rows`: label, value, value)."""
+    md = "\n".join(["|  | 2031 | 2030 |", "| :--- | :--- | :--- |"]
+                   + [f"| {label} | {a} | {b} |" for label, a, b in rows])
+    payloads = {"cash_flow": [{"chunk_id": "cf", "fiscal_year": year, "table_markdown": md}]}
+    return extract_audit_inputs(build_statement_grids(payloads), year, [year - 1, year]).annual[year]
+
+
+class TestOperatingCashFlowAndCompensationNames(unittest.TestCase):
+    def test_net_cash_from_operations_and_stock_compensation_expense(self):
+        fields = _cash_flow_fields([
+            ("Net income", "88,136", "72,361"),
+            ("Depreciation, amortization, and other", "22,287", "13,861"),
+            ("Stock compensation expense", "196", "189"),
+            ("Net cash from operations", "118,548", "87,582"),
+            ("Additions to property and equipment", "(44,477)", "(28,107)"),
+        ])
+        self.assertEqual(fields["operating_cash_flow"], 118548.0)
+        self.assertEqual(fields["stock_based_compensation"], 196.0)
+        self.assertEqual(fields["capital_expenditures"], 44477.0)
+
+    def test_a_total_operating_activities_line_bounds_the_operating_section(self):
+        fields = _cash_flow_fields([
+            ("Net earnings", "14,879", "14,738"),
+            ("Share-based payment expense", "247", "232"),
+            ("TOTAL OPERATING ACTIVITIES", "19,846", "16,848"),
+            ("Capital expenditures", "(3,322)", "(3,062)"),
+        ])
+        self.assertEqual(fields["operating_cash_flow"], 19846.0)
+        self.assertEqual(fields["stock_based_compensation"], 247.0)
+
+    def test_compensation_rows_below_the_operating_total_are_never_the_expense(self):
+        fields = _cash_flow_fields([
+            ("Net income", "500", "450"),
+            ("Net cash from operations", "700", "650"),
+            ("Shares withheld for stock-based compensation taxes", "(30)", "(25)"),
+        ])
+        self.assertNotIn("stock_based_compensation", fields)
+
+
+class TestDilutedShareNamesAndShareScale(unittest.TestCase):
+    def test_diluted_share_rows_as_filers_word_them(self):
+        def diluted(rows):
+            return _income_fields([("Revenues", "1,000", "900")] + rows).get("diluted_weighted_shares")
+
+        self.assertEqual(diluted([("Diluted net income per share", "$16.70", "$12.36"),
+                                  ("Shares used to compute diluted net income per share", "427", "449.7")]), 427.0)
+        self.assertEqual(diluted([("Average shares outstanding — basic", "4,303", "4,308"),
+                                  ("Average shares outstanding — diluted", "4,313", "4,320")]), 4313.0)
+        self.assertEqual(diluted([("Profit per common share — diluted 2", "$18.81", "$22.05"),
+                                  ("Weighted-average common shares outstanding (millions)", "", ""),
+                                  ("- Basic", "470.0", "486.7"),
+                                  ("- Diluted 2", "472.3", "489.4")]), 472.3)
+
+    def test_earnings_per_share_is_never_the_share_count(self):
+        self.assertNotIn("diluted_weighted_shares", _income_fields([
+            ("Revenues", "1,000", "900"),
+            ("Diluted net income per share", "$16.70", "$12.36"),
+        ]))
+
+    def test_a_share_count_printed_in_units_is_read_in_millions(self):
+        fields = _balance_fields([
+            ("Total assets", "130,000", "125,000"),
+            ("Common stock (1,048,766,702 and 1,073,692,183 shares outstanding at December 31, 2031 and "
+             "December 31, 2030, respectively)", "15", "15"),
+        ])
+        self.assertAlmostEqual(fields["period_end_shares_outstanding"], 1048.766702, places=4)
+
+
+def _with_notes(statement_md, notes, year=2031):
+    """Extraction over one made-up statement (balance sheet unless it names revenue) plus supporting note tables."""
+    kind = "income_statement" if "Revenues" in statement_md else "balance_sheet"
+    payloads = {kind: [{"chunk_id": "st", "fiscal_year": year, "table_markdown": statement_md}]}
+    note_payloads = [{"chunk_id": f"n{i}", "fiscal_year": year, "table_markdown": md} for i, md in enumerate(notes)]
+    return extract_audit_inputs(build_statement_grids(payloads), year, [year - 1, year],
+                                supporting_notes=build_note_grids(note_payloads))
+
+
+INCOME_WITH_DILUTED = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Revenues | 1,000 | 900 |\n"
+                       "| Weighted-average diluted shares | 1,640 | 1,630 |")
+SHARE_ROLL_FORWARD = ("Shares of common stock outstanding were as follows:\n\n### Year Ended\n\n"
+                      "|  | December 27, 2031 | December 28, 2030 |\n| :--- | :--- | :--- |\n|  | (In millions) |  |\n"
+                      "| Balance, beginning of period | 1,622 | 1,616 |\n| Repurchases of common stock | ( 12 ) | ( 6 ) |\n"
+                      "| Balance, end of period | 1,630 | 1,622 |")
+
+
+class TestPeriodEndSharesFromSupportingNotes(unittest.TestCase):
+    def test_a_share_roll_forward_gives_the_period_end_count(self):
+        result = _with_notes(INCOME_WITH_DILUTED, [SHARE_ROLL_FORWARD])
+        self.assertEqual(result.balance[2031]["period_end_shares_outstanding"], 1630.0)
+        self.assertEqual(result.field_provenance["FY2031.period_end_shares_outstanding"]["statement"], "supporting_note")
+
+    def test_a_shares_outstanding_line_in_an_eps_note(self):
+        note = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Profit for the period | $8,884 | $10,792 |\n"
+                "| Shares outstanding as of December 31, (in millions) | 1,620.0 | 1,640.0 |")
+        self.assertEqual(_with_notes(INCOME_WITH_DILUTED, [note]).balance[2031]["period_end_shares_outstanding"], 1620.0)
+
+    def test_a_dollar_roll_forward_far_from_the_share_count_is_refused(self):
+        dollars = SHARE_ROLL_FORWARD.replace("| 1,630 | 1,622 |", "| 98,630 | 91,622 |")
+        result = _with_notes(INCOME_WITH_DILUTED, [dollars])
+        self.assertNotIn("period_end_shares_outstanding", result.balance.get(2031, {}))
+
+    def test_a_table_not_about_shares_is_not_a_share_roll_forward(self):
+        reserve = SHARE_ROLL_FORWARD.replace("Shares of common stock outstanding were as follows:",
+                                             "Restructuring reserves were as follows:")
+        result = _with_notes(INCOME_WITH_DILUTED, [reserve])
+        self.assertNotIn("period_end_shares_outstanding", result.balance.get(2031, {}))
+
+    def test_the_balance_sheet_caption_wins_over_a_note(self):
+        balance = ("|  | December 31, 2031 | December 31, 2030 |\n| :--- | :--- | :--- |\n| Total assets | 9,000 | 8,000 |\n"
+                   "| Common stock; 1,700 and 1,690 shares issued and outstanding | 2 | 2 |")
+        result = _with_notes(balance, [SHARE_ROLL_FORWARD])
+        self.assertEqual(result.balance[2031]["period_end_shares_outstanding"], 1700.0)
+
+
+INCOME_WITHOUT_SHARES = "|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Revenues | 1,000 | 900 |\n| Net income | 100 | 90 |"
+
+
+class TestDilutedSharesFromAnEpsNote(unittest.TestCase):
+    def test_the_last_share_count_under_a_diluted_heading(self):
+        note = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Basic EPS Calculation |  |  |\n"
+                "| Total weighted-average number of common shares outstanding | 1,873 | 1,931 |\n"
+                "| Earnings per share of common stock - Basic | $11.41 | $18.36 |\n| Diluted EPS Calculation |  |  |\n"
+                "| Weighted-average number of common shares outstanding | 1,873 | 1,931 |\n"
+                "| Add: Dilutive effect of employee stock-based awards | 7 | 9 |\n"
+                "| Total weighted-average number of common shares outstanding | 1,880 | 1,940 |\n"
+                "| Earnings per share of common stock - Diluted | $11.36 | $18.28 |")
+        self.assertEqual(_with_notes(INCOME_WITHOUT_SHARES, [note]).annual[2031]["diluted_weighted_shares"], 1880.0)
+
+    def test_an_excluded_anti_dilutive_count_is_never_the_diluted_count(self):
+        note = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Diluted earnings per common share: |  |  |\n"
+                "| Net earnings allocable to common shares, diluted | $6,636 | $6,940 |\n"
+                "| Weighted-average common shares outstanding | 559 | 567 |\n"
+                "| Dilutive effect of non-participating share-based awards | 1 | 1 |\n"
+                "| Weighted-average common shares, as adjusted | 560 | 568 |\n"
+                "| Diluted earnings per common share | $11.85 | $12.23 |\n"
+                "| Anti-dilutive securities excluded from diluted weighted-average common shares | 0.2 | 0.1 |")
+        self.assertEqual(_with_notes(INCOME_WITHOUT_SHARES, [note]).annual[2031]["diluted_weighted_shares"], 560.0)
+
+    def test_a_named_diluted_row(self):
+        note = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Weighted average shares outstanding | 663.0 | 677.1 |\n"
+                "| Total weighted average diluted shares outstanding | 668.2 | 683.1 |\n"
+                "| Earnings per share of common stock—assuming dilution | $8.47 | $7.27 |")
+        self.assertEqual(_with_notes(INCOME_WITHOUT_SHARES, [note]).annual[2031]["diluted_weighted_shares"], 668.2)
+
+    def test_earnings_per_share_named_by_its_heading(self):
+        note = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| SHARES IN MILLIONS |  |  |\n"
+                "| Basic weighted average common shares outstanding | 2,360.1 | 2,368.2 |\n"
+                "| Diluted weighted average common shares outstanding | 2,471.9 | 2,484.0 |\n"
+                "| NET EARNINGS PER COMMON SHARE |  |  |\n| Basic | $6.18 | $6.07 |\n| Diluted | $6.02 | $5.90 |")
+        self.assertEqual(_with_notes(INCOME_WITHOUT_SHARES, [note]).annual[2031]["diluted_weighted_shares"], 2471.9)
+
+    def test_a_table_with_revenue_is_not_an_eps_note(self):
+        segment = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Revenues | 1,000 | 900 |\n"
+                   "| Diluted weighted average shares | 50 | 45 |\n| Diluted earnings per share | $2.00 | $2.00 |")
+        self.assertNotIn("diluted_weighted_shares", _with_notes(INCOME_WITHOUT_SHARES, [segment]).annual[2031])
+
+    def test_the_income_statement_count_wins_over_a_note(self):
+        note = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n"
+                "| Total weighted average diluted shares outstanding | 1,700 | 1,690 |\n| Diluted EPS | $1.00 | $1.00 |")
+        self.assertEqual(_with_notes(INCOME_WITH_DILUTED, [note]).annual[2031]["diluted_weighted_shares"], 1640.0)
+
+
+class TestCompensationAndInterestFromNotes(unittest.TestCase):
+    SBC_NOTE = ("### Fiscal Years Ended January 31,\n\n| (Amounts in millions) | 2031 | 2030 |\n| :--- | :--- | :--- |\n"
+                "| Restricted stock units | $1,258 | $927 |\n| Other | 226 | 207 |\n"
+                "| Share-based compensation expense | $2,093 | $1,578 |")
+    INTEREST_NOTE = ("The components of other income (expense), net were as follows:\n\n"
+                     "| (In thousands) | 2031 | 2030 |\n| :--- | :--- | :--- |\n"
+                     "| Interest and dividends income | $3,157,000 | $2,994,000 |\n| Interest expense | (2,935,000) | (1,968,000) |\n"
+                     "| Other, net | (1,319,000) | (223,000) |")
+
+    def test_compensation_and_interest_the_statements_do_not_print(self):
+        annual = _with_notes(INCOME_WITHOUT_SHARES, [self.SBC_NOTE, self.INTEREST_NOTE]).annual[2031]
+        self.assertEqual(annual["stock_based_compensation"], 2093.0)
+        self.assertEqual(annual["interest_expense"], 2935.0)  # gross cost, positive, in millions
+
+    def test_the_statement_value_wins(self):
+        income = INCOME_WITHOUT_SHARES + "\n| Interest expense | 600 | 550 |"
+        self.assertEqual(_with_notes(income, [self.INTEREST_NOTE]).annual[2031]["interest_expense"], 600.0)
+
+    def test_a_reconciling_item_is_never_the_total(self):
+        reconciliation = ("### Reconciliation of Consolidated profit before taxes:\n\n"
+                          "| (Millions of dollars) | 2031 | 2030 |\n| :--- | :--- | :--- |\n"
+                          "| Total profit from reportable segments | 14,047 | 15,371 |\n"
+                          "| Stock-based compensation expense | ( 230 ) | ( 223 ) |")
+        self.assertNotIn("stock_based_compensation", _with_notes(INCOME_WITHOUT_SHARES, [reconciliation]).annual[2031])
+
+    def test_net_interest_after_tax_compensation_and_segment_tables_are_refused(self):
+        notes = [
+            "|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Interest expense, net | 585 | 987 |",
+            "|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Compensation expense (after-tax) | 325 | 300 |",
+            "|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Revenues | 500 | 450 |\n| Interest expense | 20 | 18 |",
+        ]
+        annual = _with_notes(INCOME_WITHOUT_SHARES, notes).annual[2031]
+        self.assertNotIn("interest_expense", annual)
+        self.assertNotIn("stock_based_compensation", annual)
+
+
+class TestDebtRowNames(unittest.TestCase):
+    def test_notes_and_loans_payable_is_short_term_debt(self):
+        fields = _balance_fields([
+            ("Total assets", "450,000", "440,000"),
+            ("Notes and loans payable", "9,296", "4,955"),
+            ("Accounts payable and accrued liabilities", "60,911", "61,000"),
+            ("Total current liabilities", "70,207", "65,955"),
+            ("Long-term debt", "34,241", "36,755"),
+            ("Total liabilities", "180,000", "170,000"),
+        ])
+        self.assertEqual(fields["short_term_debt"], 9296.0)
+        self.assertEqual(fields["long_term_debt"], 34241.0)
+
+
+class TestTradePayablesSplitOutOfACombinedLine(unittest.TestCase):
+    BALANCE = ("|  | December 31, 2031 | December 31, 2030 |\n| :--- | :--- | :--- |\n| Total assets | 100,000 | 95,000 |\n"
+               "| Accounts payable and accrued expenses | 21,715 | 15,485 |\n| Total current liabilities | 30,000 | 25,000 |")
+
+    def test_the_note_that_ties_to_the_combined_line_gives_trade_payables(self):
+        note = ("Accounts payable and accrued expenses consisted of the following:\n\n"
+                "|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Accounts payable | $5,468 | $5,590 |\n"
+                "| Accrued marketing expenses | 5,200 | 4,000 |\n| Other accrued expenses | 11,047 | 5,895 |\n"
+                "| Accounts payable and accrued expenses | $21,715 | $15,485 |")
+        result = _with_notes(self.BALANCE, [note])
+        self.assertEqual(result.balance[2031]["accounts_payable"], 5468.0)
+        self.assertEqual(result.field_provenance["FY2031.accounts_payable"]["statement"], "supporting_note")
+
+    def test_a_note_that_does_not_tie_out_is_not_used(self):
+        other = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Accounts payable | $900 | $800 |\n"
+                 "| Total | $1,500 | $1,300 |")
+        result = _with_notes(self.BALANCE, [other])
+        self.assertEqual(result.balance[2031]["accounts_payable"], 21715.0)
+        self.assertTrue(any("accrued" in w for w in result.warnings))
+
+
+class TestDepreciationAndAmortizationRows(unittest.TestCase):
+    def test_separate_depreciation_and_amortization_rows_add_up(self):
+        fields = _cash_flow_fields([
+            ("Net income", "4,772", "5,740"),
+            ("Depreciation", "546", "493"),
+            ("Amortization", "842", "659"),
+            ("Amortization of debt issuance costs", "12", "10"),
+            ("Net cash provided by operating activities", "6,408", "6,097"),
+        ])
+        self.assertEqual(fields["depreciation_amortization"], 1388.0)
+
+    def test_a_combined_row_is_taken_as_printed(self):
+        fields = _cash_flow_fields([
+            ("Net income", "4,772", "5,740"),
+            ("Depreciation and amortization", "1,388", "1,152"),
+            ("Amortization of intangible assets", "842", "659"),
+            ("Net cash provided by operating activities", "6,408", "6,097"),
+        ])
+        self.assertEqual(fields["depreciation_amortization"], 1388.0)
+
+
+class TestEquityStatementsWithARowPerDate(unittest.TestCase):
+    """Equity statements that print a balance row per date and a column per equity component."""
+
+    EQUITY = ("Consolidated Statements of Shareholders' Deficit\n\n"
+              "|  |  | Common Stock | Capital in Excess of Par Value | Retained Earnings | Total |\n"
+              "| :--- | :--- | :--- | :--- | :--- | :--- |\n"
+              "|  | Shares | Amount |  |  |  |\n"
+              "| Balance January 31, 2030 | 568 | $284 | $— | $( 14,862 ) | $( 14,578 ) |\n"
+              "| Share-based payment expense | — | — | 232 | — | 232 |\n"
+              "| Repurchases of common stock | ( 7 ) | ( 4 ) | ( 100 ) | ( 1,500 ) | ( 1,604 ) |\n"
+              "| Balance January 30, 2031 | 561 | $280 | $132 | $( 16,362 ) | $( 15,950 ) |")
+
+    def test_the_period_end_balance_row_in_the_shares_column(self):
+        income = INCOME_WITH_DILUTED.replace("| 1,640 | 1,630 |", "| 560 | 568 |")
+        result = _with_notes(income, [self.EQUITY])
+        self.assertEqual(result.balance[2031]["period_end_shares_outstanding"], 561.0)
+
+    def test_an_outstanding_column_in_a_share_activity_table(self):
+        activity = ("| Common Stock Share Activity (millions of shares) | Issued | Held in Treasury | Outstanding |\n"
+                    "| :--- | :--- | :--- | :--- |\n| Balance as of December 31, 2030 | 8,019 | ( 3,666 ) | 4,353 |\n"
+                    "| Share repurchases, at cost | — | ( 182 ) | ( 182 ) |\n"
+                    "| Balance as of December 31, 2031 | 8,019 | ( 3,840 ) | 4,179 |")
+        income = INCOME_WITH_DILUTED.replace("| 1,640 | 1,630 |", "| 4,200 | 4,300 |")
+        self.assertEqual(_with_notes(income, [activity]).balance[2031]["period_end_shares_outstanding"], 4179.0)
+
+    def test_a_preferred_shares_column_is_never_the_common_count(self):
+        equity = ("|  |  | Preferred and Common Stock |  |  |\n| :--- | :--- | :--- | :--- | :--- |\n"
+                  "| (in millions) | Preferred Stock Shares | Common Stock Shares | Amount | Total |\n"
+                  "| Balances as of May 31, 2030 | 9 | 2,846 | $34,000 | $20,000 |\n"
+                  "| Balances as of May 31, 2031 | 8 | 2,880 | $38,000 | $43,000 |")
+        income = INCOME_WITH_DILUTED.replace("| 1,640 | 1,630 |", "| 2,900 | 2,880 |")
+        self.assertEqual(_with_notes(income, [equity]).balance[2031]["period_end_shares_outstanding"], 2880.0)
+
+    def test_a_share_of_equity_column_is_dollars_not_a_share_count(self):
+        equity = ("|  | Common Stock | Company Share of Equity | Total Equity |\n| :--- | :--- | :--- | :--- |\n"
+                  "| Balance as of December 31, 2030 | 15,752 | 263,705 | 270,000 |\n"
+                  "| Balance as of December 31, 2031 | 16,000 | 259,386 | 266,626 |")
+        self.assertNotIn("period_end_shares_outstanding", _with_notes(INCOME_WITHOUT_SHARES, [equity]).balance.get(2031, {}))
+
+    def test_a_paid_in_capital_credit_is_not_the_compensation_expense(self):
+        equity = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Beginning balance | 24,266 | 26,962 |\n"
+                  "| Stock-based compensation | 371 | 380 |\n| Ending balance | 24,637 | 27,342 |")
+        self.assertNotIn("stock_based_compensation", _with_notes(INCOME_WITHOUT_SHARES, [equity]).annual[2031])
+
+    def test_a_flow_row_inside_the_year_block_in_the_total_column(self):
+        self.assertEqual(_with_notes(INCOME_WITHOUT_SHARES, [self.EQUITY]).annual[2031]["stock_based_compensation"], 232.0)
+
+
+class TestDilutedColumnUnderEachYear(unittest.TestCase):
+    def test_the_diluted_column_of_an_eps_note(self):
+        note = ("|  | 2031 |  | 2030 |  |\n| :--- | :--- | :--- | :--- | :--- |\n"
+                "| (shares in millions, per-share amounts in dollars) | Diluted | Basic | Diluted | Basic |\n"
+                "| Net income attributable to common shareholders | 8,701 | 8,704 | 6,556 | 6,556 |\n"
+                "| Shares of common stock outstanding | 1,061 | 1,061 | 1,085 | 1,085 |\n"
+                "| Employee compensation-related shares | 8 | — | 10 | — |\n"
+                "| Total average equivalent shares | 1,068 | 1,061 | 1,094 | 1,085 |\n"
+                "| Net EPS | 8.14 | 8.20 | 5.99 | 6.04 |")
+        self.assertEqual(_with_notes(INCOME_WITHOUT_SHARES, [note]).annual[2031]["diluted_weighted_shares"], 1068.0)
+
+
+class TestLabelAnnotations(unittest.TestCase):
+    """A note reference or an allowance clause on a line item does not hide it."""
+
+    def test_note_references_and_allowance_clauses(self):
+        fields = _balance_fields([
+            ("Cash and cash equivalents (Notes 1 and 2)", "1,250", "980"),
+            ("Marketable securities (Notes 1 and 2)", "400", "300"),
+            ("Trade receivables, net of allowances for doubtful accounts of $16 and of $23 , respectively", "2,224", "2,100"),
+            ("Total current assets", "3,874", "3,380"),
+            ("Total assets", "9,000", "8,000"),
+        ])
+        self.assertEqual(fields["cash_and_equivalents"], 1250.0)
+        self.assertEqual(fields["marketable_securities"], 400.0)
+        self.assertEqual(fields["accounts_receivable"], 2224.0)
 
 
 if __name__ == "__main__":

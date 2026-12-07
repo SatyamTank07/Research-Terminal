@@ -6,7 +6,7 @@ company, field group and filing, each FAIL with where its SEC value sits in the 
 against the saved baseline (`evals/baselines/extraction.json`).
 
 Usage (inside the backend container):
-    docker exec finance_agent python -m evals.extraction.scorecard [--ticker AMZN | --holdout] [--refresh-sec] [--save-baseline]
+    docker exec finance_agent python -m evals.extraction.scorecard [--ticker AMZN | --dev | --holdout] [--refresh-sec] [--save-baseline]
 """
 
 import argparse
@@ -16,7 +16,7 @@ from typing import Dict, List, Optional, Tuple
 
 from evals.extraction import baseline
 from evals.filing_cik import company_cik
-from evals.ingestion.sample import scope_tickers
+from evals.ingestion.sample import run_scope, scope_tickers
 from evals.extraction.baseline import Baseline, Case, Change, Diff
 from evals.extraction.compare import Band
 from evals.extraction.diagnose import describe
@@ -25,7 +25,7 @@ from evals.extraction.printing import WHERE_LEGEND, print_table
 from evals.extraction.score import score, scores_by
 from evals.extraction.sec_xbrl import us_gaap_facts
 
-CELL = {Band.PASS: "PASS", Band.MINOR: "MINOR", Band.MAJOR: "MAJOR", Band.CRITICAL: "CRIT", Band.NO_KEY: "NOKEY"}
+CELL = {Band.PASS: "PASS", Band.MINOR: "MINOR", Band.MAJOR: "MAJOR", Band.CRITICAL: "CRIT", Band.NO_KEY: "NOKEY", Band.ACCEPTED: "ACCPT"}
 
 
 def _column(filing: IngestedFiling) -> str:
@@ -46,7 +46,8 @@ def _print_grid(results: List[Tuple[IngestedFiling, List[CheckedField]]]) -> Non
 
 
 def _print_fails(results: List[Tuple[IngestedFiling, List[CheckedField]]]) -> None:
-    fails = [(filing, c) for filing, checked in results for c in checked if c.result.band not in (Band.PASS, Band.NO_KEY)]
+    fails = [(filing, c) for filing, checked in results for c in checked
+             if c.result.band not in (Band.PASS, Band.NO_KEY, Band.ACCEPTED)]
     print(f"FAILs ({len(fails)}):")
     for filing, c in fails:
         ours = "-" if c.ours is None else f"{c.ours:,.1f}"
@@ -56,6 +57,11 @@ def _print_fails(results: List[Tuple[IngestedFiling, List[CheckedField]]]) -> No
         print(describe(heading, c.locations) if c.locations else f"  {heading}")
     no_keys = [f"{_column(filing)} {c.field.name}" for filing, checked in results for c in checked if c.result.band is Band.NO_KEY]
     print(f"NO KEY, to find the SEC tag ({len(no_keys)}): {', '.join(no_keys) or 'none'}")
+    accepted = [(filing, c) for filing, checked in results for c in checked if c.result.band is Band.ACCEPTED]
+    print(f"ACCEPTED definition differences, left out of the score ({len(accepted)}):")
+    for filing, c in accepted:
+        diff = f" {c.result.diff_pct:+.2f}%" if c.result.diff_pct is not None else ""
+        print(f"  {_column(filing)} {c.field.name}: ours {_value(c.ours)} vs SEC {_value(c.sec)}{diff}: {c.result.reason}")
 
 
 def _cases(results: List[Tuple[IngestedFiling, List[CheckedField]]]) -> List[Case]:
@@ -87,7 +93,7 @@ def _print_diff(saved: Baseline, changes: Diff) -> None:
         ("FIXED (FAIL -> PASS)", changes.fixed),
         ("WORSE (FAIL band up)", changes.worse),
         ("BETTER (FAIL band down)", changes.better),
-        ("ANSWER KEY CHANGED (to or from NO KEY)", changes.key_changed),
+        ("ANSWER KEY CHANGED (to or from NO KEY or ACCEPTED)", changes.key_changed),
     ):
         print(f"{title} ({len(items)}):")
         for change in items:
@@ -102,12 +108,14 @@ def main() -> None:
     parser.add_argument("--ticker", help="only this company's filings")
     parser.add_argument("--refresh-sec", action="store_true", help="download the SEC files again instead of reading the cache")
     parser.add_argument("--save-baseline", action="store_true", help="save this run as the baseline later runs compare with")
+    parser.add_argument("--dev", action="store_true", help="only the dev-set companies (never part of a baseline)")
     parser.add_argument("--holdout", action="store_true", help="only the holdout companies (never part of a baseline)")
     args = parser.parse_args()
-    if args.save_baseline and (args.ticker or args.holdout):
-        raise SystemExit("--save-baseline needs the full run: a --ticker or --holdout run would change the filings in it.")
+    scope = run_scope(args.dev, args.holdout)
+    if args.save_baseline and (args.ticker or scope != "eval"):
+        raise SystemExit("--save-baseline needs the full run: a --ticker, --dev or --holdout run would change the filings in it.")
 
-    tickers = {args.ticker.upper()} if args.ticker else scope_tickers(args.holdout)
+    tickers = {args.ticker.upper()} if args.ticker else scope_tickers(scope)
     filings = [(t, fy) for t, fy in ingested_10ks() if t in tickers]
     if not filings:
         raise SystemExit("No ingested 10-K to score.")

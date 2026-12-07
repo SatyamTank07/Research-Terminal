@@ -32,6 +32,14 @@ FOOTNOTE_CHAR_BUDGET = 20_000
 # others merge finance leases into their debt lines and split them out in a debt table ("total debt").
 DEBT_NOTE_KEYWORDS = ("long-term debt", "total debt")
 DEBT_NOTE_RESULTS = 10
+# Notes that print what the primary statements may not: the period-end share count (a share roll-forward or an
+# EPS note line), the diluted share count (the EPS note), stock compensation and interest expense (their notes),
+# trade payables (the note breaking down a combined payables and accrued liabilities line), and the equity statement
+# printed with a balance row per date (its share count and stock compensation). Searched in every item, since filers place them in Item 8 notes or schedules elsewhere; each keyword is
+# matched as printed, so it is a phrase filers print ("shares of common stock outstanding").
+SUPPORTING_NOTE_KEYWORDS = ("shares outstanding", "common stock outstanding", "diluted", "compensation expense",
+                            "interest expense", "accounts payable", "trade payables", "balance")
+SUPPORTING_NOTE_RESULTS = 10
 
 
 def resolve_audit_window(fiscal_year: int, available_fiscal_years: Optional[List[int]]) -> List[int]:
@@ -85,6 +93,31 @@ def fetch_debt_note_tables(
     """The tables matching `DEBT_NOTE_KEYWORDS` in each filing `fetch_statement_tables` reads (newest filing first,
     each table once); extraction keeps only a debt note that ties out to the balance sheet. A failed search returns
     what was found."""
+    return _fetch_note_tables(ticker, fiscal_year, available_fiscal_years, DEBT_NOTE_KEYWORDS, DEBT_NOTE_RESULTS,
+                              "Item 8", "Debt note")
+
+
+def fetch_supporting_tables(
+    ticker: str,
+    fiscal_year: int,
+    available_fiscal_years: Optional[List[int]],
+) -> List[Dict[str, Any]]:
+    """The tables matching `SUPPORTING_NOTE_KEYWORDS`, in any item, of each filing `fetch_statement_tables` reads;
+    extraction takes a value from one only when its structure checks out and the statements print none."""
+    return _fetch_note_tables(ticker, fiscal_year, available_fiscal_years, SUPPORTING_NOTE_KEYWORDS,
+                              SUPPORTING_NOTE_RESULTS, None, "Supporting note")
+
+
+def _fetch_note_tables(
+    ticker: str,
+    fiscal_year: int,
+    available_fiscal_years: Optional[List[int]],
+    keywords: Collection[str],
+    limit: int,
+    section_item: Optional[str],
+    kind: str,
+) -> List[Dict[str, Any]]:
+    """One search per keyword in each filing (newest first), each table once; a failed search keeps what was found."""
     from app.database import SessionLocal
 
     tables: List[Dict[str, Any]] = []
@@ -93,13 +126,15 @@ def fetch_debt_note_tables(
     try:
         db = SessionLocal()
         for fy in _filing_years(fiscal_year, available_fiscal_years):
-            for keyword in DEBT_NOTE_KEYWORDS:
-                for hit in retrieve_10k_tables(ticker, fy, keyword_filter=keyword, limit=DEBT_NOTE_RESULTS, db=db):
+            for keyword in keywords:
+                hits = retrieve_10k_tables(ticker, fy, keyword_filter=keyword, section_item=section_item, limit=limit,
+                                           db=db)
+                for hit in hits:
                     if hit.chunk_id not in seen:
                         seen.add(hit.chunk_id)
                         tables.append(hit.model_dump())
     except Exception as e:
-        logger.warning(f"Debt note fetch failed for {ticker} FY{fiscal_year}: {e}")
+        logger.warning(f"{kind} fetch failed for {ticker} FY{fiscal_year}: {e}")
     finally:
         if db is not None:
             db.close()
