@@ -55,15 +55,26 @@ EVAL_SET = {
 }
 YEARS = 3
 
-# Companies never looked at while fixing ingestion or extraction (roadmap step 14b): they show whether the fixes
-# generalize. Scored only on request (`--holdout`), never part of a baseline. Latest 10-K each.
-HOLDOUT = {
+# The first holdout: it shaped some ingestion rules, so it no longer measures generalization. Still scored on request
+# (`--dev`) and reported on its own, never part of a baseline. Latest 10-K each.
+DEV_SET = {
     "GE": "GE Aerospace (integrated report with a Form 10-K cross-reference index)",
     "XOM": "Exxon Mobil (financial section with its own table of contents)",
     "ORCL": "Oracle (software; fiscal year ends May 31)",
     "ABBV": "AbbVie (pharmaceuticals)",
     "DE": "Deere (machinery and a finance arm; 52/53-week year ending early November)",
     "LOW": "Lowe's (home-improvement retail; fiscal year ends about February 1)",
+}
+
+# Companies never looked at while fixing ingestion or extraction: they show whether the fixes generalize. Scored only
+# on request (`--holdout`) at the start and the end of a fix series, never part of a baseline. Latest 10-K each.
+HOLDOUT = {
+    "COST": "Costco (membership warehouse retail; 52/53-week year ending about September 1)",
+    "NKE": "Nike (footwear and apparel; fiscal year ends May 31)",
+    "CSCO": "Cisco (networking equipment and software; 52/53-week year ending late July)",
+    "VZ": "Verizon (telecom; heavy debt and spectrum licenses)",
+    "UNP": "Union Pacific (railroad; capital-heavy)",
+    "MCD": "McDonald's (franchised restaurants; negative shareholders' equity)",
 }
 
 FILINGS_DIR = Path(__file__).resolve().parents[1] / "data" / "sec_filings"

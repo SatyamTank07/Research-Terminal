@@ -6,7 +6,7 @@ company, field group and filing, each FAIL with where its SEC value sits in the 
 against the saved baseline (`evals/baselines/extraction.json`).
 
 Usage (inside the backend container):
-    docker exec finance_agent python -m evals.extraction.scorecard [--ticker AMZN | --holdout] [--refresh-sec] [--save-baseline]
+    docker exec finance_agent python -m evals.extraction.scorecard [--ticker AMZN | --dev | --holdout] [--refresh-sec] [--save-baseline]
 """
 
 import argparse
@@ -16,7 +16,7 @@ from typing import Dict, List, Optional, Tuple
 
 from evals.extraction import baseline
 from evals.filing_cik import company_cik
-from evals.ingestion.sample import scope_tickers
+from evals.ingestion.sample import run_scope, scope_tickers
 from evals.extraction.baseline import Baseline, Case, Change, Diff
 from evals.extraction.compare import Band
 from evals.extraction.diagnose import describe
@@ -102,12 +102,14 @@ def main() -> None:
     parser.add_argument("--ticker", help="only this company's filings")
     parser.add_argument("--refresh-sec", action="store_true", help="download the SEC files again instead of reading the cache")
     parser.add_argument("--save-baseline", action="store_true", help="save this run as the baseline later runs compare with")
+    parser.add_argument("--dev", action="store_true", help="only the dev-set companies (never part of a baseline)")
     parser.add_argument("--holdout", action="store_true", help="only the holdout companies (never part of a baseline)")
     args = parser.parse_args()
-    if args.save_baseline and (args.ticker or args.holdout):
-        raise SystemExit("--save-baseline needs the full run: a --ticker or --holdout run would change the filings in it.")
+    scope = run_scope(args.dev, args.holdout)
+    if args.save_baseline and (args.ticker or scope != "eval"):
+        raise SystemExit("--save-baseline needs the full run: a --ticker, --dev or --holdout run would change the filings in it.")
 
-    tickers = {args.ticker.upper()} if args.ticker else scope_tickers(args.holdout)
+    tickers = {args.ticker.upper()} if args.ticker else scope_tickers(scope)
     filings = [(t, fy) for t, fy in ingested_10ks() if t in tickers]
     if not filings:
         raise SystemExit("No ingested 10-K to score.")

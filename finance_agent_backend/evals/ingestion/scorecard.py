@@ -12,7 +12,7 @@ every failed check and every unverified one (no answer key: neither pass nor fai
 changed against the saved baseline (`evals/baselines/ingestion.json`).
 
 Usage (inside the backend container; SEC_USER_AGENT is needed only to download the SEC index or a filing):
-    docker exec finance_agent python -m evals.ingestion.scorecard [--ticker AMZN | --sample | --holdout] [--refresh-sec] [--save-baseline]
+    docker exec finance_agent python -m evals.ingestion.scorecard [--ticker AMZN | --sample | --dev | --holdout] [--refresh-sec] [--save-baseline]
 """
 
 import argparse
@@ -30,7 +30,7 @@ from evals.ingestion.filing_dates import check_filing_dates
 from evals.ingestion.filing_html import filing_html
 from evals.ingestion.html_answer_key import read_answer_key
 from evals.ingestion.html_statements import STATEMENTS
-from evals.ingestion.sample import in_sample, in_scope
+from evals.ingestion.sample import in_sample, in_scope, run_scope
 from evals.ingestion.sec_index import IndexedFiling, annual_report_index
 from evals.ingestion.sections import REQUIRED_ITEMS, check_sections
 from evals.ingestion.statements import CHECK_PREFIX, check_statements, picked_chunks
@@ -109,16 +109,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--ticker", help="only this company's filings")
     parser.add_argument("--sample", action="store_true", help="only the ingestion-fix sample (evals.ingestion.sample)")
+    parser.add_argument("--dev", action="store_true", help="only the dev-set companies (never part of a baseline)")
     parser.add_argument("--holdout", action="store_true", help="only the holdout companies (never part of a baseline)")
     parser.add_argument("--refresh-sec", action="store_true", help="download the SEC index again instead of reading the cache")
     parser.add_argument("--save-baseline", action="store_true", help="save this run as the baseline later runs compare with")
     args = parser.parse_args()
-    if args.save_baseline and (args.ticker or args.sample or args.holdout):
-        raise SystemExit("--save-baseline needs the full run: a --ticker, --sample or --holdout run would change the filings in it.")
+    scope = run_scope(args.dev, args.holdout)
+    if args.save_baseline and (args.ticker or args.sample or scope != "eval"):
+        raise SystemExit("--save-baseline needs the full run: a --ticker, --sample, --dev or --holdout run would change the filings in it.")
 
     filings = stored_10ks(args.ticker)
     if not args.ticker:
-        filings = in_scope(filings, args.holdout)
+        filings = in_scope(filings, scope)
     if args.sample:
         filings = in_sample(filings)
     if not filings:
