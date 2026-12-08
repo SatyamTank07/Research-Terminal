@@ -932,6 +932,170 @@ class TestDilutedColumnUnderEachYear(unittest.TestCase):
         self.assertEqual(_with_notes(INCOME_WITHOUT_SHARES, [note]).annual[2031]["diluted_weighted_shares"], 1068.0)
 
 
+class TestBareTotalIsTheTopLineOnlyUnderTheSalesCaption(unittest.TestCase):
+    """A bare "Total" replaces revenue only under the sales / revenues caption, never under a cost heading."""
+
+    def test_a_total_under_a_cost_heading_never_replaces_revenue(self):
+        for heading in ("Cost of sales", "Costs of revenues", "Cost of sales and expenses", "Operating expenses"):
+            with self.subTest(heading=heading):
+                fields = _income_fields([
+                    ("Net revenues", "1,000", "900"),
+                    (heading, "", ""),
+                    ("Product", "300", "280"),
+                    ("Service", "100", "90"),
+                    ("Total", "400", "370"),
+                ])
+                self.assertEqual(fields["revenue"], 1000.0)
+
+    def test_a_total_smaller_than_the_sales_line_is_a_breakdown(self):
+        fields = _income_fields([
+            ("Net sales", "1,000", "900"),
+            ("Revenues", "", ""),
+            ("Licensing", "30", "25"),
+            ("Royalties", "20", "15"),
+            ("Total", "50", "40"),
+        ])
+        self.assertEqual(fields["revenue"], 1000.0)
+
+    def test_a_total_below_a_cost_line_is_not_the_top_line(self):
+        fields = _income_fields([
+            ("Net sales", "1,000", "900"),
+            ("Cost of sales", "600", "540"),
+            ("Revenues", "", ""),
+            ("Product", "700", "650"),
+            ("Service", "500", "450"),
+            ("Total", "1,200", "1,100"),
+        ])
+        self.assertEqual(fields["revenue"], 1000.0)
+
+    def test_a_total_under_a_revenues_heading_without_a_sales_line(self):
+        fields = _income_fields([
+            ("Revenues", "", ""),
+            ("Products", "700", "650"),
+            ("Services", "300", "280"),
+            ("Total", "1,000", "930"),
+            ("Costs and expenses", "", ""),
+            ("Cost of products", "400", "380"),
+            ("Total", "800", "760"),
+        ])
+        self.assertEqual(fields["revenue"], 1000.0)
+
+
+class TestNetIncomeAttributableToTheCompany(unittest.TestCase):
+    """The owners' net income is the group total less the noncontrolling share, never a line allocated to other
+    security holders."""
+
+    def test_lines_allocated_to_other_security_holders_are_never_the_net_income(self):
+        for label in ("Earnings attributable to participating securities",
+                      "Net income attributable to preferred stockholders",
+                      "Net income attributable to unvested restricted stock",
+                      "Income attributable to discontinued operations"):
+            with self.subTest(label=label):
+                fields = _income_fields([("Revenues", "1,000", "900"), ("Net income", "100", "90"), (label, "2", "2")])
+                self.assertEqual(fields["net_income"], 100.0)
+                self.assertNotIn("net_income_attributable", fields)
+
+    def test_an_attributable_line_far_below_the_total_is_refused(self):
+        fields = _income_fields([
+            ("Revenues", "1,000", "900"),
+            ("Net income", "100", "90"),
+            ("Income attributable to exchangeable unitholders", "3", "3"),
+        ])
+        self.assertEqual(fields["net_income"], 100.0)
+
+    def test_a_large_noncontrolling_share_that_ties_out_is_kept(self):
+        fields = _income_fields([
+            ("Revenues", "10,000", "9,000"),
+            ("Net income", "1,000", "900"),
+            ("Less: net income attributable to noncontrolling interests", "600", "500"),
+            ("Net income attributable to common stockholders", "400", "400"),
+        ])
+        self.assertEqual(fields["net_income"], 400.0)
+        self.assertEqual(fields["net_income_total"], 1000.0)
+
+
+def _statements(income_md, balance_md, year=2031):
+    payloads = {
+        "income_statement": [{"chunk_id": "is", "fiscal_year": year, "table_markdown": income_md}],
+        "balance_sheet": [{"chunk_id": "bs", "fiscal_year": year, "table_markdown": balance_md}],
+    }
+    return extract_audit_inputs(build_statement_grids(payloads), year, [year - 1, year])
+
+
+BALANCE_WITH_235_SHARES = ("|  | December 31, 2031 | December 31, 2030 |\n| :--- | :--- | :--- |\n"
+                           "| Total assets | 9,000 | 8,000 |\n"
+                           "| Common stock; 235 and 230 shares issued and outstanding | 2 | 2 |")
+
+
+class TestEarningsPerShareIsNeverTheDilutedCount(unittest.TestCase):
+    def test_per_share_amounts_are_never_the_share_count(self):
+        for label, cells in (("Earnings per share - fully diluted", ("$4.30", "$3.90")),
+                             ("Earnings per share - fully diluted", ("4.30", "3.90")),
+                             ("Diluted net income per share – Class A shares", ("4.30", "3.90"))):
+            with self.subTest(label=label, cells=cells):
+                fields = _income_fields([("Revenues", "1,000", "900"), (label, *cells)])
+                self.assertNotIn("diluted_weighted_shares", fields)
+
+    def test_a_fully_diluted_share_count(self):
+        fields = _income_fields([("Revenues", "1,000", "900"), ("Fully diluted shares outstanding", "23.5", "23.0")])
+        self.assertEqual(fields["diluted_weighted_shares"], 23.5)
+
+    def test_an_eps_note_skips_a_per_share_row_for_the_count(self):
+        note = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Net income | $100 | $90 |\n"
+                "| Earnings per share - fully diluted | $4.30 | $3.90 |\n"
+                "| Weighted average shares outstanding - diluted | 23.5 | 23.0 |")
+        self.assertEqual(_with_notes(INCOME_WITHOUT_SHARES, [note]).annual[2031]["diluted_weighted_shares"], 23.5)
+
+    def test_a_diluted_count_far_from_the_period_end_count_is_dropped(self):
+        income = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Revenues | 1,000 | 900 |\n"
+                  "| Weighted-average diluted shares | 4.3 | 3.9 |")
+        result = _statements(income, BALANCE_WITH_235_SHARES)
+        self.assertNotIn("diluted_weighted_shares", result.annual[2031])
+        self.assertNotIn("weighted_diluted_shares", result.balance[2031])
+        self.assertEqual(result.balance[2031]["period_end_shares_outstanding"], 235.0)
+        self.assertTrue(any("diluted" in w for w in result.warnings))
+
+    def test_a_diluted_count_near_the_period_end_count_is_kept(self):
+        income = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Revenues | 1,000 | 900 |\n"
+                  "| Weighted-average diluted shares | 240 | 236 |")
+        result = _statements(income, BALANCE_WITH_235_SHARES)
+        self.assertEqual(result.balance[2031]["weighted_diluted_shares"], 240.0)
+
+
+class TestPeriodEndSharesFromNotesNeedADilutedReference(unittest.TestCase):
+    RSU_ACTIVITY = ("| Restricted stock units | Shares (in thousands) | Weighted-average grant date fair value |\n"
+                    "| :--- | :--- | :--- |\n| Balance at December 31, 2030 | 4,800 | $50.00 |\n"
+                    "| Granted | 1,200 | $60.00 |\n| Balance at December 31, 2031 | 5,000 | $55.00 |")
+
+    def test_without_a_diluted_count_no_note_count_is_taken(self):
+        for note in (self.RSU_ACTIVITY, SHARE_ROLL_FORWARD):
+            with self.subTest(note=note[:30]):
+                result = _with_notes(INCOME_WITHOUT_SHARES, [note])
+                self.assertNotIn("period_end_shares_outstanding", result.balance.get(2031, {}))
+
+    def test_without_a_diluted_count_a_row_where_issued_less_treasury_is_outstanding_is_taken(self):
+        activity = ("| Common Stock Share Activity (millions of shares) | Issued | Held in Treasury | Outstanding |\n"
+                    "| :--- | :--- | :--- | :--- |\n| Balance as of December 31, 2030 | 8,000 | ( 3,700 ) | 4,300 |\n"
+                    "| Share repurchases | — | ( 180 ) | ( 180 ) |\n| Balance as of December 31, 2031 | 8,000 | ( 3,880 ) | 4,120 |")
+        result = _with_notes(INCOME_WITHOUT_SHARES, [activity])
+        self.assertEqual(result.balance[2031]["period_end_shares_outstanding"], 4120.0)
+        untied = activity.replace("| 4,120 |", "| 4,500 |")
+        self.assertNotIn("period_end_shares_outstanding", _with_notes(INCOME_WITHOUT_SHARES, [untied]).balance.get(2031, {}))
+
+    def test_a_count_stated_in_thousands_is_read_in_millions(self):
+        equity = ("Consolidated Statements of Stockholders' Equity (shares in thousands)\n\n"
+                  "|  | Shares | Amount | Total |\n| :--- | :--- | :--- | :--- |\n"
+                  "| Balance December 31, 2030 | 51,600 | $52 | $9,000 |\n"
+                  "| Balance December 31, 2031 | 52,000 | $52 | $9,400 |")
+        income = INCOME_WITH_DILUTED.replace("| 1,640 | 1,630 |", "| 52.4 | 51.9 |")
+        self.assertEqual(_with_notes(income, [equity]).balance[2031]["period_end_shares_outstanding"], 52.0)
+
+    def test_an_income_statement_count_stated_in_thousands_is_read_in_millions(self):
+        income = ("(In thousands, except per share data)\n\n|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n"
+                  "| Revenues | 1,000 | 900 |\n| Weighted-average diluted shares | 52,400 | 51,900 |")
+        self.assertEqual(_with_notes(income, []).annual[2031]["diluted_weighted_shares"], 52.4)
+
+
 class TestLabelAnnotations(unittest.TestCase):
     """A note reference or an allowance clause on a line item does not hide it."""
 
