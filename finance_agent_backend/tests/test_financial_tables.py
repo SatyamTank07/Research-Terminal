@@ -389,6 +389,33 @@ class TestChunksHoldingSeveralTables(unittest.TestCase):
         self.assertEqual(grid.periods, [2031, 2030])
         self.assertNotIn("consolidated statements of cash flows", _values(grid))
 
+    def test_a_lone_page_number_or_dollar_sign_table_before_the_statement_is_noise(self):
+        for noise in ("| 52 |", "| $ |"):
+            with self.subTest(noise=noise):
+                grid = parse_statement_table(f"{_md(noise)}\n\n{self.FIRST_HALF}")
+                self.assertEqual(grid.periods, [2031, 2030])
+                self.assertEqual(_values(grid)["capital expenditures"], {2031: -986.0, 2030: -871.0})
+                self.assertIsNone(grid.title)
+
+    def test_a_caption_table_of_three_words_before_the_statement_names_it(self):
+        caption = _md("| Consolidated | Statements | of Cash Flows |")
+        grid = parse_statement_table(f"{caption}\n\n{self.FIRST_HALF}")
+        self.assertEqual(grid.periods, [2031, 2030])
+        self.assertEqual(grid.title, "Consolidated Statements of Cash Flows")
+        self.assertEqual(_values(grid)["capital expenditures"], {2031: -986.0, 2030: -871.0})
+
+    def test_a_headerless_table_before_the_statement_does_not_hide_it(self):
+        stray = _md("| Net sales | 100 |", "| Cost of sales | 60 |")
+        grid = parse_statement_table(f"{stray}\n\n{self.FIRST_HALF}")
+        self.assertEqual(grid.periods, [2031, 2030])
+        self.assertNotIn("net sales", _values(grid))
+        self.assertEqual(_values(grid)["capital expenditures"], {2031: -986.0, 2030: -871.0})
+
+    def test_a_chunk_of_only_a_page_number_has_no_periods(self):
+        grid = parse_statement_table(_md("| 52 |"))
+        self.assertEqual(grid.periods, [])
+        self.assertEqual(grid.rows, [])
+
     def test_the_unit_in_the_sentence_before_the_first_table_still_scales_it(self):
         grid = parse_statement_table(
             "Cash flows were as follows (in thousands):\n\n"

@@ -388,7 +388,7 @@ def _is_title_table(rows: List[List[str]]) -> bool:
     """A one- or two-cell table printing only words (a statement's name set as a table), no year or number."""
     cells = [c for row in rows for c in row if c.strip()]
     return (
-        bool(cells)
+        any(c.isalpha() for cell in cells for c in cell)  # a lone "$" is no name
         and all(sum(1 for c in row if c.strip()) <= 2 for row in rows)
         and not any(_is_number(c) or _YEAR_RE.search(c) for c in cells)
     )
@@ -404,7 +404,8 @@ def parse_statement_table(
 
     A chunk can hold several tables (a statement split by a page break, joined at ingestion). Each is read with its own
     year header; one printed without a header is read with the previous table's header when it has as many columns,
-    else skipped with a warning; a title-only table names the statement. Row indexes run on across the tables, so
+    else skipped with a warning; a title-only table or a caption without numbers names the statement, and a page number
+    or lone "$" is skipped. A table without years that comes first gives way to the first one with years. Row indexes run on across the tables, so
     statement order (sections, subtotals) holds.
     """
     grid: Optional[StatementGrid] = None
@@ -419,6 +420,13 @@ def parse_statement_table(
             title_table = title_table or " ".join(c for row in rows for c in row if c.strip())
             continue
         part = parse_statement_rows(rows, title=block_title, context_text=_table_intro(block))
+        if not part.periods and not part.rows and not (grid is not None and grid.periods):
+            # Header cells only, no years: a caption of three or more words names the statement; a page number, a
+            # lone "$" or any table with a number is noise.
+            cells = [c for row in rows for c in row if c.strip()]
+            if not any(_is_number(c) for c in cells) and any(c.isalpha() for cell in cells for c in cell):
+                title_table = title_table or " ".join(cells)
+            continue
         if not part.periods and grid is not None and grid.periods:
             if not previous_header or len(previous_header[0]) != max(len(r) for r in rows):
                 logger.warning(f"parse_statement_table: chunk {chunk_id}: a table without a year header and with "
@@ -434,11 +442,13 @@ def parse_statement_table(
         offset += len(rows)
         if grid is None:
             grid = part
+        elif part.periods and not grid.periods:
+            part.title = part.title or grid.title  # a table without years before the statement is no part of it
+            grid = part
         elif part.periods and not set(part.periods) & set(grid.periods):
             logger.warning(f"parse_statement_table: chunk {chunk_id}: a table with other years is skipped")
         else:
             grid.rows.extend(part.rows)
-            grid.periods = grid.periods or part.periods
             grid.repeated_years = grid.repeated_years or part.repeated_years
     grid = grid or StatementGrid(periods=[])
     grid.title = grid.title or title_table
