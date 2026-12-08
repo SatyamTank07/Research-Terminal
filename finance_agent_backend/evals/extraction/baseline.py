@@ -105,8 +105,10 @@ class Change:
 class Diff:
     """A run against the baseline, over the filings both cover (a `--ticker` run compares that company only).
 
-    fixed: a FAIL that now PASSes. regressed: a PASS that now FAILs (what blocks a change). worse / better: a FAIL
-    whose band moved. key_changed: a case that gained or lost its SEC answer. added / removed: a case only one run has.
+    fixed: a FAIL that now PASSes. regressed: a PASS that now FAILs or is now ACCEPTED, or an ACCEPTED case that now
+    FAILs (our value moved; what blocks a change). worse / better: a FAIL whose band moved. key_changed: a case that
+    gained or lost its SEC answer, or whose accepted difference was added, or is gone because the case now PASSes.
+    added / removed: a case only one run has.
     """
 
     before: Score
@@ -140,7 +142,11 @@ def diff(baseline: Baseline, current: Iterable[Case]) -> Diff:
         if before.band == after.band:
             continue
         change = Change(before, after)
-        if {Band.NO_KEY, Band.ACCEPTED} & {before.band, after.band}:
+        if Band.ACCEPTED is after.band and before.band is Band.PASS:
+            regressed.append(change)  # our value moved off the key onto an accepted alternative
+        elif Band.ACCEPTED is before.band and after.band in SEVERITY and after.band is not Band.PASS:
+            regressed.append(change)  # our value moved off the accepted alternative into a FAIL
+        elif {Band.NO_KEY, Band.ACCEPTED} & {before.band, after.band}:
             key_changed.append(change)
         elif after.band is Band.PASS:
             fixed.append(change)

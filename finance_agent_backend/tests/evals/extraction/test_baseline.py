@@ -76,6 +76,33 @@ class DiffTests(unittest.TestCase):
         self.assertEqual(len(changes.key_changed), 2)
         self.assertEqual((changes.fixed, changes.regressed), ((), ()))
 
+    def test_a_pass_that_becomes_accepted_is_a_regression_not_a_key_change(self):
+        saved = baseline(case("WMT", "revenue", Band.PASS))
+        current = [case("WMT", "revenue", Band.ACCEPTED)]
+
+        changes = diff(saved, current)
+
+        self.assertEqual([c.after.field for c in changes.regressed], ["revenue"])
+        self.assertEqual(changes.key_changed, ())
+
+    def test_an_accepted_case_that_now_fails_is_a_regression(self):
+        saved = baseline(case("WMT", "revenue", Band.ACCEPTED))
+        current = [case("WMT", "revenue", Band.MAJOR)]
+
+        changes = diff(saved, current)
+
+        self.assertEqual([c.after.field for c in changes.regressed], ["revenue"])
+        self.assertEqual(changes.key_changed, ())
+
+    def test_an_accepted_case_that_now_passes_or_a_fail_newly_accepted_is_a_key_change(self):
+        saved = baseline(case("WMT", "revenue", Band.ACCEPTED), case("AMD", "pretax_income", Band.MINOR))
+        current = [case("WMT", "revenue", Band.PASS), case("AMD", "pretax_income", Band.ACCEPTED)]
+
+        changes = diff(saved, current)
+
+        self.assertEqual(len(changes.key_changed), 2)
+        self.assertEqual((changes.fixed, changes.regressed), ((), ()))
+
     def test_an_unchanged_band_is_not_reported(self):
         changes = diff(baseline(case("AMZN", "total_debt", Band.MAJOR, ours=1.0)), [case("AMZN", "total_debt", Band.MAJOR, ours=2.0)])
 

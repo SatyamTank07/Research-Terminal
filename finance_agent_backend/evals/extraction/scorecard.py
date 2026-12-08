@@ -5,8 +5,11 @@ field x filing grid of bands, the Layer 1 score (PASS % of graded checks; NO KEY
 company, field group and filing, each FAIL with where its SEC value sits in the stored filing, then what changed
 against the saved baseline (`evals/baselines/extraction.json`).
 
+The holdout is never printed in detail: a `--holdout` run (or a `--ticker` naming a holdout company) shows only the
+aggregate scores, unless `--show-holdout-details` is passed, which makes the holdout no longer clean.
+
 Usage (inside the backend container):
-    docker exec finance_agent python -m evals.extraction.scorecard [--ticker AMZN | --dev | --holdout] [--refresh-sec] [--save-baseline]
+    docker exec finance_agent python -m evals.extraction.scorecard [--ticker AMZN | --dev | --holdout] [--refresh-sec] [--save-baseline] [--show-holdout-details]
 """
 
 import argparse
@@ -26,6 +29,31 @@ from evals.extraction.score import score, scores_by
 from evals.extraction.sec_xbrl import us_gaap_facts
 
 CELL = {Band.PASS: "PASS", Band.MINOR: "MINOR", Band.MAJOR: "MAJOR", Band.CRITICAL: "CRIT", Band.NO_KEY: "NOKEY", Band.ACCEPTED: "ACCPT"}
+HOLDOUT_HIDDEN = "Holdout details hidden: only the aggregate scores are shown (--show-holdout-details prints them)."
+HOLDOUT_UNCLEAN = "WARNING: the holdout is no longer clean after this run: its details are printed."
+
+
+def _covers_holdout(scope: str, ticker: Optional[str]) -> bool:
+    """True when the run covers a holdout company: a `--holdout` run, or a `--ticker` that names one."""
+    return scope == "holdout" or (ticker is not None and ticker.upper() in scope_tickers("holdout"))
+
+
+def hides_details(scope: str, ticker: Optional[str], show_holdout_details: bool) -> bool:
+    """A run that covers the holdout prints aggregate scores only, unless `--show-holdout-details` asks for details."""
+    return _covers_holdout(scope, ticker) and not show_holdout_details
+
+
+def holdout_ticker_error(ticker: Optional[str], show_holdout_details: bool) -> Optional[str]:
+    """Why a `--ticker` naming a holdout company is refused, or None when the run may go ahead."""
+    if ticker and ticker.upper() in scope_tickers("holdout") and not show_holdout_details:
+        return (f"{ticker.upper()} is a holdout company: its details stay hidden. Pass --show-holdout-details to print "
+                "them (the holdout is no longer clean after that run).")
+    return None
+
+
+def holdout_warning(scope: str, ticker: Optional[str], show_holdout_details: bool) -> Optional[str]:
+    """The warning a run prints when it shows holdout details."""
+    return HOLDOUT_UNCLEAN if show_holdout_details and _covers_holdout(scope, ticker) else None
 
 
 def _column(filing: IngestedFiling) -> str:
@@ -89,11 +117,11 @@ def _print_diff(saved: Baseline, changes: Diff) -> None:
     delta = "" if before.pct is None or after.pct is None else f" ({after.pct - before.pct:+.1f} pp)"
     print(f"vs baseline of {saved.run_on}: {before} -> {after}{delta}")
     for title, items in (
-        ("REGRESSED (PASS -> FAIL)", changes.regressed),
+        ("REGRESSED (PASS -> FAIL or ACCEPTED, ACCEPTED -> FAIL)", changes.regressed),
         ("FIXED (FAIL -> PASS)", changes.fixed),
         ("WORSE (FAIL band up)", changes.worse),
         ("BETTER (FAIL band down)", changes.better),
-        ("ANSWER KEY CHANGED (to or from NO KEY or ACCEPTED)", changes.key_changed),
+        ("ANSWER KEY CHANGED (to or from NO KEY, newly ACCEPTED, or ACCEPTED -> PASS)", changes.key_changed),
     ):
         print(f"{title} ({len(items)}):")
         for change in items:
@@ -110,10 +138,16 @@ def main() -> None:
     parser.add_argument("--save-baseline", action="store_true", help="save this run as the baseline later runs compare with")
     parser.add_argument("--dev", action="store_true", help="only the dev-set companies (never part of a baseline)")
     parser.add_argument("--holdout", action="store_true", help="only the holdout companies (never part of a baseline)")
+    parser.add_argument("--show-holdout-details", action="store_true", help="also print the holdout's details (the holdout is then no longer clean)")
     args = parser.parse_args()
     scope = run_scope(args.dev, args.holdout)
     if args.save_baseline and (args.ticker or scope != "eval"):
         raise SystemExit("--save-baseline needs the full run: a --ticker, --dev or --holdout run would change the filings in it.")
+    error = holdout_ticker_error(args.ticker, args.show_holdout_details)
+    if error:
+        parser.error(error)
+    hidden = hides_details(scope, args.ticker, args.show_holdout_details)
+    warning = holdout_warning(scope, args.ticker, args.show_holdout_details)
 
     tickers = {args.ticker.upper()} if args.ticker else scope_tickers(scope)
     filings = [(t, fy) for t, fy in ingested_10ks() if t in tickers]
@@ -138,9 +172,12 @@ def main() -> None:
         print(f"  FY{fiscal_year} (period end {filing.period_end}): graded against original 10-K {accession or 'none found'}")
         results.append((filing, checked))
 
+    if warning:
+        print(warning)
     print()
-    _print_grid(results)
-    print()
+    if not hidden:
+        _print_grid(results)
+        print()
     cells = [(filing, c) for filing, checked in results for c in checked]
     print(f"Layer 1 extraction score: {score(c.result.band for _, c in cells)}")
     print("By company:")
@@ -150,16 +187,21 @@ def main() -> None:
     for group, s in scores_by((c.group, c.result.band) for _, c in cells).items():
         print(f"  {group}: {s}")
     print()
-    print(WHERE_LEGEND)
-    _print_fails(results)
-
-    print()
-    cases = _cases(results)
-    saved = baseline.load()
-    if saved is None:
-        print(f"No baseline saved yet at {baseline.BASELINE_PATH}.")
+    if hidden:
+        print(HOLDOUT_HIDDEN)
     else:
-        _print_diff(saved, baseline.diff(saved, cases))
+        print(WHERE_LEGEND)
+        _print_fails(results)
+
+    cases = _cases(results)
+    # A holdout run is not diffed: the baseline holds no holdout filing, so the diff would compare against nothing.
+    if not hidden:
+        print()
+        saved = baseline.load()
+        if saved is None:
+            print(f"No baseline saved yet at {baseline.BASELINE_PATH}.")
+        else:
+            _print_diff(saved, baseline.diff(saved, cases))
     if args.save_baseline:
         baseline.save(Baseline(date.today().isoformat(), downloaded, accessions, tuple(cases)))
         print(f"Saved this run as the baseline: {baseline.BASELINE_PATH}")
