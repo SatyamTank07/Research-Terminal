@@ -6,6 +6,11 @@ Validates deterministic SQL table retrieval across real ingested 10-K filings:
 """
 
 import unittest
+from unittest.mock import patch
+
+from sqlalchemy.dialects import postgresql
+from sqlalchemy.orm import Query, Session
+
 from app.agents.shared.filing.table_search import (
     TableChunkResult,
     retrieve_10k_tables,
@@ -204,6 +209,55 @@ class TestRAGTableTools(unittest.TestCase):
         primary = results[0]
         content_lower = primary.table_markdown.lower()
         self.assertIn("operating activities", content_lower)
+
+
+class _Sql(str):
+    """The SQL text with the bound values it was compiled with."""
+
+    def __new__(cls, text, params):
+        sql = super().__new__(cls, text)
+        sql.params = params
+        return sql
+
+
+class TestKeywordSearchQuery(unittest.TestCase):
+    """The SQL a keyword search sends (compiled, never run): cut in SQL, Item 8 first, no embedding loaded."""
+
+    def _queries(self, **kwargs):
+        sent = []
+
+        def capture(query):
+            compiled = query.statement.compile(dialect=postgresql.dialect())
+            sent.append(_Sql(str(compiled), compiled.params))
+            return []
+
+        with patch.object(Query, "all", autospec=True, side_effect=capture):
+            retrieve_10k_tables("AAPL", 2025, db=Session(), **kwargs)
+        return sent
+
+    def test_the_limit_and_order_are_applied_in_sql(self):
+        (sql,) = self._queries(keyword_filter="diluted", section_item=None, limit=7)
+        self.assertIn("LIMIT", sql)
+        self.assertLess(sql.index("ORDER BY"), sql.index("LIMIT"))
+        self.assertIn("document_chunks.chunk_index", sql.split("ORDER BY")[1])
+
+    def test_item_8_chunks_come_before_other_items_by_exact_label(self):
+        (sql,) = self._queries(keyword_filter="diluted", section_item=None)
+        order = sql.split("ORDER BY")[1]
+        self.assertIn("CASE WHEN (document_chunks.item = ", order)
+        self.assertIn("Item 8", sql.params.values())
+        self.assertLess(order.index("CASE WHEN"), order.index("document_chunks.chunk_index"))
+
+    def test_the_embedding_and_the_text_search_vector_are_not_loaded(self):
+        for sql in self._queries(keyword_filter="diluted", section_item=None) + self._queries(statement_type="balance_sheet"):
+            select_list = sql.split("FROM")[0]
+            self.assertNotIn("embedding", select_list)
+            self.assertNotIn("content_tsv", select_list)
+            self.assertIn("document_chunks.content", select_list)
+
+    def test_a_statement_search_is_scored_in_python_so_it_is_not_cut_in_sql(self):
+        sql = self._queries(statement_type="balance_sheet", limit=1)[0]
+        self.assertNotIn("LIMIT", sql)
 
 
 if __name__ == "__main__":
