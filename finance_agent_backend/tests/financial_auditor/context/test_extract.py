@@ -807,6 +807,14 @@ class TestCompensationAndInterestFromNotes(unittest.TestCase):
         self.assertNotIn("interest_expense", annual)
         self.assertNotIn("stock_based_compensation", annual)
 
+    def test_a_note_printing_each_year_once_per_block_is_refused(self):
+        # One block per plan or segment: the first block is a part of the company, never its total.
+        note = ("|  | Domestic |  | Foreign |  |\n|  | 2031 | 2030 | 2031 | 2030 |\n| :--- | :--- | :--- | :--- | :--- |\n"
+                "| Interest expense | 40 | 38 | 66 | 60 |\n| Share-based compensation expense | 90 | 85 | 30 | 28 |")
+        annual = _with_notes(INCOME_WITHOUT_SHARES, [note]).annual[2031]
+        self.assertNotIn("interest_expense", annual)
+        self.assertNotIn("stock_based_compensation", annual)
+
 
 class TestDebtRowNames(unittest.TestCase):
     def test_notes_and_loans_payable_is_short_term_debt(self):

@@ -4,7 +4,9 @@ Ingestion stores every table as a compact copy of its HTML grid (`ingestion/tabl
 own column, blanks kept. This module reads each row's value for a year from that year's column. The year header row
 names the years; a column headed by other text ("Note", "Change", "%") is never a year; the remaining columns that
 carry numbers are paired with the years left to right, so a year row printed one column off its numbers, or a year
-spread over two number columns, still lands on its own numbers. A blank cell is a missing value, never a neighbour's.
+spread over two number columns, still lands on its own numbers; when they do not pair evenly, a column reads only under
+a year printed over it or beside it between two years. An interim period ("Fourth Quarter 2031", "Three Months Ended")
+is never a year. A blank cell is a missing value, never a neighbour's.
 
 Shared by the ingestion parser (clean markdown for new filings) and the
 Financial Auditor's statement extractor (re-parsing chunks already stored in
@@ -14,7 +16,7 @@ the database, no re-ingestion required).
 import logging
 import re
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 _YEAR_RE = re.compile(r"(?<![\d,.])((?:19|20)\d{2})(?![\d,.]\d)")
 _DASH_TOKENS = {"—", "–", "-", "−", "— —"}
@@ -57,6 +59,9 @@ class StatementGrid:
     intro: str = ""  # the sentence printed above the table ("Shares of common stock outstanding were as follows:")
     column_heads: List[str] = field(default_factory=list)  # each column's lowest header cell ("Shares", "Diluted")
     period_columns: Dict[int, List[int]] = field(default_factory=dict)  # each period's columns
+    # The year row names a year in more than one column block (one per plan, segment or month): each period's columns
+    # are its first block only, a part of the table rather than its total.
+    repeated_years: bool = False
 
     @property
     def value_rows(self) -> List[StatementRow]:
@@ -134,14 +139,24 @@ def _detect_scale_divisor(table_text: str, intro_text: str = "") -> float:
 
 
 _MONTH_DAY_RE = re.compile(r"[A-Za-z]{3,}\.?\s+\d{1,2},?")
-_PERCENT_HEAD_RE = re.compile(r"%|\bpercent|\bchange\b", re.IGNORECASE)
+_CHANGE_HEAD_RE = re.compile(
+    r"%|\bpercent|\bchange\b|\bincreases?\b|\bdecreases?\b|\bvariances?\b|\b(?:un)?favorable\b", re.IGNORECASE
+)
+# An interim period: a quarter, a half, a count of months under twelve or of weeks under 52. "Twelve months ended" and
+# a 52- or 53-week year are the fiscal year.
+_SUB_ANNUAL_RE = re.compile(
+    r"\bquarters?\b|\bq[1-4]\b|\b[1-4]q\b|\b(?:first|second) half\b|\bh[12]\b"
+    r"|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|[1-9]|1[01])[- ]months?\b"
+    r"|\b(?:[1-9]|[1-4]\d|twelve|thirteen|sixteen|twenty[- ]?\w*|thirty[- ]?\w*|forty)[- ]weeks?\b",
+    re.IGNORECASE,
+)
 
 
 def _year_cell(cell: str) -> Optional[int]:
-    """The year a header cell names as a period ("2031", "December 31, 2031", "Fiscal 2031"), else None."""
+    """The year a header cell names as a fiscal-year period ("2031", "December 31, 2031", "Fiscal 2031"), else None."""
     years = _YEAR_RE.findall(cell or "")
-    if len(years) != 1:
-        return None  # no year, or a range / comparison ("2031 vs. 2030")
+    if len(years) != 1 or _SUB_ANNUAL_RE.search(cell):
+        return None  # no year, a range / comparison ("2031 vs. 2030"), or an interim period ("Fourth Quarter 2031")
     rest = _MONTH_DAY_RE.sub("", _YEAR_RE.sub("", cell, count=1))
     return None if re.search(r"\d", rest) else int(years[0])
 
@@ -153,35 +168,53 @@ def _is_number(cell: str) -> bool:
 
 def _year_columns(
     header: List[List[str]], column_heads: List[List[str]], body: List[List[str]], periods: List[int]
-) -> Dict[int, List[int]]:
+) -> Tuple[Dict[int, List[int]], bool]:
     """
-    Each period's columns: the year header row's years paired, left to right, with the columns that carry numbers.
+    Each period's columns, and whether the year row names a year more than once (one block per plan or segment).
 
     The year row is the header row naming the most years. A column it heads with other text is never a year, nor is a
-    column any header row above the numbers (`column_heads`) names as a percent or a change. When the number columns match the years one to one, or in equal groups (shares and dollars under each year), they pair by
-    order; otherwise each number column takes the header cell at or left of it, and only a year heading counts.
-    A year printed twice (one block per plan or segment) keeps the block of its first heading.
+    column any header row above the numbers (`column_heads`) names as a percent or a change. When the number columns
+    match the years one to one, or in equal groups (shares and dollars under each year), they pair by order; otherwise
+    a number column takes the year printed over it, or the one at its left when it sits between two years. A year
+    printed twice keeps the block of its first heading. An interim period named in another header row ("Three Months
+    Ended" over the dates) leaves every column unread: its block cannot be told from the fiscal year's.
     """
-    year_row = max(header, key=lambda row: sum(_year_cell(c) is not None for c in row), default=[])
-    heads = [(j, _year_cell(c)) for j, c in enumerate(year_row) if c.strip()]
-    text_columns = {j for j, year in heads if year is None and j > 0}
-    text_columns |= {j for row in column_heads for j, c in enumerate(row) if j > 0 and _PERCENT_HEAD_RE.search(c)}
+    year_index = max(
+        range(len(header)), key=lambda i: sum(_year_cell(c) is not None for c in header[i]), default=None
+    )
+    year_row = header[year_index] if year_index is not None else []
     width = max((len(row) for row in body), default=0)
+    heads = [(j, _year_cell(c)) for j, c in enumerate(year_row) if c.strip()]
+    # A year row printed without its label cell holds a year in the label column: each year sits one column left of
+    # its numbers.
+    if heads and heads[0][0] == 0 and all(year is not None for _, year in heads) and heads[-1][0] + 1 < width:
+        heads = [(j + 1, year) for j, year in heads]
+    text_columns = {j for j, year in heads if year is None and j > 0}
+    text_columns |= {j for row in column_heads for j, c in enumerate(row) if j > 0 and _CHANGE_HEAD_RE.search(c)}
     number_columns = [
         j for j in range(1, width)
         if j not in text_columns and any(j < len(row) and _is_number(row[j]) for row in body)
     ]
     years = [year for _, year in heads if year is not None] or list(periods)  # years in one caption cell: order only
+    repeated = len(set(years)) < len(years)
+    if any(
+        j > 0 and _SUB_ANNUAL_RE.search(c)
+        for i, row in enumerate(column_heads) if i != year_index for j, c in enumerate(row)
+    ):
+        return {}, repeated
 
     heading_of: Dict[int, int] = {}  # number column -> index of its year heading in `years`
     if years and number_columns and len(number_columns) % len(years) == 0:
         size = len(number_columns) // len(years)
         heading_of = {j: i // size for i, j in enumerate(number_columns)}
     else:
+        # A note, variance or stray column breaks the even pairing, so positions decide. A column between two years
+        # is a split cell ("$" | "100") and reads under the year at its left; one left of the first year or right of
+        # the last (a note, an unheaded variance) stays unread rather than take the year beside it.
         year_heads = [j for j, year in heads if year is not None]
         for j in number_columns:
             at_or_left = [hj for hj, _ in heads if hj <= j]
-            if at_or_left and at_or_left[-1] in year_heads:
+            if at_or_left and at_or_left[-1] in year_heads and j <= year_heads[-1]:
                 heading_of[j] = year_heads.index(at_or_left[-1])
 
     first_heading = {}
@@ -192,7 +225,7 @@ def _year_columns(
         year = years[heading_of[j]]
         if heading_of[j] == first_heading[year]:
             columns.setdefault(year, []).append(j)
-    return columns
+    return columns, repeated
 
 
 def parse_statement_rows(
@@ -249,7 +282,7 @@ def parse_statement_rows(
     header = [[c or "" for c in row] for row in rows[:body_start]]
     body = [[c or "" for c in row] for row in rows[body_start:]]
     column_heads = [[c or "" for c in row] for row in rows[:header_end]]
-    columns = _year_columns(header, column_heads, body, periods) if periods else {}
+    columns, grid.repeated_years = _year_columns(header, column_heads, body, periods) if periods else ({}, False)
     period_columns = sorted(j for cols in columns.values() for j in cols)
     grid.period_columns = columns
     width = max((len(row) for row in rows), default=0)
@@ -406,6 +439,7 @@ def parse_statement_table(
         else:
             grid.rows.extend(part.rows)
             grid.periods = grid.periods or part.periods
+            grid.repeated_years = grid.repeated_years or part.repeated_years
     grid = grid or StatementGrid(periods=[])
     grid.title = grid.title or title_table
     grid.intro = _table_intro(markdown)

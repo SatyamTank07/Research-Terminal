@@ -253,6 +253,80 @@ class TestColumnAwareReading(unittest.TestCase):
         self.assertEqual(grid.periods, [2031, 2030])
         self.assertEqual(_values(grid)["cash and cash equivalents"], {2031: 1250.0, 2030: 980.0})
 
+    def test_a_left_shifted_year_row_with_a_stray_column_never_pairs_a_value_with_the_next_year(self):
+        # The year row has no label cell and one row prints a fourth number: the numbers no longer pair evenly.
+        grid = parse_statement_table(_md(
+            "| 2031 | 2030 | 2029 |  |",
+            "| Net sales | 1,000 | 900 | 800 |",
+            "| Cost of sales | 600 | 550 | 500 |",
+            "| Other, net | 5 | 4 | 3 | 2 |",
+        ))
+        values = _values(grid)
+        self.assertEqual(values["net sales"], {2031: 1000.0, 2030: 900.0, 2029: 800.0})
+        self.assertEqual(values["other, net"], {2031: 5.0, 2030: 4.0, 2029: 3.0})
+
+    def test_an_increase_decrease_column_headed_above_the_years_is_never_a_year(self):
+        grid = parse_statement_table(_md(
+            "|  |  |  |  | Increase (Decrease) |",
+            "|  | 2031 | 2030 | 2029 |  |",
+            "| Revenue | 500 | 450 | 400 | 50 |",
+            "| Licensing | 30 | 20 |  | 10 |",
+        ))
+        self.assertEqual(_values(grid)["licensing"], {2031: 30.0, 2030: 20.0})
+        self.assertEqual(grid.value_rows[0].tokens, [500.0, 450.0, 400.0])
+
+    def test_an_unheaded_column_right_of_the_years_takes_no_year(self):
+        # A variance column printed without a header: with no year over it, it is never read as the last year.
+        grid = parse_statement_table(_md(
+            "|  | 2031 | 2030 | 2029 |  |",
+            "| Revenue | 500 | 450 | 400 | 50 |",
+            "| Licensing | 30 | 20 |  | 10 |",
+        ))
+        self.assertEqual(_values(grid)["revenue"], {2031: 500.0, 2030: 450.0, 2029: 400.0})
+        self.assertEqual(_values(grid)["licensing"], {2031: 30.0, 2030: 20.0})
+
+    def test_an_interim_period_column_is_never_read_as_the_year(self):
+        for caption in ("Fourth Quarter 2031", "Three Months Ended December 31, 2031", "Q4 2031",
+                        "Thirteen Weeks Ended January 3, 2032", "Six-Month Period Ended June 30, 2031"):
+            with self.subTest(caption=caption):
+                grid = parse_statement_table(_md(f"|  | {caption} |", "| Interest expense | 28 |"))
+                self.assertFalse(_values(grid).get("interest expense"))
+        for caption, year in (("December 31, 2031", 2031), ("Year Ended June 30, 2031", 2031),
+                              ("Fiscal Year Ended January 30, 2032", 2032), ("Fiscal 2031", 2031),
+                              ("Twelve Months Ended December 31, 2031", 2031)):
+            with self.subTest(caption=caption):
+                grid = parse_statement_table(_md(f"|  | {caption} |", "| Interest expense | 106 |"))
+                self.assertEqual(grid.value_rows[0].values, {year: 106.0})
+
+    def test_quarter_columns_are_never_read_as_the_year_and_a_total_column_is(self):
+        quarters = "First Quarter 2031 | Second Quarter 2031 | Third Quarter 2031 | Fourth Quarter 2031"
+        grid = parse_statement_table(_md(f"|  | {quarters} |", "| Interest expense | 25 | 26 | 27 | 28 |"))
+        self.assertFalse(_values(grid).get("interest expense"))
+        grid = parse_statement_table(_md(f"|  | {quarters} | Total 2031 |", "| Interest expense | 25 | 26 | 27 | 28 | 106 |"))
+        self.assertEqual(grid.value_rows[0].values, {2031: 106.0})
+
+    def test_an_interim_block_named_above_repeated_years_leaves_every_year_unread(self):
+        # "Three Months Ended" and "Year Ended" each head a block of the same dates: the blocks cannot be told apart.
+        grid = parse_statement_table(_md(
+            "|  | Three Months Ended |  | Year Ended |  |",
+            "|  | December 31, 2031 | December 31, 2030 | December 31, 2031 | December 31, 2030 |",
+            "| Net sales | 30 | 28 | 110 | 100 |",
+        ))
+        self.assertFalse(_values(grid).get("net sales"))
+        self.assertTrue(grid.repeated_years)
+
+    def test_a_year_printed_in_two_column_blocks_is_flagged(self):
+        blocks = parse_statement_table(_md(
+            "|  | Home plans |  | Foreign plans |  |",
+            "|  | 2031 | 2030 | 2031 | 2030 |",
+            "| Service cost | 517 | 499 | 324 | 338 |",
+        ))
+        self.assertTrue(blocks.repeated_years)
+        self.assertEqual(_values(blocks)["service cost"], {2031: 517.0, 2030: 499.0})  # the first block, as before
+        plain = parse_statement_table(_md("|  | 2031 | 2030 |", "| Net sales | 100 | 90 |"))
+        self.assertFalse(plain.repeated_years)
+        self.assertFalse(parse_statement_table("").repeated_years)
+
     def test_a_note_without_year_columns_keeps_its_numbers_and_invents_no_period(self):
         grid = parse_statement_table(_md(
             "|  | Current | Long-Term | Total |",

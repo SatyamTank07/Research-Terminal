@@ -987,11 +987,16 @@ def extract_audit_inputs(
 
 
 def build_note_grids(payloads: List[Dict[str, Any]]) -> List[StatementGrid]:
-    """Parses retrieved footnote tables; a note may have year columns or other ones ("Current", "Long-Term")."""
+    """
+    Parses retrieved footnote tables; a note may have year columns or other ones ("Current", "Long-Term").
+
+    A note printing each year once per block (plans, segments, months) is skipped: its values are the first block,
+    a part of the company rather than its total.
+    """
     grids = []
     for p in payloads:
         grid = parse_statement_table(p.get("table_markdown") or "", chunk_id=p.get("chunk_id"), filing_year=p.get("fiscal_year"))
-        if grid.value_rows:
+        if grid.value_rows and not grid.repeated_years:
             grids.append(grid)
     return grids
 
