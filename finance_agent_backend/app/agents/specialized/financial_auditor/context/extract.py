@@ -224,6 +224,10 @@ SHARES_OUTSTANDING_AFTER_LABEL = re.compile(r"outstanding shares\s*[—–-]\s*(
 SHARES_OUTSTANDING_AS_OF = re.compile(
     r"([\d,]+(?:\.\d+)?) shares (?:were )?(?:issued and )?outstanding as of [a-z]+ \d{1,2}, ((?:19|20)\d{2})"
 )
+# A caption about shares that are not common shares outstanding.
+NOT_COMMON_SHARES_CAPTION = re.compile(r"\b(preferred|preference|treasury)\b")
+# A caption counting one class of common stock ("Class A convertible — 281 and 290 shares outstanding").
+SHARE_CLASS_CAPTION = re.compile(r"\bclass [a-z0-9]\b")
 # A row naming diluted together with an average / weighted share count, or the shares used to compute diluted EPS;
 # an earnings-per-share row ("Diluted net income per share") names neither.
 DILUTED_SHARE_ROW = re.compile(
@@ -629,13 +633,21 @@ def _extract_balance_fields(grid: StatementGrid, year: int) -> Dict[str, Tuple[f
 
 
 def _period_end_shares(grid: StatementGrid, year: int) -> Optional[Tuple[List[float], StatementRow]]:
-    """The readings of the period-end shares outstanding for `year` in the common stock caption (`SHARES_OUTSTANDING_*`
-    forms; `_share_readings`) and its row, or None."""
+    """The readings of the period-end shares outstanding for `year` in the common stock captions (`SHARES_OUTSTANDING_*`
+    forms; `_share_readings`) and the first caption's row, or None.
+
+    A filer with several classes of common stock prints one caption per class ("Class A — 281 and 290 shares
+    outstanding", "Class B — 1,202 and 1,186 shares outstanding"): the count is their sum. Preferred and treasury
+    captions are no common shares outstanding.
+    """
     def number(text: str) -> float:
         return float(text.replace(",", ""))
 
+    counts: List[Tuple[float, StatementRow]] = []
     for row in grid.rows:
         label = row.norm_label
+        if NOT_COMMON_SHARES_CAPTION.search(label):
+            continue
         m = SHARES_OUTSTANDING_CAPTION.search(label) or SHARES_OUTSTANDING_AFTER_LABEL.search(label)
         if m:
             if len(grid.periods) < 2:
@@ -645,9 +657,14 @@ def _period_end_shares(grid: StatementGrid, year: int) -> Optional[Tuple[List[fl
             share_map = {int(y): number(n) for n, y in SHARES_OUTSTANDING_AS_OF.findall(label)}
             if not share_map:
                 continue
-        readings = _share_readings(grid, share_map[year], label) if year in share_map else []
-        return (readings, row) if readings else None
-    return None
+        if year not in share_map:
+            return None
+        counts.append((share_map[year], row))
+    if not counts:
+        return None
+    first = counts[0][1]
+    readings = _share_readings(grid, sum(count for count, _ in counts), first.norm_label)
+    return (readings, first) if readings else None
 
 
 def _debt_without_finance_leases(
@@ -1027,8 +1044,10 @@ def _reconcile_share_counts(
 ) -> None:
     """The statements' diluted and period-end counts must sit near each other (`PERIOD_END_TO_DILUTED`). When they do
     not, a count whose unit only its size decided (`_share_unit`) is read in the other unit that puts it near the
-    other count, if exactly one does and leaves at least `MIN_MOVED_SHARE_COUNT_MILLIONS`; otherwise the diluted count
-    is dropped: it is not a share count."""
+    other count, if exactly one does and leaves at least `MIN_MOVED_SHARE_COUNT_MILLIONS`. Otherwise a period-end
+    count from a caption naming a share class that sits far below the diluted count is dropped: it counts only some
+    of the classes (the other classes' captions were not read). Any other disagreement drops the diluted count: it is
+    not a share count (a per-share amount, or a count in a unit it was not printed in)."""
     for year in years:
         diluted = annual.get(year, {}).get("diluted_weighted_shares")
         period_end = balance.get(year, {}).get("period_end_shares_outstanding")
@@ -1049,6 +1068,14 @@ def _reconcile_share_counts(
             result.warnings.append(
                 f"FY{year}: diluted ({diluted:,.1f}M) and period-end ({period_end:,.1f}M) share counts are read in the "
                 f"units that make them agree ({agreeing[0][0]:,.4f}M, {agreeing[0][1]:,.4f}M)."
+            )
+            continue
+        if period_end < diluted and found and SHARE_CLASS_CAPTION.search(found[1].norm_label):
+            del balance[year]["period_end_shares_outstanding"]
+            result.field_provenance.pop(f"FY{year}.period_end_shares_outstanding", None)
+            result.warnings.append(
+                f"FY{year}: period-end share count ({period_end:,.1f}M) is far below the diluted count "
+                f"({diluted:,.1f}M), as a count of some share classes only is; not used."
             )
             continue
         del annual[year]["diluted_weighted_shares"]

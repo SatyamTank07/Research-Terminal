@@ -1062,6 +1062,31 @@ class TestEarningsPerShareIsNeverTheDilutedCount(unittest.TestCase):
         self.assertEqual(result.balance[2031]["weighted_diluted_shares"], 240.0)
 
 
+DILUTED_1481 = ("|  | 2031 | 2030 |\n| :--- | :--- | :--- |\n| Revenues | 1,000 | 900 |\n"
+                "| Weighted-average diluted shares | 1,481 | 1,488 |")
+
+
+class TestShareClassesAddUpToThePeriodEndCount(unittest.TestCase):
+    def test_one_caption_per_class_is_summed(self):
+        balance = ("|  | December 31, 2031 | December 31, 2030 |\n| :--- | :--- | :--- |\n"
+                   "| Total assets | 9,000 | 8,000 |\n"
+                   "| Redeemable preferred stock; 1 and 1 shares outstanding | — | — |\n"
+                   "| Class A convertible — 281 and 290 shares outstanding | — | — |\n"
+                   "| Class B — 1,202 and 1,186 shares outstanding | 3 | 3 |")
+        result = _statements(DILUTED_1481, balance)
+        self.assertEqual(result.balance[2031]["period_end_shares_outstanding"], 1483.0)
+        self.assertEqual(result.balance[2031]["weighted_diluted_shares"], 1481.0)
+
+    def test_a_count_of_some_classes_only_never_drops_the_diluted_count(self):
+        balance = ("|  | December 31, 2031 | December 31, 2030 |\n| :--- | :--- | :--- |\n"
+                   "| Total assets | 9,000 | 8,000 |\n"
+                   "| Class A common stock; 281 and 290 shares outstanding | — | — |")
+        result = _statements(DILUTED_1481, balance)
+        self.assertEqual(result.balance[2031]["weighted_diluted_shares"], 1481.0)
+        self.assertNotIn("period_end_shares_outstanding", result.balance[2031])
+        self.assertTrue(any("period-end" in w for w in result.warnings))
+
+
 class TestPeriodEndSharesFromNotesNeedADilutedReference(unittest.TestCase):
     RSU_ACTIVITY = ("| Restricted stock units | Shares (in thousands) | Weighted-average grant date fair value |\n"
                     "| :--- | :--- | :--- |\n| Balance at December 31, 2030 | 4,800 | $50.00 |\n"
