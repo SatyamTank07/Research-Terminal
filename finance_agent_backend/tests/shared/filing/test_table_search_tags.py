@@ -73,6 +73,33 @@ class StatementTagSearchTests(unittest.TestCase):
 
         self.assertEqual(self.find("income_statement"), income)
 
+    def keyword(self, word: str, limit: int):
+        found = retrieve_10k_tables(TICKER, YEAR, keyword_filter=word, section_item=None, limit=limit, db=self.db)
+        return [hit.chunk_id for hit in found]
+
+    def test_a_keyword_search_lists_item_8_tables_before_earlier_items(self):
+        mdna = self.table("Item 7", "| Quarter | Diluted EPS |\n| Q1 | 1.0 |")
+        note = self.table("Item 8", "| | 2031 |\n| Diluted shares | 100 |")
+        self.table("Item 1A", "| Diluted | 1 |")
+
+        self.assertEqual(self.keyword("diluted", 2), [note, mdna])
+
+    def test_the_keyword_cap_keeps_the_item_8_tables_not_the_first_in_the_filing(self):
+        self.table("Item 7", "| Diluted | 1 |")
+        self.table("Item 7", "| Diluted | 2 |")
+        first = self.table("Item 8", "| Diluted | 3 |")
+        second = self.table("Item 8", "| Diluted | 4 |")
+
+        self.assertEqual(self.keyword("diluted", 2), [first, second])
+
+    def test_an_item_8_table_beats_item_1a_and_unlabeled_tables(self):
+        self.table("Item 1A", "| Diluted | 1 |")
+        self.table(None, "| Diluted | 2 |")
+        note = self.table("Item 8", "| Diluted | 3 |")
+
+        self.assertEqual(self.keyword("diluted", 3)[0], note)
+        self.assertEqual(len(self.keyword("diluted", 3)), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

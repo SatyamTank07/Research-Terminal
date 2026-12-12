@@ -19,12 +19,12 @@ from app.agents.specialized.financial_auditor.context.fetch import (
 )
 from app.database import SessionLocal
 from app.models import Document, DocumentChunk
-from evals.extraction.accepted import accepted_reason
+from evals.extraction.accepted import accepted_difference
 from evals.extraction.compare import Band, Comparison, grade
 from evals.extraction.diagnose import Location, StoredChunk, diagnose
 from evals.extraction.field import SecAnswer, XbrlField
 from evals.extraction.free_cash_flow import fields as free_cash_flow
-from evals.extraction.sec_xbrl import original_filing, sec_answer
+from evals.extraction.sec_xbrl import original_filing, sec_answer, sec_fact
 from evals.extraction.valuation_bridge import fields as valuation_bridge
 from evals.extraction.working_capital_and_returns import fields as working_capital_and_returns
 
@@ -104,6 +104,28 @@ def our_extraction(ticker: str, fiscal_year: int) -> ExtractionResult:
                                 supporting_notes=supporting)
 
 
+def grade_field(
+    field: XbrlField, ours: Optional[float], answer: Optional[SecAnswer], ticker: str, fiscal_year: int,
+    us_gaap: Dict[str, Any], period_end: str, accession: Optional[str],
+) -> Comparison:
+    """Our value against the SEC answer; a FAIL on a reviewed difference is ACCEPTED only when our value is on its alternative."""
+    result = grade(ours, answer.value if answer else None)
+    if result.band in (Band.PASS, Band.NO_KEY):
+        return result
+    entry = accepted_difference(ticker, fiscal_year, field.name)
+    if entry is None:
+        return result
+    alternative = None
+    for tag in entry.tags:
+        fact = sec_fact(us_gaap, tag, field.kind, period_end, accession, field.unit)
+        if fact is not None:
+            alternative = fact.value
+            break
+    if entry.holds(ours, result.diff_pct, alternative):
+        return Comparison(Band.ACCEPTED, result.diff_musd, result.diff_pct, entry.reason)
+    return result
+
+
 def check_filing(filing: IngestedFiling, us_gaap: Dict[str, Any]) -> Tuple[Optional[str], List[CheckedField]]:
     """The SEC accession graded against (the year's original 10-K) and every field of every group, in order."""
     extraction = our_extraction(filing.ticker, filing.fiscal_year)
@@ -116,10 +138,7 @@ def check_filing(filing: IngestedFiling, us_gaap: Dict[str, Any]) -> Tuple[Optio
         for field in fields:
             ours = field.our_value(ours_by_name)
             answer = sec_answer(us_gaap, field, filing.period_end, accession)
-            result = grade(ours, answer.value if answer else None)
-            reason = accepted_reason(filing.ticker, filing.fiscal_year, field.name)
-            if reason and result.band not in (Band.PASS, Band.NO_KEY):
-                result = Comparison(Band.ACCEPTED, result.diff_musd, result.diff_pct, reason)
+            result = grade_field(field, ours, answer, filing.ticker, filing.fiscal_year, us_gaap, filing.period_end, accession)
             locations: Tuple[Location, ...] = ()
             # A SEC value of 0 has nothing to search for: every dash in the filing would match it.
             if result.band not in (Band.PASS, Band.NO_KEY) and answer.value:

@@ -29,10 +29,14 @@ from app.services.financial_tables import (
 
 logger = logging.getLogger("finance_agent.agents.financial_auditor")
 
-# Share counts above this are assumed to be reported in thousands (normalized to millions).
-SHARE_THOUSANDS_THRESHOLD = 100_000.0
-# Above this a count is in single shares (no filer has 100 billion shares, so no thousands figure gets here).
-SHARE_UNITS_THRESHOLD = 100_000_000.0
+# The most shares any US filer prints, in millions (the largest count is about 25 billion): a reading of a share count
+# above it is in the wrong unit.
+MAX_SHARE_COUNT_MILLIONS = 30_000.0
+# A printed share count divided by these gives millions: a count in millions, in thousands, in single shares.
+SHARE_UNIT_DIVISORS = (1.0, 1000.0, 1_000_000.0)
+# A count read in another unit to agree with the year's other count must still be a million shares or more: below
+# that, a small figure (a per-share amount) would pass for a count a thousand times smaller.
+MIN_MOVED_SHARE_COUNT_MILLIONS = 1.0
 CROSS_FILING_TOLERANCE_PCT = 0.5
 # How close pretax -/+ tax must come to net income for the tax line's sign to be read from it.
 TAX_SIGN_TIE_PCT = 2.0
@@ -104,10 +108,30 @@ INCOME_STATEMENT_SYNONYMS: Dict[str, List[str]] = {
         r"^net (income|earnings)( \(loss\))? before allocation to non-?controlling interests?$",
         r"^(net )?(profit|income|earnings) of consolidated and affiliated compan(y|ies)$",
     ],
+    # The owners' line: never one allocated to other holders (participating securities, preferred stock, unvested
+    # awards) or to discontinued operations.
     "net_income_attributable": [
-        r"^(consolidated )?(net )?(income|earnings|profit)( \(loss\))? \(?attributable to (?!non|redeemable)",
+        r"^(?!.*\b(participating|preferred|allocated|unvested|restricted|discontinued)\b)"
+        r"(consolidated )?(net )?(income|earnings|profit)( \(loss\))? \(?attributable to (?!non|redeemable)",
     ],
 }
+
+# A heading that is the sales / revenues caption itself ("Revenues", "Net sales and revenues"), and any line naming
+# a cost or an expense: a bare "Total" under the first, above the second, closes the top-line block.
+TOP_LINE_HEADING = re.compile(r"^(net )?(operating )?(sales|revenues?)( and (other )?(operating )?(sales|revenues?))?$")
+COST_LINE = re.compile(r"\b(costs?|expenses?)\b")
+# A cost or expense line that can print either sign ("Other income (expense), net", "Restructuring credits"): it does
+# not show the statement's sign convention.
+EITHER_SIGN_LINE = re.compile(r"\b(income|benefits?|gains?|credits?|recover(y|ies)|reversals?|net)\b")
+# The noncontrolling share of net income, printed between the group total and the owners' line.
+NONCONTROLLING_INCOME_ROW = r"^(?!.*\b(including|before)\b).*non-?controlling interests?"
+# Net income attributable to the owners equals the group total less the noncontrolling share. Without a
+# noncontrolling line to tie it to, it must stay within half of the total either way: a noncontrolling share is
+# rarely above half of a group's earnings, while a line allocated to other holders (participating securities,
+# preferred dividends) is a few percent of it.
+ATTRIBUTABLE_TO_TOTAL = (0.5, 1.5)
+# Three printed figures (total, noncontrolling, owners) each rounded to the $ million.
+NONCONTROLLING_TIE_OUT_TOLERANCE = 1.5
 
 CASH_FLOW_SYNONYMS: Dict[str, List[str]] = {
     "net_income_cf": [r"^net (income|earnings|loss)( \(loss\))?( including .*)?$"],
@@ -200,20 +224,35 @@ SHARES_OUTSTANDING_AFTER_LABEL = re.compile(r"outstanding shares\s*[—–-]\s*(
 SHARES_OUTSTANDING_AS_OF = re.compile(
     r"([\d,]+(?:\.\d+)?) shares (?:were )?(?:issued and )?outstanding as of [a-z]+ \d{1,2}, ((?:19|20)\d{2})"
 )
+# A caption about shares that are not common shares outstanding.
+NOT_COMMON_SHARES_CAPTION = re.compile(r"\b(preferred|preference|treasury)\b")
+# A caption counting one class of common stock ("Class A convertible — 281 and 290 shares outstanding").
+SHARE_CLASS_CAPTION = re.compile(r"\bclass [a-z0-9]\b")
 # A row naming diluted together with an average / weighted share count, or the shares used to compute diluted EPS;
 # an earnings-per-share row ("Diluted net income per share") names neither.
 DILUTED_SHARE_ROW = re.compile(
     r"weighted.average.*diluted|diluted.*weighted|^diluted .*shares|(average|weighted).*shares.*diluted"
-    r"|^shares used .*diluted|fully diluted"
+    r"|^shares used .*diluted|fully diluted .*\b(shares|units)\b"
 )
+# A per-share amount ("Earnings per share - fully diluted", "Diluted net income per share - Class A shares"): EPS
+# wording without the denominator's own words ("shares used to compute ...", "weighted average ...").
+PER_SHARE_AMOUNT = re.compile(r"per (common )?(share|unit)|\beps\b|earnings per")
+SHARE_DENOMINATOR = re.compile(r"weighted|average|shares used|used (in|to)|number of")
 # Period-end shares in a supporting note: the closing row of a share roll-forward (a table about shares that also
 # opens with a beginning balance), or a "shares outstanding as of / at" line.
 SHARE_ROLL_END = re.compile(r"^balances?,? (at |as of )?(the )?end of (the )?(period|year)$")
 SHARE_ROLL_START = re.compile(r"^balances?,? (at |as of )?(the )?beginning of")
 SHARES_OUTSTANDING_AT = re.compile(r"^(common )?shares (of common stock )?outstanding,? (as of|at)\b")
-# A period-end count from a note must sit near the year's diluted weighted count (buybacks or issuance move it by a
-# few percent a year); a dollar roll-forward read as shares lands far away.
-NOTE_SHARES_TO_DILUTED = (0.7, 1.3)
+# The period-end count and the year's diluted weighted count sit near each other (buybacks or issuance move them by a
+# few percent a year): a period-end count from a note is accepted only near the diluted count, and a diluted count
+# far from the period-end count is dropped (an EPS figure or a dollar roll-forward read as shares lands far away).
+PERIOD_END_TO_DILUTED = (0.7, 1.3)
+# A share count's unit as stated for shares ("shares in thousands", "thousands of shares", a shares column headed
+# "(in thousands)"), and a table unit that excepts share counts ("in thousands, except share data"; "except per share"
+# excepts only the per-share amounts).
+SHARES_UNIT = re.compile(r"\bshares?\b[^.;]*?\bin (thousands|millions)\b|\b(thousands|millions) of shares\b")
+ROW_UNIT = re.compile(r"\bin (thousands|millions)\b|\((thousands|millions)\)")
+EXCEPT_SHARES = re.compile(r"\bexcept\b[^.;)]*?(?<!per )(?<!per-)\bshares?\b")
 # An equity statement printed with a balance row per date ("Balance January 30, 2031", "Balances as of May 31, 2031")
 # and a column per equity component: the share count sits in the column headed shares (common, not preferred or
 # treasury) or "Outstanding" in a table about shares; a flow (stock compensation) sits between two balance rows.
@@ -221,6 +260,9 @@ BALANCE_DATE_ROW = re.compile(
     r"^balances?,?\s+(?:at\s+|as of\s+)?(?P<month>[a-z]+)\.?\s+(?P<day>\d{1,2}),?\s+(?P<year>(?:19|20)\d{2})$"
 )
 NOT_COMMON_SHARES_HEAD = re.compile(r"preferred|treasury|amount|\$|value")
+# Treasury stock columns, and the one of them holding its share count (not its cost).
+TREASURY_HEAD = re.compile(r"\btreasury\b")
+TREASURY_SHARES_HEAD = re.compile(r"^(?!.*(amount|\$|value|cost)).*\bshares\b")
 # An EPS note: it prints earnings per share and no revenue line. Its diluted count is a row naming diluted shares,
 # else the last share-count row under a diluted heading (the total after the dilutive securities are added).
 EPS_ROW = re.compile(r"per (common )?share|\beps\b|earnings per|assuming (full )?dilution")
@@ -238,6 +280,11 @@ NOTE_LINE_PATTERNS: Dict[str, List[str]] = {
     "stock_based_compensation": [r"^(total )?(stock|share)[- ]?(based )?(compensation|payments?) (expense|cost)$"],
     "interest_expense": INCOME_STATEMENT_SYNONYMS["interest_expense"],
 }
+# A unit word in a note's title, intro or column heads: the note states its own unit.
+NOTE_UNIT_WORDS = re.compile(r"\b(thousands|millions|billions)\b")
+# Gross interest in a year is below half of total assets even for a company whose debt is three times its assets at a
+# 15% coupon (45%); a note read a thousand times too large lands far above it.
+NOTE_INTEREST_TO_TOTAL_ASSETS = 0.5
 DILUTED_SHARE_SECTION = re.compile(r"weighted|shares used|number of shares|shares outstanding|denominator")
 DILUTED_SHARE_LABEL = re.compile(r"^diluted( shares)?$|weighted.average.*diluted|diluted.*weighted|^diluted .*shares")
 
@@ -358,16 +405,58 @@ def _scaled(grid: StatementGrid, value: float) -> float:
     return round(value / grid.scale_divisor, 4) if grid.scale_divisor else value
 
 
-def _normalize_shares(value: float) -> float:
-    """Normalizes a share count to millions: counts in single shares are divided by 1,000,000, in thousands by 1,000."""
-    if abs(value) > SHARE_UNITS_THRESHOLD:
-        return round(value / 1_000_000.0, 6)
-    return round(value / 1000.0, 4) if abs(value) > SHARE_THOUSANDS_THRESHOLD else value
+def _share_unit(grid: StatementGrid, label: str = "", head: str = "") -> Tuple[str, Optional[float]]:
+    """How a share count's unit is known, with its divisor to millions: "stated" for shares (the row, the column, or
+    the title, the sentence above the table and the label column's head: "shares in thousands"), "except" (the table
+    states a unit and excepts share counts from it: "in thousands, except share data"), "statement" (the table's own
+    unit holds for its share counts), or "size" (nothing stated)."""
+    # Other columns' heads are not read for the table: "Amount (in thousands)" names a dollar column.
+    table = " ".join([grid.title or "", grid.intro, grid.column_heads[0] if grid.column_heads else ""]).lower()
+    match = next((m for m in (ROW_UNIT.search(label.lower()), ROW_UNIT.search(head.lower()), SHARES_UNIT.search(table))
+                  if m), None)
+    if match:
+        return "stated", {"thousands": 1000.0, "millions": 1.0}[next(g for g in match.groups() if g)]
+    if EXCEPT_SHARES.search(table):
+        return "except", grid.scale_divisor
+    if grid.scale_divisor != 1.0 or re.search(r"\bin millions\b", table):
+        return "statement", grid.scale_divisor
+    return "size", None
+
+
+def _share_readings(grid: StatementGrid, value: float, label: str = "", head: str = "") -> List[float]:
+    """The readings of a printed share count in millions, the likeliest first; none above `MAX_SHARE_COUNT_MILLIONS`.
+
+    A unit stated for shares is the only reading (`_share_unit`). Otherwise the statement's own unit comes first, or
+    is left out when the statement excepts share counts, then each other unit, largest first: a count that fits in
+    millions is read in millions, else in thousands, else in single shares.
+    """
+    basis, divisor = _share_unit(grid, label, head)
+    plausible = [d for d in SHARE_UNIT_DIVISORS if abs(value) / d <= MAX_SHARE_COUNT_MILLIONS]
+    if basis == "stated" and divisor in plausible:
+        plausible = [divisor]
+    elif basis == "except":
+        plausible = [d for d in plausible if d != divisor]
+    elif basis == "statement" and divisor in plausible:
+        plausible = [divisor] + [d for d in plausible if d != divisor]
+    return [round(value / d, 6) for d in plausible]
+
+
+def _table_shares(grid: StatementGrid, value: float, label: str = "", head: str = "") -> Optional[float]:
+    """A share count read from a table, in millions (`_share_readings`), or None when no unit makes it a count."""
+    readings = _share_readings(grid, value, label, head)
+    return readings[0] if readings else None
+
+
+def _is_per_share_amount(row: StatementRow) -> bool:
+    """A row of per-share amounts: EPS wording without the denominator's, or a "$" in its cells."""
+    label = row.norm_label
+    return bool(PER_SHARE_AMOUNT.search(label) and not SHARE_DENOMINATOR.search(label)) or any(
+        "$" in c for c in row.cells[1:])
 
 
 def _find_diluted_shares_row(grid: StatementGrid, year: int) -> Optional[StatementRow]:
     for row in grid.value_rows:
-        if year not in row.values:
+        if year not in row.values or _is_per_share_amount(row):
             continue
         label = row.norm_label
         if DILUTED_SHARE_ROW.search(label):
@@ -377,6 +466,32 @@ def _find_diluted_shares_row(grid: StatementGrid, year: int) -> Optional[Stateme
         if re.fullmatch(r"diluted( shares)?", bare) and row.section and DILUTED_SHARE_SECTION.search(row.section):
             return row
     return None
+
+
+def _attributable_ties_out(grid: StatementGrid, year: int, attributable: float, total: float) -> bool:
+    """Whether the owners' net income is the group total less the noncontrolling share the statement prints, or,
+    without one that ties, within `ATTRIBUTABLE_TO_TOTAL` of the total."""
+    nci = _find_row(grid, [NONCONTROLLING_INCOME_ROW], year)
+    if nci is not None:
+        noncontrolling = abs(_scaled(grid, nci.values[year]))
+        if abs(abs(total - attributable) - noncontrolling) <= NONCONTROLLING_TIE_OUT_TOLERANCE:
+            return True
+    low, high = ATTRIBUTABLE_TO_TOTAL
+    return total != 0 and low <= attributable / total <= high
+
+
+def _costs_printed_negative(grid: StatementGrid, year: int) -> Optional[bool]:
+    """Whether the statement prints its cost and expense lines negative (True) or positive (False) for `year`, or None
+    when it prints none or mixes signs. Lines that can be either sign (income, benefits, gains, credits) are not read.
+    With an operating subtotal printed, only the operating costs above it are read: interest and other non-operating
+    lines below it are often printed as deductions whatever the convention above."""
+    operating = _find_row(grid, INCOME_STATEMENT_SYNONYMS["operating_income"], year)
+    signs = {
+        row.values[year] < 0 for row in grid.value_rows
+        if year in row.values and row.values[year] and COST_LINE.search(row.norm_label)
+        and not EITHER_SIGN_LINE.search(row.norm_label) and (operating is None or row.index < operating.index)
+    }
+    return signs.pop() if len(signs) == 1 else None
 
 
 def percent_difference(a: float, b: float) -> float:
@@ -394,20 +509,34 @@ def _extract_income_fields(grid: StatementGrid, year: int) -> Dict[str, Tuple[fl
         if row is not None:
             value = _scaled(grid, row.values[year])
             found[fname] = (abs(value) if fname == "interest_expense" else value, row)
-    # A bare "Total" under a heading the filer names as its revenues ("Net sales and revenues") is the top line,
-    # unless the statement prints an explicit total revenue line.
+    if "net_income_attributable" in found and "net_income_total" in found and not _attributable_ties_out(
+            grid, year, found["net_income_attributable"][0], found["net_income_total"][0]):
+        del found["net_income_attributable"]
+    # A bare "Total" under a heading that is the top-line caption itself ("Net sales and revenues") is the top line,
+    # unless the statement prints an explicit total revenue line. It must sit above every cost line and be no smaller
+    # than the sales line it replaces: a smaller total, or one under a cost heading, is a breakdown.
     explicit_total = "revenue" in found and found["revenue"][1].norm_label.startswith("total")
+    first_cost = next((r.index for r in grid.rows if COST_LINE.search(r.norm_label)), None)
     bare_total = next((
         r for r in grid.value_rows
-        if r.norm_label == "total" and year in r.values and r.section
-        and re.search(r"\b(sales|revenues?)\b", r.section) and "other income" not in r.section
+        if r.norm_label == "total" and year in r.values and r.section and TOP_LINE_HEADING.match(r.section)
+        and (first_cost is None or r.index < first_cost)
     ), None)
     if bare_total is not None and not explicit_total:
-        found["revenue"] = (_scaled(grid, bare_total.values[year]), bare_total)
-    shares_row = _find_diluted_shares_row(grid, year)
-    if shares_row is not None:
-        found["diluted_weighted_shares"] = (_normalize_shares(shares_row.values[year]), shares_row)
+        value = _scaled(grid, bare_total.values[year])
+        if "revenue" not in found or value >= found["revenue"][0]:
+            found["revenue"] = (value, bare_total)
+    shares = _diluted_share_readings(grid, year)
+    if shares is not None:
+        found["diluted_weighted_shares"] = (shares[0][0], shares[1])
     return found
+
+
+def _diluted_share_readings(grid: StatementGrid, year: int) -> Optional[Tuple[List[float], StatementRow]]:
+    """The readings of the statement's diluted share count for `year` (`_share_readings`) and its row, or None."""
+    row = _find_diluted_shares_row(grid, year)
+    readings = _share_readings(grid, row.values[year], f"{row.section or ''} {row.norm_label}") if row else []
+    return (readings, row) if readings else None
 
 
 def _extract_cash_flow_fields(grid: StatementGrid, year: int) -> Dict[str, Tuple[float, StatementRow]]:
@@ -499,17 +628,26 @@ def _extract_balance_fields(grid: StatementGrid, year: int) -> Dict[str, Tuple[f
 
     shares = _period_end_shares(grid, year)
     if shares is not None:
-        found["period_end_shares_outstanding"] = shares
+        found["period_end_shares_outstanding"] = (shares[0][0], shares[1])
     return found
 
 
-def _period_end_shares(grid: StatementGrid, year: int) -> Optional[Tuple[float, StatementRow]]:
-    """Period-end shares outstanding for `year` from the common stock caption (`SHARES_OUTSTANDING_*` forms)."""
+def _period_end_shares(grid: StatementGrid, year: int) -> Optional[Tuple[List[float], StatementRow]]:
+    """The readings of the period-end shares outstanding for `year` in the common stock captions (`SHARES_OUTSTANDING_*`
+    forms; `_share_readings`) and the first caption's row, or None.
+
+    A filer with several classes of common stock prints one caption per class ("Class A — 281 and 290 shares
+    outstanding", "Class B — 1,202 and 1,186 shares outstanding"): the count is their sum. Preferred and treasury
+    captions are no common shares outstanding.
+    """
     def number(text: str) -> float:
         return float(text.replace(",", ""))
 
+    counts: List[Tuple[float, StatementRow]] = []
     for row in grid.rows:
         label = row.norm_label
+        if NOT_COMMON_SHARES_CAPTION.search(label):
+            continue
         m = SHARES_OUTSTANDING_CAPTION.search(label) or SHARES_OUTSTANDING_AFTER_LABEL.search(label)
         if m:
             if len(grid.periods) < 2:
@@ -519,8 +657,14 @@ def _period_end_shares(grid: StatementGrid, year: int) -> Optional[Tuple[float, 
             share_map = {int(y): number(n) for n, y in SHARES_OUTSTANDING_AS_OF.findall(label)}
             if not share_map:
                 continue
-        return (_normalize_shares(share_map[year]), row) if year in share_map else None
-    return None
+        if year not in share_map:
+            return None
+        counts.append((share_map[year], row))
+    if not counts:
+        return None
+    first = counts[0][1]
+    readings = _share_readings(grid, sum(count for count, _ in counts), first.norm_label)
+    return (readings, first) if readings else None
 
 
 def _debt_without_finance_leases(
@@ -650,28 +794,87 @@ def _balance_row_year(row: StatementRow) -> Optional[int]:
     return year - 1 if m.group("month").startswith("jan") and int(m.group("day")) <= 7 else year
 
 
-def _shares_column(grid: StatementGrid) -> Optional[int]:
+def _common_share_columns(grid: StatementGrid) -> Tuple[List[int], List[int]]:
+    """The columns headed outstanding shares, and the other columns headed common shares (the issued count when the
+    company holds treasury stock)."""
     heads = [h.lower() for h in grid.column_heads]
     # A share count column says "shares"; "Share of equity" is a dollar column.
     about_shares = re.search(r"\bshares\b", f"{grid.title or ''} {grid.intro} {heads[0] if heads else ''}".lower())
     columns = [j for j, h in enumerate(heads) if j > 0 and not NOT_COMMON_SHARES_HEAD.search(h)]
     outstanding = [j for j in columns if re.search(r"\boutstanding\b", heads[j]) and (about_shares or "shares" in heads[j])]
-    shares = [j for j in columns if re.search(r"\bshares\b", heads[j])]
-    return (outstanding or shares or [None])[0]
+    shares = [j for j in columns if re.search(r"\bshares\b", heads[j]) and j not in outstanding]
+    return outstanding, shares
+
+
+def _shares_column(grid: StatementGrid) -> Optional[int]:
+    """The period-end share count's column: one headed outstanding, else the one column headed shares. Two columns
+    headed shares and none outstanding are an issued and a treasury block (each headed "Shares" under a "Common stock"
+    / "Treasury stock" header the grid does not keep) or two share classes, which cannot be told apart: None."""
+    outstanding, shares = _common_share_columns(grid)
+    return outstanding[0] if outstanding else (shares[0] if len(shares) == 1 else None)
+
+
+def _outstanding_count(grid: StatementGrid, row: StatementRow, column: int) -> Optional[float]:
+    """The shares outstanding the row prints in `column` (`_shares_column`), as printed, or None.
+
+    A column headed outstanding is the count. A common shares column next to treasury stock is the issued count: less
+    the treasury share count beside it, and unknown when the treasury stock prints only its cost (a nonzero amount).
+    """
+    count = _cell_number(row, column)
+    if count is None or re.search(r"\boutstanding\b", grid.column_heads[column].lower()):
+        return count
+    treasury = [j for j, h in enumerate(grid.column_heads) if j > 0 and TREASURY_HEAD.search(h.lower())]
+    treasury_shares = [j for j in treasury if TREASURY_SHARES_HEAD.search(grid.column_heads[j].lower())]
+    if treasury_shares:
+        held = _cell_number(row, treasury_shares[0])
+        return None if held is None else count - abs(held)
+    return count if all(not _cell_number(row, j) for j in treasury) else None
+
+
+def _issued_less_treasury(grid: StatementGrid, row: StatementRow, column: int) -> bool:
+    """Whether the row's issued count less its treasury count is the outstanding count in `column`: the identity of a
+    common-stock share roll-forward, which an award or option roll-forward never prints."""
+    heads = [h.lower() for h in grid.column_heads]
+    issued = next((j for j, h in enumerate(heads) if j > 0 and re.search(r"\bissued\b", h)), None)
+    treasury = next((j for j, h in enumerate(heads) if j > 0 and re.search(r"\btreasury\b", h)), None)
+    if issued is None or treasury is None or column in (issued, treasury):
+        return False
+    counts = [_cell_number(row, j) for j in (issued, treasury, column)]
+    return None not in counts and abs(counts[0] - abs(counts[1]) - counts[2]) <= 1.0
 
 
 def _period_end_shares_from_notes(
-    notes: List[StatementGrid], year: int, diluted: Optional[float]
+    notes: List[StatementGrid], year: int, diluted: Optional[float], warnings: List[str]
 ) -> Optional[Tuple[float, StatementRow, StatementGrid]]:
-    """The period-end share count a supporting note prints for `year`, in millions, or None."""
-    low, high = NOTE_SHARES_TO_DILUTED
+    """The period-end share count a supporting note prints for `year`, in millions, or None.
+
+    Accepted near the year's diluted count (`PERIOD_END_TO_DILUTED`), in the first unit that puts it there. Without one,
+    only a row where issued less treasury is outstanding proves the common shares outstanding (an award roll-forward
+    prints the same balance rows). An equity statement whose share columns cannot be told apart is warned about.
+    """
+    for grid in notes:
+        if _shares_column(grid) is None and len(_common_share_columns(grid)[1]) > 1 and any(
+                _balance_row_year(r) == year for r in grid.value_rows):
+            warning = (f"FY{year}: an equity statement prints several share-count columns (issued and treasury, or "
+                       "share classes) and none headed outstanding; its count is not used.")
+            if warning not in warnings:
+                warnings.append(warning)
+    if not diluted:
+        for grid in notes:
+            column = _shares_column(grid)
+            for row in grid.value_rows if column is not None else []:
+                if _balance_row_year(row) == year and _issued_less_treasury(grid, row, column):
+                    value = _table_shares(grid, _cell_number(row, column), row.norm_label, grid.column_heads[column])
+                    return (value, row, grid) if value is not None else None
+        return None
     for grid in notes:
         column = _shares_column(grid)
         for row in grid.value_rows if column is not None else []:
-            count = _cell_number(row, column) if _balance_row_year(row) == year else None
+            count = _outstanding_count(grid, row, column) if _balance_row_year(row) == year else None
             if count is not None:
-                value = _normalize_shares(count)
-                if not diluted or low <= value / diluted <= high:
+                value = next((r for r in _share_readings(grid, count, row.norm_label, grid.column_heads[column])
+                              if r and _near_period_end(diluted, r)), None)
+                if value is not None:
                     return value, row, grid
         if year not in grid.periods:
             continue
@@ -681,16 +884,18 @@ def _period_end_shares_from_notes(
                 continue
             if not (SHARES_OUTSTANDING_AT.search(row.norm_label) or (roll_forward and SHARE_ROLL_END.search(row.norm_label))):
                 continue
-            value = _normalize_shares(row.values[year])
-            low, high = NOTE_SHARES_TO_DILUTED
-            if diluted and not low <= value / diluted <= high:
-                continue
-            return value, row, grid
+            value = next((r for r in _share_readings(grid, row.values[year], row.norm_label)
+                          if r and _near_period_end(diluted, r)), None)
+            if value is not None:
+                return value, row, grid
     return None
 
 
-def _diluted_shares_from_notes(notes: List[StatementGrid], year: int) -> Optional[Tuple[float, StatementRow, StatementGrid]]:
-    """The diluted weighted share count an EPS note prints for `year`, in millions, or None."""
+def _diluted_shares_from_notes(
+    notes: List[StatementGrid], year: int, period_end: Optional[float]
+) -> Optional[Tuple[float, StatementRow, StatementGrid]]:
+    """The diluted weighted share count an EPS note prints for `year`, in millions, in the first unit that puts it near
+    the year's period-end count (`PERIOD_END_TO_DILUTED`), or None."""
     revenue = [re.compile(p) for p in INCOME_STATEMENT_SYNONYMS["revenue"]]
     for grid in notes:
         if year not in grid.periods:
@@ -700,28 +905,42 @@ def _diluted_shares_from_notes(notes: List[StatementGrid], year: int) -> Optiona
             continue
         if any(rx.search(r.norm_label) for r in rows for rx in revenue):
             continue
-        counts = [r for r in rows if year in r.values and not NOT_A_SHARE_COUNT.search(r.norm_label)]
+        counts = [r for r in rows if year in r.values and not NOT_A_SHARE_COUNT.search(r.norm_label)
+                  and not _is_per_share_amount(r)]
         named = [r for r in counts if DILUTED_SHARE_ROW.search(r.norm_label)]
         under_heading = [r for r in counts if SHARE_COUNT_ROW.search(r.norm_label) and "dilut" in (r.section or "")]
         row = named[0] if named else (under_heading[-1] if under_heading else None)
         if row is not None:
-            return _normalize_shares(row.values[year]), row, grid
+            readings = _share_readings(grid, row.values[year], f"{row.section or ''} {row.norm_label}")
+            value = next((r for r in readings if _near_period_end(r, period_end)), None)
+            return (value, row, grid) if value is not None else None
         # A diluted and a basic column under each year: the last share-count row, read in the diluted column.
         diluted = [j for j in grid.period_columns.get(year, []) if "dilut" in grid.column_heads[j].lower()]
         share_rows = [r for r in rows if SHARE_COUNT_ROW.search(r.norm_label) and not NOT_A_SHARE_COUNT.search(r.norm_label)]
         if diluted and share_rows:
             count = _cell_number(share_rows[-1], diluted[0])
             if count is not None:
-                return _normalize_shares(count), share_rows[-1], grid
+                readings = _share_readings(grid, count, share_rows[-1].norm_label, grid.column_heads[diluted[0]])
+                value = next((r for r in readings if _near_period_end(r, period_end)), None)
+                return (value, share_rows[-1], grid) if value is not None else None
     return None
 
 
+def _note_divisor(grid: StatementGrid, statement_divisor: Optional[float]) -> float:
+    """The divisor that puts a note's amounts in $ millions: the unit the note states, else the unit of the same
+    filing's statements (a note printed without a unit caption shares the statements' unit)."""
+    text = " ".join([grid.title or "", grid.intro] + grid.column_heads).lower()
+    if grid.scale_divisor != 1.0 or NOTE_UNIT_WORDS.search(text) or statement_divisor is None:
+        return grid.scale_divisor
+    return statement_divisor
+
+
 def _note_line(
-    notes: List[StatementGrid], year: int, patterns: List[str]
+    notes: List[StatementGrid], year: int, patterns: List[str], statement_divisor: Optional[float] = None
 ) -> Optional[Tuple[float, StatementRow, StatementGrid]]:
-    """The first note line matching `patterns` (pattern order) with a value for `year`, as a positive amount in $M.
-    A table with a revenue line is a segment or statement table, and a reconciliation's lines are reconciling items
-    (the part not already inside segment profit): neither is the note."""
+    """The first note line matching `patterns` (pattern order) with a value for `year`, as a positive amount in $M
+    (`_note_divisor`). A table with a revenue line is a segment or statement table, and a reconciliation's lines are
+    reconciling items (the part not already inside segment profit): neither is the note."""
     revenue = [re.compile(p) for p in INCOME_STATEMENT_SYNONYMS["revenue"]]
     candidates = [g for g in notes if year in g.periods
                   and not re.search(r"reconcil", f"{g.title or ''} {g.intro}", re.IGNORECASE)
@@ -731,15 +950,15 @@ def _note_line(
         for grid in candidates:
             for row in grid.value_rows:
                 if year in row.values and rx.search(row.norm_label):
-                    return abs(_scaled(grid, row.values[year])), row, grid
+                    return round(abs(row.values[year]) / _note_divisor(grid, statement_divisor), 4), row, grid
     return None
 
 
 def _equity_statement_flow(
-    notes: List[StatementGrid], year: int, patterns: List[str]
+    notes: List[StatementGrid], year: int, patterns: List[str], statement_divisor: Optional[float] = None
 ) -> Optional[Tuple[float, StatementRow, StatementGrid]]:
     """A flow an equity statement prints between the balance rows that open and close `year` (stock compensation),
-    read in its "Total" column, else as the row's one non-zero number; a positive amount in $M."""
+    read in its "Total" column, else as the row's one non-zero number; a positive amount in $M (`_note_divisor`)."""
     for grid in notes:
         closing = next((r.index for r in grid.value_rows if _balance_row_year(r) == year), None)
         if closing is None:
@@ -753,7 +972,7 @@ def _equity_statement_flow(
                 numbers = [n for n in (_cell_number(row, j) for j in range(1, len(row.cells))) if n]
                 value = _cell_number(row, total) if total is not None else (numbers[0] if len(numbers) == 1 else None)
                 if value:
-                    return abs(_scaled(grid, value)), row, grid
+                    return round(abs(value) / _note_divisor(grid, statement_divisor), 4), row, grid
     return None
 
 
@@ -801,14 +1020,107 @@ def _split_trade_payables(
         }
 
 
+def _near_period_end(diluted: float, period_end: Optional[float]) -> bool:
+    """Whether a diluted count sits near the year's period-end count (`PERIOD_END_TO_DILUTED`); True without one."""
+    low, high = PERIOD_END_TO_DILUTED
+    return not period_end or (bool(diluted) and low <= period_end / diluted <= high)
+
+
+def _provenance_grid(
+    result: "ExtractionResult", statements: Dict[str, List[StatementGrid]], key: str
+) -> Optional[StatementGrid]:
+    """The statement grid a recorded value was read from, or None (a value from a note)."""
+    source = result.field_provenance.get(key, {})
+    return next((g for g in statements.get(source.get("statement"), [])
+                 if g.chunk_id == source.get("chunk_id") and g.filing_year == source.get("filing_year")), None)
+
+
+def _reconcile_share_counts(
+    result: "ExtractionResult",
+    annual: Dict[int, Dict[str, float]],
+    balance: Dict[int, Dict[str, float]],
+    years: List[int],
+    statements: Dict[str, List[StatementGrid]],
+) -> None:
+    """The statements' diluted and period-end counts must sit near each other (`PERIOD_END_TO_DILUTED`). When they do
+    not, a count whose unit only its size decided (`_share_unit`) is read in the other unit that puts it near the
+    other count, if exactly one does and leaves at least `MIN_MOVED_SHARE_COUNT_MILLIONS`. Otherwise a period-end
+    count from a caption naming a share class that sits far below the diluted count is dropped: it counts only some
+    of the classes (the other classes' captions were not read). Any other disagreement drops the diluted count: it is
+    not a share count (a per-share amount, or a count in a unit it was not printed in)."""
+    for year in years:
+        diluted = annual.get(year, {}).get("diluted_weighted_shares")
+        period_end = balance.get(year, {}).get("period_end_shares_outstanding")
+        if diluted is None or _near_period_end(diluted, period_end):
+            continue
+        agreeing = []
+        diluted_grid = _provenance_grid(result, statements, f"FY{year}.diluted_weighted_shares")
+        found = _diluted_share_readings(diluted_grid, year) if diluted_grid else None
+        if found and _share_unit(diluted_grid, f"{found[1].section or ''} {found[1].norm_label}")[0] == "size":
+            agreeing += [(d, period_end) for d in found[0][1:] if _near_period_end(d, period_end)]
+        period_end_grid = _provenance_grid(result, statements, f"FY{year}.period_end_shares_outstanding")
+        found = _period_end_shares(period_end_grid, year) if period_end_grid else None
+        if found and _share_unit(period_end_grid, found[1].norm_label)[0] == "size":
+            agreeing += [(diluted, p) for p in found[0][1:] if _near_period_end(diluted, p)]
+        agreeing = [pair for pair in agreeing if min(pair) >= MIN_MOVED_SHARE_COUNT_MILLIONS]
+        if len(agreeing) == 1:
+            annual[year]["diluted_weighted_shares"], balance[year]["period_end_shares_outstanding"] = agreeing[0]
+            result.warnings.append(
+                f"FY{year}: diluted ({diluted:,.1f}M) and period-end ({period_end:,.1f}M) share counts are read in the "
+                f"units that make them agree ({agreeing[0][0]:,.4f}M, {agreeing[0][1]:,.4f}M)."
+            )
+            continue
+        if period_end < diluted and found and SHARE_CLASS_CAPTION.search(found[1].norm_label):
+            del balance[year]["period_end_shares_outstanding"]
+            result.field_provenance.pop(f"FY{year}.period_end_shares_outstanding", None)
+            result.warnings.append(
+                f"FY{year}: period-end share count ({period_end:,.1f}M) is far below the diluted count "
+                f"({diluted:,.1f}M), as a count of some share classes only is; not used."
+            )
+            continue
+        del annual[year]["diluted_weighted_shares"]
+        result.field_provenance.pop(f"FY{year}.diluted_weighted_shares", None)
+        result.warnings.append(
+            f"FY{year}: diluted share count ({diluted:,.1f}M) is far from the period-end count ({period_end:,.1f}M); "
+            "not used."
+        )
+
+
+def _note_line_out_of_bounds(
+    fname: str, value: float, annual: Dict[str, float], balance: Dict[str, float]
+) -> Optional[str]:
+    """Why a line read from a note is not the size of the company's own figures for the year, or None.
+
+    Stock-based compensation is part of the year's costs and expenses (revenue less operating income), else at most
+    total assets; gross interest stays below `NOTE_INTEREST_TO_TOTAL_ASSETS` of total assets. Real companies sit far
+    inside both (loss-making software paying half its revenue in stock, a levered issuer); a note read in the wrong
+    unit, a thousand times too large, does not.
+    """
+    revenue, operating_income = annual.get("revenue"), annual.get("operating_income")
+    total_assets = balance.get("total_assets")
+    if fname == "stock_based_compensation":
+        costs = revenue - operating_income if revenue is not None and operating_income is not None else 0.0
+        if costs > 0:  # operating gains can lift operating income above revenue
+            return f"above the year's costs and expenses ({costs:,.1f})" if value > costs else None
+        if total_assets:
+            return f"above total assets ({total_assets:,.1f})" if value > total_assets else None
+    if fname == "interest_expense" and total_assets:
+        limit = NOTE_INTEREST_TO_TOTAL_ASSETS * total_assets
+        return f"above {NOTE_INTEREST_TO_TOTAL_ASSETS:.0%} of total assets ({limit:,.1f})" if value > limit else None
+    return None
+
+
 def _fill_from_supporting_notes(
     result: "ExtractionResult",
     annual: Dict[int, Dict[str, float]],
     balance: Dict[int, Dict[str, float]],
     years: List[int],
     notes: List[StatementGrid],
+    statement_divisors: Optional[Dict[Optional[int], float]] = None,
 ) -> None:
-    """Values the statements do not print, from the filing's own supporting notes (latest filing first)."""
+    """Values the statements do not print, from the filing's own supporting notes (latest filing first). A note line
+    is read in the unit of its filing's statements when it states none (`statement_divisors`) and must be the size of
+    the company's own figures (`_note_line_out_of_bounds`)."""
     _split_trade_payables(result, balance, years, notes)
     filing_years = sorted({n.filing_year for n in notes if n.filing_year is not None}, reverse=True)
     for year in years:
@@ -817,9 +1129,14 @@ def _fill_from_supporting_notes(
                 continue
             for filing_year in filing_years:
                 filing_notes = [n for n in notes if n.filing_year == filing_year]
-                found = _note_line(filing_notes, year, patterns)
+                divisor = (statement_divisors or {}).get(filing_year)
+                found = _note_line(filing_notes, year, patterns, divisor)
                 if found is None and fname == "stock_based_compensation":
-                    found = _equity_statement_flow(filing_notes, year, patterns)
+                    found = _equity_statement_flow(filing_notes, year, patterns, divisor)
+                reason = _note_line_out_of_bounds(fname, found[0], annual.get(year, {}), balance.get(year, {})) if found else None
+                if reason:
+                    result.warnings.append(f"FY{year}: {fname} from a note ({found[0]:,.1f}) is {reason}; not used.")
+                    continue
                 if found is not None:
                     value, row, grid = found
                     _record(annual, result.field_provenance, result.cross_filing_differences,
@@ -828,8 +1145,9 @@ def _fill_from_supporting_notes(
     for year in years:  # diluted first: the period-end count is checked against it
         if "diluted_weighted_shares" in annual.get(year, {}):
             continue
+        period_end = balance.get(year, {}).get("period_end_shares_outstanding")
         for filing_year in filing_years:
-            found = _diluted_shares_from_notes([n for n in notes if n.filing_year == filing_year], year)
+            found = _diluted_shares_from_notes([n for n in notes if n.filing_year == filing_year], year, period_end)
             if found is not None:
                 value, row, grid = found
                 _record(annual, result.field_provenance, result.cross_filing_differences,
@@ -840,7 +1158,8 @@ def _fill_from_supporting_notes(
             continue
         diluted = annual.get(year, {}).get("diluted_weighted_shares")
         for filing_year in sorted({n.filing_year for n in notes if n.filing_year is not None}, reverse=True):
-            found = _period_end_shares_from_notes([n for n in notes if n.filing_year == filing_year], year, diluted)
+            found = _period_end_shares_from_notes(
+                [n for n in notes if n.filing_year == filing_year], year, diluted, result.warnings)
             if found is not None:
                 value, row, grid = found
                 _record(balance, result.field_provenance, result.cross_filing_differences,
@@ -899,7 +1218,13 @@ def extract_audit_inputs(
                     _record(target, result.field_provenance, result.cross_filing_differences,
                             year, fname, value, source, grid, statement)
 
-    _fill_from_supporting_notes(result, annual, balance, candidate_years, supporting_notes or [])
+    _reconcile_share_counts(result, annual, balance, candidate_years, statements)
+    # A note without a unit caption shares its filing's statements' unit (the income statement's first).
+    statement_divisors: Dict[Optional[int], float] = {}
+    for statement in ("income_statement", "balance_sheet", "cash_flow"):
+        for grid in statements.get(statement, []):
+            statement_divisors.setdefault(grid.filing_year, grid.scale_divisor)
+    _fill_from_supporting_notes(result, annual, balance, candidate_years, supporting_notes or [], statement_divisors)
 
     # Derived per-year fields
     for year, vals in annual.items():
@@ -909,9 +1234,10 @@ def extract_audit_inputs(
         if vals.get("net_income_total") is None and vals.get("net_income_cf") is not None:
             vals["net_income_total"] = vals["net_income_cf"]
         # Filers present the tax line either expense-positive or benefit-positive regardless of its label
-        # ("Provision for income taxes" shown as (19,087)). Orient it with pretax - tax ~= net income, but only when
-        # the turned reading ties out and the printed one does not: discontinued operations or equity income below
-        # the tax line leave neither reading tied, and then the printed sign stands.
+        # ("Provision for income taxes" shown as (19,087)). Orient it with pretax - tax ~= net income when the turned
+        # reading ties out and the printed one does not. Discontinued operations or equity income below the tax line
+        # leave neither reading tied: then the statement's sign convention decides (costs printed negative make a
+        # negative tax an expense), a positive tax stands without one, and a negative tax without one is dropped.
         tax, pretax, ni_total = vals.get("income_tax_expense"), vals.get("pretax_income"), vals.get("net_income_total")
         if tax and pretax is not None and ni_total is not None:
             tolerance = max(1.0, TAX_SIGN_TIE_PCT / 100.0 * abs(ni_total))
@@ -921,6 +1247,22 @@ def extract_audit_inputs(
                     f"FY{year}: income tax line is presented benefit-positive; normalized to expense-positive "
                     f"({-tax:,.1f})."
                 )
+            elif abs(pretax - tax - ni_total) > tolerance and abs(pretax + tax - ni_total) > tolerance:
+                tax_grid = _provenance_grid(result, statements, f"FY{year}.income_tax_expense")
+                costs_negative = _costs_printed_negative(tax_grid, year) if tax_grid is not None else None
+                if costs_negative:
+                    vals["income_tax_expense"] = -tax
+                    result.warnings.append(
+                        f"FY{year}: income tax line ({tax:,.1f}) follows the statement's costs-negative presentation; "
+                        f"normalized to expense-positive ({-tax:,.1f})."
+                    )
+                elif costs_negative is None and tax < 0:
+                    del vals["income_tax_expense"]
+                    result.field_provenance.pop(f"FY{year}.income_tax_expense", None)
+                    result.warnings.append(
+                        f"FY{year}: income tax line ({tax:,.1f}) ties to net income under neither sign and the "
+                        "statement's sign convention is unclear (an expense printed negative or a benefit); not used."
+                    )
 
     # Share counts on the balance sheet record: weighted diluted (income statement) + period-end (caption).
     for year, bs in balance.items():
@@ -987,11 +1329,16 @@ def extract_audit_inputs(
 
 
 def build_note_grids(payloads: List[Dict[str, Any]]) -> List[StatementGrid]:
-    """Parses retrieved footnote tables; a note may have year columns or other ones ("Current", "Long-Term")."""
+    """
+    Parses retrieved footnote tables; a note may have year columns or other ones ("Current", "Long-Term").
+
+    A note printing each year once per block (plans, segments, months) is skipped: its values are the first block,
+    a part of the company rather than its total.
+    """
     grids = []
     for p in payloads:
         grid = parse_statement_table(p.get("table_markdown") or "", chunk_id=p.get("chunk_id"), filing_year=p.get("fiscal_year"))
-        if grid.value_rows:
+        if grid.value_rows and not grid.repeated_years:
             grids.append(grid)
     return grids
 

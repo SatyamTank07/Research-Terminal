@@ -36,7 +36,10 @@ DEBT_NOTE_RESULTS = 10
 # EPS note line), the diluted share count (the EPS note), stock compensation and interest expense (their notes),
 # trade payables (the note breaking down a combined payables and accrued liabilities line), and the equity statement
 # printed with a balance row per date (its share count and stock compensation). Searched in every item, since filers place them in Item 8 notes or schedules elsewhere; each keyword is
-# matched as printed, so it is a phrase filers print ("shares of common stock outstanding").
+# matched as printed, so it is a phrase filers print ("shares of common stock outstanding"). "diluted" (the EPS note's
+# share count) and "balance" (the equity statement's "Balance <date>" / "Balances as of" rows, which filers word many ways)
+# are broad on purpose: a narrower phrase would drop a table family. The search lists Item 8 tables first (retrieve_10k_tables)
+# and cuts at SUPPORTING_NOTE_RESULTS in SQL, so a broad word costs 10 rows per filing and MD&A tables no longer crowd out the notes.
 SUPPORTING_NOTE_KEYWORDS = ("shares outstanding", "common stock outstanding", "diluted", "compensation expense",
                             "interest expense", "accounts payable", "trade payables", "balance")
 SUPPORTING_NOTE_RESULTS = 10

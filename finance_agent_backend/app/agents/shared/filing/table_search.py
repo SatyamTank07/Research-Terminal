@@ -12,8 +12,8 @@ import logging
 import re
 from typing import List, Optional, Dict, Any
 from pydantic import BaseModel, Field
-from sqlalchemy.orm import Session
-from sqlalchemy import or_, and_, not_
+from sqlalchemy.orm import Session, defer
+from sqlalchemy import case, or_, and_, not_
 
 from app.database import SessionLocal
 from app.models import ANNUAL_REPORT_FILING_TYPE, Document, DocumentChunk
@@ -84,6 +84,12 @@ STATEMENT_TYPE_ALIASES: Dict[str, str] = {
 
 # Statements ingestion names by their iXBRL concepts (chunk metadata "statement", app/services/ingestion/statement_tags.py)
 TAGGED_STATEMENTS = ("income_statement", "balance_sheet", "cash_flow")
+
+# The stored label of the item holding the financial statements and their notes; a keyword search lists its tables first.
+FINANCIAL_STATEMENTS_ITEM = "Item 8"
+
+# Columns no table search reads (the 1536-dim vector and the text-search vector): never loaded with the chunk.
+UNUSED_CHUNK_COLUMNS = (DocumentChunk.embedding, DocumentChunk.content_tsv)
 
 # Non-financial index/TOC table markers to filter out
 INDEX_TABLE_PATTERNS = [
@@ -223,6 +229,7 @@ def retrieve_10k_tables(
             pairs = (
                 db.query(DocumentChunk, Document)
                 .join(Document, Document.id == DocumentChunk.document_id)
+                .options(*(defer(column) for column in UNUSED_CHUNK_COLUMNS))
                 .filter(
                     Document.ticker == ticker.strip().upper(),
                     Document.fiscal_year == fiscal_year,
@@ -251,6 +258,7 @@ def retrieve_10k_tables(
             q = (
                 db.query(DocumentChunk, Document)
                 .join(Document, Document.id == DocumentChunk.document_id)
+                .options(*(defer(column) for column in UNUSED_CHUNK_COLUMNS))
                 .filter(
                     Document.ticker == ticker.strip().upper(),
                     Document.fiscal_year == fiscal_year,
@@ -283,9 +291,16 @@ def retrieve_10k_tables(
                     )
                 )
 
+            if not normalized_statement:
+                # A keyword search is cut in SQL: the financial statements item first (by its exact stored label,
+                # so Item 1 never matches Item 1A), then document order, so a broad keyword neither loads every
+                # match nor lets the MD&A tables crowd out the notes.
+                financial_statements_first = case((DocumentChunk.item == FINANCIAL_STATEMENTS_ITEM, 0), else_=1)
+                return q.order_by(financial_statements_first, DocumentChunk.chunk_index.asc()).limit(limit).all()
+
             # Score every candidate table to rank consolidated statements first
             candidate_chunks = q.order_by(DocumentChunk.chunk_index.asc()).all()
-            if normalized_statement and len(candidate_chunks) > 1:
+            if len(candidate_chunks) > 1:
                 candidate_chunks.sort(
                     key=lambda pair: (
                         _score_statement_table(pair[0].content, normalized_statement),
