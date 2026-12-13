@@ -24,6 +24,7 @@ from evals.extraction.compare import Band, Comparison, grade
 from evals.extraction.diagnose import Location, StoredChunk, diagnose
 from evals.extraction.field import SecAnswer, XbrlField
 from evals.extraction.free_cash_flow import fields as free_cash_flow
+from evals.extraction.sealed_key import SealedCell, sealed_answer
 from evals.extraction.sec_xbrl import original_filing, sec_answer, sec_fact
 from evals.extraction.valuation_bridge import fields as valuation_bridge
 from evals.extraction.working_capital_and_returns import fields as working_capital_and_returns
@@ -126,8 +127,14 @@ def grade_field(
     return result
 
 
-def check_filing(filing: IngestedFiling, us_gaap: Dict[str, Any]) -> Tuple[Optional[str], List[CheckedField]]:
-    """The SEC accession graded against (the year's original 10-K) and every field of every group, in order."""
+def check_filing(
+    filing: IngestedFiling, us_gaap: Dict[str, Any], sealed: Optional[Dict[str, SealedCell]] = None,
+) -> Tuple[Optional[str], List[CheckedField]]:
+    """The SEC accession graded against (the year's original 10-K) and every field of every group, in order.
+
+    `sealed`: a holdout filing's cells from the sealed key, graded against instead of the SEC recipes; an unclear cell
+    is UNCLEAR, left out of the score.
+    """
     extraction = our_extraction(filing.ticker, filing.fiscal_year)
     # The Auditor keeps some year-long values (weighted diluted shares) with the balance sheet; the keys never overlap.
     ours_by_name = {**extraction.annual.get(filing.fiscal_year, {}), **extraction.balance.get(filing.fiscal_year, {})}
@@ -137,7 +144,13 @@ def check_filing(filing: IngestedFiling, us_gaap: Dict[str, Any]) -> Tuple[Optio
     for group, fields in GROUPS.items():
         for field in fields:
             ours = field.our_value(ours_by_name)
-            answer = sec_answer(us_gaap, field, filing.period_end, accession)
+            if sealed is not None:
+                answer, unclear = sealed_answer(sealed[field.name])
+                if unclear:
+                    checked.append(CheckedField(group, field, ours, None, Comparison(Band.UNCLEAR, None, None)))
+                    continue
+            else:
+                answer = sec_answer(us_gaap, field, filing.period_end, accession)
             result = grade_field(field, ours, answer, filing.ticker, filing.fiscal_year, us_gaap, filing.period_end, accession)
             locations: Tuple[Location, ...] = ()
             # A SEC value of 0 has nothing to search for: every dash in the filing would match it.

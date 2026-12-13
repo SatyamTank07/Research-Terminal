@@ -21,6 +21,7 @@ class Band(Enum):
     CRITICAL = "CRITICAL"
     NO_KEY = "NO KEY"  # the SEC has no fact under the field's tags: a gap in the answer key, left out of the score
     ACCEPTED = "ACCEPTED"  # a reviewed definition difference (evals/extraction/accepted.py), left out of the score
+    UNCLEAR = "UNCLEAR"  # a holdout value the sealed key could not settle (evals/extraction/sealed_key.py), left out of the score
 
 
 @dataclass(frozen=True)

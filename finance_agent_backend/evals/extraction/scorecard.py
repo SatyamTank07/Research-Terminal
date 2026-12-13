@@ -19,6 +19,7 @@ from typing import Dict, List, Optional, Tuple
 
 from evals.extraction import baseline
 from evals.filing_cik import company_cik
+from evals.ingest_eval_set import HOLDOUT
 from evals.holdout_view import HOLDOUT_HIDDEN, hides_details, holdout_ticker_error, holdout_warning
 from evals.ingestion.sample import run_scope, scope_tickers
 from evals.extraction.baseline import Baseline, Case, Change, Diff
@@ -27,9 +28,11 @@ from evals.extraction.diagnose import describe
 from evals.extraction.filing_check import CheckedField, IngestedFiling, check_filing, ingested_10ks, load_filing
 from evals.extraction.printing import WHERE_LEGEND, print_table
 from evals.extraction.score import score, scores_by
+from evals.extraction.sealed_key import cells_for, key_for_run
 from evals.extraction.sec_xbrl import us_gaap_facts
 
-CELL = {Band.PASS: "PASS", Band.MINOR: "MINOR", Band.MAJOR: "MAJOR", Band.CRITICAL: "CRIT", Band.NO_KEY: "NOKEY", Band.ACCEPTED: "ACCPT"}
+CELL = {Band.PASS: "PASS", Band.MINOR: "MINOR", Band.MAJOR: "MAJOR", Band.CRITICAL: "CRIT", Band.NO_KEY: "NOKEY", Band.ACCEPTED: "ACCPT",
+        Band.UNCLEAR: "UNCLR"}
 
 
 def _column(filing: IngestedFiling) -> str:
@@ -51,7 +54,7 @@ def _print_grid(results: List[Tuple[IngestedFiling, List[CheckedField]]]) -> Non
 
 def _print_fails(results: List[Tuple[IngestedFiling, List[CheckedField]]]) -> None:
     fails = [(filing, c) for filing, checked in results for c in checked
-             if c.result.band not in (Band.PASS, Band.NO_KEY, Band.ACCEPTED)]
+             if c.result.band not in (Band.PASS, Band.NO_KEY, Band.ACCEPTED, Band.UNCLEAR)]
     print(f"FAILs ({len(fails)}):")
     for filing, c in fails:
         ours = "-" if c.ours is None else f"{c.ours:,.1f}"
@@ -66,6 +69,18 @@ def _print_fails(results: List[Tuple[IngestedFiling, List[CheckedField]]]) -> No
     for filing, c in accepted:
         diff = f" {c.result.diff_pct:+.2f}%" if c.result.diff_pct is not None else ""
         print(f"  {_column(filing)} {c.field.name}: ours {_value(c.ours)} vs SEC {_value(c.sec)}{diff}: {c.result.reason}")
+
+
+def print_scores(cells: List[Tuple[IngestedFiling, CheckedField]], hidden: bool) -> None:
+    """The overall score, then per field group; per company too unless `hidden` (a company's score points at its filing)."""
+    print(f"Layer 1 extraction score: {score(c.result.band for _, c in cells)}")
+    if not hidden:
+        print("By company:")
+        for ticker, s in scores_by((filing.ticker, c.result.band) for filing, c in cells).items():
+            print(f"  {ticker}: {s}")
+    print("By field group:")
+    for group, s in scores_by((c.group, c.result.band) for _, c in cells).items():
+        print(f"  {group}: {s}")
 
 
 def _cases(results: List[Tuple[IngestedFiling, List[CheckedField]]]) -> List[Case]:
@@ -129,6 +144,8 @@ def main() -> None:
     filings = [(t, fy) for t, fy in ingested_10ks() if t in tickers]
     if not filings:
         raise SystemExit("No ingested 10-K to score.")
+    # A holdout filing is graded against the sealed key only; a run without one never reads it.
+    sealed_key = key_for_run({t for t, _ in filings})
 
     us_gaap_by_ticker: Dict[str, dict] = {}
     downloaded: Dict[str, str] = {}
@@ -143,7 +160,8 @@ def main() -> None:
             downloaded[ticker] = downloaded_on.isoformat()
             print(f"{ticker}: SEC answer key downloaded {downloaded[ticker]}")
         filing = load_filing(ticker, fiscal_year)
-        accession, checked = check_filing(filing, us_gaap_by_ticker[ticker])
+        sealed = cells_for(sealed_key, ticker, fiscal_year) if ticker in HOLDOUT else None
+        accession, checked = check_filing(filing, us_gaap_by_ticker[ticker], sealed=sealed)
         accessions[_column(filing)] = accession
         print(f"  FY{fiscal_year} (period end {filing.period_end}): graded against original 10-K {accession or 'none found'}")
         results.append((filing, checked))
@@ -154,14 +172,7 @@ def main() -> None:
     if not hidden:
         _print_grid(results)
         print()
-    cells = [(filing, c) for filing, checked in results for c in checked]
-    print(f"Layer 1 extraction score: {score(c.result.band for _, c in cells)}")
-    print("By company:")
-    for ticker, s in scores_by((filing.ticker, c.result.band) for filing, c in cells).items():
-        print(f"  {ticker}: {s}")
-    print("By field group:")
-    for group, s in scores_by((c.group, c.result.band) for _, c in cells).items():
-        print(f"  {group}: {s}")
+    print_scores([(filing, c) for filing, checked in results for c in checked], hidden)
     print()
     if hidden:
         print(HOLDOUT_HIDDEN)
