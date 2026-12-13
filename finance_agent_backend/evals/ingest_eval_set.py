@@ -77,7 +77,8 @@ DEV_SET = {
 # evals/holdout_draw.py (seed 20261213, S&P 500 snapshot of 2026-12-13): one per sector plus 3 extras. Scored only on
 # request (`--holdout`), aggregate scores only, never part of a baseline. Latest 10-K each.
 HOLDOUT = {
-    "FOX": "Fox Corporation (news, sports and broadcast TV; two share classes; fiscal year ends June 30)",
+    # Drawn as FOX (Class B, one ticker per company); the filing stores the company under its Class A ticker.
+    "FOXA": "Fox Corporation (news, sports and broadcast TV; two share classes; fiscal year ends June 30)",
     "RL": "Ralph Lauren (apparel and luxury brands; 52/53-week year ending about March 31)",
     "ADM": "Archer Daniels Midland (agricultural commodity processing and trading)",
     "EXE": "Expand Energy (natural gas production)",
