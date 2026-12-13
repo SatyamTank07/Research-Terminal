@@ -54,21 +54,26 @@ def _holdout() -> Iterable[str]:
 
 def _checked_slice(name: str, data: dict) -> Tuple[FilingKey, Dict[str, SealedCell]]:
     """The slice's filing and cells; a ValueError naming the file and the broken rule (never a value) when unsound."""
+    # Never echo what the slice holds: a misplaced value would print. Only file names, cell positions and known fields.
+    if not isinstance(data, dict) or not isinstance(data.get("cells"), list):
+        raise ValueError(f"{name}: not a slice (an object with a list of cells)")
     ticker, fiscal_year = data.get("ticker"), data.get("fiscal_year")
     if ticker not in _holdout():
-        raise ValueError(f"{name}: {ticker} is not a holdout company")
+        raise ValueError(f"{name}: its ticker is not a holdout company")
     if not isinstance(fiscal_year, int):
         raise ValueError(f"{name}: fiscal_year must be a year")
     fields = _field_names()
     cells: Dict[str, SealedCell] = {}
-    for cell in data.get("cells", []):
+    for position, cell in enumerate(data["cells"]):
+        if not isinstance(cell, dict):
+            raise ValueError(f"{name}: cell {position} is not an object")
         field, status, value = cell.get("field"), cell.get("status"), cell.get("value")
         if field not in fields:
-            raise ValueError(f"{name}: unknown field {field!r}")
+            raise ValueError(f"{name}: cell {position} names an unknown field")
         if field in cells:
             raise ValueError(f"{name}: {field} is given twice")
         if status not in STATUSES:
-            raise ValueError(f"{name}: {field} has an unknown status {status!r}")
+            raise ValueError(f"{name}: {field} has an unknown status")
         if status in WITH_VALUE and not isinstance(value, (int, float)):
             raise ValueError(f"{name}: {field} is {status} but has no value")
         cells[field] = SealedCell(field, float(value) if status in WITH_VALUE else None, status)
@@ -78,13 +83,20 @@ def _checked_slice(name: str, data: dict) -> Tuple[FilingKey, Dict[str, SealedCe
     return (ticker, fiscal_year), cells
 
 
+def _read_json(path: Path) -> object:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        raise ValueError(f"{path.name}: not valid JSON") from None
+
+
 def merge_slices(directory: Path = SEALED_DIR) -> Dict[str, int]:
     """Checks every slice in `directory` and writes the merged key there; returns counts (filings, cells by status)."""
     merged: Dict[FilingKey, dict] = {}
     for path in sorted(directory.glob("*.json")):
         if path.name == MERGED_KEY_NAME:
             continue
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = _read_json(path)
         key, _ = _checked_slice(path.name, data)
         if key in merged:
             raise ValueError(f"{path.name}: a second slice for {key[0]} {key[1]}")
@@ -103,7 +115,9 @@ def load_sealed_key(path: Path = SEALED_DIR / MERGED_KEY_NAME) -> SealedKey:
     """The merged key: (ticker, fiscal year) -> field -> cell. A missing file raises FileNotFoundError."""
     if not path.exists():
         raise FileNotFoundError(f"no sealed key at {path}")
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = _read_json(path)
+    if not isinstance(data, dict) or not isinstance(data.get("slices"), list):
+        raise ValueError(f"{path.name}: not a merged key (an object with a list of slices)")
     return dict(_checked_slice(path.name, piece) for piece in data["slices"])
 
 

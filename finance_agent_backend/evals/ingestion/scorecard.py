@@ -26,7 +26,9 @@ from typing import Dict, List, Optional
 
 from evals.extraction.printing import print_table
 from evals.filing_cik import company_cik
-from evals.holdout_view import HOLDOUT_HIDDEN, hides_details, holdout_ticker_error, holdout_warning
+from evals.holdout_view import (
+    HOLDOUT_HIDDEN, hides_details, holdout_ticker_error, holdout_warning, missing_holdout_notice, quiet_logs,
+)
 from evals.ingestion import baseline
 from evals.ingestion.baseline import Baseline, Case, Diff, Wrong
 from evals.ingestion.check import CheckResult, clean_filings, failures, pass_rate_by_check, unverified
@@ -181,11 +183,15 @@ def main() -> None:
             )
             downloaded[filing.ticker] = downloaded_on.isoformat()
             print(f"{filing.ticker}: SEC filing index downloaded {downloaded[filing.ticker]}", flush=True)
-        runs.append(_check(filing, indexes[filing.ticker], ciks[filing.ticker], user_agent))
+        with quiet_logs(hidden):
+            runs.append(_check(filing, indexes[filing.ticker], ciks[filing.ticker], user_agent))
 
     if warning:
         print(warning)
     print_report(runs, hidden)
+    notice = missing_holdout_notice(scope, {filing.ticker for filing in filings})
+    if notice:
+        print(notice)
 
     if hidden:
         return

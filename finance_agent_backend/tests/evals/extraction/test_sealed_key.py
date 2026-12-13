@@ -93,7 +93,27 @@ class MergeTests(unittest.TestCase):
         outsider = next(iter(EVAL_SET))
         self._write(f"{outsider}.json", _slice(outsider))
 
-        self.assertIn(outsider, self._refused())
+        self.assertIn(f"{outsider}.json", self._refused())
+
+    def test_a_misplaced_value_is_never_echoed_in_the_error(self):
+        for cell in ({"field": "18342.5", "value": 1.0, "status": "agreed"}, {"field": FIELDS[0], "value": 1.0, "status": 18342.5}):
+            with self.subTest(cell=cell):
+                data = _slice(FIRST)
+                data["cells"][0] = cell
+                self._write(f"{FIRST}.json", data)
+
+                message = self._refused()
+
+                self.assertIn(f"{FIRST}.json", message)
+                self.assertNotIn("18342", message)
+
+    def test_a_slice_that_is_not_the_expected_json_is_refused_naming_the_file(self):
+        for text in ("{not json", "[]", '{"ticker": "%s", "fiscal_year": 2026, "cells": "none"}' % FIRST,
+                     '{"ticker": "%s", "fiscal_year": 2026, "cells": [7]}' % FIRST):
+            with self.subTest(text=text):
+                (self.folder / f"{FIRST}.json").write_text(text, encoding="utf-8")
+
+                self.assertIn(f"{FIRST}.json", self._refused())
 
     def test_two_slices_for_the_same_filing_are_refused(self):
         self._write(f"{FIRST}.json", _slice(FIRST))

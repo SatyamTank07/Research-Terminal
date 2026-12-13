@@ -20,7 +20,9 @@ from typing import Dict, List, Optional, Tuple
 from evals.extraction import baseline
 from evals.filing_cik import company_cik
 from evals.ingest_eval_set import HOLDOUT
-from evals.holdout_view import HOLDOUT_HIDDEN, hides_details, holdout_ticker_error, holdout_warning
+from evals.holdout_view import (
+    HOLDOUT_HIDDEN, hides_details, holdout_ticker_error, holdout_warning, missing_holdout_notice, quiet_logs,
+)
 from evals.ingestion.sample import run_scope, scope_tickers
 from evals.extraction.baseline import Baseline, Case, Change, Diff
 from evals.extraction.compare import Band
@@ -159,9 +161,10 @@ def main() -> None:
             )
             downloaded[ticker] = downloaded_on.isoformat()
             print(f"{ticker}: SEC answer key downloaded {downloaded[ticker]}")
-        filing = load_filing(ticker, fiscal_year)
         sealed = cells_for(sealed_key, ticker, fiscal_year) if ticker in HOLDOUT else None
-        accession, checked = check_filing(filing, us_gaap_by_ticker[ticker], sealed=sealed)
+        with quiet_logs(hidden):
+            filing = load_filing(ticker, fiscal_year)
+            accession, checked = check_filing(filing, us_gaap_by_ticker[ticker], sealed=sealed)
         accessions[_column(filing)] = accession
         print(f"  FY{fiscal_year} (period end {filing.period_end}): graded against original 10-K {accession or 'none found'}")
         results.append((filing, checked))
@@ -173,6 +176,9 @@ def main() -> None:
         _print_grid(results)
         print()
     print_scores([(filing, c) for filing, checked in results for c in checked], hidden)
+    notice = missing_holdout_notice(scope, {ticker for ticker, _ in filings})
+    if notice:
+        print(notice)
     print()
     if hidden:
         print(HOLDOUT_HIDDEN)

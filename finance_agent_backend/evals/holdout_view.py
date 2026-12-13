@@ -1,7 +1,9 @@
 """What a scorecard run may print about the holdout: aggregate scores only, unless `--show-holdout-details` asks for
 details, after which the holdout is no longer clean. Shared by the ingestion and extraction scorecards and `run.py`."""
 
-from typing import Optional
+import logging
+from contextlib import contextmanager
+from typing import Iterator, Optional, Set
 
 from evals.ingestion.sample import scope_tickers
 
@@ -30,3 +32,29 @@ def holdout_ticker_error(ticker: Optional[str], show_holdout_details: bool) -> O
 def holdout_warning(scope: str, ticker: Optional[str], show_holdout_details: bool) -> Optional[str]:
     """The warning a run prints when it shows holdout details."""
     return HOLDOUT_UNCLEAN if show_holdout_details and covers_holdout(scope, ticker) else None
+
+
+@contextmanager
+def quiet_logs(hidden: bool) -> Iterator[None]:
+    """On a hidden run, silences the app's warnings while filings are read: they name a filing and what broke in it."""
+    if not hidden:
+        yield
+        return
+    logging.disable(logging.WARNING)
+    try:
+        yield
+    finally:
+        logging.disable(logging.NOTSET)
+
+
+def missing_holdout_notice(scope: str, graded_tickers: Set[str]) -> Optional[str]:
+    """On a holdout run, how many holdout companies have no gradable 10-K (counted, never named), so a smaller holdout
+    never passes for the whole one; None when every company is graded or the run is not the holdout."""
+    if scope != "holdout":
+        return None
+    holdout = scope_tickers("holdout")
+    missing = len(holdout - graded_tickers)
+    if not missing:
+        return None
+    return (f"NOTE: {missing} of {len(holdout)} holdout companies have no gradable 10-K and are left out: the score covers "
+            "the rest only.")
