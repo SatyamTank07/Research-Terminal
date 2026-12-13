@@ -1,9 +1,9 @@
-"""The holdout scope of the extraction scorecard (evals/extraction/scorecard.py): what a holdout run hides, and which
+"""The holdout scope of the scorecards (evals/holdout_view.py): what a holdout run hides, and which
 --ticker runs are refused."""
 
 import unittest
 
-from evals.extraction.scorecard import holdout_ticker_error, holdout_warning, hides_details
+from evals.holdout_view import hides_details, holdout_ticker_error, holdout_warning
 from evals.ingest_eval_set import HOLDOUT
 
 HOLDOUT_COMPANY = next(iter(HOLDOUT))

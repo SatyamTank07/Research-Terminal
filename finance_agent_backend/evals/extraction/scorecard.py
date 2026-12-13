@@ -19,6 +19,7 @@ from typing import Dict, List, Optional, Tuple
 
 from evals.extraction import baseline
 from evals.filing_cik import company_cik
+from evals.holdout_view import HOLDOUT_HIDDEN, hides_details, holdout_ticker_error, holdout_warning
 from evals.ingestion.sample import run_scope, scope_tickers
 from evals.extraction.baseline import Baseline, Case, Change, Diff
 from evals.extraction.compare import Band
@@ -29,31 +30,6 @@ from evals.extraction.score import score, scores_by
 from evals.extraction.sec_xbrl import us_gaap_facts
 
 CELL = {Band.PASS: "PASS", Band.MINOR: "MINOR", Band.MAJOR: "MAJOR", Band.CRITICAL: "CRIT", Band.NO_KEY: "NOKEY", Band.ACCEPTED: "ACCPT"}
-HOLDOUT_HIDDEN = "Holdout details hidden: only the aggregate scores are shown (--show-holdout-details prints them)."
-HOLDOUT_UNCLEAN = "WARNING: the holdout is no longer clean after this run: its details are printed."
-
-
-def _covers_holdout(scope: str, ticker: Optional[str]) -> bool:
-    """True when the run covers a holdout company: a `--holdout` run, or a `--ticker` that names one."""
-    return scope == "holdout" or (ticker is not None and ticker.upper() in scope_tickers("holdout"))
-
-
-def hides_details(scope: str, ticker: Optional[str], show_holdout_details: bool) -> bool:
-    """A run that covers the holdout prints aggregate scores only, unless `--show-holdout-details` asks for details."""
-    return _covers_holdout(scope, ticker) and not show_holdout_details
-
-
-def holdout_ticker_error(ticker: Optional[str], show_holdout_details: bool) -> Optional[str]:
-    """Why a `--ticker` naming a holdout company is refused, or None when the run may go ahead."""
-    if ticker and ticker.upper() in scope_tickers("holdout") and not show_holdout_details:
-        return (f"{ticker.upper()} is a holdout company: its details stay hidden. Pass --show-holdout-details to print "
-                "them (the holdout is no longer clean after that run).")
-    return None
-
-
-def holdout_warning(scope: str, ticker: Optional[str], show_holdout_details: bool) -> Optional[str]:
-    """The warning a run prints when it shows holdout details."""
-    return HOLDOUT_UNCLEAN if show_holdout_details and _covers_holdout(scope, ticker) else None
 
 
 def _column(filing: IngestedFiling) -> str:

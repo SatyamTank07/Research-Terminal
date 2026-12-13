@@ -12,7 +12,10 @@ every failed check and every unverified one (no answer key: neither pass nor fai
 changed against the saved baseline (`evals/baselines/ingestion.json`).
 
 Usage (inside the backend container; SEC_USER_AGENT is needed only to download the SEC index or a filing):
-    docker exec finance_agent python -m evals.ingestion.scorecard [--ticker AMZN | --sample | --dev | --holdout] [--refresh-sec] [--save-baseline]
+    docker exec finance_agent python -m evals.ingestion.scorecard [--ticker AMZN | --sample | --dev | --holdout] [--refresh-sec] [--save-baseline] [--show-holdout-details]
+
+A run that covers the holdout prints only the aggregate scores (no per-filing row, failure or wrong number) and is never
+compared with the baseline, unless --show-holdout-details asks for its details, after which the holdout is no longer clean.
 """
 
 import argparse
@@ -23,6 +26,7 @@ from typing import Dict, List, Optional
 
 from evals.extraction.printing import print_table
 from evals.filing_cik import company_cik
+from evals.holdout_view import HOLDOUT_HIDDEN, hides_details, holdout_ticker_error, holdout_warning
 from evals.ingestion import baseline
 from evals.ingestion.baseline import Baseline, Case, Diff, Wrong
 from evals.ingestion.check import CheckResult, clean_filings, failures, pass_rate_by_check, unverified
@@ -105,6 +109,38 @@ def _print_diff(saved: Baseline, changes: Diff) -> None:
             print(f"{title} ({len(cases)}): {', '.join(case.label() for case in cases)}")
 
 
+def print_report(runs: List[FilingRun], hidden: bool) -> None:
+    """The run's report: every filing in detail, or with `hidden` only the aggregate scores."""
+    print()
+    if not hidden:
+        header = ["filing"] + [r.check for r in runs[0].checks]
+        print_table(header, [[run.filing.label] + [r.shown for r in run.checks] for run in runs])
+        print(LEGEND)
+        print()
+    checks_only = [run.checks for run in runs]
+    print(f"Layer 0 ingestion score: {clean_filings(checks_only)} filings clean")
+    print("By check:")
+    for name, rate in pass_rate_by_check(checks_only).items():
+        print(f"  {name}: {rate}")
+    if hidden:
+        print(HOLDOUT_HIDDEN)
+        return
+    failed = failures((run.filing.label, run.checks) for run in runs)
+    print(f"FAILs ({len(failed)}):")
+    for line in failed:
+        print(f"  {line}")
+    unknown = unverified((run.filing.label, run.checks) for run in runs)
+    if unknown:
+        print(f"UNVERIFIED ({len(unknown)}):")
+        for line in unknown:
+            print(f"  {line}")
+    wrong = [row for run in runs for row in run.wrong]
+    if wrong:
+        print(f"WRONG TABLE NUMBERS ({len(wrong)} rows):")
+        for row in wrong:
+            print(f"  {row.label()}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--ticker", help="only this company's filings")
@@ -113,10 +149,16 @@ def main() -> None:
     parser.add_argument("--holdout", action="store_true", help="only the holdout companies (never part of a baseline)")
     parser.add_argument("--refresh-sec", action="store_true", help="download the SEC index again instead of reading the cache")
     parser.add_argument("--save-baseline", action="store_true", help="save this run as the baseline later runs compare with")
+    parser.add_argument("--show-holdout-details", action="store_true", help="also print the holdout's details (the holdout is then no longer clean)")
     args = parser.parse_args()
     scope = run_scope(args.dev, args.holdout)
     if args.save_baseline and (args.ticker or args.sample or scope != "eval"):
         raise SystemExit("--save-baseline needs the full run: a --ticker, --sample, --dev or --holdout run would change the filings in it.")
+    error = holdout_ticker_error(args.ticker, args.show_holdout_details)
+    if error:
+        parser.error(error)
+    hidden = hides_details(scope, args.ticker, args.show_holdout_details)
+    warning = holdout_warning(scope, args.ticker, args.show_holdout_details)
 
     filings = stored_10ks(args.ticker)
     if not args.ticker:
@@ -141,32 +183,14 @@ def main() -> None:
             print(f"{filing.ticker}: SEC filing index downloaded {downloaded[filing.ticker]}", flush=True)
         runs.append(_check(filing, indexes[filing.ticker], ciks[filing.ticker], user_agent))
 
-    print()
-    header = ["filing"] + [r.check for r in runs[0].checks]
-    print_table(header, [[run.filing.label] + [r.shown for r in run.checks] for run in runs])
-    print(LEGEND)
-    print()
-    checks_only = [run.checks for run in runs]
-    print(f"Layer 0 ingestion score: {clean_filings(checks_only)} filings clean")
-    print("By check:")
-    for name, rate in pass_rate_by_check(checks_only).items():
-        print(f"  {name}: {rate}")
-    failed = failures((run.filing.label, run.checks) for run in runs)
-    print(f"FAILs ({len(failed)}):")
-    for line in failed:
-        print(f"  {line}")
-    unknown = unverified((run.filing.label, run.checks) for run in runs)
-    if unknown:
-        print(f"UNVERIFIED ({len(unknown)}):")
-        for line in unknown:
-            print(f"  {line}")
-    wrong = [row for run in runs for row in run.wrong]
-    if wrong:
-        print(f"WRONG TABLE NUMBERS ({len(wrong)} rows):")
-        for row in wrong:
-            print(f"  {row.label()}")
+    if warning:
+        print(warning)
+    print_report(runs, hidden)
 
+    if hidden:
+        return
     print()
+    wrong = [row for run in runs for row in run.wrong]
     cases = [Case.of(run.filing.ticker, run.filing.fiscal_year, r) for run in runs for r in run.checks]
     saved = baseline.load()
     if saved is None:
