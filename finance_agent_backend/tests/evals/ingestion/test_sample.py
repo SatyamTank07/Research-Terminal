@@ -118,14 +118,15 @@ class HoldoutScopeTests(unittest.TestCase):
         self.assertEqual(set(HOLDOUT) & set(EVAL_SET), set())
         self.assertEqual(set(DEV_SET) & set(EVAL_SET), set())
         self.assertEqual(set(HOLDOUT) & set(DEV_SET), set())
-        self.assertEqual((len(DEV_SET), len(HOLDOUT)), (6, 6))
+        self.assertEqual((len(DEV_SET), len(HOLDOUT)), (12, 12))
 
     def test_scorecards_score_the_eval_set_by_default_and_the_dev_set_or_holdout_on_request(self):
-        filings = [stored("WMT", 2025), stored("GE", 2025), stored("COST", 2025), stored("XYZ", 2025)]
+        holdout_company = next(iter(HOLDOUT))
+        filings = [stored("WMT", 2025), stored("GE", 2025), stored(holdout_company, 2025), stored("XYZ", 2025)]
 
         self.assertEqual([f.ticker for f in in_scope(filings)], ["WMT"])
         self.assertEqual([f.ticker for f in in_scope(filings, "dev")], ["GE"])
-        self.assertEqual([f.ticker for f in in_scope(filings, "holdout")], ["COST"])
+        self.assertEqual([f.ticker for f in in_scope(filings, "holdout")], [holdout_company])
 
     def test_the_scope_flags_name_one_set(self):
         self.assertEqual(run_scope(dev=False, holdout=False), "eval")

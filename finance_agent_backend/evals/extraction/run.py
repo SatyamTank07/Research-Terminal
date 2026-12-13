@@ -11,7 +11,10 @@ SEC_USER_AGENT is needed only when a file is downloaded.
 
 Usage (inside the backend container):
     docker exec -e SEC_USER_AGENT="Your Name you@example.com" finance_agent \
-        python -m evals.extraction.run --ticker AAPL --fiscal-year 2025 [--refresh-sec]
+        python -m evals.extraction.run --ticker AAPL --fiscal-year 2025 [--refresh-sec] [--show-holdout-details]
+
+A holdout company is refused unless --show-holdout-details is passed (the holdout is then no longer clean); it is then
+graded against the sealed key (evals/extraction/sealed_key.py), not the SEC recipes.
 """
 
 import argparse
@@ -22,9 +25,11 @@ from evals.extraction.diagnose import describe, summary
 from evals.extraction.field import SecAnswer, XbrlField
 from evals.extraction.filing_check import check_filing, load_filing
 from evals.extraction.printing import WHERE_LEGEND, print_table
+from evals.extraction.sealed_key import cells_for, key_for_run
 from evals.extraction.sec_xbrl import us_gaap_facts
 from evals.extraction.valuation_bridge.per_share_impact import Impact, per_share_impact
 from evals.filing_cik import company_cik
+from evals.holdout_view import holdout_ticker_error, holdout_warning
 
 
 def _sec_facts_used(field: XbrlField, answer: Optional[SecAnswer]) -> str:
@@ -64,14 +69,24 @@ def main() -> None:
     parser.add_argument("--ticker", required=True)
     parser.add_argument("--fiscal-year", type=int, required=True)
     parser.add_argument("--refresh-sec", action="store_true", help="download the SEC files again instead of reading the cache")
+    parser.add_argument("--show-holdout-details", action="store_true", help="allow a holdout company (the holdout is then no longer clean)")
     args = parser.parse_args()
+    error = holdout_ticker_error(args.ticker, args.show_holdout_details)
+    if error:
+        parser.error(error)
+    warning = holdout_warning("eval", args.ticker, args.show_holdout_details)
 
     filing = load_filing(args.ticker.upper(), args.fiscal_year)
     user_agent = os.getenv("SEC_USER_AGENT")
     us_gaap, downloaded_on = us_gaap_facts(
         filing.ticker, user_agent, refresh=args.refresh_sec, company_cik=company_cik(filing.ticker, user_agent, False)
     )
-    accession, checked = check_filing(filing, us_gaap)
+    sealed_key = key_for_run({filing.ticker})
+    sealed = cells_for(sealed_key, filing.ticker, filing.fiscal_year) if sealed_key is not None else None
+    accession, checked = check_filing(filing, us_gaap, sealed=sealed)
+
+    if warning:
+        print(warning)
 
     print(f"SEC answer key downloaded {downloaded_on.isoformat()} (--refresh-sec to download again)")
     print(f"{filing.ticker} FY{filing.fiscal_year} (period end {filing.period_end}), in millions ($ unless marked shares)")
