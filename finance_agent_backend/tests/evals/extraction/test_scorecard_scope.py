@@ -4,8 +4,9 @@
 import unittest
 
 from evals.extraction.scorecard import holdout_ticker_error, holdout_warning, hides_details
+from evals.ingest_eval_set import HOLDOUT
 
-HOLDOUT_COMPANY = "COST"  # evals/ingest_eval_set.py HOLDOUT
+HOLDOUT_COMPANY = next(iter(HOLDOUT))
 DEV_COMPANY = "GE"  # evals/ingest_eval_set.py DEV_SET
 EVAL_COMPANY = "AAPL"  # evals/ingest_eval_set.py EVAL_SET
 
