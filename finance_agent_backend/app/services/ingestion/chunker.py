@@ -165,6 +165,7 @@ class SECChunker:
                         "table_title": block.table_title,
                         "row_count": len(block.table_data),
                         "column_count": len(block.table_data[0]) if block.table_data else 0,
+                        "table_indices": list(block.table_indices),  # its HTML table(s) in the parsed filing (fact_store)
                     }
 
                     chunks.append(

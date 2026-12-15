@@ -8,6 +8,7 @@ from sqlalchemy import func, delete
 from app.models import Document, DocumentChunk
 from app.services.ingestion.sec_parser import SECParser, missing_core_sections
 from app.services.ingestion.chunker import SECChunker
+from app.services.ingestion.fact_store import chunk_ids_by_table, fact_rows
 from app.services.ingestion.embedder import SECBatchEmbedder
 
 logger = logging.getLogger("finance_agent.ingestion.pipeline")
@@ -159,11 +160,20 @@ class SECIngestionPipeline:
             chunk_models.append(chunk_obj)
 
         self.db.add_all(chunk_models)
+        self.db.flush()  # populates chunk ids
+
+        # The filing's tagged numbers, each linked to the table chunk that prints it (fact_store)
+        fact_count = 0
+        if metadata.facts is not None:
+            by_table = chunk_ids_by_table((c.id, c.metadata_) for c in chunk_models if c.chunk_type == "table")
+            facts = fact_rows(doc.id, metadata.facts, by_table)
+            self.db.add_all(facts)
+            fact_count = len(facts)
         self.db.commit()
         db_duration = time.time() - t0
 
         total_duration = time.time() - start_time
-        logger.info(f"Ingestion completed in {total_duration:.2f}s! Saved {len(chunk_models)} chunks in PostgreSQL.")
+        logger.info(f"Ingestion completed in {total_duration:.2f}s! Saved {len(chunk_models)} chunks and {fact_count} tagged facts in PostgreSQL.")
 
         result = {
             "status": "success",

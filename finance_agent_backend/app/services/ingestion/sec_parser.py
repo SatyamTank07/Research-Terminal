@@ -10,6 +10,7 @@ from bs4 import BeautifulSoup, NavigableString, Tag, XMLParsedAsHTMLWarning
 
 from app.services.ingestion import item_pages
 from app.services.ingestion.item_pages import first_use_only, page_number
+from app.services.ingestion.ixbrl_facts import FilingFacts, body_facts, header_facts
 from app.services.ingestion.statement_tags import StatementTag, is_complete, marker_count, statement_tag, table_concepts
 from app.services.ingestion.table_grid import compact_grid
 
@@ -144,6 +145,7 @@ class SECFilingMetadata:
         self.cik = cik
         self.source_filename = source_filename
         self.sections_located_by = "headings"  # "index" when items were placed from the filing's own index (item_pages)
+        self.facts: Optional[FilingFacts] = None  # every iXBRL-tagged number (ixbrl_facts), set by parse()
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -168,6 +170,7 @@ class ParsedBlock:
         table_data: Optional[List[List[str]]] = None,
         summary: Optional[str] = None,
         statement: Optional[StatementTag] = None,
+        table_indices: Optional[List[int]] = None,
     ):
         self.block_type = block_type
         self.content = content
@@ -176,6 +179,9 @@ class ParsedBlock:
         self.table_data = table_data or []
         self.summary = summary
         self.statement = statement or StatementTag("none", 0)  # which primary statement the table is (statement_tags)
+        # positions of its HTML table(s) in the parsed filing (two when a statement split by a page break was joined);
+        # the tagged facts (ixbrl_facts) carry the same positions, which links each fact to its table chunk
+        self.table_indices = table_indices or []
 
 
 class ParsedSection:
@@ -204,6 +210,7 @@ class _Event:
     table: Optional[Tuple[str, List[List[str]], Optional[str], str]] = field(default=None, repr=False)
     statement: Optional[StatementTag] = None  # for a table: which primary statement it is
     concepts: List[str] = field(default_factory=list, repr=False)  # for a table: the iXBRL concepts of its numbers
+    table_indices: Tuple[int, ...] = ()  # for a table: positions of its HTML table(s) among the filing's tables
     page: Optional[int] = None  # the number its printed page's footer shows
     placed_item: Optional[str] = None  # the item the filing's own index places it in (item_pages), when used
 
@@ -287,6 +294,7 @@ class SECParser:
             self.parser_engine = "lxml"
         except ImportError:
             self.parser_engine = "html.parser"
+        self._table_positions: Dict[int, int] = {}  # id(table tag) -> position among the parsed filing's tables
 
     def extract_metadata(self, html_content: str, filename: str) -> SECFilingMetadata:
         """Extracts filing identity from the iXBRL dei facts, then the cover page, then the EDGAR
@@ -462,6 +470,11 @@ class SECParser:
         for tag in soup(["script", "style", "meta", "link"]):
             tag.decompose()
 
+        # Every tagged number, read from this same tree so each fact's table position matches the table events'
+        contexts, units, hidden = header_facts(html_content)
+        metadata.facts = FilingFacts(contexts, units, hidden + body_facts(soup))
+        self._table_positions = {id(table): index for index, table in enumerate(soup.find_all("table"))}
+
         body = soup.find("body") or soup
         events = self._number_pages(self._collect_events(body))
         self._attach_split_titles(events)
@@ -536,8 +549,10 @@ class SECParser:
         if not md_table or not grid:
             return None
         concepts = table_concepts(tbl)
+        position = self._table_positions.get(id(tbl))
         return _Event(kind="table", table=(md_table, grid, title, tbl.get_text(" ", strip=True)),
-                      statement=statement_tag(concepts), concepts=concepts)
+                      statement=statement_tag(concepts), concepts=concepts,
+                      table_indices=() if position is None else (position,))
 
     def _collect_events(self, body: Tag) -> List[_Event]:
         events: List[_Event] = []
@@ -680,7 +695,8 @@ class SECParser:
         md2, grid2, title2, raw2 = second.table
         concepts = first.concepts + [c for c in second.concepts if c not in first.concepts]
         return _Event(kind="table", table=(f"{md1}\n\n{md2}", grid1 + grid2, title1 or title2, f"{raw1} {raw2}"),
-                      statement=statement_tag(concepts), concepts=concepts, page=first.page)
+                      statement=statement_tag(concepts), concepts=concepts, page=first.page,
+                      table_indices=first.table_indices + second.table_indices)
 
     @staticmethod
     def _number_pages(events: List[_Event]) -> List[_Event]:
@@ -846,6 +862,7 @@ class SECParser:
                         table_data=grid,
                         summary=self.generate_table_summary(title, grid, metadata, item_label),
                         statement=event.statement,
+                        table_indices=list(event.table_indices),
                     )
                 )
             else:
