@@ -3,6 +3,7 @@
 import unittest
 
 from app.agents.specialized.financial_auditor.context.tagged.fields import FIELD_ROLES
+from app.agents.specialized.financial_auditor.context.tagged.resolve import resolve_filing
 from app.agents.specialized.financial_auditor.context.tagged.roles import Source, candidates
 from tests.financial_auditor.context.tagged.trees import PERIOD_END, SHARES, M, make_tree
 
@@ -62,6 +63,22 @@ class RevenueTests(unittest.TestCase):
         tree = make_tree({IS: [("Revenues", 332, {"members": members})]})
         self.assertEqual(values(tree, "revenue"), [320])
 
+    def test_a_part_printed_as_other_income_is_taken_out_whatever_its_member_name(self):
+        axis = "srt:ProductOrServiceAxis"
+        members = {(axis, "exco:SalesAndOperatingRevenueMember"): 320, (axis, "exco:IncomeFromEquityAffiliatesMember"): 7,
+                   (axis, "exco:OtherRevenueMember"): 5}
+        labels = {"exco:OtherRevenueMember": "Other income"}
+        tree = make_tree({IS: [("Revenues", 332, {"members": members, "member_labels": labels})]})
+        self.assertEqual(values(tree, "revenue"), [320])
+
+    def test_other_revenue_printed_as_revenue_stays_in(self):
+        axis = "srt:ProductOrServiceAxis"
+        members = {(axis, "exco:SalesAndOperatingRevenueMember"): 320, (axis, "exco:IncomeFromEquityAffiliatesMember"): 7,
+                   (axis, "exco:OtherRevenueMember"): 5}
+        labels = {"exco:OtherRevenueMember": "Other revenues"}
+        tree = make_tree({IS: [("Revenues", 332, {"members": members, "member_labels": labels})]})
+        self.assertEqual(values(tree, "revenue"), [325])
+
     def test_a_percentage_line_is_never_revenue(self):
         tree = make_tree({IS: [("Revenues", 1000), ("exco:RevenuePercent", 100, {"unit": "xbrli:pure"})]})
         self.assertEqual(values(tree, "revenue"), [1000])
@@ -115,6 +132,22 @@ class NetIncomeTests(unittest.TestCase):
     def test_with_a_minority_line_and_no_total_line_there_is_no_total_candidate(self):
         tree = make_tree({IS: [("NetIncomeLossAttributableToNoncontrollingInterest", 10), ("NetIncomeLoss", 90)]})
         self.assertEqual(values(tree, "net_income_total"), [])
+
+    def test_a_total_printed_only_on_the_cash_flow_statement_is_the_total(self):
+        # The minority share netted inside another income line: the income statement prints only the attributable
+        # net income; the cash flow statement starts from the consolidated total.
+        tree = make_tree({IS: [("NetIncomeLoss", 90)], "cash_flow": [("ProfitLoss", 93)]})
+        self.assertEqual(values(tree, "net_income_total"), [93])
+        results = resolve_filing(tree, [PERIOD_END])
+        self.assertEqual(results[("net_income", PERIOD_END)].value / M, 90)  # not gapped by an assumed zero minority
+        self.assertEqual(results[("net_income_total", PERIOD_END)].value / M, 93)
+
+    def test_a_total_tagged_only_in_the_equity_statement_is_the_total(self):
+        tree = make_tree({IS: [("NetIncomeLoss", 90)], "cash_flow": [("NetIncomeLoss", 90)]},
+                         notes={"EquityStatement": [("ProfitLoss", 93)]})
+        self.assertEqual(values(tree, "net_income_total"), [93])
+        results = resolve_filing(tree, [PERIOD_END])
+        self.assertEqual(results[("net_income", PERIOD_END)].value / M, 90)
 
     def test_attributable_falls_back_to_the_common_shareholders_line(self):
         tree = make_tree({IS: [("ProfitLoss", 100), ("NetIncomeLossAttributableToNoncontrollingInterest", -2),

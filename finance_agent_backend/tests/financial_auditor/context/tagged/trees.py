@@ -22,16 +22,17 @@ def _concept(name: str) -> str:
 
 
 def _facts(concept: str, value: Value, duration: bool, chunk_id: Optional[str], *, decimals: Optional[int] = -6,
-           unit: str = "iso4217:USD", dimensions: Optional[dict] = None, scale: float = M) -> List[TreeFact]:
+           unit: str = "iso4217:USD", dimensions: Optional[dict] = None, scale: float = M,
+           row_label: str = "") -> List[TreeFact]:
     if value is None:
         return []
     by_end = value if isinstance(value, dict) else {PERIOD_END: value}
     return [TreeFact(concept, v * scale, YEAR_START[end] if duration else None, end, dict(dimensions or {}), unit,
-                     decimals, False, str(v), chunk_id, "", "")
+                     decimals, False, str(v), chunk_id, row_label, "")
             for end, v in by_end.items()]
 
 
-Row = Tuple  # (concept, value[, options dict]); options: parent, unit, decimals, preferred_label, members, depth_parent
+Row = Tuple  # (concept, value[, options dict]); options: parent, unit, decimals, preferred_label, members, member_labels
 
 
 def make_tree(statements: Dict[str, Sequence[Row]], calcs: Iterable[Tuple[str, str, float]] = (),
@@ -59,7 +60,7 @@ def make_tree(statements: Dict[str, Sequence[Row]], calcs: Iterable[Tuple[str, s
                             scale=scale)
             for (axis, member), member_value in options.get("members", {}).items():
                 facts += _facts(concept, member_value, is_duration, chunk_id, unit=unit, dimensions={axis: member},
-                                scale=scale)
+                                scale=scale, row_label=options.get("member_labels", {}).get(member, ""))
         if chunk_id:
             chunks.append(StatementChunk(chunk_id, name, (chunk_markdown or {}).get(name, ""), 10))
     calc_role = "http://exco.com/role/calculation"

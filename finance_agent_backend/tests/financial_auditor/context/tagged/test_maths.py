@@ -138,6 +138,13 @@ class HelperValueTests(unittest.TestCase):
         self.assertEqual(helpers["minority_income"], (0.0, None))
         self.assertNotIn("fx", helpers)  # no cash flow statement: unknown, not zero
 
+    def test_minority_income_is_unknown_not_zero_when_a_statement_prints_a_different_total(self):
+        from tests.financial_auditor.context.tagged.trees import make_tree
+        tree = make_tree({"income_statement": [("NetIncomeLoss", 90)], "cash_flow": [("ProfitLoss", 93)]})
+        self.assertNotIn("minority_income", helper_values(tree, Y))
+        tree = make_tree({"income_statement": [("NetIncomeLoss", 90)]}, notes={"EquityStatement": [("ProfitLoss", 93)]})
+        self.assertNotIn("minority_income", helper_values(tree, Y))
+
 
 if __name__ == "__main__":
     unittest.main()

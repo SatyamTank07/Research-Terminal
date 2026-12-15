@@ -152,8 +152,27 @@ def helper_values(tree: FilingTree, period: str) -> Dict[str, Number]:
     for name, kind in ZERO_WHEN_ABSENT.items():
         role = tree.statement_role(kind)
         if name not in found and role is not None and not any(role.line(c) for c in HELPER_CONCEPTS[name]):
+            if name == "minority_income" and _total_differs(tree, period):
+                continue  # the minority share is netted elsewhere: unknown, not zero
             found[name] = (0.0, None)
     return found
+
+
+def _tagged_value(tree: FilingTree, concept: str, period: str) -> Optional[float]:
+    """The concept's value for the period on a statement, else in any other role."""
+    roles = [tree.statement_role(kind) for kind in STATEMENT_KINDS] + list(tree.roles.values())
+    for role in roles:
+        line = role.line(concept) if role is not None else None
+        if line is not None and period in line.values:
+            return line.values[period].value
+    return None
+
+
+def _total_differs(tree: FilingTree, period: str) -> bool:
+    """The filing tags a consolidated net income (with minority interests) other than the attributable one."""
+    total = _tagged_value(tree, "us-gaap:ProfitLoss", period)
+    attributable = _tagged_value(tree, "us-gaap:NetIncomeLoss", period)
+    return total is not None and attributable is not None and abs(total - attributable) > 0.5
 
 
 def _shares_band(numbers: Dict[str, Number], period: str) -> Check:
