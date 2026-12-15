@@ -14,7 +14,7 @@ def case(ticker, field, band, ours=100.0, sec=100.0, fiscal_year=2024, diff_pct=
 
 
 def baseline(*cases):
-    return Baseline("2026-12-03", {"AMZN": "2026-12-02"}, {"AMZN 2024": "0001018724-25-000004"}, tuple(cases))
+    return Baseline("2026-12-03", tuple(cases))
 
 
 class FileTests(unittest.TestCase):
@@ -35,7 +35,7 @@ class FileTests(unittest.TestCase):
     def test_the_file_holds_the_score_and_one_case_per_line(self):
         text = to_json(baseline(case("AMZN", "total_debt", Band.PASS), case("AMZN", "cash_and_equivalents", Band.MAJOR)))
 
-        self.assertEqual(json.loads(text)["score"], {"pct": 50.0, "passed": 1, "graded": 2, "no_key": 0, "accepted": 0})
+        self.assertEqual(json.loads(text)["score"], {"pct": 50.0, "passed": 1, "graded": 2, "no_key": 0, "unclear": 0})
         self.assertEqual(sum('"field": ' in line for line in text.splitlines()), 2)
         self.assertEqual(len([line for line in text.splitlines() if '"field": "total_debt"' in line]), 1)
 
@@ -67,41 +67,31 @@ class DiffTests(unittest.TestCase):
         self.assertEqual([c.after.field for c in changes.better], ["cash_and_equivalents"])
         self.assertEqual((changes.fixed, changes.regressed), ((), ()))
 
-    def test_gaining_or_losing_the_sec_answer_is_a_key_change_not_a_fix(self):
-        saved = baseline(case("AMZN", "total_debt", Band.NO_KEY), case("AMZN", "cash_and_equivalents", Band.PASS))
-        current = [case("AMZN", "total_debt", Band.PASS), case("AMZN", "cash_and_equivalents", Band.NO_KEY)]
+    def test_moving_to_or_from_no_key_or_unclear_is_a_key_change_not_a_fix(self):
+        saved = baseline(case("AMZN", "total_debt", Band.NO_KEY), case("AMZN", "cash_and_equivalents", Band.PASS),
+                         case("AMZN", "interest_expense", Band.UNCLEAR))
+        current = [case("AMZN", "total_debt", Band.PASS), case("AMZN", "cash_and_equivalents", Band.NO_KEY),
+                   case("AMZN", "interest_expense", Band.PASS)]
 
         changes = diff(saved, current)
 
-        self.assertEqual(len(changes.key_changed), 2)
+        self.assertEqual(len(changes.key_changed), 3)
         self.assertEqual((changes.fixed, changes.regressed), ((), ()))
 
-    def test_a_pass_that_becomes_accepted_is_a_regression_not_a_key_change(self):
-        saved = baseline(case("WMT", "revenue", Band.PASS))
-        current = [case("WMT", "revenue", Band.ACCEPTED)]
+    def test_a_band_that_moves_because_the_key_value_was_edited_is_a_key_change(self):
+        saved = baseline(case("WMT", "revenue", Band.MINOR, ours=648_125.0, sec=642_637.0))
+        current = [case("WMT", "revenue", Band.PASS, ours=648_125.0, sec=648_125.0)]
 
         changes = diff(saved, current)
 
-        self.assertEqual([c.after.field for c in changes.regressed], ["revenue"])
-        self.assertEqual(changes.key_changed, ())
+        self.assertEqual([c.after.field for c in changes.key_changed], ["revenue"])
+        self.assertEqual(changes.fixed, ())
 
-    def test_an_accepted_case_that_now_fails_is_a_regression(self):
-        saved = baseline(case("WMT", "revenue", Band.ACCEPTED))
-        current = [case("WMT", "revenue", Band.MAJOR)]
+    def test_a_key_value_equal_after_the_saved_rounding_is_not_an_edit(self):
+        saved = from_json(to_json(baseline(case("AMZN", "total_debt", Band.MAJOR, sec=0.1 + 0.2))))
+        current = [case("AMZN", "total_debt", Band.PASS, sec=0.1 + 0.2)]
 
-        changes = diff(saved, current)
-
-        self.assertEqual([c.after.field for c in changes.regressed], ["revenue"])
-        self.assertEqual(changes.key_changed, ())
-
-    def test_an_accepted_case_that_now_passes_or_a_fail_newly_accepted_is_a_key_change(self):
-        saved = baseline(case("WMT", "revenue", Band.ACCEPTED), case("AMD", "pretax_income", Band.MINOR))
-        current = [case("WMT", "revenue", Band.PASS), case("AMD", "pretax_income", Band.ACCEPTED)]
-
-        changes = diff(saved, current)
-
-        self.assertEqual(len(changes.key_changed), 2)
-        self.assertEqual((changes.fixed, changes.regressed), ((), ()))
+        self.assertEqual([c.after.field for c in diff(saved, current).fixed], ["total_debt"])
 
     def test_an_unchanged_band_is_not_reported(self):
         changes = diff(baseline(case("AMZN", "total_debt", Band.MAJOR, ours=1.0)), [case("AMZN", "total_debt", Band.MAJOR, ours=2.0)])

@@ -21,13 +21,7 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual((result.graded, result.no_key, result.pct), (1, 2, 100.0))
         self.assertEqual(str(result), "100.0% (1/1 PASS, 2 NO KEY left out)")
 
-    def test_an_accepted_definition_difference_is_left_out_of_the_score(self):
-        result = score([Band.PASS, Band.MAJOR, Band.ACCEPTED])
-
-        self.assertEqual((result.graded, result.accepted, result.pct), (2, 1, 50.0))
-        self.assertEqual(str(result), "50.0% (1/2 PASS, 0 NO KEY, 1 ACCEPTED left out)")
-
-    def test_an_unclear_cell_of_the_sealed_key_is_left_out_of_the_score(self):
+    def test_unclear_cells_are_left_out_of_the_score(self):
         result = score([Band.PASS, Band.MAJOR, Band.UNCLEAR, Band.UNCLEAR])
 
         self.assertEqual((result.passed, result.graded, result.unclear, result.pct), (1, 2, 2, 50.0))

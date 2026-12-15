@@ -8,7 +8,7 @@ shows its score change, and the commit that saves it records the code that produ
 import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Iterable, List, Optional, Tuple
 
 from evals.extraction.compare import Band
 from evals.extraction.score import Score, score
@@ -23,14 +23,14 @@ CaseKey = Tuple[str, int, str]  # (ticker, fiscal year, field)
 
 @dataclass(frozen=True)
 class Case:
-    """One field of one filing as graded: our value and the SEC answer in millions, the band, the % off."""
+    """One field of one filing as graded: our value and the key's answer in millions, the band, the % off."""
 
     ticker: str
     fiscal_year: int
     group: str
     field: str
     ours: Optional[float]
-    sec: Optional[float]
+    key_value: Optional[float]
     band: Band
     diff_pct: Optional[float]
 
@@ -44,11 +44,9 @@ class Case:
 
 @dataclass(frozen=True)
 class Baseline:
-    """A saved run: the day it ran, the SEC answer key it was graded against, and every case."""
+    """A saved run: the day it ran and every case, graded against the frozen answer key of that commit."""
 
     run_on: str
-    answer_key_downloaded: Dict[str, str]  # ticker -> day the SEC companyfacts file was downloaded
-    answer_key_filings: Dict[str, Optional[str]]  # "TICKER FY" -> accession of the original 10-K graded against
     cases: Tuple[Case, ...]
 
     @property
@@ -67,15 +65,13 @@ def to_json(baseline: Baseline) -> str:
     header = {
         "run_on": baseline.run_on,
         "score": {"pct": _round(total.pct), "passed": total.passed, "graded": total.graded, "no_key": total.no_key,
-                  "accepted": total.accepted},
-        "answer_key_downloaded": baseline.answer_key_downloaded,
-        "answer_key_filings": baseline.answer_key_filings,
+                  "unclear": total.unclear},
     }
     head = json.dumps(header, indent=2)[:-2]  # drop the closing "\n}" to append the cases
     rows = []
     for case in baseline.cases:
         row = asdict(case)
-        row.update(band=case.band.value, ours=_round(case.ours), sec=_round(case.sec), diff_pct=_round(case.diff_pct))
+        row.update(band=case.band.value, ours=_round(case.ours), key_value=_round(case.key_value), diff_pct=_round(case.diff_pct))
         rows.append("    " + json.dumps(row))
     return head + ',\n  "cases": [\n' + ",\n".join(rows) + "\n  ]\n}\n"
 
@@ -83,7 +79,7 @@ def to_json(baseline: Baseline) -> str:
 def from_json(text: str) -> Baseline:
     data = json.loads(text)
     cases = tuple(Case(**{**row, "band": Band(row["band"])}) for row in data["cases"])
-    return Baseline(data["run_on"], data["answer_key_downloaded"], data["answer_key_filings"], cases)
+    return Baseline(data["run_on"], cases)
 
 
 def save(baseline: Baseline, path: Path = BASELINE_PATH) -> None:
@@ -105,10 +101,9 @@ class Change:
 class Diff:
     """A run against the baseline, over the filings both cover (a `--ticker` run compares that company only).
 
-    fixed: a FAIL that now PASSes. regressed: a PASS that now FAILs or is now ACCEPTED, or an ACCEPTED case that now
-    FAILs (our value moved; what blocks a change). worse / better: a FAIL whose band moved. key_changed: a case that
-    gained or lost its SEC answer, or whose accepted difference was added, or is gone because the case now PASSes.
-    added / removed: a case only one run has.
+    fixed: a FAIL that now PASSes. regressed: a PASS that now FAILs (what blocks a change). worse / better: a FAIL
+    whose band moved. key_changed: a case whose key value was edited, or that moved to or from NO KEY or UNCLEAR (the
+    key changed, not our extraction). added / removed: a case only one run has.
     """
 
     before: Score
@@ -142,11 +137,8 @@ def diff(baseline: Baseline, current: Iterable[Case]) -> Diff:
         if before.band == after.band:
             continue
         change = Change(before, after)
-        if Band.ACCEPTED is after.band and before.band is Band.PASS:
-            regressed.append(change)  # our value moved off the key onto an accepted alternative
-        elif Band.ACCEPTED is before.band and after.band in SEVERITY and after.band is not Band.PASS:
-            regressed.append(change)  # our value moved off the accepted alternative into a FAIL
-        elif {Band.NO_KEY, Band.ACCEPTED} & {before.band, after.band}:
+        edited = _round(before.key_value) != _round(after.key_value)
+        if edited or {Band.NO_KEY, Band.UNCLEAR} & {before.band, after.band}:
             key_changed.append(change)
         elif after.band is Band.PASS:
             fixed.append(change)

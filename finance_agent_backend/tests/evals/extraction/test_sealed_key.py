@@ -156,7 +156,7 @@ class KeyForRunTests(unittest.TestCase):
 
 
 class GradingTests(unittest.TestCase):
-    def test_a_filing_with_sealed_cells_is_graded_against_them_and_never_against_the_sec_recipes(self):
+    def test_a_holdout_filing_is_graded_against_its_sealed_cells(self):
         sealed = {name: KeyCell(name, 100.0, "agreed") for name in FIELDS}
         unclear, not_reported, passed = FIELDS[0], FIELDS[1], "revenue"
         sealed[unclear] = KeyCell(unclear, None, "unclear")
@@ -166,16 +166,13 @@ class GradingTests(unittest.TestCase):
         filing = IngestedFiling(FIRST, 2026, "2026-06-30", ())
 
         with patch.object(filing_check, "our_extraction", return_value=extraction), \
-                patch.object(filing_check, "original_filing", return_value=None), \
-                patch.object(filing_check, "diagnose", return_value=()), \
-                patch.object(filing_check, "sec_answer") as recipes:
-            _, checked = filing_check.check_filing(filing, {}, sealed=sealed)
+                patch.object(filing_check, "diagnose", return_value=()):
+            checked = filing_check.check_filing(filing, sealed, "sealed key")
 
         bands = {c.field.name: c.result.band for c in checked}
         self.assertEqual(bands[unclear], Band.UNCLEAR)
         self.assertEqual(bands[not_reported], Band.NO_KEY)
         self.assertEqual(bands[passed], Band.PASS)
-        recipes.assert_not_called()
 
 
 class RunGuardTests(unittest.TestCase):
