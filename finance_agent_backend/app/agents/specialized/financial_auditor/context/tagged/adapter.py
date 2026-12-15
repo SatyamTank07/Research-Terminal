@@ -2,20 +2,25 @@
 swap: the same years, keys (in millions), audit window, missing fields and warnings. Each field's provenance also
 carries its status, source, reason and tagged concepts."""
 
-from typing import Dict, List, Tuple
+from datetime import date
+from typing import Dict, List, Optional, Set, Tuple
 
 from app.agents.specialized.financial_auditor.context.extract import (
+    CROSS_FILING_TOLERANCE_PCT,
     REQUIRED_ANNUAL_FIELDS,
     REQUIRED_BALANCE_FIELDS,
     SHARE_COUNT_FIELDS,
     ExtractionResult,
+    percent_difference,
 )
 from app.agents.specialized.financial_auditor.context.tagged.fields import FIELD_ROLES
-from app.agents.specialized.financial_auditor.context.tagged.resolve import FieldResult
+from app.agents.specialized.financial_auditor.context.tagged.resolve import FieldResult, Status
 from app.services.financial_tables import parse_statement_table, render_clean_statement
 from app.services.statement_tree import STATEMENT_KINDS, FilingTree
 
 MILLION = 1e6
+DAYS_PER_YEAR = 365.25
+YEAR_END_DRIFT_DAYS = 15
 # The Auditor keeps weighted diluted shares under two names: with the annual figures and with the balance sheet.
 ANNUAL_ALIASES = {"weighted_diluted_shares": "diluted_weighted_shares"}
 LATEST_YEAR_CHECKS = ["gross_profit", "pretax_income", "income_tax_expense", "depreciation_amortization",
@@ -23,8 +28,19 @@ LATEST_YEAR_CHECKS = ["gross_profit", "pretax_income", "income_tax_expense", "de
 
 
 def year_of_period(tree: FilingTree, fiscal_year: int) -> Dict[str, int]:
-    """Each annual period end of the filing -> its fiscal year (the newest is the filing's own)."""
-    return {period: fiscal_year - i for i, period in enumerate(tree.periods)}
+    """Each fiscal-year end of the filing -> its fiscal year, by whole years back from the newest (the filing's own).
+    A twelve-month period ending elsewhere in the year (a note's trailing period) is no fiscal year and is left out;
+    52/53-week years drift a few days a year, well inside the half-month allowed."""
+    if not tree.periods:
+        return {}
+    newest = date.fromisoformat(tree.periods[0])
+    out = {}
+    for period in tree.periods:
+        days = (newest - date.fromisoformat(period)).days
+        back = round(days / DAYS_PER_YEAR)
+        if abs(days - back * DAYS_PER_YEAR) <= YEAR_END_DRIFT_DAYS:
+            out[period] = fiscal_year - back
+    return out
 
 
 def _provenance(result: FieldResult, statement: str, fiscal_year: int, tree: FilingTree) -> dict:
@@ -44,26 +60,103 @@ def _provenance(result: FieldResult, statement: str, fiscal_year: int, tree: Fil
     }
 
 
-def place(result: ExtractionResult, results: Dict[Tuple[str, str], FieldResult], tree: FilingTree,
-          fiscal_year: int) -> None:
-    """Writes every resolved value the result does not hold yet (newest filing first) and its provenance."""
+def printed_years(tree: FilingTree, fiscal_year: int) -> Dict[str, Set[int]]:
+    """Statement kind -> the fiscal years its statement prints: a period at least half the lines of its newest period
+    carry with a fact printed in the statement's own table (a value tagged in another statement does not count)."""
+    out: Dict[str, Set[int]] = {}
     years = year_of_period(tree, fiscal_year)
+    for kind in STATEMENT_KINDS:
+        role = tree.statement_role(kind)
+        if role is None:
+            continue
+        chunks = {chunk.chunk_id for chunk in tree.statement_tables.get(kind, [])}
+        counts = {period: sum(1 for line in role.lines if period in line.values
+                              and line.values[period].chunk_id in chunks) for period in years}
+        newest = max(counts.values(), default=0)
+        out[kind] = {years[p] for p, n in counts.items() if n and 2 * n >= newest}
+    return out
+
+
+def _stored(result: ExtractionResult, name: str, year: int) -> Tuple[Optional[float], str]:
+    role = FIELD_ROLES[name]
+    if role.statement == "balance_sheet":
+        return result.balance.get(year, {}).get(name), name
+    key = ANNUAL_ALIASES.get(name, name)
+    return result.annual.get(year, {}).get(key), key
+
+
+def _compare(result: ExtractionResult, field_result: FieldResult, name: str, year: int, fiscal_year: int) -> None:
+    """An older filing's value for a year a newer filing prints: a restatement candidate when they differ."""
+    latest, key = _stored(result, name, year)
+    if latest is None or field_result.status is not Status.PICKED:
+        return
+    older = field_result.value / MILLION
+    if percent_difference(latest, older) > CROSS_FILING_TOLERANCE_PCT:
+        result.cross_filing_differences.append({
+            "statement": FIELD_ROLES[name].statement,
+            "field": key,
+            "fiscal_year": year,
+            "latest_filing_year": result.field_provenance.get(f"FY{year}.{name}", {}).get("filing_year"),
+            "latest_value": latest,
+            "older_filing_year": fiscal_year,
+            "older_value": older,
+            "difference_pct": round(percent_difference(latest, older), 2),
+        })
+
+
+def _write(result: ExtractionResult, field_result: FieldResult, name: str, year: int, tree: FilingTree,
+           fiscal_year: int) -> None:
+    role = FIELD_ROLES[name]
+    result.field_provenance[f"FY{year}.{name}"] = _provenance(field_result, role.statement, fiscal_year, tree)
+    for bucket in (result.balance, result.annual):  # a newer filing's gap may be replaced: drop its stale value
+        bucket.get(year, {}).pop(name, None)
+    if field_result.value is None:
+        return
+    value = field_result.value / MILLION
+    if role.statement == "balance_sheet" or name in ANNUAL_ALIASES:
+        result.balance.setdefault(year, {})[name] = value
+    if role.statement != "balance_sheet":
+        result.annual.setdefault(year, {})[ANNUAL_ALIASES.get(name, name)] = value
+
+
+Placement = Tuple[FieldResult, str, int, FilingTree, int]  # (result, field, year, tree, filing year)
+
+
+def place(result: ExtractionResult, results: Dict[Tuple[str, str], FieldResult], tree: FilingTree,
+          fiscal_year: int, printed_by_newer: Optional[Dict[str, Set[int]]] = None) -> List[Placement]:
+    """Writes the filing's (`fiscal_year`) resolved fields for the years its statements print; filings come newest
+    first. A year a newer filing prints is compared (restatement candidates) and fills only that filing's gaps. The
+    years this filing's statements do not print are returned for `place_unprinted`, after every filing."""
+    printed_by_newer = printed_by_newer or {}
+    printed_here = printed_years(tree, fiscal_year)
+    years = year_of_period(tree, fiscal_year)
+    unprinted: List[Placement] = []
     for (name, period), field_result in results.items():
         year = years.get(period)
         if year is None:
             continue
-        role = FIELD_ROLES[name]
-        key = f"FY{year}.{name}"
-        if key in result.field_provenance and result.field_provenance[key]["status"] == "picked":
-            continue
-        result.field_provenance[key] = _provenance(field_result, role.statement, fiscal_year, tree)
-        if field_result.value is None:
-            continue
-        value = field_result.value / MILLION
-        if role.statement == "balance_sheet" or name in ANNUAL_ALIASES:
-            result.balance.setdefault(year, {})[name] = value
-        if role.statement != "balance_sheet":
-            result.annual.setdefault(year, {})[ANNUAL_ALIASES.get(name, name)] = value
+        statement = FIELD_ROLES[name].statement
+        current = result.field_provenance.get(f"FY{year}.{name}")
+        if year in printed_by_newer.get(statement, set()):
+            if current is not None and current["status"] == Status.PICKED.value:
+                _compare(result, field_result, name, year, fiscal_year)
+            elif field_result.status is Status.PICKED and (current is None or Status(current["status"]).is_gap):
+                _write(result, field_result, name, year, tree, fiscal_year)
+        elif year in printed_here.get(statement, set()):
+            if current is None or current["status"] != Status.PICKED.value:
+                _write(result, field_result, name, year, tree, fiscal_year)
+        else:
+            unprinted.append((field_result, name, year, tree, fiscal_year))
+    return unprinted
+
+
+def place_unprinted(result: ExtractionResult, unprinted: List[Placement]) -> None:
+    """Values a filing tags for years its statements do not print (another statement's opening balance), newest
+    filing first, only where no filing's statement gave a value."""
+    for field_result, name, year, tree, fiscal_year in unprinted:
+        current = result.field_provenance.get(f"FY{year}.{name}")
+        if current is None or (field_result.status is Status.PICKED and current["status"] != Status.PICKED.value):
+            _write(result, field_result, name, year, tree, fiscal_year)
 
 
 def finish(result: ExtractionResult, target_years: List[int], trees: List[FilingTree]) -> ExtractionResult:
@@ -115,5 +208,5 @@ def to_extraction_result(results: Dict[Tuple[str, str], FieldResult], tree: Fili
                          target_years: List[int]) -> ExtractionResult:
     """One filing's resolved fields as an ExtractionResult."""
     result = ExtractionResult(fiscal_year=fiscal_year)
-    place(result, results, tree, fiscal_year)
+    place_unprinted(result, place(result, results, tree, fiscal_year))
     return finish(result, target_years, [tree])

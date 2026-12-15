@@ -161,6 +161,12 @@ class ReceivablesAndPayablesTests(unittest.TestCase):
         self.assertEqual(candidate.value / M, 500.0)
         self.assertIn("combined", candidate.reason)
 
+    def test_a_combined_line_a_note_splits_for_another_year_only_is_a_gap_for_this_year(self):
+        tree = balance_sheet(current_assets=[("AccountsNotesAndLoansReceivableNetCurrent", 400.0)],
+                             notes={"ReceivablesNote": note(("AccountsReceivableNetCurrent", {"2032-12-31": 330.0}))})
+        self.assertEqual(values(tree, "accounts_receivable"), [])
+        self.assertTrue(resolved(tree, "accounts_receivable").status.is_gap)
+
     def test_a_combined_payables_line_gives_way_to_a_narrower_payables_fact(self):
         tree = balance_sheet(current_liabilities=[("AccountsPayableAndAccruedLiabilitiesCurrent", 500.0)],
                              notes={"PayablesNote": note(("AccountsPayableCurrent", 210.0),

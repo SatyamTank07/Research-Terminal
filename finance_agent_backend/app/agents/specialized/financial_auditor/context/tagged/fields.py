@@ -466,6 +466,12 @@ def _tagged(tree: FilingTree, concept: str, period: str) -> List:
     return out
 
 
+def _tagged_any_period(tree: FilingTree, concept: str) -> bool:
+    """The concept is tagged undimensioned as an instant for some date."""
+    return any(f.period_start is None and not f.dimensions and f.value is not None
+               for f in tree.facts_by_concept.get(f"us-gaap:{concept}", []))
+
+
 def _single(tree: FilingTree, concept: str, period: str):
     facts = _tagged(tree, concept, period)
     return facts[0] if len(facts) == 1 else None
@@ -538,6 +544,9 @@ def _narrower(name: str, tree: FilingTree, combined: List[Line], trade_family, p
             return derived
     if _broken_down(tree, combined[0].concept, period):
         raise Unresolved(f"combined line {local(combined[0].concept)}: a note splits it but tags no trade amount")
+    if any(_tagged_any_period(tree, concept) for concept in trade_family):
+        raise Unresolved(f"combined line {local(combined[0].concept)}: the trade amount is tagged for another year "
+                         "only; the combined line would not match it")
     return [from_line(name, combined[0], period, reason="combined line: no split tagged anywhere")]
 
 

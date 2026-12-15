@@ -1,10 +1,11 @@
 """The adapter: resolved fields fill the same ExtractionResult the Auditor reads from the names extractor."""
 
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from app.agents.specialized.financial_auditor.context import tagged
-from app.agents.specialized.financial_auditor.context.tagged.adapter import to_extraction_result
+from app.agents.specialized.financial_auditor.context.tagged.adapter import to_extraction_result, year_of_period
 from app.agents.specialized.financial_auditor.context.tagged.resolve import resolve_filing
 from tests.financial_auditor.context.tagged.trees import PERIOD_END, PRIOR_END, SHARES, make_tree
 
@@ -63,12 +64,22 @@ class AdapterTests(unittest.TestCase):
         self.assertIn("Revenues", result.clean_tables.get(IS, "Revenues"))
 
 
+class FiscalYearTests(unittest.TestCase):
+    def test_a_twelve_month_period_ending_mid_year_is_no_fiscal_year_and_shifts_none(self):
+        tree = SimpleNamespace(periods=("2026-06-30", "2025-06-30", "2024-09-30", "2024-06-30"))
+        self.assertEqual(year_of_period(tree, 2026), {"2026-06-30": 2026, "2025-06-30": 2025, "2024-06-30": 2024})
+
+    def test_fifty_two_and_fifty_three_week_years_map_by_distance(self):
+        tree = SimpleNamespace(periods=("2026-01-25", "2025-01-26", "2024-01-28"))
+        self.assertEqual(year_of_period(tree, 2026), {"2026-01-25": 2026, "2025-01-26": 2025, "2024-01-28": 2024})
+
+
 class DoorTests(unittest.TestCase):
     def test_extract_tagged_resolves_the_stored_filing(self):
         tree = income_tree()
         with patch.object(tagged, "load_tree", return_value=tree) as load:
             result = tagged.extract_tagged("EXCO", 2031)
-        load.assert_called_with("EXCO", 2031)
+        self.assertEqual(load.call_args_list[0].args, ("EXCO", 2031))
         self.assertEqual(result.annual[2031]["revenue"], 1000.0)
 
     def test_a_filing_with_no_facts_is_all_gaps(self):
