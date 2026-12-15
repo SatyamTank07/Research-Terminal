@@ -60,7 +60,6 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(concepts, {"Revenues", "Assets", "NumberOfReportableSegments"})
         self.assertEqual(len(our_keys(FILING)[("Revenues", "2025-01-01", "2025-12-31", "USD")]), 1)
 
-
     def test_a_zero_length_period_matches_sec_listing_it_as_an_instant(self):
         filing = FilingFacts(contexts={"z": Context("z", "2025-05-01", "2025-05-01")}, units={"usd": "iso4217:USD"},
                              facts=[_fact("us-gaap:GoodwillImpairmentLoss", "z", 0.0)])
