@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from evals.extraction.baseline import Baseline, Case, diff, from_json, load, save, to_json
+from evals.extraction.baseline import BASELINE_PATH, Baseline, Case, diff, from_json, load, path_for, save, to_json
 from evals.extraction.compare import Band
 
 
@@ -35,9 +35,20 @@ class FileTests(unittest.TestCase):
     def test_the_file_holds_the_score_and_one_case_per_line(self):
         text = to_json(baseline(case("AMZN", "total_debt", Band.PASS), case("AMZN", "cash_and_equivalents", Band.MAJOR)))
 
-        self.assertEqual(json.loads(text)["score"], {"pct": 50.0, "passed": 1, "graded": 2, "no_key": 0, "unclear": 0})
+        self.assertEqual(json.loads(text)["score"], {"pct": 50.0, "passed": 1, "graded": 2, "wrong": 1, "gap": 0,
+                                                     "no_key": 0, "unclear": 0})
         self.assertEqual(sum('"field": ' in line for line in text.splitlines()), 2)
         self.assertEqual(len([line for line in text.splitlines() if '"field": "total_debt"' in line]), 1)
+
+    def test_a_case_without_our_value_counts_as_a_gap(self):
+        text = to_json(baseline(case("AMZN", "total_debt", Band.CRITICAL, ours=None, diff_pct=None)))
+
+        self.assertEqual((json.loads(text)["score"]["gap"], json.loads(text)["score"]["wrong"]), (1, 0))
+
+    def test_each_extractor_keeps_its_own_baseline_file(self):
+        self.assertEqual(path_for("names"), BASELINE_PATH)
+        self.assertEqual(path_for("tagged").name, "extraction_tagged.json")
+        self.assertEqual(path_for("tagged").parent, BASELINE_PATH.parent)
 
     def test_float_noise_is_rounded_away(self):
         text = to_json(baseline(case("AMZN", "total_debt", Band.PASS, ours=0.1 + 0.2, sec=0.3, diff_pct=1e-14)))

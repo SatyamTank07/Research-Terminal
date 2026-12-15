@@ -191,7 +191,7 @@ class HiddenScoresTests(unittest.TestCase):
     def test_a_hidden_run_prints_no_score_per_company(self):
         from evals.extraction import scorecard
 
-        cells = [(IngestedFiling(FIRST, 2026, "2026-06-30", ()), type("C", (), {"group": "free_cash_flow", "result": type("R", (), {"band": Band.PASS})()})())]
+        cells = [(IngestedFiling(FIRST, 2026, "2026-06-30", ()), type("C", (), {"group": "free_cash_flow", "ours": 1.0, "result": type("R", (), {"band": Band.PASS})()})())]
         for hidden, shown in ((True, False), (False, True)):
             with self.subTest(hidden=hidden):
                 out = io.StringIO()

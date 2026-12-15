@@ -49,7 +49,9 @@ Finder = Callable[[FilingTree, str], List[Candidate]]
 class FieldRole:
     """`statement`: income_statement | balance_sheet | cash_flow. `unit`: USD or shares. `absent_means_zero`: a
     balance most filers do not have (minority interests), read as 0 when the statement is complete and lacks it.
-    `graded`: the answer key grades the field (the rest are maths-checked only)."""
+    `graded`: the answer key grades the field (the rest are maths-checked only). `optional`: filers may legitimately
+    not print it (no operating income line, no inventories): absent from a present statement it is not reported, not a
+    gap."""
 
     name: str
     statement: str
@@ -57,6 +59,7 @@ class FieldRole:
     unit: str = "USD"
     absent_means_zero: bool = False
     graded: bool = True
+    optional: bool = False
 
 
 def is_company(concept: str) -> bool:
