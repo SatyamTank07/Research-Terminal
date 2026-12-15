@@ -1,0 +1,199 @@
+{
+ "ticker": "JNJ",
+ "fiscal_year": 2024,
+ "period_end": "2024-12-29",
+ "accession": "0000200406-25-000038",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 36651.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DebtCurrent + LongTermDebtNoncurrent",
+   "reason": ""
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 24105.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": 417.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "MarketableSecuritiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 0.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s). No noncontrolling interest line on balance sheet or earnings statement; filer shows none."
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 2429.4,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 2406.922,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Issued 3,119,843,000 - treasury 712,921,000",
+   "reason": "Outstanding shares are not printed; issued less treasury shares, both printed, is the outstanding count."
+  },
+  {
+   "field": "revenue",
+   "value": 88821.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": null,
+   "status": "not_in_filing",
+   "reason": "Operating income is not printed in the tables (no operating income subtotal); not computed."
+  },
+  {
+   "field": "pretax_income",
+   "value": 16687.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 2621.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 7339.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 4424.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquirePropertyPlantAndEquipment",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 24266.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 1176.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 14066.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 14066.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 14842.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsReceivableNetCurrent",
+   "reason": ""
+  },
+  {
+   "field": "inventories",
+   "value": 12444.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 10311.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 55893.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 50321.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 180104.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 71490.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Total shareholders' equity",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s)."
+  },
+  {
+   "field": "interest_expense",
+   "value": 755.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InterestExpenseNonoperating",
+   "reason": ""
+  }
+ ]
+}

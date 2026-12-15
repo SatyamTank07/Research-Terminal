@@ -73,5 +73,5 @@ class AnswerKeyGapTests(unittest.TestCase):
     def test_a_value_against_a_sec_zero_is_critical(self):
         result = grade(455.0, 0.0)
 
-        self.assertEqual((result.band, result.reason), (Band.CRITICAL, "SEC value is 0"))
+        self.assertEqual((result.band, result.reason), (Band.CRITICAL, "key value is 0"))
         self.assertEqual(result.diff_musd, 455.0)

@@ -1,0 +1,201 @@
+{
+ "ticker": "NVDA",
+ "fiscal_year": 2024,
+ "period_end": "2024-01-28",
+ "accession": "0001045810-24-000029",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 9709.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DebtCurrent + LongTermDebtNoncurrent",
+   "reason": ""
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 7280.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": 18704.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "MarketableSecuritiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 0.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "no noncontrolling-interest tag; StockholdersEquity filed in 0001045810-24-000029",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 2494.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 2464.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CommonStockSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "revenue",
+   "value": 60922.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Revenues",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": 32972.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "OperatingIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "pretax_income",
+   "value": 33818.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 4058.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 1508.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 1069.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquireProductiveAssets",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 28090.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 3549.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 29760.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 29760.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 9999.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsReceivableNetCurrent",
+   "reason": ""
+  },
+  {
+   "field": "inventories",
+   "value": 5282.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 2699.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 44345.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 10631.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 65728.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 42978.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 257.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InterestExpense",
+   "reason": ""
+  }
+ ]
+}

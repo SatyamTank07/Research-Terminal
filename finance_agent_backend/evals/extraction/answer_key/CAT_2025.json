@@ -1,0 +1,199 @@
+{
+ "ticker": "CAT",
+ "fiscal_year": 2025,
+ "period_end": "2025-12-31",
+ "accession": "0000018230-26-000008",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 43330.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Short-term borrowings FP 5,514 + LTD due within one year ME&T 35 + FP 7,085 + LTD due after one year ME&T 10,678 + FP 20,018",
+   "reason": "Consolidated borrowings, Financial Products included (captive finance arms are consolidated); the recipe reads only part of the lines. Finance leases sit in 'finance lease obligations & other' with no separate amount, so the printed lines stand."
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 9980.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": null,
+   "status": "unclear",
+   "reason": "The cash flow and OCI show available-for-sale securities are held, inside prepaid and other assets lines no stored table breaks down; the amount is not printed."
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 0.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "MinorityInterest",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 472.3,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 465.3,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CommonStockSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "revenue",
+   "value": 67589.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Revenues",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": 11151.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "OperatingIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "pretax_income",
+   "value": 11541.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 2768.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 2262.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 4286.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Capital expenditures excluding equipment leased to others 2,821 + Expenditures for equipment leased to others 1,465",
+   "reason": "Capital expenditures plus expenditures for equipment leased to others (captive finance arms are consolidated); the tag holds the first line only."
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 11739.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 242.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AllocatedShareBasedCompensationExpense",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 8884.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Profit",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s)."
+  },
+  {
+   "field": "net_income_total",
+   "value": 8882.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ProfitLoss",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 10920.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsReceivableNetCurrent",
+   "reason": ""
+  },
+  {
+   "field": "inventories",
+   "value": 18135.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 8968.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 52485.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 36558.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 98585.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 21318.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Common stock; Treasury stock; Profit employed in the business; Accumulated other comprehensive income (loss)",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s). Parent equity not printed as one line; sum of the four printed parent components = Total shareholders' equity less noncontrolling interests (0)."
+  },
+  {
+   "field": "interest_expense",
+   "value": 1861.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Interest expense of Financial Products 1,359 + Interest expense excluding Financial Products 502",
+   "reason": "Consolidated interest on all debt, the finance arm's included (its debt is in total debt). No standard tag."
+  }
+ ]
+}

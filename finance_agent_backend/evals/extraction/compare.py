@@ -1,4 +1,4 @@
-"""Grades one extracted value against the SEC answer key: PASS / MINOR / MAJOR / CRITICAL, or NO KEY."""
+"""Grades one extracted value against the answer key: PASS / MINOR / MAJOR / CRITICAL, or NO KEY."""
 
 from dataclasses import dataclass
 from enum import Enum
@@ -19,16 +19,15 @@ class Band(Enum):
     MINOR = "MINOR"
     MAJOR = "MAJOR"
     CRITICAL = "CRITICAL"
-    NO_KEY = "NO KEY"  # the SEC has no fact under the field's tags: a gap in the answer key, left out of the score
-    ACCEPTED = "ACCEPTED"  # a reviewed definition difference (evals/extraction/accepted.py), left out of the score
-    UNCLEAR = "UNCLEAR"  # a holdout value the sealed key could not settle (evals/extraction/sealed_key.py), left out of the score
+    NO_KEY = "NO KEY"  # the filing does not report the field (the key's not_in_filing), left out of the score
+    UNCLEAR = "UNCLEAR"  # a value the key could not settle from the filing, left out of the score
 
 
 @dataclass(frozen=True)
 class Comparison:
     band: Band
-    diff_musd: Optional[float]  # ours - SEC, $ millions
-    diff_pct: Optional[float]  # (ours - SEC) / |SEC|: + means ours is too high, - too low
+    diff_musd: Optional[float]  # ours - key, $ millions
+    diff_pct: Optional[float]  # (ours - key) / |key|: + means ours is too high, - too low
     reason: str = ""
 
 
@@ -38,16 +37,16 @@ def _is_scale_error(ours: float, sec: float) -> bool:
 
 
 def grade(ours: Optional[float], sec: Optional[float]) -> Comparison:
-    """The band for our value against the SEC's; the sign and scale checks run before the % bands."""
+    """The band for our value against the key's (`sec`); the sign and scale checks run before the % bands."""
     if sec is None:
-        return Comparison(Band.NO_KEY, None, None, "no SEC fact found")
+        return Comparison(Band.NO_KEY, None, None, "not in the filing")
     if ours is None:
         return Comparison(Band.CRITICAL, None, None, "not extracted")
     diff_musd = ours - sec
     if sec == 0:
         if ours == 0:
             return Comparison(Band.PASS, 0.0, 0.0)
-        return Comparison(Band.CRITICAL, diff_musd, None, "SEC value is 0")
+        return Comparison(Band.CRITICAL, diff_musd, None, "key value is 0")
     if ours != 0 and (ours > 0) != (sec > 0):
         return Comparison(Band.CRITICAL, diff_musd, None, "wrong sign")
     if ours != 0 and _is_scale_error(ours, sec):

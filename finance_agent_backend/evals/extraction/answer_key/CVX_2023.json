@@ -1,0 +1,199 @@
+{
+ "ticker": "CVX",
+ "fiscal_year": 2023,
+ "period_end": "2023-12-31",
+ "accession": "0000093410-24-000013",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 20202.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Short-term debt 529 - current finance leases 60 + Long-term debt 20,307 - finance lease liabilities 574",
+   "reason": "Short-term debt and long-term debt as printed, less the finance-lease liabilities each includes (Note 19 current maturities of finance leases, Note 20 finance lease liabilities); the recipe's DebtCurrent is the amount before refinanced short-term debt was reclassified to long-term, which double counts it."
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 8178.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": 45.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "MarketableSecuritiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 972.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Noncontrolling interests (includes redeemable noncontrolling interest of $166) 972",
+   "reason": "The printed line already includes the redeemable part; the recipe added it a second time."
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 1880.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 1865.647804,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Balance at December 31, 2023 Outstanding",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s). From common stock share activity table (1,865,647,804)."
+  },
+  {
+   "field": "revenue",
+   "value": 196913.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": null,
+   "status": "not_in_filing",
+   "reason": "No operating income line printed."
+  },
+  {
+   "field": "pretax_income",
+   "value": 29584.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 8173.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 17326.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 15829.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquireProductiveAssets",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 35609.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": -15.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Note 22: stock options expense 85 + SARs, restricted stock, performance shares and RSUs (100) net benefit",
+   "reason": "No add-back line is printed; the notes state the pre-tax expense per award type in sentences, added here (a net benefit in 2023 from remeasuring liability-classified awards)."
+  },
+  {
+   "field": "net_income",
+   "value": 21369.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 21411.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ProfitLoss",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 17640.0,
+   "status": "decided",
+   "source": "tag",
+   "basis": "AccountsReceivableNetCurrent",
+   "reason": "Trade receivables; the balance sheet prints accounts and notes receivable in one line (19,921)."
+  },
+  {
+   "field": "inventories",
+   "value": 8612.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 20423.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 41128.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 32258.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 261632.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 160957.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 469.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InterestExpenseDebt",
+   "reason": ""
+  }
+ ]
+}

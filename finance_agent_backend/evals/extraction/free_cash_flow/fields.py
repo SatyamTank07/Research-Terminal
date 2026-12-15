@@ -12,7 +12,10 @@ REVENUE = XbrlField(
         "SalesRevenueNet",
         "RevenueFromContractWithCustomerIncludingAssessedTax",
     ),
-    definition="Total revenue (net sales) for the fiscal year, as reported on the income statement.",
+    definition=(
+        "Total revenue for the fiscal year, the top revenue line of the income statement (S-X 5-03 caption 1): "
+        "membership fees, alliance revenue and royalties in; equity-affiliate, interest and other income out."
+    ),
 )
 
 OPERATING_INCOME = XbrlField(
@@ -63,8 +66,8 @@ DEPRECIATION_AMORTIZATION = XbrlField(
         "DepreciationAndAmortization",
     ),
     definition=(
-        "Total depreciation and amortization for the fiscal year, as added back in operating cash flow: "
-        "every non-cash D&A charge deducted in operating income, not PP&E depreciation alone."
+        "Total depreciation and amortization of PP&E and intangibles for the fiscal year, as added back in operating "
+        "cash flow (two lines summed): not PP&E depreciation alone, not contract-cost or debt-cost amortization."
     ),
 )
 
@@ -75,8 +78,9 @@ CAPITAL_EXPENDITURES = XbrlField(
     # asset-sale proceeds, finance-lease principal payments and CapEx incurred but not yet paid.
     tags=("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"),
     definition=(
-        "Gross capital expenditures for the fiscal year: cash paid for property and equipment (and intangibles "
-        "when printed in the same line) in investing cash flow, as a positive number, before asset-sale proceeds."
+        "Gross capital expenditures for the fiscal year: cash paid for property and equipment (with intangibles "
+        "when printed in the same line, and equipment leased to others by a consolidated finance arm) in investing "
+        "cash flow, as a positive number, before asset-sale proceeds."
     ),
 )
 
@@ -87,7 +91,8 @@ OPERATING_CASH_FLOW = XbrlField(
     tags=("NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"),
     definition=(
         "Net cash provided by (used in) operating activities for the fiscal year, as printed on the cash-flow "
-        "statement: signed as reported, negative when the business burns cash."
+        "statement (the continuing-operations subtotal when discontinued operations are printed apart): signed as "
+        "reported, negative when the business burns cash."
     ),
 )
 
@@ -99,7 +104,8 @@ STOCK_BASED_COMPENSATION = XbrlField(
     tags=("ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"),
     definition=(
         "Stock-based compensation for the fiscal year, as added back in operating cash flow (a non-cash expense "
-        "already deducted in operating income), as a positive number."
+        "already deducted in operating income), as a positive number; the expense from the notes when no add-back "
+        "line is printed."
     ),
 )
 

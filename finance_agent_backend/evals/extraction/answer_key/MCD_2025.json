@@ -1,0 +1,199 @@
+{
+ "ticker": "MCD",
+ "fiscal_year": 2025,
+ "period_end": "2025-12-31",
+ "accession": "0000063908-26-000035",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 39973.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Long-term debt 39,973 (= total debt obligations in the debt note)",
+   "reason": "Commercial paper and current maturities are classified as long-term debt (backed by a long-term facility); the recipe counted them twice."
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 774.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": null,
+   "status": "not_in_filing",
+   "reason": "No marketable securities / short-term investments line on the balance sheet."
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 0.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "no noncontrolling-interest tag; StockholdersEquity filed in 0000063908-26-000035",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 716.4,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Weighted-average shares outstanding - diluted 716.4",
+   "reason": "The company tagged the count in millions without a scale (716.4 shares); the printed count is used."
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 710.6,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Common stock, issued – 1,660.6 million shares; Common stock in treasury, at cost; 950.0 ... million shares",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s). Computed: 1,660.6 issued - 950.0 treasury; outstanding count not printed directly (ambiguous)."
+  },
+  {
+   "field": "revenue",
+   "value": 26885.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Revenues",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": 12393.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "OperatingIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "pretax_income",
+   "value": 10897.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Income before provision for income taxes",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s)."
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 2334.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 2199.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Depreciation and amortization 2,199 (cash flow)",
+   "reason": "The cash-flow add-back; the tag holds the income-statement line, only the SG&A part (457)."
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 3365.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquirePropertyPlantAndEquipment",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 10551.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 165.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 8563.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 8563.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 2466.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Accounts and notes receivable 2,466",
+   "reason": "Combined line with no trade split printed. No standard tag."
+  },
+  {
+   "field": "inventories",
+   "value": 61.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 1149.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 4163.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 4361.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 59515.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": -1791.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 1582.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InterestExpense",
+   "reason": ""
+  }
+ ]
+}

@@ -12,7 +12,8 @@ from unittest.mock import patch
 from evals.extraction import filing_check, sealed_key
 from evals.extraction.compare import Band
 from evals.extraction.filing_check import GROUPS, IngestedFiling
-from evals.extraction.sealed_key import MERGED_KEY_NAME, SealedCell, cells_for, key_for_run, load_sealed_key, merge_slices, sealed_answer
+from evals.extraction.key_slice import KeyCell
+from evals.extraction.sealed_key import MERGED_KEY_NAME, cells_for, key_for_run, load_sealed_key, merge_slices, sealed_answer
 from evals.ingest_eval_set import EVAL_SET, HOLDOUT
 
 FIELDS = [field.name for fields in GROUPS.values() for field in fields]
@@ -50,7 +51,7 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(counts["unclear"], 1)
         self.assertEqual(counts["agreed"], 2 * len(FIELDS) - 1)
         self.assertEqual(set(key), {(FIRST, 2026), (SECOND, 2026)})
-        self.assertEqual(key[(FIRST, 2026)]["revenue"], SealedCell("revenue", None, "unclear"))
+        self.assertEqual(key[(FIRST, 2026)]["revenue"], KeyCell("revenue", None, "unclear"))
 
     def test_merging_again_ignores_the_merged_key_itself(self):
         self._write(f"{FIRST}.json", _slice(FIRST))
@@ -125,14 +126,14 @@ class MergeTests(unittest.TestCase):
 class SealedAnswerTests(unittest.TestCase):
     def test_agreed_and_decided_cells_are_answers(self):
         for status in ("agreed", "decided"):
-            answer, unclear = sealed_answer(SealedCell("revenue", 512.0, status))
+            answer, unclear = sealed_answer(KeyCell("revenue", 512.0, status))
             self.assertEqual((answer.value, answer.terms, answer.note, unclear), (512.0, (), "sealed key", False))
 
     def test_a_field_the_filing_does_not_report_has_no_answer(self):
-        self.assertEqual(sealed_answer(SealedCell("noncontrolling_interests", None, "not_in_filing")), (None, False))
+        self.assertEqual(sealed_answer(KeyCell("noncontrolling_interests", None, "not_in_filing")), (None, False))
 
     def test_an_unclear_cell_is_flagged(self):
-        self.assertEqual(sealed_answer(SealedCell("revenue", None, "unclear")), (None, True))
+        self.assertEqual(sealed_answer(KeyCell("revenue", None, "unclear")), (None, True))
 
 
 class KeyForRunTests(unittest.TestCase):
@@ -155,26 +156,23 @@ class KeyForRunTests(unittest.TestCase):
 
 
 class GradingTests(unittest.TestCase):
-    def test_a_filing_with_sealed_cells_is_graded_against_them_and_never_against_the_sec_recipes(self):
-        sealed = {name: SealedCell(name, 100.0, "agreed") for name in FIELDS}
+    def test_a_holdout_filing_is_graded_against_its_sealed_cells(self):
+        sealed = {name: KeyCell(name, 100.0, "agreed") for name in FIELDS}
         unclear, not_reported, passed = FIELDS[0], FIELDS[1], "revenue"
-        sealed[unclear] = SealedCell(unclear, None, "unclear")
-        sealed[not_reported] = SealedCell(not_reported, None, "not_in_filing")
+        sealed[unclear] = KeyCell(unclear, None, "unclear")
+        sealed[not_reported] = KeyCell(not_reported, None, "not_in_filing")
         ours = {name: 100.0 for name in FIELDS}
         extraction = type("Extraction", (), {"annual": {2026: ours}, "balance": {2026: {}}})()
         filing = IngestedFiling(FIRST, 2026, "2026-06-30", ())
 
         with patch.object(filing_check, "our_extraction", return_value=extraction), \
-                patch.object(filing_check, "original_filing", return_value=None), \
-                patch.object(filing_check, "diagnose", return_value=()), \
-                patch.object(filing_check, "sec_answer") as recipes:
-            _, checked = filing_check.check_filing(filing, {}, sealed=sealed)
+                patch.object(filing_check, "diagnose", return_value=()):
+            checked = filing_check.check_filing(filing, sealed, "sealed key")
 
         bands = {c.field.name: c.result.band for c in checked}
         self.assertEqual(bands[unclear], Band.UNCLEAR)
         self.assertEqual(bands[not_reported], Band.NO_KEY)
         self.assertEqual(bands[passed], Band.PASS)
-        recipes.assert_not_called()
 
 
 class RunGuardTests(unittest.TestCase):

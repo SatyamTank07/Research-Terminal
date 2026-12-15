@@ -1,10 +1,11 @@
-"""Checks one ingested 10-K: every field our extraction reads from it, graded against the SEC answer key.
+"""Checks one ingested 10-K: every field our extraction reads from it, graded against the filing's reviewed answer key
+(the frozen eval and dev key, or the holdout's sealed key).
 
 Shared by `run.py` (one filing in detail) and `scorecard.py` (every ingested filing in one grid).
 """
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
 from app.agents.specialized.financial_auditor.context.extract import (
     ExtractionResult,
@@ -19,13 +20,11 @@ from app.agents.specialized.financial_auditor.context.fetch import (
 )
 from app.database import SessionLocal
 from app.models import Document, DocumentChunk
-from evals.extraction.accepted import accepted_difference
 from evals.extraction.compare import Band, Comparison, grade
 from evals.extraction.diagnose import Location, StoredChunk, diagnose
 from evals.extraction.field import SecAnswer, XbrlField
 from evals.extraction.free_cash_flow import fields as free_cash_flow
-from evals.extraction.sealed_key import SealedCell, sealed_answer
-from evals.extraction.sec_xbrl import original_filing, sec_answer, sec_fact
+from evals.extraction.key_slice import FilingCells, cell_answer
 from evals.extraction.valuation_bridge import fields as valuation_bridge
 from evals.extraction.working_capital_and_returns import fields as working_capital_and_returns
 
@@ -48,7 +47,7 @@ class IngestedFiling:
 
 @dataclass(frozen=True)
 class CheckedField:
-    """One field of one filing: our value, the SEC answer, the grade and, for a FAIL, where the SEC value sits."""
+    """One field of one filing: our value, the key's answer, the grade and, for a FAIL, where the key's value sits."""
 
     group: str
     field: XbrlField
@@ -58,7 +57,7 @@ class CheckedField:
     locations: Tuple[Location, ...] = ()
 
     @property
-    def sec(self) -> Optional[float]:
+    def key(self) -> Optional[float]:
         return self.answer.value if self.answer else None
 
 
@@ -105,56 +104,28 @@ def our_extraction(ticker: str, fiscal_year: int) -> ExtractionResult:
                                 supporting_notes=supporting)
 
 
-def grade_field(
-    field: XbrlField, ours: Optional[float], answer: Optional[SecAnswer], ticker: str, fiscal_year: int,
-    us_gaap: Dict[str, Any], period_end: str, accession: Optional[str],
-) -> Comparison:
-    """Our value against the SEC answer; a FAIL on a reviewed difference is ACCEPTED only when our value is on its alternative."""
-    result = grade(ours, answer.value if answer else None)
-    if result.band in (Band.PASS, Band.NO_KEY):
-        return result
-    entry = accepted_difference(ticker, fiscal_year, field.name)
-    if entry is None:
-        return result
-    alternative = None
-    for tag in entry.tags:
-        fact = sec_fact(us_gaap, tag, field.kind, period_end, accession, field.unit)
-        if fact is not None:
-            alternative = fact.value
-            break
-    if entry.holds(ours, result.diff_pct, alternative):
-        return Comparison(Band.ACCEPTED, result.diff_musd, result.diff_pct, entry.reason)
-    return result
+def check_filing(filing: IngestedFiling, cells: FilingCells, key_name: str) -> List[CheckedField]:
+    """Every field of every group, in order, graded against `cells` (the filing's slice of the key named `key_name`).
 
-
-def check_filing(
-    filing: IngestedFiling, us_gaap: Dict[str, Any], sealed: Optional[Dict[str, SealedCell]] = None,
-) -> Tuple[Optional[str], List[CheckedField]]:
-    """The SEC accession graded against (the year's original 10-K) and every field of every group, in order.
-
-    `sealed`: a holdout filing's cells from the sealed key, graded against instead of the SEC recipes; an unclear cell
-    is UNCLEAR, left out of the score.
+    An agreed or decided cell is graded; an unclear cell is UNCLEAR and a field the filing does not report NO KEY,
+    both left out of the score.
     """
     extraction = our_extraction(filing.ticker, filing.fiscal_year)
     # The Auditor keeps some year-long values (weighted diluted shares) with the balance sheet; the keys never overlap.
     ours_by_name = {**extraction.annual.get(filing.fiscal_year, {}), **extraction.balance.get(filing.fiscal_year, {})}
-    accession = original_filing(us_gaap, filing.period_end)
 
     checked = []
     for group, fields in GROUPS.items():
         for field in fields:
             ours = field.our_value(ours_by_name)
-            if sealed is not None:
-                answer, unclear = sealed_answer(sealed[field.name])
-                if unclear:
-                    checked.append(CheckedField(group, field, ours, None, Comparison(Band.UNCLEAR, None, None)))
-                    continue
-            else:
-                answer = sec_answer(us_gaap, field, filing.period_end, accession)
-            result = grade_field(field, ours, answer, filing.ticker, filing.fiscal_year, us_gaap, filing.period_end, accession)
+            answer, unclear = cell_answer(cells[field.name], key_name)
+            if unclear:
+                checked.append(CheckedField(group, field, ours, None, Comparison(Band.UNCLEAR, None, None)))
+                continue
+            result = grade(ours, answer.value if answer else None)
             locations: Tuple[Location, ...] = ()
-            # A SEC value of 0 has nothing to search for: every dash in the filing would match it.
+            # A key value of 0 has nothing to search for: every dash in the filing would match it.
             if result.band not in (Band.PASS, Band.NO_KEY) and answer.value:
                 locations = diagnose(field.name, answer, list(filing.chunks))
             checked.append(CheckedField(group, field, ours, answer, result, locations))
-    return accession, checked
+    return checked

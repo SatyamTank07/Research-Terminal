@@ -1,0 +1,197 @@
+{
+ "ticker": "VZ",
+ "fiscal_year": 2025,
+ "period_end": "2025-12-31",
+ "accession": "0000732712-26-000007",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 155639.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Total debt 158,150 - Finance lease obligations 2,511",
+   "reason": "The printed total includes finance-lease obligations, which the debt note prints; leases are not debt."
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 19048.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": null,
+   "status": "not_in_filing",
+   "reason": "No marketable securities / short-term investments line on balance sheet; null"
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 1281.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "MinorityInterest",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 4231.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 4217.175,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Common stock ... 4,291,433,646 shares issued; Common stock in treasury, at cost ( 74,258,296 ... shares)",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s). Derived: 4,291,433,646 issued less 74,258,296 treasury shares = 4,217,175,350; no outstanding count printed directly"
+  },
+  {
+   "field": "revenue",
+   "value": 138191.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Revenues",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": 29259.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "OperatingIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "pretax_income",
+   "value": 22672.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 5064.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 18349.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationAndAmortization",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 17011.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Capital expenditures (including capitalized software)",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s). Printed as outflow, reported positive; excludes wireless license acquisitions (450)"
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 37137.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": null,
+   "status": "not_in_filing",
+   "reason": "No stock-based compensation line in cash flow statement or the printed tables (only 'Restricted stock equity grant' 582 and ESOP/deferred compensation amortization in the equity statement, which are not an SBC expense add-back)"
+  },
+  {
+   "field": "net_income",
+   "value": 17174.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 17608.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ProfitLoss",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 27097.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Accounts receivable, net",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s). Net of allowance for credit losses 1,250; includes device payment plan and wireless service receivables"
+  },
+  {
+   "field": "inventories",
+   "value": 2441.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 12154.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 56922.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 62370.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 404258.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 104460.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Total equity; Noncontrolling interests",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s). Total equity 105,741 less noncontrolling interests 1,281 (equals sum of Verizon equity components)"
+  },
+  {
+   "field": "interest_expense",
+   "value": 6694.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InterestExpenseNonoperating",
+   "reason": ""
+  }
+ ]
+}
