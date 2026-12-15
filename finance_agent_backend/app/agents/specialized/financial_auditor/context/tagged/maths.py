@@ -27,6 +27,7 @@ HELPER_CONCEPTS: Dict[str, Tuple[str, ...]] = {
     ),
     "equity_including_minority": ("us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",),
     "minority_income": ("us-gaap:NetIncomeLossAttributableToNoncontrollingInterest",),
+    "eps_diluted": ("us-gaap:EarningsPerShareDiluted", "us-gaap:EarningsPerShareBasicAndDiluted"),
     "operating_total": ("us-gaap:NetCashProvidedByUsedInOperatingActivities",),
     "investing": ("us-gaap:NetCashProvidedByUsedInInvestingActivities",),
     "financing": ("us-gaap:NetCashProvidedByUsedInFinancingActivities",),
@@ -187,12 +188,40 @@ def _shares_band(numbers: Dict[str, Number], period: str) -> Check:
     return Check("shares_band", period, total, terms, result, ratio)
 
 
+def _eps_check(numbers: Dict[str, Number], period: str) -> Check:
+    """Net income / weighted diluted shares against the diluted EPS the filing prints. HELD within the rounding of
+    the three numbers; BROKEN only off by more than the share band (a share count tagged at the wrong scale); a smaller
+    miss proves nothing (preferred dividends, earnings allocated to participating securities). Net income is no term:
+    the check speaks for the share count only."""
+    eps = ("eps_diluted",) + numbers.get("eps_diluted", (None, None))
+    shares = numbers.get("weighted_diluted_shares", (None, None))
+    income, income_decimals = numbers.get("net_income", (None, None))
+    terms = ((1.0, "weighted_diluted_shares") + shares,)
+    if eps[1] in (None, 0) or shares[0] in (None, 0) or income is None:
+        return Check("eps_diluted", period, eps, terms, CheckResult.NOT_CHECKABLE)
+    implied = income / shares[0]
+    allowed = (tolerance([eps[2]]) + tolerance([income_decimals]) / abs(shares[0])
+               + abs(income) * tolerance([shares[1]]) / shares[0] ** 2)
+    difference = eps[1] - implied
+    if abs(difference) <= allowed:
+        result = CheckResult.HELD
+    else:
+        low, high = SHARES_BAND
+        result = CheckResult.NOT_CHECKABLE if low <= implied / eps[1] <= high else CheckResult.BROKEN
+    return Check("eps_diluted", period, eps, terms, result, difference, allowed)
+
+
 def identity_checks(numbers: Dict[str, Number], period: str) -> List[Check]:
-    """Every identity over `numbers` (field and helper name -> (value, decimals)), plus the share-count band."""
+    """Every identity over `numbers` (field and helper name -> (value, decimals)), the diluted-EPS check and the
+    share-count band. A diluted count the EPS check convicts is left out of the band: it cannot accuse the other."""
     checks = []
     for identity in IDENTITIES:
         total = (identity.total,) + numbers.get(identity.total, (None, None))
         terms = [(weight, term) + numbers.get(term, (None, None)) for weight, term in identity.terms]
         checks.append(evaluate(identity.name, period, total, terms, identity.open_ended))
+    eps = _eps_check(numbers, period)
+    checks.append(eps)
+    if eps.result is CheckResult.BROKEN:
+        numbers = {name: number for name, number in numbers.items() if name != "weighted_diluted_shares"}
     checks.append(_shares_band(numbers, period))
     return checks

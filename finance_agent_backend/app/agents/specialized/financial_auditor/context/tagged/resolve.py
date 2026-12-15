@@ -1,13 +1,15 @@
 """The resolver: per field and period, the candidates the roles found, checked by the maths, become one value or a
 visible gap with its reason (spec section 3).
 
-1. No candidate: a missing statement or a required line is a gap ("no tag"); an optional line is not reported (0 for a
-   balance most filers do not have). A backup, when given, is tried first.
+1. No candidate: the backup, when given, is asked (layer 4); its value is used only when a maths check holds with it.
+   Still none: a missing statement or a required line is a gap ("no tag"); an optional line is not reported (0 for a
+   balance most filers do not have).
 2. A line tagged twice with different values, or one the role cannot read whole, is ambiguous.
 3. Candidates that agree within rounding are one value. Several different values: the maths chooses when exactly one
    makes its identities hold; otherwise ambiguous.
 4. Every check that breaks (an identity, or one of the filing's calculation links) turns every field in it into a gap:
-   a broken check cannot say which term is wrong, so none is used silently.
+   a broken check cannot say which term is wrong, so none is used silently. A check with a backup value in it accuses
+   the backup value only: the tagged values beside it are the evidence the backup is tested against.
 
 Every result keeps the candidate chosen, the ones rejected and the checks that touch it: the signals part E scores.
 """
@@ -89,6 +91,13 @@ def _touches(check: Check, name: str, candidate: Optional[Candidate]) -> bool:
     return candidate is not None and any(concept in check.names for concept in candidate.concepts)
 
 
+def _accused(check: Check, name: str, chosen: Dict[str, Candidate], backed_up: set) -> bool:
+    """A broken check accuses its backup values when it has any (a tagged value is never convicted by a backup one),
+    else every field in it."""
+    suspects = [other for other in backed_up if _touches(check, other, chosen.get(other))]
+    return name in suspects if suspects else True
+
+
 KIND_WORDS = {"income_statement": "income statement", "balance_sheet": "balance sheet", "cash_flow": "cash flow statement"}
 
 
@@ -161,7 +170,7 @@ def resolve_period(tree: FilingTree, period: str, backup: Optional[Backup] = Non
         result.checks = [c for c in checks if _touches(c, name, candidate)]
         if result.status is not Status.PICKED:
             continue
-        breaks = [c for c in broken if _touches(c, name, candidate)]
+        breaks = [c for c in broken if _touches(c, name, candidate) and _accused(c, name, chosen, backed_up)]
         if breaks:
             result.status, result.value = Status.GAP_MATHS_BROKE, None
             result.reason = "broken: " + ", ".join(c.name for c in breaks)

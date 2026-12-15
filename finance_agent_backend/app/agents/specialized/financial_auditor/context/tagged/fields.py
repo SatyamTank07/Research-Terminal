@@ -28,7 +28,7 @@ from app.agents.specialized.financial_auditor.context.tagged.roles import (
     outermost,
     value_lines,
 )
-from app.services.statement_tree import FilingTree, Line, Role
+from app.services.statement_tree import FilingTree, Line, Role, TreeFact
 
 IS = "income_statement"
 CF = "cash_flow"
@@ -62,7 +62,7 @@ INCOME_TAX = ("IncomeTaxExpenseBenefit", "IncomeTaxExpenseBenefitContinuingOpera
 NET_INCOME_TOTAL = ("ProfitLoss",)
 NET_INCOME = ("NetIncomeLoss", "NetIncomeLossAvailableToCommonStockholdersBasic")
 MINORITY_INCOME = ("NetIncomeLossAttributableToNoncontrollingInterest",)
-DILUTED_SHARES = ("WeightedAverageNumberOfDilutedSharesOutstanding",)
+DILUTED_SHARES = ("WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfShareOutstandingBasicAndDiluted")
 # Cash flow: the continuing subtotal first (answer-key README rule), then the whole.
 OPERATING_CASH_FLOW = ("NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
                        "NetCashProvidedByUsedInOperatingActivities")
@@ -800,6 +800,65 @@ def _securities_in_other_lines(tree: FilingTree, period: str) -> Optional[str]:
     return None
 
 
+# ------------------------------------------------------------------------------------------------------------------
+# Shares outstanding at the balance sheet date
+# ------------------------------------------------------------------------------------------------------------------
+SHARES_OUTSTANDING = ("CommonStockSharesOutstanding",)
+EQUITY_SHARE_COUNTS = ("CommonStockSharesOutstanding", "SharesOutstanding")
+COMMON_STOCK_MEMBERS = ("CommonStockMember", "CommonStockIncludingAdditionalPaidInCapitalMember")
+SHARES_ISSUED = ("CommonStockSharesIssued",)
+TREASURY_SHARES = ("TreasuryStockCommonShares", "TreasuryStockShares")
+EQUITY_COMPONENTS_AXIS = "StatementEquityComponentsAxis"
+
+
+def share_facts(tree: FilingTree, family, period: str, axis: Optional[str] = None) -> List[TreeFact]:
+    """Share-count facts of the family at the date (standard tags only: never the cover page's count): undimensioned,
+    or with `axis` as their one dimension."""
+    out = []
+    for concept in family:
+        for fact in tree.facts_by_concept.get(f"us-gaap:{concept}", []):
+            if fact.period_end != period or fact.period_start is not None or fact.value is None:
+                continue
+            if not has_unit(fact, "shares"):
+                continue
+            axes = [a.split(":")[-1] for a in fact.dimensions]
+            if (axis is None and not axes) or (axis is not None and axes == [axis]):
+                out.append(fact)
+    return out
+
+
+def one_fact(facts: List[TreeFact]) -> Optional[TreeFact]:
+    """The most precise fact when every other one is it written to a lower precision; None when they disagree."""
+    if not facts:
+        return None
+    ordered = sorted(facts, key=lambda f: float("inf") if f.decimals is None else f.decimals, reverse=True)
+    best = ordered[0]
+    if all(abs(best.value - f.value) <= tolerance([f.decimals]) + 0.5 for f in ordered[1:]):
+        return best
+    return None
+
+
+def period_end_shares_outstanding(tree: FilingTree, period: str) -> List[Candidate]:
+    """Common shares outstanding at the balance sheet date: the undimensioned count (the parenthetical's), else the
+    equity statement's common stock count, unless that count is the issued one while treasury shares exist."""
+    name = "period_end_shares_outstanding"
+    found = share_facts(tree, SHARES_OUTSTANDING, period)
+    if found:
+        return distinct(from_facts(name, [f], f.value, Source.TAG) for f in found)
+    issued = one_fact(share_facts(tree, SHARES_ISSUED, period))
+    treasury = one_fact(share_facts(tree, TREASURY_SHARES, period))
+    out = []
+    for fact in share_facts(tree, EQUITY_SHARE_COUNTS, period, EQUITY_COMPONENTS_AXIS):
+        member = next(iter(fact.dimensions.values())).split(":")[-1]
+        if member not in COMMON_STOCK_MEMBERS:
+            continue
+        if (issued is not None and treasury is not None and treasury.value
+                and abs(fact.value - issued.value) <= tolerance([fact.decimals, issued.decimals]) + 0.5):
+            continue  # the issued count, printed in the common stock column
+        out.append(from_facts(name, [fact], fact.value, Source.TAG, "the equity statement's common stock count"))
+    return distinct(out)
+
+
 FIELD_ROLES: Dict[str, FieldRole] = {role.name: role for role in (
     FieldRole("revenue", IS, revenue),
     FieldRole("cost_of_revenue", IS, _outermost_family("cost_of_revenue", IS, COST_OF_REVENUE), graded=False,
@@ -833,4 +892,5 @@ FIELD_ROLES: Dict[str, FieldRole] = {role.name: role for role in (
     FieldRole("noncontrolling_interests", BS, noncontrolling_interests),
     FieldRole("short_term_debt", BS, short_term_debt),
     FieldRole("long_term_debt", BS, long_term_debt),
+    FieldRole("period_end_shares_outstanding", BS, period_end_shares_outstanding, unit="shares"),
 )}

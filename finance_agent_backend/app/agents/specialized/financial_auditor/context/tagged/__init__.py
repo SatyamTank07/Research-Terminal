@@ -8,6 +8,7 @@ from typing import List, Optional
 
 from app.agents.specialized.financial_auditor.context.extract import ExtractionResult
 from app.agents.specialized.financial_auditor.context.tagged.adapter import finish, place
+from app.agents.specialized.financial_auditor.context.tagged.backup import backup_candidates
 from app.agents.specialized.financial_auditor.context.tagged.resolve import resolve_filing
 from app.services.statement_tree import load_tree
 
@@ -20,7 +21,7 @@ def extract_tagged(ticker: str, fiscal_year: int, target_years: Optional[List[in
     trees = []
     if tree is not None:
         trees.append(tree)
-        place(result, resolve_filing(tree, tree.periods), tree, fiscal_year)
+        place(result, resolve_filing(tree, tree.periods, backup_candidates), tree, fiscal_year)
     return finish(result, target_years, trees)
 
 
