@@ -5,12 +5,15 @@ decides: the top line, the line tax is subtracted from, the outermost of a total
 accounting words read in concept and member names (a company-made tag carries the words of its line).
 """
 
+import re
 from typing import Dict, List, Optional, Tuple
 
+from app.agents.specialized.financial_auditor.context.tagged.maths import tolerance
 from app.agents.specialized.financial_auditor.context.tagged.roles import (
     Candidate,
     FieldRole,
     Source,
+    Unresolved,
     calc_children,
     distinct,
     from_facts,
@@ -29,6 +32,7 @@ from app.services.statement_tree import FilingTree, Line, Role
 
 IS = "income_statement"
 CF = "cash_flow"
+BS = "balance_sheet"
 
 # ------------------------------------------------------------------------------------------------------------------
 # Tag families (us-gaap)
@@ -383,6 +387,419 @@ def deferred_income_taxes(tree: FilingTree, period: str) -> List[Candidate]:
     return distinct([_summed("deferred_income_taxes", _role(tree, CF), lines, period)])
 
 
+# ------------------------------------------------------------------------------------------------------------------
+# Balance sheet
+# ------------------------------------------------------------------------------------------------------------------
+CASH = ("CashAndCashEquivalentsAtCarryingValue", "Cash", "CashAndDueFromBanks")
+CASH_AND_RESTRICTED = ("CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",)
+TRADE_RECEIVABLES = ("AccountsReceivableNetCurrent", "AccountsReceivableAfterAllowanceForCreditLossCurrent",
+                     "AccountsReceivableExcludingAccruedInterestAfterAllowanceForCreditLossCurrent")
+# The unclassified concept is the trade line only where the balance sheet prints it: in a note it is often a part.
+PRINTED_TRADE_RECEIVABLES = TRADE_RECEIVABLES + ("AccountsReceivableNet",)
+COMBINED_RECEIVABLES = ("ReceivablesNetCurrent", "AccountsNotesAndLoansReceivableNetCurrent",
+                        "AccountsAndOtherReceivablesNetCurrent")
+TRADE_PAYABLES = ("AccountsPayableCurrent", "AccountsPayableTradeCurrent")
+COMBINED_PAYABLES = ("AccountsPayableAndAccruedLiabilitiesCurrent", "AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent",
+                     "AccountsPayableAndOtherAccruedLiabilitiesCurrent")
+INVENTORY_TOTAL = ("InventoryNet",)
+INVENTORY_WORDS = ("Inventor",)
+SUPPLIES = ("MaterialsSuppliesAndOther", "OtherInventorySupplies")
+NOT_INVENTORY_WORDS = ("Noncurrent", "Valuation", "LIFO", "Increase", "WriteDown", "Adjustment", "Allowance")
+ASSETS_CURRENT = ("AssetsCurrent",)
+LIABILITIES_CURRENT = ("LiabilitiesCurrent",)
+ASSETS = ("Assets",)
+PARENT_EQUITY = ("StockholdersEquity",)
+EQUITY_WITH_MINORITY = ("StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",)
+MINORITY = ("MinorityInterest",)
+REDEEMABLE_MINORITY = ("RedeemableNoncontrollingInterestEquityCarryingAmount",
+                       "RedeemableNoncontrollingInterestEquityCommonCarryingAmount",
+                       "RedeemableNoncontrollingInterestEquityOtherCarryingAmount",
+                       "RedeemableNoncontrollingInterestEquityPreferredCarryingAmount")
+DEBT = ("CommercialPaper", "ShortTermBorrowings", "DebtCurrent", "LongTermDebtCurrent", "NotesAndLoansPayable",
+        "NotesPayableCurrent", "LoansPayableCurrent", "OtherShortTermBorrowings", "ShortTermBankLoansAndNotesPayable",
+        "LongTermDebtAndCapitalLeaseObligationsCurrent", "SecuredDebtCurrent", "ConvertibleNotesPayableCurrent",
+        "LinesOfCreditCurrent", "LongTermDebtNoncurrent", "LongTermDebt", "LongTermDebtAndCapitalLeaseObligations",
+        "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities", "LongTermNotesAndLoans",
+        "LongTermNotesPayable", "LongTermLoansPayable", "OtherLongTermDebtNoncurrent", "SecuredDebt", "UnsecuredDebt",
+        "SeniorNotes", "ConvertibleNotesPayable", "ConvertibleDebtNoncurrent", "LongTermLineOfCredit",
+        "SeniorLongTermNotes", "SecuredLongTermDebt", "UnsecuredLongTermDebt", "NotesPayable", "LoansPayable")
+DEBT_WORDS = ("Debt", "Borrowing", "CommercialPaper", "NotesPayable", "LoansPayable", "NotesAndLoans")
+NOT_DEBT_WORDS = ("Interest", "Issuance", "Cost", "Discount", "Premium", "Reserve", "Asset", "Securities", "Investment",
+                  "Receivable", "Gain", "Loss", "Extinguishment", "Retirement", "Guarantee", "Covenant", "Fair", "Rate",
+                  "Payments", "Proceeds", "Repayment", "Equity")
+CURRENT_WORDS = ("Current", "ShortTerm", "CommercialPaper")
+LEASE_WORDS = ("CapitalLease", "FinanceLease")
+CURRENT_DEBT_PARTS = ("LongTermDebtCurrent", "ShortTermBorrowings", "CommercialPaper", "OtherShortTermBorrowings")
+MARKETABLE = ("MarketableSecuritiesCurrent", "ShortTermInvestments", "OtherShortTermInvestments",
+              "AvailableForSaleSecuritiesDebtSecuritiesCurrent", "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent",
+              "HeldToMaturitySecuritiesCurrent", "AvailableForSaleSecuritiesCurrent", "MarketableSecurities",
+              "DebtSecuritiesCurrent", "AvailableForSaleSecuritiesDebtSecurities", "MarketableSecuritiesNoncurrent",
+              "AvailableForSaleSecuritiesDebtSecuritiesNoncurrent",
+              "DebtSecuritiesAvailableForSaleExcludingAccruedInterestNoncurrent", "HeldToMaturitySecuritiesNoncurrent",
+              "AvailableForSaleSecuritiesNoncurrent")
+# Long-term investment lines that may mix marketable securities with private or equity-method stakes.
+UNEXPLAINED_INVESTMENTS = ("LongTermInvestments", "OtherLongTermInvestments", "LongTermInvestmentsAndReceivablesNet",
+                           "OtherInvestments", "Investments")
+NONCURRENT_SECURITY_WORDS = ("Marketable", "AvailableForSale", "HeldToMaturity", "DebtSecurities")
+PRIVATE_STAKE_WORDS = ("WithoutReadilyDeterminable", "EquityMethod", "NonMarketable", "Nonmarketable")
+
+
+def _bs_first(tree: FilingTree, family, period: str) -> List[Line]:
+    """The first family member (in family order) the balance sheet prints."""
+    lines = _family_lines(tree, BS, family, period)
+    for concept in family:
+        hits = [line for line in lines if local(line.concept) == concept]
+        if hits:
+            return hits[:1]
+    return []
+
+
+def _tagged(tree: FilingTree, concept: str, period: str) -> List:
+    """Undimensioned facts of the concept for the period, from any role, one per distinct value."""
+    out, seen = [], set()
+    for role in tree.roles.values():
+        line = role.line(concept if ":" in concept else f"us-gaap:{concept}")
+        fact = line_fact(line, period) if line is not None else None
+        if fact is not None and round(fact.value) not in seen:
+            seen.add(round(fact.value))
+            out.append(fact)
+    return out
+
+
+def _single(tree: FilingTree, concept: str, period: str):
+    facts = _tagged(tree, concept, period)
+    return facts[0] if len(facts) == 1 else None
+
+
+def _subtotal(name: str, family):
+    def find(tree: FilingTree, period: str) -> List[Candidate]:
+        return distinct(from_line(name, line, period) for line in _bs_first(tree, family, period))
+    return find
+
+
+def stockholders_equity(tree: FilingTree, period: str) -> List[Candidate]:
+    """The parent's equity; printed only with minority interests inside, that total less the minority line."""
+    hits = _bs_first(tree, PARENT_EQUITY, period)
+    if hits:
+        return distinct(from_line("stockholders_equity", line, period) for line in hits)
+    totals = _bs_first(tree, EQUITY_WITH_MINORITY, period)
+    if not totals:
+        return []
+    total = line_fact(totals[0], period)
+    minority = [line_fact(line, period) for line in _bs_first(tree, MINORITY, period)]
+    if not minority:
+        return [from_line("stockholders_equity", totals[0], period, reason="no minority line printed: the total")]
+    return [from_facts("stockholders_equity", [total] + minority, total.value - sum(f.value for f in minority),
+                       Source.DERIVED, "total equity less the minority interests line")]
+
+
+def cash_and_equivalents(tree: FilingTree, period: str) -> List[Candidate]:
+    hits = _bs_first(tree, CASH, period)
+    if hits:
+        return distinct(from_line("cash_and_equivalents", line, period) for line in hits)
+    company = [line for line in value_lines(_role(tree, BS), period)
+               if is_company(line.concept) and has_words(line.concept, ("CashAndCashEquivalents",))
+               and not has_words(line.concept, ("Restricted", "Investment", "Securities"))]
+    if company:
+        return distinct(from_line("cash_and_equivalents", line, period) for line in company[:1])
+    return distinct(from_line("cash_and_equivalents", line, period,
+                              reason="combined line: cash printed together with restricted cash, no split tagged")
+                    for line in _bs_first(tree, CASH_AND_RESTRICTED, period))
+
+
+def _broken_down(tree: FilingTree, concept: str, period: str) -> bool:
+    """A note lists the combined line together with its parts."""
+    for role in note_roles(tree):
+        lines = value_lines(role, period)
+        if any(line.concept == concept for line in lines) and len(lines) >= 3:
+            return True
+    return False
+
+
+def _narrower(name: str, tree: FilingTree, combined: List[Line], trade_family, period: str,
+              derive=None) -> List[Candidate]:
+    """A combined line gives way to the narrower trade amount a note tags; with no split anywhere it is used and the
+    reason says so; split in a note without a trade amount, it is a gap (no candidate)."""
+    found = []
+    for concept in trade_family:
+        for fact in _tagged(tree, concept, period):
+            found.append(from_facts(name, [fact], fact.value, Source.TAG,
+                                    f"the combined line {local(combined[0].concept)} split: the trade amount"))
+    if found:
+        out, seen = [], set()
+        for candidate in found:
+            if round(candidate.value) not in seen:
+                seen.add(round(candidate.value))
+                out.append(candidate)
+        return out
+    if derive is not None:
+        derived = derive(tree, period)
+        if derived:
+            return derived
+    if _broken_down(tree, combined[0].concept, period):
+        raise Unresolved(f"combined line {local(combined[0].concept)}: a note splits it but tags no trade amount")
+    return [from_line(name, combined[0], period, reason="combined line: no split tagged anywhere")]
+
+
+def _printed_as_trade(line: Line, period: str, caption: str) -> bool:
+    """A combined concept whose printed caption is the plain trade caption ("Accounts receivable, net")."""
+    label = (line_fact(line, period).row_label or "").lower()
+    label = re.sub(r"\(note[^)]*\)|[^a-z ]", " ", label)
+    words = label.split()
+    return " ".join(words[:2]) == caption and not set(words) & {"and", "notes", "other", "accrued", "loans"}
+
+
+def _gross_less_allowance(tree: FilingTree, period: str) -> List[Candidate]:
+    gross = _single(tree, "AccountsReceivableGrossCurrent", period)
+    allowance = _single(tree, "AllowanceForDoubtfulAccountsReceivableCurrent", period)
+    if gross is None or allowance is None:
+        return []
+    return [from_facts("accounts_receivable", [gross, allowance], gross.value - allowance.value, Source.DERIVED,
+                       "trade receivables gross less the allowance")]
+
+
+def accounts_receivable(tree: FilingTree, period: str) -> List[Candidate]:
+    hits = _bs_first(tree, PRINTED_TRADE_RECEIVABLES, period)
+    if hits:
+        return distinct(from_line("accounts_receivable", line, period) for line in hits)
+    combined = _bs_first(tree, COMBINED_RECEIVABLES, period)
+    if combined and _printed_as_trade(combined[0], period, "accounts receivable"):
+        return [from_line("accounts_receivable", combined[0], period, reason="printed as accounts receivable")]
+    if combined:
+        return _narrower("accounts_receivable", tree, combined, TRADE_RECEIVABLES, period, _gross_less_allowance)
+    company = [line for line in value_lines(_role(tree, BS), period)
+               if is_company(line.concept) and has_words(line.concept, ("AccountsReceivable", "TradeReceivable"))
+               and not has_words(line.concept, ("Noncurrent", "Notes", "Finance", "Other"))]
+    return distinct(from_line("accounts_receivable", line, period) for line in company[:1])
+
+
+def accounts_payable(tree: FilingTree, period: str) -> List[Candidate]:
+    hits = _bs_first(tree, TRADE_PAYABLES, period)
+    if hits:
+        return distinct(from_line("accounts_payable", line, period) for line in hits)
+    combined = _bs_first(tree, COMBINED_PAYABLES, period)
+    if combined and _printed_as_trade(combined[0], period, "accounts payable"):
+        return [from_line("accounts_payable", combined[0], period, reason="printed as accounts payable")]
+    if combined:
+        return _narrower("accounts_payable", tree, combined, TRADE_PAYABLES, period)
+    return []
+
+
+def inventories(tree: FilingTree, period: str) -> List[Candidate]:
+    hits = _bs_first(tree, INVENTORY_TOTAL, period)
+    if hits:
+        return distinct(from_line("inventories", line, period) for line in hits)
+    lines = [line for line in value_lines(_role(tree, BS), period)
+             if has_words(line.concept, INVENTORY_WORDS) and not has_words(line.concept, NOT_INVENTORY_WORDS)]
+    if lines:
+        return distinct([_summed("inventories", _role(tree, BS), lines, period)])
+    return distinct(from_line("inventories", line, period, reason="materials and supplies: the filer's inventory")
+                    for line in _bs_first(tree, SUPPLIES, period))
+
+
+def _minority_shown_elsewhere(tree: FilingTree, period: str) -> bool:
+    """Minority owners the filing shows outside the balance-sheet lines: a minority fact, or an equity member."""
+    for name in MINORITY + REDEEMABLE_MINORITY:
+        if any(f.value for f in _tagged(tree, name, period)):
+            return True
+    for concept in PARENT_EQUITY + EQUITY_WITH_MINORITY:
+        for fact in tree.facts_by_concept.get(f"us-gaap:{concept}", []):
+            if (fact.period_end == period and fact.period_start is None and fact.value
+                    and any("Noncontrolling" in member for member in fact.dimensions.values())):
+                return True
+    return False
+
+
+def noncontrolling_interests(tree: FilingTree, period: str) -> List[Candidate]:
+    """Minority interests in equity plus redeemable (mezzanine) ones, each line once; 0 for a filer with none."""
+    lines = _bs_first(tree, MINORITY, period) + [line for line in _family_lines(tree, BS, REDEEMABLE_MINORITY, period)]
+    if lines:
+        return distinct([_summed("noncontrolling_interests", _role(tree, BS), lines, period)])
+    parent = _bs_first(tree, PARENT_EQUITY, period) or _bs_first(tree, EQUITY_WITH_MINORITY, period)
+    total = _bs_first(tree, EQUITY_WITH_MINORITY, period)
+    if not parent:
+        return []
+    if _minority_shown_elsewhere(tree, period):
+        raise Unresolved("minority interests shown outside the balance-sheet lines")
+    parent_fact = line_fact(parent[0], period)
+    if total and abs(line_fact(total[0], period).value - parent_fact.value) > 0.5:
+        raise Unresolved("total equity differs from the parent's but no minority line is printed")
+    return [from_facts("noncontrolling_interests", [parent_fact], 0.0, Source.DERIVED,
+                       "no minority interests: no line, total equity is the parent's")]
+
+
+def _liability_lines(tree: FilingTree, period: str) -> Tuple[List[Line], List[Line], bool]:
+    """(lines, segment-only lines) of debt on the balance sheet's liability side, and whether it has a current
+    section."""
+    role = _role(tree, BS)
+    if role is None:
+        return [], [], False
+    equity_side = set()
+    for concept in PARENT_EQUITY + EQUITY_WITH_MINORITY:
+        equity_side |= {line.concept for _, line in _calc_section(role, f"us-gaap:{concept}")}
+    assets_side = {line.concept for _, line in _calc_section(role, "us-gaap:Assets")}
+
+    def is_debt(line: Line) -> bool:
+        if line.concept in equity_side or line.concept in assets_side:
+            return False
+        if in_family(line, DEBT):
+            return True
+        return (is_company(line.concept) and has_words(line.concept, DEBT_WORDS)
+                and not has_words(line.concept, NOT_DEBT_WORDS))
+
+    printed = [line for line in value_lines(role, period) if is_debt(line)]
+    segment_only = [line for line in role.lines if is_debt(line) and line_fact(line, period) is None
+                    and any(period in by_period for by_period in line.members.values())]
+    has_current = role.line("us-gaap:LiabilitiesCurrent") is not None
+    return printed, segment_only, has_current
+
+
+def _is_current(role: Role, line: Line, has_current: bool) -> bool:
+    if has_current:
+        return line.concept in {l.concept for _, l in _calc_section(role, "us-gaap:LiabilitiesCurrent")}
+    return has_words(line.concept, CURRENT_WORDS) and not has_words(line.concept, ("Noncurrent",))
+
+
+def _lease_free(tree: FilingTree, lines: List[Line], all_lease_lines: int, current: bool, period: str,
+                name: str) -> Optional[Candidate]:
+    """The lines added up, less the finance-lease liability a line includes when the filing tags it apart."""
+    role = _role(tree, BS)
+    lines = outermost(role, lines)
+    if not lines:
+        return None
+    facts = [line_fact(line, period) for line in lines]
+    value = sum(f.value for f in facts)
+    notes = []
+    for line in lines:
+        if not has_words(line.concept, LEASE_WORDS):
+            continue
+        whole = all_lease_lines == 1 or has_words(line.concept, ("IncludingCurrentMaturities",))
+        options = (["FinanceLeaseLiability"] if whole else []) + (
+            ["FinanceLeaseLiabilityCurrent"] if current else ["FinanceLeaseLiabilityNoncurrent"])
+        if all_lease_lines == 1 and not has_words(line.concept, ("IncludingCurrentMaturities",)):
+            options.append("FinanceLeaseLiabilityCurrent" if current else "FinanceLeaseLiabilityNoncurrent")
+        lease = next((f for f in (_single(tree, concept, period) for concept in options) if f is not None), None)
+        if lease is None:
+            notes.append(f"{local(line.concept)} includes finance leases; no lease amount tagged, used as printed")
+            continue
+        value -= lease.value
+        facts.append(lease)
+        notes.append(f"{local(line.concept)} less finance leases ({local(lease.concept)})")
+    source = Source.TAG if len(facts) == 1 else Source.SUM
+    if len(facts) == 1 and is_company(lines[0].concept):
+        source = Source.COMPANY_TAG
+    reason = "; ".join(notes) or (", ".join(local(line.concept) for line in lines) if len(lines) > 1 else "")
+    return from_facts(name, facts, value, source, reason,
+                      conflict=any(period in line.conflicts for line in lines))
+
+
+def _check_leases(tree: FilingTree, found: List[Candidate], period: str) -> None:
+    """The lease amount taken out must match the one the filing's own totals imply (debt with leases less debt)."""
+    removed = [f for c in found for f in c.facts if has_words(f.concept, ("FinanceLeaseLiability",))]
+    with_leases = _single(tree, "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities", period)
+    debt_alone = _single(tree, "LongTermDebt", period)
+    if not removed or with_leases is None or debt_alone is None:
+        return
+    implied = with_leases.value - debt_alone.value
+    taken = sum(f.value for f in removed)
+    if abs(implied - taken) > tolerance([with_leases.decimals, debt_alone.decimals] + [f.decimals for f in removed]):
+        raise Unresolved("the tagged finance-lease amount does not match the leases the debt totals imply")
+
+
+def _debt(tree: FilingTree, period: str) -> Tuple[Optional[Candidate], Optional[Candidate]]:
+    """(short-term, long-term) borrowings on the balance sheet; (None, None) when they cannot be read whole."""
+    printed, segment_only, has_current = _liability_lines(tree, period)
+    if segment_only:
+        raise Unresolved("debt printed only by segment: " + ", ".join(local(l.concept) for l in segment_only))
+    if not printed:
+        return None, None
+    role = _role(tree, BS)
+    current = [line for line in printed if _is_current(role, line, has_current)]
+    noncurrent = [line for line in printed if line not in current]
+    lease_lines = sum(has_words(line.concept, LEASE_WORDS) for line in outermost(role, printed))
+    short = _lease_free(tree, current, lease_lines, True, period, "short_term_debt")
+    long = _lease_free(tree, noncurrent, lease_lines, False, period, "long_term_debt")
+    _check_leases(tree, [c for c in (short, long) if c is not None], period)
+    if long is None:
+        if any(_tagged(tree, "LongTermDebtNoncurrent", period)):
+            raise Unresolved("non-current debt is tagged but no balance-sheet line prints it")
+        anchor = line_fact(current[0], period)
+        long = from_facts("long_term_debt", [anchor], 0.0, Source.DERIVED, "no non-current debt line or tag")
+    if short is None:
+        short = _current_from_tags(tree, long, period)
+        if short is None:
+            raise Unresolved("no current debt line and no current part tagged")
+    return short, long
+
+
+def _current_from_tags(tree: FilingTree, long: Candidate, period: str) -> Optional[Candidate]:
+    """No current debt line: none is current when the tagged long-term debt total equals the non-current line;
+    else the current parts the filing tags (current maturities, short-term borrowings, paper)."""
+    totals = _tagged(tree, "LongTermDebt", period)
+    if any(abs(f.value - long.value) <= tolerance([f.decimals, long.decimals]) + 0.5 for f in totals):
+        return from_facts("short_term_debt", list(long.facts), 0.0, Source.DERIVED,
+                          "no current debt line; the long-term debt total equals the non-current line")
+    debt_current = _single(tree, "DebtCurrent", period)
+    if debt_current is not None:
+        return from_facts("short_term_debt", [debt_current], debt_current.value, Source.TAG,
+                          "no current debt line on the balance sheet: the tagged current debt")
+    parts = [f for f in (_single(tree, concept, period) for concept in CURRENT_DEBT_PARTS) if f is not None]
+    if not parts:
+        return None
+    return from_facts("short_term_debt", parts, sum(f.value for f in parts), Source.SUM,
+                      "no current debt line on the balance sheet: the tagged current parts")
+
+
+def short_term_debt(tree: FilingTree, period: str) -> List[Candidate]:
+    short, long = _debt(tree, period)
+    return [short] if short is not None and long is not None else []
+
+
+def long_term_debt(tree: FilingTree, period: str) -> List[Candidate]:
+    short, long = _debt(tree, period)
+    return [long] if short is not None and long is not None else []
+
+
+def marketable_securities(tree: FilingTree, period: str) -> List[Candidate]:
+    """Current plus non-current marketable securities and short-term investments; a long-term investment line the
+    statements do not break down, or securities a note places in lines no statement shows, make it unknown."""
+    role = _role(tree, BS)
+    lines = value_lines(role, period)
+    unexplained = [line for line in lines if in_family(line, UNEXPLAINED_INVESTMENTS)]
+    if unexplained:
+        raise Unresolved(f"{local(unexplained[0].concept)}: a long-term investment line the statements do not break "
+                         "down")
+    picked = [line for line in lines if in_family(line, MARKETABLE)
+              or (is_company(line.concept) and has_words(line.concept, ("MarketableSecurities",))
+                  and not has_words(line.concept, ("NonMarketable", "Nonmarketable")))]
+    picked = [line for line in picked if "non-marketable" not in (line_fact(line, period).row_label or "").lower()]
+    on_sheet = {line.concept for line in picked}
+    for note_role in note_roles(tree):
+        for line in value_lines(note_role, period):
+            if (has_words(line.concept, ("Noncurrent",)) and has_words(line.concept, NONCURRENT_SECURITY_WORDS)
+                    and line.concept not in on_sheet and line_fact(line, period).value):
+                raise Unresolved(f"a note places securities ({local(line.concept)}) in lines no statement shows")
+    located = _securities_in_other_lines(tree, period)
+    if located:
+        raise Unresolved(f"securities ({located}) sit inside other balance-sheet lines")
+    return distinct([_summed("marketable_securities", role, picked, period)]) if picked else []
+
+
+def _securities_in_other_lines(tree: FilingTree, period: str) -> Optional[str]:
+    """A marketable security fact a note locates (balance-sheet location member) inside an "other" or non-current
+    line rather than a marketable-securities line; private stakes and equity-method stakes are out anyway."""
+    for concept, facts in tree.facts_by_concept.items():
+        if not has_words(concept, ("Securities", "Marketable")) or has_words(concept, PRIVATE_STAKE_WORDS):
+            continue
+        for fact in facts:
+            if fact.period_end != period or fact.period_start is not None or not fact.value:
+                continue
+            for axis, member in fact.dimensions.items():
+                if "BalanceSheetLocation" in axis and has_words(member, ("Other", "Noncurrent", "LongTerm")):
+                    return local(concept)
+    return None
+
+
 FIELD_ROLES: Dict[str, FieldRole] = {role.name: role for role in (
     FieldRole("revenue", IS, revenue),
     FieldRole("cost_of_revenue", IS, _outermost_family("cost_of_revenue", IS, COST_OF_REVENUE), graded=False,
@@ -404,4 +821,16 @@ FIELD_ROLES: Dict[str, FieldRole] = {role.name: role for role in (
     FieldRole("depreciation_amortization", CF, depreciation_amortization),
     FieldRole("stock_based_compensation", CF, stock_based_compensation),
     FieldRole("deferred_income_taxes", CF, deferred_income_taxes, graded=False, optional=True),
+    FieldRole("cash_and_equivalents", BS, cash_and_equivalents),
+    FieldRole("marketable_securities", BS, marketable_securities, optional=True),
+    FieldRole("accounts_receivable", BS, accounts_receivable, optional=True),
+    FieldRole("inventories", BS, inventories, optional=True),
+    FieldRole("accounts_payable", BS, accounts_payable, optional=True),
+    FieldRole("current_assets", BS, _subtotal("current_assets", ASSETS_CURRENT), optional=True),
+    FieldRole("current_liabilities", BS, _subtotal("current_liabilities", LIABILITIES_CURRENT), optional=True),
+    FieldRole("total_assets", BS, _subtotal("total_assets", ASSETS)),
+    FieldRole("stockholders_equity", BS, stockholders_equity),
+    FieldRole("noncontrolling_interests", BS, noncontrolling_interests),
+    FieldRole("short_term_debt", BS, short_term_debt),
+    FieldRole("long_term_debt", BS, long_term_debt),
 )}

@@ -3,7 +3,7 @@ visible gap with its reason (spec section 3).
 
 1. No candidate: a missing statement or a required line is a gap ("no tag"); an optional line is not reported (0 for a
    balance most filers do not have). A backup, when given, is tried first.
-2. A line tagged twice with different values is ambiguous.
+2. A line tagged twice with different values, or one the role cannot read whole, is ambiguous.
 3. Candidates that agree within rounding are one value. Several different values: the maths chooses when exactly one
    makes its identities hold; otherwise ambiguous.
 4. Every check that breaks (an identity, or one of the filing's calculation links) turns every field in it into a gap:
@@ -25,7 +25,7 @@ from app.agents.specialized.financial_auditor.context.tagged.maths import (
     identity_checks,
     tolerance,
 )
-from app.agents.specialized.financial_auditor.context.tagged.roles import Candidate, FieldRole, candidates
+from app.agents.specialized.financial_auditor.context.tagged.roles import Candidate, FieldRole, find
 from app.services.statement_tree import STATEMENT_KINDS, FilingTree
 
 # Backups (layer 4): called only when a field's role finds no candidate; returns candidates to confirm with maths.
@@ -103,7 +103,10 @@ def resolve_period(tree: FilingTree, period: str, backup: Optional[Backup] = Non
             results[name] = FieldResult(name, period, None, Status.GAP_NO_TAG,
                                         f"no {KIND_WORDS.get(role.statement, role.statement)} in the tree")
             continue
-        found = candidates(tree, role, period)
+        found, unresolved = find(tree, role, period)
+        if unresolved:
+            results[name] = FieldResult(name, period, None, Status.GAP_AMBIGUOUS, unresolved)
+            continue
         if not found and backup is not None:
             found = backup(tree, role, period)
             backed_up.add(name) if found else None

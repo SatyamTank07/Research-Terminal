@@ -45,6 +45,11 @@ class Candidate:
 Finder = Callable[[FilingTree, str], List[Candidate]]
 
 
+class Unresolved(Exception):
+    """Raised by a finder when the line is there but cannot be read whole (a combined line a note splits with no
+    trade amount, debt printed only by segment): a gap with this reason, never "not reported"."""
+
+
 @dataclass(frozen=True)
 class FieldRole:
     """`statement`: income_statement | balance_sheet | cash_flow. `unit`: USD or shares. `absent_means_zero`: a
@@ -153,16 +158,25 @@ def distinct(found: Iterable[Optional[Candidate]]) -> List[Candidate]:
     return out
 
 
-def candidates(tree: FilingTree, field_or_role, period: str) -> List[Candidate]:
-    """Every candidate the field's role finds for the period."""
+def find(tree: FilingTree, field_or_role, period: str) -> Tuple[List[Candidate], Optional[str]]:
+    """(every candidate the field's role finds for the period, the reason the line could not be read or None)."""
     from app.agents.specialized.financial_auditor.context.tagged.fields import FIELD_ROLES
 
     role = FIELD_ROLES[field_or_role] if isinstance(field_or_role, str) else field_or_role
-    return role.finder(tree, period)
+    try:
+        return role.finder(tree, period), None
+    except Unresolved as unresolved:
+        return [], str(unresolved)
+
+
+def candidates(tree: FilingTree, field_or_role, period: str) -> List[Candidate]:
+    """Every candidate the field's role finds for the period."""
+    return find(tree, field_or_role, period)[0]
 
 
 __all__ = [
-    "STATEMENT_KINDS", "Candidate", "FieldRole", "Finder", "Source", "calc_children", "candidates", "distinct",
+    "STATEMENT_KINDS", "Candidate", "FieldRole", "Finder", "Source", "Unresolved", "calc_children", "candidates",
+    "distinct", "find",
     "from_facts", "from_line", "has_unit", "has_words", "in_family", "is_company", "line_fact", "local", "note_roles",
     "outermost", "value_lines",
 ]
