@@ -1,0 +1,201 @@
+{
+ "ticker": "AMZN",
+ "fiscal_year": 2022,
+ "period_end": "2022-12-31",
+ "accession": "0001018724-23-000004",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 70149.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LongTermDebtCurrent + LongTermDebtNoncurrent",
+   "reason": ""
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 53888.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": 16138.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "MarketableSecuritiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 0.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "no noncontrolling-interest tag; StockholdersEquity filed in 0001018724-23-000004",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 10189.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 10242.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CommonStockSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "revenue",
+   "value": 513983.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": 12248.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "OperatingIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "pretax_income",
+   "value": -5936.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": -3217.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 41921.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 63645.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquireProductiveAssets",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 46752.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 19621.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": -2722.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": -2722.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 42360.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsReceivableNetCurrent",
+   "reason": ""
+  },
+  {
+   "field": "inventories",
+   "value": 34405.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 79600.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 146791.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 155393.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 462675.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 146043.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 2367.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InterestExpense",
+   "reason": ""
+  }
+ ]
+}

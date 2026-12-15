@@ -1,0 +1,201 @@
+{
+ "ticker": "AMZN",
+ "fiscal_year": 2025,
+ "period_end": "2025-12-31",
+ "accession": "0001018724-26-000004",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 68851.0,
+   "status": "decided",
+   "source": "tag",
+   "basis": "ShortTermBorrowings 455 + LongTermDebtCurrent 2,748 + LongTermDebtNoncurrent 65,648",
+   "reason": "Short-term borrowings are disclosed in the debt note text, not in a table; they are borrowings, so they count."
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 86810.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": 36219.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "MarketableSecuritiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 0.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "no noncontrolling-interest tag; StockholdersEquity filed in 0001018724-26-000004",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 10827.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 10731.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CommonStockSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "revenue",
+   "value": 716924.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": 79975.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "OperatingIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "pretax_income",
+   "value": 97311.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 19087.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 65756.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 131819.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquireProductiveAssets",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 139514.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 19467.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 77670.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 77670.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 67729.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsReceivableNetCurrent",
+   "reason": ""
+  },
+  {
+   "field": "inventories",
+   "value": 38325.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 121909.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 229083.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 218005.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 818042.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 411065.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 2274.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InterestExpenseNonoperating",
+   "reason": ""
+  }
+ ]
+}

@@ -1,0 +1,197 @@
+{
+ "ticker": "GE",
+ "fiscal_year": 2025,
+ "period_end": "2025-12-31",
+ "accession": "0000040545-26-000008",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 20494.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Short-term borrowings 1,686 + Long-term borrowings 18,808",
+   "reason": "The recipe added LongTermDebt, which includes the current part already in short-term borrowings."
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 12392.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Cash, cash equivalents and restricted cash 12,392",
+   "reason": "Combined line with no split printed; restricted cash cannot be removed. No standard tag."
+  },
+  {
+   "field": "marketable_securities",
+   "value": 38788.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Investment securities (non-current) 38,788",
+   "reason": "Available-for-sale debt securities at fair value (the run-off insurance portfolio): marketable by the rule; current investment securities are nil. No standard tag."
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 221.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "MinorityInterest",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 1068.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 1048.766702,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CommonStockSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "revenue",
+   "value": 45855.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Revenues",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": null,
+   "status": "not_in_filing",
+   "reason": "No operating income line printed."
+  },
+  {
+   "field": "pretax_income",
+   "value": 10000.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 1405.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 1220.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Depreciation and amortization of property, plant and equipment 863 + Amortization of intangible assets 357",
+   "reason": "D&A of PP&E and intangibles, printed as two add-back lines; the tag holds the first."
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 1273.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquireProductiveAssets",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 8537.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": null,
+   "status": "unclear",
+   "reason": "No add-back line is printed and the notes give the stock-compensation expense only after tax (325, tagged as the expense); the equity-statement credit (371) is not labelled as the expense, and adding back the tax benefit (165) mixes in excess benefits. No pre-tax figure settles it."
+  },
+  {
+   "field": "net_income",
+   "value": 8704.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 8698.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ProfitLoss",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 9175.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Note 4: Customer receivables 9,269 - Allowance for credit losses 94",
+   "reason": "The balance-sheet line (11,773) adds partner, tax, supplier-advance and other receivables; the note prints the customer (trade) amount, and the allowance is for customer receivables."
+  },
+  {
+   "field": "inventories",
+   "value": 11868.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 10078.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 40596.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 38980.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 130169.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 18677.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 843.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Interest and other financial charges",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s)."
+  }
+ ]
+}

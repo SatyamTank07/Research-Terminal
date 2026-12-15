@@ -1,0 +1,197 @@
+{
+ "ticker": "PFE",
+ "fiscal_year": 2025,
+ "period_end": "2025-12-31",
+ "accession": "0000078003-26-000026",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 64795.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DebtCurrent + LongTermDebtNoncurrent",
+   "reason": ""
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 1142.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": null,
+   "status": "unclear",
+   "reason": "Long-term investments (1,621) may include private stakes and the stored tables give no fair-value breakdown; short-term investments alone would be a partial answer."
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 299.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "MinorityInterest",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 5713.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 5686.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Common stock issued; Treasury stock shares",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s). 9,621 issued minus 3,935 treasury; outstanding not printed directly"
+  },
+  {
+   "field": "revenue",
+   "value": 62579.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Revenues",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": null,
+   "status": "not_in_filing",
+   "reason": "Pfizer prints no operating income line (costs and expenses run straight to income before taxes)."
+  },
+  {
+   "field": "pretax_income",
+   "value": 7520.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": -266.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 6592.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 2629.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquirePropertyPlantAndEquipment",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 11704.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 799.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 7771.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 7812.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ProfitLoss",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 11874.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsReceivableNetCurrent",
+   "reason": ""
+  },
+  {
+   "field": "inventories",
+   "value": 10654.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 5240.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 42898.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 36984.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 208160.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 86476.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 2671.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InterestExpense",
+   "reason": ""
+  }
+ ]
+}

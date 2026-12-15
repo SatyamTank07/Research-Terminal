@@ -1,0 +1,199 @@
+{
+ "ticker": "WMT",
+ "fiscal_year": 2024,
+ "period_end": "2024-01-31",
+ "accession": "0000104169-24-000056",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 40457.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShortTermBorrowings + LongTermDebtCurrent + LongTermDebtNoncurrent",
+   "reason": ""
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 9867.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": null,
+   "status": "unclear",
+   "reason": "Equity investments at fair value sit in other long-term assets; the fair-value note's Level 2 mixes in equity-method stakes carried at fair value, with no split, so the marketable part is not given."
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 6710.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "MinorityInterest + RedeemableNoncontrollingInterestEquityCarryingAmount",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 8108.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 8054.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Balances as of fiscal year-end, Common Stock Shares",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s). Balance sheet prints no share count; taken from the Statement of Shareholders' Equity ending balance"
+  },
+  {
+   "field": "revenue",
+   "value": 648125.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Total revenues 648,125",
+   "reason": "Total revenues (S-X 5-03 caption 1) include membership and other income; the tag holds net sales only."
+  },
+  {
+   "field": "operating_income",
+   "value": 27012.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "OperatingIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "pretax_income",
+   "value": 21848.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 5578.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 11853.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationAmortizationAndAccretionNet",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 20606.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquirePropertyPlantAndEquipment",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 35726.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 2093.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AllocatedShareBasedCompensationExpense",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 15511.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 16270.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ProfitLoss",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 8796.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Receivables, net",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s)."
+  },
+  {
+   "field": "inventories",
+   "value": 54892.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 56812.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 76877.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 92415.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 252399.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 83861.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 2259.0,
+   "status": "decided",
+   "source": "tag",
+   "basis": "InterestExpenseDebt (Interest: Debt 2,259)",
+   "reason": "Interest on debt only; finance-lease interest is left out (leases are not debt)."
+  }
+ ]
+}

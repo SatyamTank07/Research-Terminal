@@ -1,0 +1,199 @@
+{
+ "ticker": "PG",
+ "fiscal_year": 2025,
+ "period_end": "2025-06-30",
+ "accession": "0000080424-25-000076",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 34508.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DebtCurrent + LongTermDebtNoncurrent",
+   "reason": ""
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 9556.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Cash and cash equivalents",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s)."
+  },
+  {
+   "field": "marketable_securities",
+   "value": null,
+   "status": "not_in_filing",
+   "reason": "No marketable securities line on the balance sheet; null (statements show none)"
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 272.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "MinorityInterest",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 2454.4,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 2341.994,
+   "status": "decided",
+   "source": "printed",
+   "basis": "BALANCE JUNE 30 (Shares column, in thousands)",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s). Shares in thousands converted to millions; no balance-sheet share count printed but equals shares issued 4,009.2 less treasury shares"
+  },
+  {
+   "field": "revenue",
+   "value": 84284.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Revenues",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": 20451.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "OperatingIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "pretax_income",
+   "value": 20167.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 4102.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 2847.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 3773.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquirePropertyPlantAndEquipment",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 17817.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 476.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 15974.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 16065.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ProfitLoss",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 6185.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsReceivableNetCurrent",
+   "reason": ""
+  },
+  {
+   "field": "inventories",
+   "value": 7551.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 15227.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 25392.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 36058.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 125231.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 52012.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "TOTAL SHAREHOLDERS' EQUITY; Noncontrolling interest",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s). Balance sheet total shareholders' equity 52284 includes noncontrolling interest 272; parent equity = total less NCI"
+  },
+  {
+   "field": "interest_expense",
+   "value": 907.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InterestExpenseNonoperating",
+   "reason": ""
+  }
+ ]
+}

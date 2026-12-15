@@ -1,0 +1,197 @@
+{
+ "ticker": "XOM",
+ "fiscal_year": 2025,
+ "period_end": "2025-12-31",
+ "accession": "0000034088-26-000045",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 40878.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Notes and loans payable 9,296 + Long-term debt 34,241 - FinanceLeaseLiability 2,659",
+   "reason": "The debt lines include finance leases ('finance leases & other obligations'); the tagged finance-lease total is removed."
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 10681.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": null,
+   "status": "unclear",
+   "reason": "'Investments, advances and long-term receivables' (45,317) holds equity companies and stock investments at fair value together, and the stored tables give no split."
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 7240.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "MinorityInterest",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 4305.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Weighted-average number of common shares outstanding 4,305",
+   "reason": "The EPS note states basic and diluted earnings per share are the same, so the diluted count equals this one. No diluted tag."
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 4179.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CommonStockSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "revenue",
+   "value": 323905.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Sales and other operating revenue 323,905",
+   "reason": "S-X 5-03 caption 1; the tagged total adds income from equity affiliates and other income."
+  },
+  {
+   "field": "operating_income",
+   "value": null,
+   "status": "not_in_filing",
+   "reason": "No operating income subtotal is printed"
+  },
+  {
+   "field": "pretax_income",
+   "value": 41268.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 11504.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 25993.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 28358.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquirePropertyPlantAndEquipment",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 51970.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 812.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Amortization of stock-based awards 812 (equity statement)",
+   "reason": "No add-back line; the equity-statement line is the expense itself (amortization), not settlements. No standard tag."
+  },
+  {
+   "field": "net_income",
+   "value": 28844.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 29764.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ProfitLoss",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 35744.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsReceivableNetCurrent",
+   "reason": ""
+  },
+  {
+   "field": "inventories",
+   "value": 26302.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Crude oil, products and merchandise; Materials and supplies",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s). 22,979 + 3,323"
+  },
+  {
+   "field": "accounts_payable",
+   "value": 36049.0,
+   "status": "decided",
+   "source": "tag",
+   "basis": "AccountsPayableTradeCurrent",
+   "reason": "Trade payables from the note; the balance sheet prints accounts payable and accrued liabilities in one line (60,911)."
+  },
+  {
+   "field": "current_assets",
+   "value": 83382.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 72330.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 448980.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 259386.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 603.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InterestExpense",
+   "reason": ""
+  }
+ ]
+}

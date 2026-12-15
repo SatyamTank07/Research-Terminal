@@ -38,11 +38,15 @@ For each field:
   services borrowings and capital expenditures include equipment leased to others: the valuation uses consolidated
   revenue and cash flow, so leaving the finance arm out of debt and capex alone would mix two companies.
 - **Leases are not debt.** Finance and operating lease liabilities are left out of total debt, and finance-lease interest
-  is left out of interest expense. When a printed debt line includes finance leases and no table separates them, the
-  printed line is used and the reason says so.
-- **A combined line gives way to the trade amount** when the notes print it: "accounts payable and accrued liabilities"
-  becomes the accounts-payable line of the note; "accounts and notes receivable" the trade receivables. With no split
-  anywhere, the combined line is used and the reason says so.
+  is left out of interest expense. When a printed debt line includes finance leases, the finance-lease amount the
+  filing prints or tags is removed; when the filing gives no such amount, the printed line is used and the reason
+  says so.
+- **A combined line gives way to the narrower amount** when the filing prints it: "accounts payable and accrued
+  liabilities" becomes the accounts-payable line of the note; "accounts and notes receivable" the trade receivables.
+  With no split anywhere, the combined line is used and the reason says so (also for cash printed together with
+  restricted cash).
+- **A figure tagged only outside the statements** (in MD&A text, say) does not make a statement line: a field the
+  statements do not print is `not_in_filing`.
 
 ## Field rules
 
@@ -66,7 +70,10 @@ For each field:
   subtotal and a discontinued-operations line, the continuing subtotal: the part that recurs, which the forecast
   projects.
 - **stock_based_compensation:** the operating cash-flow add-back. When no add-back line is printed, the
-  stock-compensation expense from the notes; the equity-statement line is not used (it can include settlements).
+  stock-compensation expense from the notes; an equity-statement line is used only when it is labelled as the expense
+  ("amortization of stock-based awards"), since a plain equity credit can include settlements. The notes' expense may
+  be stated in sentences (one figure per award type, added up) and may be a net benefit; a figure the notes give only
+  after tax is not the expense, and with no pre-tax figure the cell is `unclear`.
 
 ### Valuation bridge
 
@@ -74,8 +81,11 @@ For each field:
   the year-end, as on the balance sheet (no double count when a note repeats a line).
 - **cash_and_equivalents:** cash and cash equivalents on the balance sheet; restricted cash is out.
 - **marketable_securities:** current plus non-current marketable securities (debt securities and listed shares at fair
-  value). Long-term investments count only when the notes show they are marketable; a long-term investment line the
-  notes do not break down makes the cell `unclear`. Equity-method and private stakes are out.
+  value, wherever the notes place them, other non-current assets included), with short-term investments (time
+  deposits and similar maturing within a year). Long-term investments count only when the notes show they are
+  marketable; a long-term investment line the notes do not break down makes the cell `unclear`, and so do securities
+  the statements show are held (purchases, unrealized gains) inside a line no note breaks down. Equity-method and
+  private stakes are out; so are fair-value levels that mix them in with no split.
 - **noncontrolling_interests:** noncontrolling interests in equity plus redeemable (mezzanine) ones, each counted once;
   0 for a filer with none.
 - **weighted_diluted_shares:** the weighted-average diluted share count used for diluted EPS.

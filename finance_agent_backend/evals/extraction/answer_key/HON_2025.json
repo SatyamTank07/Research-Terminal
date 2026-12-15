@@ -1,0 +1,199 @@
+{
+ "ticker": "HON",
+ "fiscal_year": 2025,
+ "period_end": "2025-12-31",
+ "accession": "0000773840-26-000013",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 34516.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Commercial paper and other short-term borrowings 5,893 + Current maturities of long-term debt 1,546 + Long-term debt 27,141 - FinanceLeaseLiability 64",
+   "reason": "The printed lines include finance leases ('Other (including finance leases)'); the tagged total is removed. The recipe's LongTermDebt tag is not the printed carrying value."
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 12487.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": 443.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShortTermInvestments",
+   "reason": ""
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 1126.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "MinorityInterest + RedeemableNoncontrollingInterestEquityCommonCarryingAmount",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 642.8,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 635.3,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CommonStockSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "revenue",
+   "value": 37442.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": null,
+   "status": "not_in_filing",
+   "reason": "No operating income line on the income statement; the tagged figure sits outside the statements and is not derived."
+  },
+  {
+   "field": "pretax_income",
+   "value": 5476.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 1008.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 1388.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 986.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquirePropertyPlantAndEquipment",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 6075.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Net cash provided by operating activities from continuing operations 6,075",
+   "reason": "Discontinued operations are printed apart; the continuing subtotal recurs. The total is 6,408."
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 196.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 4729.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 4772.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ProfitLoss",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 7621.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsReceivableNetCurrent",
+   "reason": ""
+  },
+  {
+   "field": "inventories",
+   "value": 6162.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 6315.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 30387.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 23414.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 73681.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 13904.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 1344.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Interest and other financial charges",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s). Only interest line printed; label includes 'other financial charges'. Interest income not netted."
+  }
+ ]
+}

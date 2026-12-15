@@ -1,0 +1,195 @@
+{
+ "ticker": "DE",
+ "fiscal_year": 2025,
+ "period_end": "2025-11-02",
+ "accession": "0001104659-25-122321",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 63897.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Short-term borrowings 13,796 - Finance lease obligations due within one year 39 + Short-term securitization borrowings 6,596 + Long-term borrowings 43,544",
+   "reason": "Consolidated borrowings, financial services and securitization included (captive finance arms are consolidated); the tag holds short-term borrowings only. The current finance leases the note prints are removed; long-term ones sit in 'other notes and finance lease obligations' (470) with no split, so that line stands."
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 8276.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": 1411.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Marketable securities",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s)."
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 57.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "MinorityInterest + RedeemableNoncontrollingInterestEquityCarryingAmount",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 271.7,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 270.4,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CommonStockSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "revenue",
+   "value": 45684.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Revenues",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": null,
+   "status": "not_in_filing",
+   "reason": "No operating income line on the consolidated income statement (segment operating profit only in segment note)."
+  },
+  {
+   "field": "pretax_income",
+   "value": 6257.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 1259.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 2229.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 4228.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Purchases of property and equipment 1,360 + Cost of equipment on operating leases acquired 2,868",
+   "reason": "Captive finance arms are consolidated: equipment bought to lease to customers is capital spending; the tag holds the first line only."
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 7459.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 151.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 5027.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 4998.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ProfitLoss",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 5317.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Trade accounts and notes receivable – net",
+   "reason": "None of the recipe's tags holds this value; read from the printed line(s). Financing receivables and other receivables excluded."
+  },
+  {
+   "field": "inventories",
+   "value": 7406.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 2985.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Note 18: Accounts payable: Trade payables 2,985",
+   "reason": "The balance sheet prints accounts payable and accrued expenses in one line (13,909); the note prints the trade amount."
+  },
+  {
+   "field": "current_assets",
+   "value": null,
+   "status": "not_in_filing",
+   "reason": "Unclassified balance sheet; no total current assets printed."
+  },
+  {
+   "field": "current_liabilities",
+   "value": null,
+   "status": "not_in_filing",
+   "reason": "Unclassified balance sheet; no total current liabilities printed."
+  },
+  {
+   "field": "total_assets",
+   "value": 105996.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 25950.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 3170.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InterestExpense",
+   "reason": ""
+  }
+ ]
+}
