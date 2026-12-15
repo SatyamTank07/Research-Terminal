@@ -3,6 +3,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from app.services.ingestion import linkbases
@@ -60,6 +61,20 @@ class StoredFilesTests(unittest.TestCase):
             (Path(tmp) / "exco-20311231_cal.xml").write_bytes(CAL)
             (Path(tmp) / "exco-20311231_pre.xml").write_bytes(PRE)
             self.assertEqual(set(stored_linkbases(Path(tmp), "exco-20311231")), {"calculation", "presentation"})
+
+    def test_a_schema_holding_both_linkbases_is_used_when_the_separate_files_are_absent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "exco-20311231.xsd").write_bytes(CAL)
+            files = stored_linkbases(Path(tmp), "exco-20311231")
+            self.assertEqual(set(files), {"calculation", "presentation"})
+            self.assertTrue(all(path.suffix == ".xsd" for path in files.values()))
+
+    def test_the_accession_is_the_original_10k_not_an_amendment_reusing_the_document_name(self):
+        recent = {"accessionNumber": ["A-amend", "A-orig"], "primaryDocument": ["exco-20311231.htm"] * 2,
+                  "form": ["10-K/A", "10-K"]}
+        reply = SimpleNamespace(json=lambda: {"filings": {"recent": recent, "files": []}}, raise_for_status=lambda: None)
+        with patch.object(linkbases.requests, "get", return_value=reply), patch.object(linkbases, "PAUSE_SECONDS", 0):
+            self.assertEqual(linkbases.find_accession(1, "exco-20311231.htm", "agent"), "A-orig")
 
     def test_a_needed_download_without_a_user_agent_stops(self):
         with patch.object(linkbases.requests, "get") as get:

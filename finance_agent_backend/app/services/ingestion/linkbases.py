@@ -2,8 +2,9 @@
 
 An inline-XBRL 10-K ships, next to its .htm in the EDGAR folder, a calculation linkbase (`*_cal.xml`: which concepts sum
 to which, with +1 / -1 weights, per statement or note) and a presentation linkbase (`*_pre.xml`: the order of the lines
-of each statement and note, and which label each shows, e.g. the total or the negated label). They are the filing's
-own maths and layout, the inputs of the extraction's maths and position checks.
+of each statement and note, and which label each shows, e.g. the total or the negated label). Some filers embed both
+in the company schema (`*.xsd`) instead; that file is then kept and read for both. They are the filing's own maths and
+layout, the inputs of the extraction's maths and position checks.
 
 The files are downloaded once from EDGAR (the SEC asks automated clients for a User-Agent naming who calls:
 `SEC_USER_AGENT`, read from the environment), kept next to the stored .htm, and parsed into `filing_linkbase_arcs`.
@@ -109,22 +110,29 @@ def _get(url: str, user_agent: Optional[str]) -> requests.Response:
 
 
 def find_accession(cik: int, filename: str, user_agent: Optional[str]) -> Optional[str]:
-    """The accession of the filing whose primary document is `filename`, from the company's SEC submissions list."""
+    """The accession of the original 10-K whose primary document is `filename`, from the company's SEC submissions list
+    (an amendment, 10-K/A, may reuse the document name; it is not the filing that was ingested)."""
     pages = [f"CIK{cik:010d}.json"]
     while pages:
         data = _get(SUBMISSIONS_URL.format(name=pages.pop(0)), user_agent).json()
         recent = data.get("filings", {}).get("recent", data)
-        for accession, document in zip(recent.get("accessionNumber", []), recent.get("primaryDocument", [])):
-            if document == filename:
+        for accession, document, form in zip(recent.get("accessionNumber", []), recent.get("primaryDocument", []),
+                                             recent.get("form", [])):
+            if document == filename and form == "10-K":
                 return accession
         pages.extend(page["name"] for page in data.get("filings", {}).get("files", []))
     return None
 
 
 def stored_linkbases(directory: Path, stem: str) -> Dict[str, Path]:
-    """The linkbase files already kept next to the .htm (`<stem>_cal.xml`, `<stem>_pre.xml`)."""
-    return {kind: directory / f"{stem}{suffix}" for kind, suffix in KINDS.items()
-            if (directory / f"{stem}{suffix}").exists()}
+    """The linkbase files already kept next to the .htm: `<stem>_cal.xml` and `<stem>_pre.xml`, or the schema
+    `<stem>.xsd` holding both."""
+    files = {kind: directory / f"{stem}{suffix}" for kind, suffix in KINDS.items()
+             if (directory / f"{stem}{suffix}").exists()}
+    schema = directory / f"{stem}.xsd"
+    if len(files) < len(KINDS) and schema.exists():
+        return {kind: schema for kind in KINDS}
+    return files
 
 
 def download_linkbases(cik: int, accession: str, directory: Path, stem: str, user_agent: Optional[str]) -> Dict[str, Path]:
@@ -139,6 +147,11 @@ def download_linkbases(cik: int, accession: str, directory: Path, stem: str, use
         path = directory / f"{stem}{suffix}"
         path.write_bytes(_get(folder + found[0], user_agent).content)
         saved[kind] = path
+    schemas = [name for name in names if name.lower().endswith(".xsd")]
+    if len(saved) < len(KINDS) and schemas:  # the linkbases are embedded in the company schema
+        path = directory / f"{stem}.xsd"
+        path.write_bytes(_get(folder + schemas[0], user_agent).content)
+        return {kind: path for kind in KINDS}
     return saved
 
 
