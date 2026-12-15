@@ -103,7 +103,8 @@ TOTAL_DEBT = XbrlField(
     kind=FieldKind.POINT_IN_TIME,
     definition=(
         "Borrowings at the fiscal year-end: commercial paper, short-term borrowings and long-term debt "
-        "(current and noncurrent parts). Finance and operating leases are not debt."
+        "(current and noncurrent parts), a consolidated finance arm's borrowings included. Finance and operating "
+        "leases are not debt."
     ),
     recipe=_total_debt,
     our_keys=("short_term_debt", "long_term_debt"),
@@ -126,7 +127,8 @@ MARKETABLE_SECURITIES = XbrlField(
     kind=FieldKind.POINT_IN_TIME,
     definition=(
         "Marketable securities at the fiscal year-end, current and non-current: bonds and listed shares the "
-        "company can sell any day. Private (non-marketable) stakes in other companies are left out."
+        "company can sell any day. Long-term investments only when the notes show they are marketable; private "
+        "and equity-method stakes are left out."
     ),
     recipe=_marketable_securities,
 )

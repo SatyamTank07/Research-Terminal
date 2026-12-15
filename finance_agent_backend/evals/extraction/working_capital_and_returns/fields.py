@@ -102,8 +102,9 @@ INTEREST_EXPENSE = XbrlField(
     # A filer that tags none (AAPL folds it into other income) is NO KEY.
     tags=("InterestExpense", "InterestExpenseNonoperating", "InterestExpenseDebt"),
     definition=(
-        "Gross interest expense for the fiscal year, as reported in the income statement or its other-income "
-        "note: the cost of debt the valuation divides by average debt. Interest income is not netted."
+        "Gross interest expense on debt for the fiscal year, as reported in the income statement or its "
+        "other-income note: the cost of debt the valuation divides by average debt. Interest income is not netted; "
+        "finance-lease interest is left out (leases are not debt)."
     ),
 )
 

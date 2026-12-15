@@ -24,7 +24,8 @@ from evals.extraction.compare import Band, Comparison, grade
 from evals.extraction.diagnose import Location, StoredChunk, diagnose
 from evals.extraction.field import SecAnswer, XbrlField
 from evals.extraction.free_cash_flow import fields as free_cash_flow
-from evals.extraction.sealed_key import SealedCell, sealed_answer
+from evals.extraction.key_slice import KeyCell
+from evals.extraction.sealed_key import sealed_answer
 from evals.extraction.sec_xbrl import original_filing, sec_answer, sec_fact
 from evals.extraction.valuation_bridge import fields as valuation_bridge
 from evals.extraction.working_capital_and_returns import fields as working_capital_and_returns
@@ -128,7 +129,7 @@ def grade_field(
 
 
 def check_filing(
-    filing: IngestedFiling, us_gaap: Dict[str, Any], sealed: Optional[Dict[str, SealedCell]] = None,
+    filing: IngestedFiling, us_gaap: Dict[str, Any], sealed: Optional[Dict[str, KeyCell]] = None,
 ) -> Tuple[Optional[str], List[CheckedField]]:
     """The SEC accession graded against (the year's original 10-K) and every field of every group, in order.
 
