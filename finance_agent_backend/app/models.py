@@ -209,19 +209,19 @@ class FilingFact(Base):
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     document_id = Column(String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False)
     chunk_id = Column(String(36), ForeignKey("document_chunks.id", ondelete="SET NULL"), nullable=True, index=True)
-    concept = Column(String(255), nullable=False)  # with its prefix, e.g. us-gaap:Revenues
-    context_id = Column(String(255), nullable=False)
+    concept = Column(Text, nullable=False)  # with its prefix, e.g. us-gaap:Revenues
+    context_id = Column(Text, nullable=False)
     period_start = Column(String(10), nullable=True)  # None for an instant
     period_end = Column(String(10), nullable=True)
     dimensions = Column(JSONB, nullable=False, default=dict)  # axis -> member; {} for none
-    unit = Column(String(255), nullable=False, default="")  # measure, "iso4217:USD/xbrli:shares" for a ratio
+    unit = Column(Text, nullable=False, default="")  # measure, "iso4217:USD/xbrli:shares" for a ratio
     value = Column(Float, nullable=True)  # scaled and signed; None when nil or unreadable
     decimals = Column(Integer, nullable=True)
     scale = Column(Integer, nullable=False, default=0)
     negated = Column(Boolean, nullable=False, default=False)
     text = Column(Text, nullable=False, default="")  # as printed
     fact_format = Column(String(64), nullable=False, default="")
-    fact_id = Column(String(255), nullable=False, default="")
+    fact_id = Column(Text, nullable=False, default="")  # filer-made ids can run to hundreds of characters
     hidden = Column(Boolean, nullable=False, default=False)  # ix:hidden: tagged, not printed
     nil = Column(Boolean, nullable=False, default=False)
     unreadable = Column(Boolean, nullable=False, default=False)  # a display format the reader does not know
@@ -240,8 +240,8 @@ class FilingLinkbaseArc(Base):
     document_id = Column(String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False)
     kind = Column(String(16), nullable=False)  # calculation | presentation
     role = Column(Text, nullable=False)  # the statement or note the link belongs to (role URI)
-    parent_concept = Column(String(255), nullable=False)
-    child_concept = Column(String(255), nullable=False)
+    parent_concept = Column(Text, nullable=False)
+    child_concept = Column(Text, nullable=False)
     order = Column(Float, nullable=True)
     weight = Column(Float, nullable=True)  # calculation: +1 adds, -1 subtracts
     preferred_label = Column(Text, nullable=True)  # presentation: e.g. the total or negated label role
