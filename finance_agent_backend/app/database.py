@@ -80,6 +80,14 @@ def init_db():
     except Exception as e:
         logger.warning(f"Could not auto-add sections_located_by column to documents table: {e}")
 
+    # Idempotent migration: the SEC accession number of each filing (tagged-fact store, linkbase downloads)
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("ALTER TABLE documents ADD COLUMN IF NOT EXISTS accession VARCHAR(32);"))
+            conn.commit()
+    except Exception as e:
+        logger.warning(f"Could not auto-add accession column to documents table: {e}")
+
     db = SessionLocal()
     try:
         existing_user = db.query(models.User).first()

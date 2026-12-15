@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Index, Integer, JSON, String, Text, func
+from sqlalchemy import BigInteger, Boolean, Column, DateTime, Float, ForeignKey, Index, Integer, JSON, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import relationship
 
@@ -137,9 +137,12 @@ class Document(Base):
     # "headings": items found by their "Item N" headings; "index": placed from the filing's own index and page
     # numbers (integrated-report layouts), so item boundaries are a best guess.
     sections_located_by = Column(String(20), nullable=False, default="headings", server_default="headings")
+    accession = Column(String(32), nullable=True)  # the SEC accession number, e.g. 0000320193-25-000079
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     chunks = relationship("DocumentChunk", back_populates="document", cascade="all, delete-orphan")
+    facts = relationship("FilingFact", cascade="all, delete-orphan", passive_deletes=True)
+    linkbase_arcs = relationship("FilingLinkbaseArc", cascade="all, delete-orphan", passive_deletes=True)
 
     def to_dict(self) -> dict:
         return {
@@ -152,6 +155,7 @@ class Document(Base):
             "source_filename": self.source_filename,
             "total_chunks": self.total_chunks,
             "sections_located_by": self.sections_located_by,
+            "accession": self.accession,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 
@@ -196,3 +200,50 @@ class DocumentChunk(Base):
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 
+
+class FilingFact(Base):
+    """One iXBRL-tagged number of a filing (app/services/ingestion/ixbrl_facts.py), with where it is printed."""
+
+    __tablename__ = "filing_facts"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    document_id = Column(String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False)
+    chunk_id = Column(String(36), ForeignKey("document_chunks.id", ondelete="SET NULL"), nullable=True, index=True)
+    concept = Column(String(255), nullable=False)  # with its prefix, e.g. us-gaap:Revenues
+    context_id = Column(String(255), nullable=False)
+    period_start = Column(String(10), nullable=True)  # None for an instant
+    period_end = Column(String(10), nullable=True)
+    dimensions = Column(JSONB, nullable=False, default=dict)  # axis -> member; {} for none
+    unit = Column(String(255), nullable=False, default="")  # measure, "iso4217:USD/xbrli:shares" for a ratio
+    value = Column(Float, nullable=True)  # scaled and signed; None when nil or unreadable
+    decimals = Column(Integer, nullable=True)
+    scale = Column(Integer, nullable=False, default=0)
+    negated = Column(Boolean, nullable=False, default=False)
+    text = Column(Text, nullable=False, default="")  # as printed
+    fact_format = Column(String(64), nullable=False, default="")
+    fact_id = Column(String(255), nullable=False, default="")
+    hidden = Column(Boolean, nullable=False, default=False)  # ix:hidden: tagged, not printed
+    nil = Column(Boolean, nullable=False, default=False)
+    unreadable = Column(Boolean, nullable=False, default=False)  # a display format the reader does not know
+    table_index = Column(Integer, nullable=True)  # position of its table in the parsed filing; None outside a table
+    row_label = Column(Text, nullable=False, default="")  # the printed label of its table row
+
+    __table_args__ = (Index("idx_facts_doc_concept", "document_id", "concept"),)
+
+
+class FilingLinkbaseArc(Base):
+    """One link of a filing's calculation or presentation linkbase: how its concepts add up and are laid out."""
+
+    __tablename__ = "filing_linkbase_arcs"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    document_id = Column(String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False)
+    kind = Column(String(16), nullable=False)  # calculation | presentation
+    role = Column(Text, nullable=False)  # the statement or note the link belongs to (role URI)
+    parent_concept = Column(String(255), nullable=False)
+    child_concept = Column(String(255), nullable=False)
+    order = Column(Float, nullable=True)
+    weight = Column(Float, nullable=True)  # calculation: +1 adds, -1 subtracts
+    preferred_label = Column(Text, nullable=True)  # presentation: e.g. the total or negated label role
+
+    __table_args__ = (Index("idx_arcs_doc_kind", "document_id", "kind"),)
