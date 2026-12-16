@@ -6,7 +6,7 @@ accounting words read in concept and member names (a company-made tag carries th
 """
 
 import re
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 from app.agents.specialized.financial_auditor.context.tagged.maths import tolerance
 from app.agents.specialized.financial_auditor.context.tagged.roles import (
@@ -43,6 +43,7 @@ REVENUE = (
     "RegulatedAndUnregulatedOperatingRevenue", "RevenueNet",
 )
 REVENUE_WORDS = ("Revenue", "Sales")
+NOT_REVENUE_WORDS = ("Cost", "Marketing", "Expense")
 # Parts of a "revenues and other income" block that are not revenue (S-X 5-03 caption 1).
 NON_REVENUE_WORDS = ("EquityMethod", "EquityAffiliate", "EquityInvestee", "EquityEarnings", "Nonoperating",
                      "NonOperating", "InvestmentIncome", "InterestIncome", "InterestAndDividendIncome", "GainLoss",
@@ -58,6 +59,7 @@ OPERATING_INCOME_WORDS = ("OperatingIncome",)
 INTEREST_EXPENSE = ("InterestExpense", "InterestExpenseNonoperating", "InterestExpenseDebt", "InterestAndDebtExpense",
                     "InterestExpenseOperating")
 INTEREST_INCOME = ("InvestmentIncomeInterest", "InvestmentIncomeInterestAndDividend", "InterestIncomeOther")
+PRETAX_WORDS = ("BeforeIncomeTax", "BeforeTax", "BeforeProvisionForIncomeTax", "Pretax", "PreTax")
 INCOME_TAX = ("IncomeTaxExpenseBenefit", "IncomeTaxExpenseBenefitContinuingOperations")
 NET_INCOME_TOTAL = ("ProfitLoss",)
 NET_INCOME = ("NetIncomeLoss", "NetIncomeLossAvailableToCommonStockholdersBasic")
@@ -179,10 +181,17 @@ def revenue(tree: FilingTree, period: str) -> List[Candidate]:
     lines = _family_lines(tree, IS, REVENUE, period)
     if lines:
         return distinct(_revenue_from_line(tree, line, period) for line in outermost(role, lines))
-    for line in value_lines(role, period):
-        if is_company(line.concept) and has_words(line.concept, REVENUE_WORDS) and not has_words(line.concept, ("Cost",)):
-            return [from_line("revenue", line, period, reason="company-made top line")]
-    return []
+    company = [line for line in value_lines(role, period) if is_company(line.concept)
+               and has_words(line.concept, REVENUE_WORDS) and not has_words(line.concept, NOT_REVENUE_WORDS)]
+    tops = outermost(role, company)
+    if len(tops) > 1:
+        raise Unresolved("several company-made revenue lines and no calculation total over them: "
+                         + ", ".join(local(line.concept) for line in tops))
+    return [from_line("revenue", line, period, reason="company-made top line") for line in tops]
+
+
+def _is_pretax(line: Line) -> bool:
+    return has_words(line.concept, PRETAX_WORDS)
 
 
 def pretax_income(tree: FilingTree, period: str) -> List[Candidate]:
@@ -196,15 +205,17 @@ def pretax_income(tree: FilingTree, period: str) -> List[Candidate]:
     for tax in taxes:
         parents = [line for line in role.lines if (-1.0, tax.concept) in line.calculation]
         for parent in parents:
+            others = [child for _, child in parent.calculation if child != tax.concept]
             siblings = [role.line(child) for weight, child in parent.calculation
                         if weight > 0 and child != tax.concept and child in order]
-            above = [s for s in siblings if order[s.concept] < order[tax.concept]]
+            above = [s for s in siblings if order[s.concept] < order[tax.concept]
+                     and (len(others) == 1 or _is_pretax(s))]  # the only other term, else one tagged as pretax
             if above:
                 found.append(from_line("pretax_income", max(above, key=lambda s: order[s.concept]), period,
                                        reason="the line tax is subtracted from"))
-        if not parents and order[tax.concept] > 0:
-            found.append(from_line("pretax_income", lines[order[tax.concept] - 1], period,
-                                   reason="printed directly above the tax line"))
+        above_tax = lines[order[tax.concept] - 1] if order[tax.concept] > 0 else None
+        if not parents and above_tax is not None and _is_pretax(above_tax):
+            found.append(from_line("pretax_income", above_tax, period, reason="printed directly above the tax line"))
     return distinct(found)
 
 
@@ -230,7 +241,8 @@ def operating_income(tree: FilingTree, period: str) -> List[Candidate]:
     if not hits:
         hits = [line for line in value_lines(_role(tree, IS), period)
                 if is_company(line.concept) and has_words(line.concept, OPERATING_INCOME_WORDS)
-                and not has_words(line.concept, ("Non", "Before", "Tax", "Percent"))]
+                and not has_words(line.concept, ("Non", "Before", "Tax", "Percent", "Other"))
+                and line.calculation]  # a subtotal the filing computes, not a single item named like one
     return distinct(from_line("operating_income", line, period) for line in hits)
 
 
@@ -663,9 +675,29 @@ def _liability_lines(tree: FilingTree, period: str) -> Tuple[List[Line], List[Li
     return printed, segment_only, has_current
 
 
+def _current_liability_concepts(role: Role) -> Set[str]:
+    """The lines under current liabilities: its calculation section, else the presentation (the lines nested under
+    the total, else printed between the assets total and it)."""
+    section = {line.concept for _, line in _calc_section(role, "us-gaap:LiabilitiesCurrent")}
+    if section:
+        return section
+    total = role.line("us-gaap:LiabilitiesCurrent")
+    nested, stack = set(), list(total.children)
+    while stack:
+        child = stack.pop()
+        nested.add(child.concept)
+        stack += child.children
+    if nested:
+        return nested
+    concepts = [line.concept for line in role.lines]
+    end = concepts.index(total.concept)
+    start = max((i for i, c in enumerate(concepts[:end]) if c == "us-gaap:Assets"), default=-1)
+    return set(concepts[start + 1:end])
+
+
 def _is_current(role: Role, line: Line, has_current: bool) -> bool:
     if has_current:
-        return line.concept in {l.concept for _, l in _calc_section(role, "us-gaap:LiabilitiesCurrent")}
+        return line.concept in _current_liability_concepts(role)
     return has_words(line.concept, CURRENT_WORDS) and not has_words(line.concept, ("Noncurrent",))
 
 
@@ -752,7 +784,8 @@ def _current_from_tags(tree: FilingTree, long: Candidate, period: str) -> Option
     if debt_current is not None:
         return from_facts("short_term_debt", [debt_current], debt_current.value, Source.TAG,
                           "no current debt line on the balance sheet: the tagged current debt")
-    parts = [f for f in (_single(tree, concept, period) for concept in CURRENT_DEBT_PARTS) if f is not None]
+    parts = [f for f in (_single(tree, concept, period) for concept in CURRENT_DEBT_PARTS)
+             if f is not None and f.concept not in long.concepts]  # never count a line already in long-term debt
     if not parts:
         return None
     return from_facts("short_term_debt", parts, sum(f.value for f in parts), Source.SUM,

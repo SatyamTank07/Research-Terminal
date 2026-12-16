@@ -20,6 +20,7 @@ from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from app.agents.specialized.financial_auditor.context.tagged.fields import FIELD_ROLES
 from app.agents.specialized.financial_auditor.context.tagged.maths import (
+    HELPER_CONCEPTS,
     Check,
     CheckResult,
     calculation_checks,
@@ -86,9 +87,14 @@ def _numbers(chosen: Dict[str, Candidate], helpers) -> Dict[str, Tuple[Optional[
 
 
 def _touches(check: Check, name: str, candidate: Optional[Candidate]) -> bool:
+    """The check has the field in it: by name, by the concept read, or through a helper total that is the same
+    concept (the cash roll's operating total is the operating cash flow line)."""
     if name in check.names:
         return True
-    return candidate is not None and any(concept in check.names for concept in candidate.concepts)
+    if candidate is None:
+        return False
+    concepts = set(candidate.concepts)
+    return any(term in concepts or concepts & set(HELPER_CONCEPTS.get(term, ())) for term in check.names)
 
 
 def _accused(check: Check, name: str, chosen: Dict[str, Candidate], backed_up: set) -> bool:

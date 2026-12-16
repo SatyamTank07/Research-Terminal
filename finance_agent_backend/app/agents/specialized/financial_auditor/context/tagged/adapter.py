@@ -119,13 +119,23 @@ def _write(result: ExtractionResult, field_result: FieldResult, name: str, year:
         result.annual.setdefault(year, {})[ANNUAL_ALIASES.get(name, name)] = value
 
 
+def _fillable(newest: Optional[dict]) -> bool:
+    """A newer filing's gap an older filing may fill: any gap but broken maths (the newer filing's figures for that
+    year do not add up, e.g. a restatement read in part; the older, pre-restatement value is no answer)."""
+    if newest is None:
+        return True
+    status = Status(newest["status"])
+    return status.is_gap and status is not Status.GAP_MATHS_BROKE
+
+
 Placement = Tuple[FieldResult, str, int, FilingTree, int]  # (result, field, year, tree, filing year)
 
 
 def place(result: ExtractionResult, results: Dict[Tuple[str, str], FieldResult], tree: FilingTree,
           fiscal_year: int, printed_by_newer: Optional[Dict[str, Set[int]]] = None) -> List[Placement]:
     """Writes the filing's (`fiscal_year`) resolved fields for the years its statements print; filings come newest
-    first. A year a newer filing prints is compared (restatement candidates) and fills only that filing's gaps. The
+    first. A year a newer filing prints is compared (restatement candidates) and fills only that filing's gaps (never
+    one its maths broke; the replaced gap is kept in the provenance). The
     years this filing's statements do not print are returned for `place_unprinted`, after every filing."""
     printed_by_newer = printed_by_newer or {}
     printed_here = printed_years(tree, fiscal_year)
@@ -140,8 +150,11 @@ def place(result: ExtractionResult, results: Dict[Tuple[str, str], FieldResult],
         if year in printed_by_newer.get(statement, set()):
             if current is not None and current["status"] == Status.PICKED.value:
                 _compare(result, field_result, name, year, fiscal_year)
-            elif field_result.status is Status.PICKED and (current is None or Status(current["status"]).is_gap):
+            elif field_result.status is Status.PICKED and _fillable(current):
                 _write(result, field_result, name, year, tree, fiscal_year)
+                if current is not None:
+                    result.field_provenance[f"FY{year}.{name}"]["replaced_gap"] = {
+                        key: current[key] for key in ("filing_year", "status", "reason")}
         elif year in printed_here.get(statement, set()):
             if current is None or current["status"] != Status.PICKED.value:
                 _write(result, field_result, name, year, tree, fiscal_year)

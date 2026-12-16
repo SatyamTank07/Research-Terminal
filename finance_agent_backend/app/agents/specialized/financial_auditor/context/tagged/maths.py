@@ -46,6 +46,7 @@ HELPER_CONCEPTS: Dict[str, Tuple[str, ...]] = {
 }
 
 # Lines a statement prints only when non-zero: absent from a statement the filing has, they are 0 (exact).
+FX_PREFIX = "EffectOfExchangeRate"  # every exchange-rate effect on cash, us-gaap variant or company tag
 ZERO_WHEN_ABSENT = {"fx": "cash_flow", "temporary_equity": "balance_sheet", "minority_income": "income_statement"}
 
 Number = Tuple[Optional[float], Optional[int]]  # (value, decimals)
@@ -150,9 +151,18 @@ def helper_values(tree: FilingTree, period: str) -> Dict[str, Number]:
             if line is not None and period in line.values:
                 found[name] = (line.values[period].value, line.values[period].decimals)
                 break
+    cash_flow = tree.statement_role("cash_flow")
+    fx_lines = [line for line in (cash_flow.lines if cash_flow else []) if line.local.startswith(FX_PREFIX)]
+    if "fx" not in found:  # another standard variant (e.g. including discontinued operations) or a company tag
+        fx = next((line.values[period] for line in fx_lines if period in line.values), None)
+        if fx is not None:
+            found["fx"] = (fx.value, fx.decimals)
     for name, kind in ZERO_WHEN_ABSENT.items():
         role = tree.statement_role(kind)
-        if name not in found and role is not None and not any(role.line(c) for c in HELPER_CONCEPTS[name]):
+        printed = any(role.line(c) for c in HELPER_CONCEPTS[name]) if role is not None else False
+        if name == "fx":
+            printed = printed or bool(fx_lines)
+        if name not in found and role is not None and not printed:
             if name == "minority_income" and _total_differs(tree, period):
                 continue  # the minority share is netted elsewhere: unknown, not zero
             found[name] = (0.0, None)

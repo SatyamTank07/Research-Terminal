@@ -14,7 +14,7 @@ INVESTING = "NetCashProvidedByUsedInInvestingActivities"
 CAPEX = "PaymentsToAcquirePropertyPlantAndEquipment"
 
 
-def filing(ends, revenue, cash, notes=None, operating_income=None):
+def filing(ends, revenue, cash, notes=None, operating_income=None, calcs=()):
     """A filing's three statements: income and cash flow for every end, the balance sheet for the `cash` dates."""
     each = lambda value: {end: value for end in ends}
     income = [("Revenues", revenue), ("OperatingIncomeLoss", operating_income or each(300.0)),
@@ -22,7 +22,7 @@ def filing(ends, revenue, cash, notes=None, operating_income=None):
     cash_flow = [("NetIncomeLoss", each(100.0)), (OCF, each(100.0)), (CAPEX, each(50.0)), (INVESTING, each(-50.0))]
     balance = [("CashAndCashEquivalentsAtCarryingValue", cash), ("Assets", {end: 900.0 for end in cash}),
                ("LiabilitiesAndStockholdersEquity", {end: 900.0 for end in cash})]
-    calcs = [(OCF, "NetIncomeLoss", 1.0), (INVESTING, CAPEX, -1.0)]
+    calcs = [(OCF, "NetIncomeLoss", 1.0), (INVESTING, CAPEX, -1.0)] + list(calcs)
     return make_tree({"income_statement": income, "cash_flow": cash_flow, "balance_sheet": balance}, calcs,
                      notes=notes, period_end=ends[0])
 
@@ -82,6 +82,24 @@ class PriorYearTests(unittest.TestCase):
         result = extracted({2031: newest, 2030: older})
         self.assertEqual(result.annual[2030]["revenue"], 900.0)
         self.assertEqual(result.field_provenance["FY2030.revenue"]["filing_year"], 2030)
+
+    def test_a_field_whose_maths_broke_in_the_newest_filing_is_not_filled_from_an_older_one(self):
+        newest = filing([PERIOD_END, PRIOR_END, OLDEST_END], {PERIOD_END: 1000.0, PRIOR_END: 900.0, OLDEST_END: 800.0},
+                        {PERIOD_END: 200.0, PRIOR_END: 150.0}, calcs=[("OperatingIncomeLoss", "Revenues", 1.0)])
+        older = filing([PRIOR_END, OLDEST_END], {PRIOR_END: 300.0, OLDEST_END: 300.0}, {PRIOR_END: 150.0, OLDEST_END: 140.0})
+        result = extracted({2031: newest, 2030: older})
+        self.assertNotIn("revenue", result.annual.get(2030, {}))
+        provenance = result.field_provenance["FY2030.revenue"]
+        self.assertEqual((provenance["status"], provenance["filing_year"]), ("gap: maths broke", 2031))
+
+    def test_a_filled_gap_keeps_the_newest_filings_reason(self):
+        newest = filing([PERIOD_END, PRIOR_END, OLDEST_END], {PERIOD_END: 1000.0, OLDEST_END: 800.0},
+                        {PERIOD_END: 200.0, PRIOR_END: 150.0})
+        older = filing([PRIOR_END, OLDEST_END], {PRIOR_END: 900.0, OLDEST_END: 800.0}, {PRIOR_END: 150.0, OLDEST_END: 140.0})
+        provenance = extracted({2031: newest, 2030: older}).field_provenance["FY2030.revenue"]
+        self.assertEqual(provenance["filing_year"], 2030)
+        self.assertEqual(provenance["replaced_gap"]["filing_year"], 2031)
+        self.assertEqual(provenance["replaced_gap"]["status"], "gap: no tag")
 
     def test_a_field_the_newest_does_not_report_is_not_filled_from_an_older_filing(self):
         newest = filing([PERIOD_END, PRIOR_END, OLDEST_END], {PERIOD_END: 1000.0, PRIOR_END: 900.0, OLDEST_END: 800.0},
