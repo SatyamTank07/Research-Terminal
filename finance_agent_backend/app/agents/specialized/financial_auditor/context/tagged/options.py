@@ -38,7 +38,7 @@ class FieldOptions:
     ours_id: str
 
 
-def _option_id(index: int) -> str:
+def option_id(index: int) -> str:
     letters = ""
     index += 1
     while index:
@@ -125,9 +125,9 @@ def _field_options(role: Role, result: FieldResult) -> FieldOptions:
         if is_ours:
             group[0], group[2] = candidate, True
 
-    options = [Option(_option_id(i), c.value, tuple(labels), c, is_ours=mine)
+    options = [Option(option_id(i), c.value, tuple(labels), c, is_ours=mine)
                for i, (c, labels, mine) in enumerate(merged)]
-    options.append(Option(_option_id(len(options)), None, (NONE_LABEL,), None, is_none=True))
+    options.append(Option(option_id(len(options)), None, (NONE_LABEL,), None, is_none=True))
     ours_id = next(o.id for o in options if o.is_ours)
     return FieldOptions(result.field, result.period, tuple(options), ours_id)
 
