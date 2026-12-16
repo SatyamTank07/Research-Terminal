@@ -11,11 +11,16 @@ The holdout is never printed in detail: a `--holdout` run (or a `--ticker` namin
 aggregate scores, unless `--show-holdout-details` is passed, which makes the holdout no longer clean.
 
 Usage (inside the backend container):
-    docker exec finance_agent python -m evals.extraction.scorecard [--ticker AMZN | --dev | --holdout] [--save-baseline] [--show-holdout-details] [--key-drift [--refresh-sec]]
+    docker exec finance_agent python -m evals.extraction.scorecard [--extractor names|tagged] [--ticker AMZN | --dev | --holdout] [--save-baseline] [--show-holdout-details] [--key-drift [--refresh-sec]]
+
+Scores read correct / wrong / gap: a wrong value is false confidence, a gap is honest. `--extractor tagged` grades the
+tagged extractor (iXBRL facts) against the same key and keeps its own baseline (`evals/baselines/extraction_tagged.json`);
+it also tallies why values were withheld and lists the fields the Auditor reads that the key does not grade.
 """
 
 import argparse
 import os
+from collections import Counter
 from datetime import date
 from typing import Dict, List, Optional, Tuple
 
@@ -30,7 +35,9 @@ from evals.extraction.baseline import Baseline, Case, Change, Diff
 from evals.extraction.compare import Band
 from evals.extraction.diagnose import describe
 from evals.extraction.answer_key import key_cells
-from evals.extraction.filing_check import CheckedField, IngestedFiling, check_filing, ingested_10ks, load_filing
+from app.agents.specialized.financial_auditor.context.tagged.fields import FIELD_ROLES
+from evals.extraction.filing_check import (CheckedField, IngestedFiling, check_filing, ingested_10ks, load_filing,
+                                          our_extraction)
 from evals.extraction.key_drift import key_drift
 from evals.extraction.key_slice import FilingCells
 from evals.extraction.printing import WHERE_LEGEND, print_table
@@ -40,6 +47,10 @@ from evals.extraction.sec_xbrl import us_gaap_facts
 
 CELL = {Band.PASS: "PASS", Band.MINOR: "MINOR", Band.MAJOR: "MAJOR", Band.CRITICAL: "CRIT", Band.NO_KEY: "NOKEY",
         Band.UNCLEAR: "UNCLR"}
+
+
+def _cell(c: CheckedField) -> str:
+    return "GAP" if c.result.band is Band.CRITICAL and c.ours is None else CELL[c.result.band]
 
 
 def _column(filing: IngestedFiling) -> str:
@@ -53,8 +64,8 @@ def _print_grid(results: List[Tuple[IngestedFiling, List[CheckedField]]]) -> Non
         if first.group != last_group:
             rows.append([f"[{first.group}]"])
             last_group = first.group
-        rows.append([first.field.name] + [CELL[checked[i].result.band] for _, checked in results])
-    by_filing = [score(c.result.band for c in checked) for _, checked in results]
+        rows.append([first.field.name] + [_cell(checked[i]) for _, checked in results])
+    by_filing = [score((c.result.band, c.ours) for c in checked) for _, checked in results]
     rows.append(["score"] + ["-" if s.pct is None else f"{s.pct:.0f}%" for s in by_filing])
     print_table(header, rows)
 
@@ -76,14 +87,34 @@ def _print_fails(results: List[Tuple[IngestedFiling, List[CheckedField]]]) -> No
 
 def print_scores(cells: List[Tuple[IngestedFiling, CheckedField]], hidden: bool) -> None:
     """The overall score, then per field group; per company too unless `hidden` (a company's score points at its filing)."""
-    print(f"Layer 1 extraction score: {score(c.result.band for _, c in cells)}")
+    print(f"Layer 1 extraction score: {score((c.result.band, c.ours) for _, c in cells)}")
     if not hidden:
         print("By company:")
-        for ticker, s in scores_by((filing.ticker, c.result.band) for filing, c in cells).items():
+        for ticker, s in scores_by((filing.ticker, c.result.band, c.ours) for filing, c in cells).items():
             print(f"  {ticker}: {s}")
     print("By field group:")
-    for group, s in scores_by((c.group, c.result.band) for _, c in cells).items():
+    for group, s in scores_by((c.group, c.result.band, c.ours) for _, c in cells).items():
         print(f"  {group}: {s}")
+
+
+def print_gap_reasons(cells: List[Tuple[IngestedFiling, CheckedField]]) -> None:
+    """Why the extractor withheld a value the key has (aggregate counts only)."""
+    gaps = Counter(c.status or "no status" for _, c in cells
+                   if c.ours is None and c.result.band not in (Band.NO_KEY, Band.UNCLEAR))
+    print(f"Gap reasons ({sum(gaps.values())}): " + (", ".join(f"{k} {n}" for k, n in gaps.most_common()) or "none"))
+
+
+def print_ungraded(results: List[Tuple[IngestedFiling, List[CheckedField]]], extractor: str) -> None:
+    """The fields the Auditor reads that the key does not grade: maths-checked only, so a status tally, not a score."""
+    names = [name for name, role in FIELD_ROLES.items() if not role.graded]
+    print("Maths-checked, not graded:")
+    for name in names:
+        statuses = Counter()
+        for filing, _ in results:
+            entry = our_extraction(filing.ticker, filing.fiscal_year, extractor).field_provenance.get(
+                f"FY{filing.fiscal_year}.{name}", {})
+            statuses[entry.get("status", "no status")] += 1
+        print(f"  {name}: " + ", ".join(f"{k} {n}" for k, n in statuses.most_common()))
 
 
 def _cases(results: List[Tuple[IngestedFiling, List[CheckedField]]]) -> List[Case]:
@@ -138,6 +169,8 @@ def _print_drift(filing: IngestedFiling, cells: FilingCells, refresh: bool) -> N
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--ticker", help="only this company's filings")
+    parser.add_argument("--extractor", choices=baseline.EXTRACTORS, default="names",
+                        help="names: the Auditor's row-name extractor (default); tagged: the iXBRL-fact extractor")
     parser.add_argument("--save-baseline", action="store_true", help="save this run as the baseline later runs compare with")
     parser.add_argument("--dev", action="store_true", help="only the dev-set companies (never part of a baseline)")
     parser.add_argument("--holdout", action="store_true", help="only the holdout companies (never part of a baseline)")
@@ -174,7 +207,7 @@ def main() -> None:
             continue
         with quiet_logs(hidden):
             filing = load_filing(ticker, fiscal_year)
-            checked = check_filing(filing, cells, key_name)
+            checked = check_filing(filing, cells, key_name, args.extractor)
         keys[_column(filing)] = cells
         results.append((filing, checked))
     if without_key:
@@ -189,7 +222,11 @@ def main() -> None:
     if not hidden:
         _print_grid(results)
         print()
+    print(f"Extractor: {args.extractor}")
     print_scores([(filing, c) for filing, checked in results for c in checked], hidden)
+    if args.extractor == "tagged":
+        print_gap_reasons([(filing, c) for filing, checked in results for c in checked])
+        print_ungraded(results, args.extractor)
     notice = missing_holdout_notice(scope, {ticker for ticker, _ in filings})
     if notice:
         print(notice)
@@ -211,16 +248,16 @@ def main() -> None:
     # A holdout run is not diffed: the baseline holds no holdout filing, so the diff would compare against nothing.
     if not hidden:
         print()
-        saved = baseline.load()
+        saved = baseline.load(baseline.path_for(args.extractor))
         if saved is None:
-            print(f"No baseline saved yet at {baseline.BASELINE_PATH}.")
+            print(f"No baseline saved yet at {baseline.path_for(args.extractor)}.")
         else:
             _print_diff(saved, baseline.diff(saved, cases))
     if args.save_baseline:
         if without_key:
             raise SystemExit("--save-baseline needs every eval filing graded: build the missing slices first.")
-        baseline.save(Baseline(date.today().isoformat(), tuple(cases)))
-        print(f"Saved this run as the baseline: {baseline.BASELINE_PATH}")
+        baseline.save(Baseline(date.today().isoformat(), tuple(cases)), baseline.path_for(args.extractor))
+        print(f"Saved this run as the baseline: {baseline.path_for(args.extractor)}")
 
 
 if __name__ == "__main__":

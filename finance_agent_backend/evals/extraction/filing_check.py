@@ -5,6 +5,7 @@ Shared by `run.py` (one filing in detail) and `scorecard.py` (every ingested fil
 """
 
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import List, Optional, Tuple
 
 from app.agents.specialized.financial_auditor.context.extract import (
@@ -13,6 +14,7 @@ from app.agents.specialized.financial_auditor.context.extract import (
     build_statement_grids,
     extract_audit_inputs,
 )
+from app.agents.specialized.financial_auditor.context.tagged import extract_tagged
 from app.agents.specialized.financial_auditor.context.fetch import (
     fetch_debt_note_tables,
     fetch_statement_tables,
@@ -55,6 +57,7 @@ class CheckedField:
     answer: Optional[SecAnswer]
     result: Comparison
     locations: Tuple[Location, ...] = ()
+    status: Optional[str] = None  # the tagged extractor's status for the field (picked, not reported, gap: ...)
 
     @property
     def key(self) -> Optional[float]:
@@ -95,7 +98,7 @@ def load_filing(ticker: str, fiscal_year: int) -> IngestedFiling:
         db.close()
 
 
-def our_extraction(ticker: str, fiscal_year: int) -> ExtractionResult:
+def names_extraction(ticker: str, fiscal_year: int) -> ExtractionResult:
     """The filing's fields in millions ($ or shares), extracted exactly as the Financial Auditor does it."""
     tables = fetch_statement_tables(ticker, fiscal_year, [fiscal_year])
     debt_notes = build_note_grids(fetch_debt_note_tables(ticker, fiscal_year, [fiscal_year]))
@@ -104,20 +107,36 @@ def our_extraction(ticker: str, fiscal_year: int) -> ExtractionResult:
                                 supporting_notes=supporting)
 
 
-def check_filing(filing: IngestedFiling, cells: FilingCells, key_name: str) -> List[CheckedField]:
+@lru_cache(maxsize=None)
+def our_extraction(ticker: str, fiscal_year: int, extractor: str = "names") -> ExtractionResult:
+    """The filing's fields from the chosen extractor: `names` (the Auditor's today) or `tagged` (iXBRL facts)."""
+    if extractor == "tagged":
+        return extract_tagged(ticker, fiscal_year)
+    return names_extraction(ticker, fiscal_year)
+
+
+def check_filing(filing: IngestedFiling, cells: FilingCells, key_name: str, extractor: str = "names"
+                 ) -> List[CheckedField]:
     """Every field of every group, in order, graded against `cells` (the filing's slice of the key named `key_name`).
 
     An agreed or decided cell is graded; an unclear cell is UNCLEAR and a field the filing does not report NO KEY,
     both left out of the score.
     """
-    extraction = our_extraction(filing.ticker, filing.fiscal_year)
+    extraction = our_extraction(filing.ticker, filing.fiscal_year, extractor)
     # The Auditor keeps some year-long values (weighted diluted shares) with the balance sheet; the keys never overlap.
     ours_by_name = {**extraction.annual.get(filing.fiscal_year, {}), **extraction.balance.get(filing.fiscal_year, {})}
+    provenance = getattr(extraction, "field_provenance", None) or {}
 
     checked = []
     for group, fields in GROUPS.items():
         for field in fields:
+            status = field_status(provenance, filing.fiscal_year, field)
             ours = field.our_value(ours_by_name)
+            # The tagged extractor says itself when a line is not reported (0); a gap or a field it never resolved is
+            # no value, never a zero filled in for it.
+            if extractor == "tagged" and status != "not reported" and not any(
+                    ours_by_name.get(key) is not None for key in (field.our_keys or (field.name,))):
+                ours = None
             answer, unclear = cell_answer(cells[field.name], key_name)
             if unclear:
                 checked.append(CheckedField(group, field, ours, None, Comparison(Band.UNCLEAR, None, None)))
@@ -127,5 +146,15 @@ def check_filing(filing: IngestedFiling, cells: FilingCells, key_name: str) -> L
             # A key value of 0 has nothing to search for: every dash in the filing would match it.
             if result.band not in (Band.PASS, Band.NO_KEY) and answer.value:
                 locations = diagnose(field.name, answer, list(filing.chunks))
-            checked.append(CheckedField(group, field, ours, answer, result, locations))
+            checked.append(CheckedField(group, field, ours, answer, result, locations, status))
     return checked
+
+
+def field_status(provenance: dict, fiscal_year: int, field: XbrlField) -> Optional[str]:
+    """The extractor's status for the field: the first non-picked status of its keys, else picked (None when the
+    extractor records no status, as the names extractor)."""
+    statuses = [provenance.get(f"FY{fiscal_year}.{key}", {}).get("status") for key in (field.our_keys or (field.name,))]
+    statuses = [s for s in statuses if s]
+    if not statuses:
+        return None
+    return next((s for s in statuses if s != "picked"), "picked")

@@ -14,6 +14,7 @@ from evals.extraction.compare import Band
 from evals.extraction.score import Score, score
 
 BASELINE_PATH = Path(__file__).resolve().parents[1] / "baselines" / "extraction.json"
+EXTRACTORS = ("names", "tagged")
 
 # How bad a band is, to tell a FAIL that got worse from one that got better; NO KEY is not graded.
 SEVERITY = {Band.PASS: 0, Band.MINOR: 1, Band.MAJOR: 2, Band.CRITICAL: 3}
@@ -51,7 +52,7 @@ class Baseline:
 
     @property
     def score(self) -> Score:
-        return score(case.band for case in self.cases)
+        return score((case.band, case.ours) for case in self.cases)
 
 
 def _round(value: Optional[float]) -> Optional[float]:
@@ -64,8 +65,8 @@ def to_json(baseline: Baseline) -> str:
     total = baseline.score
     header = {
         "run_on": baseline.run_on,
-        "score": {"pct": _round(total.pct), "passed": total.passed, "graded": total.graded, "no_key": total.no_key,
-                  "unclear": total.unclear},
+        "score": {"pct": _round(total.pct), "passed": total.passed, "graded": total.graded, "wrong": total.wrong,
+                  "gap": total.gap, "no_key": total.no_key, "unclear": total.unclear},
     }
     head = json.dumps(header, indent=2)[:-2]  # drop the closing "\n}" to append the cases
     rows = []
@@ -80,6 +81,14 @@ def from_json(text: str) -> Baseline:
     data = json.loads(text)
     cases = tuple(Case(**{**row, "band": Band(row["band"])}) for row in data["cases"])
     return Baseline(data["run_on"], cases)
+
+
+def path_for(extractor: str) -> Path:
+    """Each extractor keeps its own baseline: the names extractor `extraction.json`, the tagged one
+    `extraction_tagged.json`."""
+    if extractor not in EXTRACTORS:
+        raise ValueError(f"unknown extractor {extractor!r}")
+    return BASELINE_PATH if extractor == "names" else BASELINE_PATH.with_name(f"extraction_{extractor}.json")
 
 
 def save(baseline: Baseline, path: Path = BASELINE_PATH) -> None:
@@ -151,8 +160,8 @@ def diff(baseline: Baseline, current: Iterable[Case]) -> Diff:
     removed = [case for key, case in before_by_key.items() if key not in after_keys]
 
     return Diff(
-        before=score(case.band for case in before_by_key.values()),
-        after=score(case.band for case in current),
+        before=score((case.band, case.ours) for case in before_by_key.values()),
+        after=score((case.band, case.ours) for case in current),
         fixed=tuple(fixed),
         regressed=tuple(regressed),
         worse=tuple(worse),

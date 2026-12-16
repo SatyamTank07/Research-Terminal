@@ -50,6 +50,34 @@ class CheckFilingTests(unittest.TestCase):
         self.assertIs(results["pretax_income"].result.band, Band.CRITICAL)  # 20% off the key
 
 
+class ExtractorChoiceTests(unittest.TestCase):
+    def test_names_is_the_default_and_tagged_reads_the_tagged_extractor(self):
+        names = type("Extraction", (), {"annual": {2024: {"revenue": 1.0}}, "balance": {2024: {}}})()
+        tagged = type("Extraction", (), {"annual": {2024: {"revenue": 2.0}}, "balance": {2024: {}}})()
+        filing = IngestedFiling("WMT", 2024, "2024-01-31", ())
+        filing_check.our_extraction.cache_clear()
+        self.addCleanup(filing_check.our_extraction.cache_clear)
+        with patch.object(filing_check, "names_extraction", return_value=names), \
+                patch.object(filing_check, "extract_tagged", return_value=tagged) as tagged_call, \
+                patch.object(filing_check, "diagnose", return_value=()):
+            default = {c.field.name: c.ours for c in filing_check.check_filing(filing, cells(), "answer key")}
+            chosen = {c.field.name: c.ours for c in filing_check.check_filing(filing, cells(), "answer key",
+                                                                               extractor="tagged")}
+        self.assertEqual((default["revenue"], chosen["revenue"]), (1.0, 2.0))
+        tagged_call.assert_called_with("WMT", 2024)
+
+    def test_a_tagged_gap_is_never_read_as_zero(self):
+        gap = {"FY2024.noncontrolling_interests": {"status": "gap: maths broke"}}
+        tagged = type("Extraction", (), {"annual": {2024: {}}, "balance": {2024: {}}, "field_provenance": gap})()
+        filing = IngestedFiling("WMT", 2024, "2024-01-31", ())
+        with patch.object(filing_check, "our_extraction", return_value=tagged), \
+                patch.object(filing_check, "diagnose", return_value=()):
+            results = {c.field.name: c for c in filing_check.check_filing(filing, cells(), "answer key", "tagged")}
+        self.assertIsNone(results["noncontrolling_interests"].ours)
+        self.assertEqual(results["noncontrolling_interests"].status, "gap: maths broke")
+        self.assertIsNone(results["revenue"].ours)  # no status at all: not extracted
+
+
 def us_gaap():
     def fact(value):
         return {"units": {"USD": [{"start": "2023-02-01", "end": "2024-01-31", "val": value * 1_000_000, "form": "10-K",
