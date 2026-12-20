@@ -1,0 +1,47 @@
+{
+  "set": "eval",
+  "model": "typesafe-ai/jev-1.14.0",
+  "cutoff": 0.95,
+  "examples": 3554,
+  "filings_not_run": 0,
+  "right": 1035,
+  "wrong": 2519,
+  "wrong_flagged": 1.0,
+  "real_mistakes_flagged": 1.0,
+  "real_mistakes": 7,
+  "neighbours_flagged": 1.0,
+  "right_flagged": 0.11207729468599034,
+  "auroc": 0.9984701773765757,
+  "bins": [
+    {
+      "bin": "0.0-0.2",
+      "count": 2539,
+      "predicted": 0.0005632138637258764,
+      "actual": 0.00866482867270579
+    },
+    {
+      "bin": "0.2-0.4",
+      "count": 5,
+      "predicted": 0.22999999999999998,
+      "actual": 0.6
+    },
+    {
+      "bin": "0.4-0.6",
+      "count": 14,
+      "predicted": 0.5257142857142857,
+      "actual": 1.0
+    },
+    {
+      "bin": "0.6-0.8",
+      "count": 17,
+      "predicted": 0.7217647058823529,
+      "actual": 1.0
+    },
+    {
+      "bin": "0.8-1.0",
+      "count": 979,
+      "predicted": 0.9891317671092975,
+      "actual": 1.0
+    }
+  ]
+}

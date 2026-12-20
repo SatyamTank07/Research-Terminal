@@ -40,6 +40,12 @@ class Settings:
     DEFAULT_MARGINAL_TAX_RATE: float = float(os.getenv("DEFAULT_MARGINAL_TAX_RATE", "0.25"))
     DEFAULT_CREDIT_SPREAD: float = float(os.getenv("DEFAULT_CREDIT_SPREAD", "0.0125"))
 
+    # Extraction confidence (layer 5) and decision (layer 6): calibrated on the eval key (evals/baselines/confidence.json)
+    EXTRACTION_CONFIDENCE_MODEL: str = os.getenv("EXTRACTION_CONFIDENCE_MODEL", "typesafe-ai/jev-1.14.0")
+    # Provisional: settled once the decision step shows how often review breaks a right pick.
+    EXTRACTION_CONFIDENCE_CUTOFF: float = float(os.getenv("EXTRACTION_CONFIDENCE_CUTOFF", "0.95"))
+    EXTRACTION_DECISION_MODEL: str = os.getenv("EXTRACTION_DECISION_MODEL", "")  # chosen with the decision step
+
     @property
     def database_url(self) -> str:
         if self.DATABASE_URL:
