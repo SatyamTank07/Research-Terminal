@@ -16,7 +16,7 @@ from app.agents.specialized.valuation_specialist.state_valuation_specialist impo
 
 def debt_unknown_note(unreadable_debt: List[str]) -> str:
     lines = ", ".join(name.replace("_", "-") for name in unreadable_debt) or "a debt line"
-    return (f"Net debt is unknown ({lines} could not be read from the 10-K), so the enterprise value is not bridged "
+    return (f"Net debt is unknown ({lines} could not be read or confirmed from the 10-K), so the enterprise value is not bridged "
             "to equity: no per-share fair value, valuation stance, scenarios, sensitivity grids or reverse DCF.")
 
 

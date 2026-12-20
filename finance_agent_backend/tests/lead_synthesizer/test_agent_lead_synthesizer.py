@@ -266,7 +266,7 @@ class TestAgentLeadSynthesizer(unittest.TestCase):
         self.assertIn("**N/A** |", md)
         self.assertIn("| Valuation Stance | Not stated (net debt unknown) |", md)
         self.assertIn("short-term-debt could not be read", md)
-        self.assertIn("net debt is unknown (a debt line could not be read)", md)
+        self.assertIn("net debt is unknown (a debt line could not be read or confirmed)", md)
         self.assertIn("| N/A |", md.split("| Total debt", 1)[1].split("\n", 1)[0] + "|")
         self.assertNotIn("$N/AM", md)
         self.assertIsNone(report.implied_fair_value_per_share)

@@ -79,7 +79,7 @@ def build_forecast_baseline(audit: FinancialAuditOutput) -> ForecastBaseline:
     total_debt = audit.balance_sheet.total_debt
     invested = total_debt + audit.balance_sheet.stockholders_equity if total_debt is not None else None
     if invested is None:
-        warnings.append("Total debt is unknown (a debt line could not be read); no base ROIC, so the steady-state "
+        warnings.append("Total debt is unknown (a debt line could not be read or confirmed); no base ROIC, so the steady-state "
                         "RONIC uses its default.")
     base_margin = _capped(margin, MARGIN_FLOOR, 1.0, "Base operating margin", warnings)
     base_roic = latest.revenue * base_margin * (1.0 - tax_rate) / invested if invested and invested > 0 else None

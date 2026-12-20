@@ -15,7 +15,7 @@ Target: {{ company_name }} ({{ ticker }}), Fiscal Year: {{ fiscal_year }}{% if a
 [DCF VALUATION SPECIALIST FINDINGS & DETERMINISTIC TABLES]
 {% set w = dcf_valuation.wacc_audit %}
 {% if dcf_valuation.implied_fair_value_per_share is none %}
-- Net debt is unknown (a debt line could not be read): enterprise value only; no per-share fair value, stance, scenarios or sensitivity grids. Do not state any.
+- Net debt is unknown (a debt line could not be read or confirmed): enterprise value only; no per-share fair value, stance, scenarios or sensitivity grids. Do not state any.
 {% else %}
 - Base-Case Fair Value Per Share: ${{ "{:.2f}".format(dcf_valuation.implied_fair_value_per_share) }} (valued as of {{ dcf_valuation.valuation_date }}; balance sheet {{ dcf_valuation.balance_sheet_date or "date unknown" }}, rolled forward {{ "{:.2f}".format(dcf_valuation.roll_forward_years) }} yrs)
 {% if dcf_valuation.bear_fair_value is not none and dcf_valuation.bull_fair_value is not none %}

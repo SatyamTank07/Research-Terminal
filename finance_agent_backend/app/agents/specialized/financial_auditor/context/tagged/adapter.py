@@ -8,11 +8,11 @@ from typing import Dict, List, Optional, Set, Tuple
 from app.agents.specialized.financial_auditor.context.extract import (
     CROSS_FILING_TOLERANCE_PCT,
     LATEST_YEAR_FIELDS,
-    REQUIRED_ANNUAL_FIELDS,
     REQUIRED_BALANCE_FIELDS,
     SHARE_COUNT_FIELDS,
     ExtractionResult,
     percent_difference,
+    window_fields,
 )
 from app.agents.specialized.financial_auditor.context.tagged.fields import FIELD_ROLES
 from app.agents.specialized.financial_auditor.context.tagged.resolve import FieldResult, Status
@@ -178,10 +178,15 @@ def place_unprinted(result: ExtractionResult, unprinted: List[Placement]) -> Non
 def finish(result: ExtractionResult, target_years: List[int], trees: List[FilingTree]) -> ExtractionResult:
     """The audit window, missing fields, warnings, clean tables and citations, as the names extractor builds them."""
     fiscal_year = result.fiscal_year
+    status = result.field_provenance.get(f"FY{fiscal_year}.operating_income", {}).get("status")
+    printed = status != Status.NOT_REPORTED.value
+    required = window_fields(operating_income_printed=printed)
+    if not printed:
+        result.missing_fields.append(f"FY{fiscal_year}.operating_income")
     years: List[int] = []
     for year in sorted(target_years, reverse=True):
         values = result.annual.get(year, {})
-        missing = [f for f in REQUIRED_ANNUAL_FIELDS if values.get(f) is None]
+        missing = [f for f in required if values.get(f) is None]
         if not missing:
             years.insert(0, year)
             continue
@@ -210,8 +215,8 @@ def finish(result: ExtractionResult, target_years: List[int], trees: List[Filing
     for name in result.unreadable_debt(fiscal_year):
         result.missing_fields.append(f"FY{fiscal_year}.balance_sheet.{name}")
         status = result.field_provenance.get(f"FY{fiscal_year}.{name}", {}).get("status")
-        result.warnings.append(f"FY{fiscal_year}: {name.replace('_', '-')} could not be read ({status}); total and "
-                               "net debt are unknown, not counted as $0.")
+        result.warnings.append(f"FY{fiscal_year}: {name.replace('_', '-')} could not be read or confirmed ({status}); "
+                               "total and net debt are unknown, not counted as $0.")
 
     for tree in trees:
         for kind in STATEMENT_KINDS:

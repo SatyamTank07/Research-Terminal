@@ -49,7 +49,7 @@ def summarize_from_template(v: ValuationBuild) -> str:
         f"({v.terminal_method.replace('_', ' ')}, {v.terminal_growth_rate * 100:.1f}% perpetual growth). "
     )
     if v.implied_fair_value_per_share is None:
-        enterprise += ("Net debt is unknown because a debt line could not be read, so no equity value, per-share "
+        enterprise += ("Net debt is unknown because a debt line could not be read or confirmed, so no equity value, per-share "
                        "value or stance is stated.")
     else:
         enterprise += (

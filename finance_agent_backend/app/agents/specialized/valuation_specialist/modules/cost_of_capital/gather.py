@@ -50,11 +50,11 @@ def gather_capital_inputs(
         unreadable = ", ".join(name.replace("_", "-") for name in bs.unreadable_debt) or "a debt line"
         if bs.prior_total_debt is not None:
             total_debt, total_debt_source = bs.prior_total_debt, "prior-year 10-K balance sheet (latest unreadable)"
-            warnings.append(f"Latest total debt is unknown ({unreadable} could not be read); the WACC debt weight "
+            warnings.append(f"Latest total debt is unknown ({unreadable} could not be read or confirmed); the WACC debt weight "
                             f"uses the prior year's total debt of ${total_debt:,.1f}M.")
         else:
             total_debt, total_debt_source = 0.0, "unknown: weighted as all equity"
-            warnings.append(f"Total debt is unknown ({unreadable} could not be read) with no prior-year total; "
+            warnings.append(f"Total debt is unknown ({unreadable} could not be read or confirmed) with no prior-year total; "
                             "the WACC is weighted 100% equity, which overstates it for a leveraged firm.")
 
     return CostOfCapitalInputs(

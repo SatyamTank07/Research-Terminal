@@ -361,11 +361,32 @@ class FinancialAuditorAgent:
         fiscal_year: int,
         target_years: List[int],
     ) -> Tuple[Optional[ExtractionResult], Optional[StatementIntegrity]]:
-        """The tagged extraction when the target filing's iXBRL facts can be read, else the names extractor over the
-        fetched tables for the whole filing (the two are never mixed field by field)."""
+        """One extractor for the whole filing, never mixed field by field: the tagged extraction when it gives a
+        usable audit, else the names extractor over the fetched tables when that does. When neither is usable the
+        audit is transcribed, gap-filled from the tagged result when there is one."""
         tagged = FinancialAuditorAgent._extract_tagged(ticker, fiscal_year, target_years)
+        tagged_integrity = assess_statement_integrity(tagged) if tagged is not None else None
+        if tagged_integrity is not None and tagged_integrity.is_usable:
+            return tagged, tagged_integrity
+        names, names_integrity = FinancialAuditorAgent._extract_names(
+            tables, debt_notes, supporting, ticker, fiscal_year, target_years)
+        if names_integrity is not None and names_integrity.is_usable:
+            if tagged is not None:
+                logger.info(f"Tagged extraction for {ticker} FY{fiscal_year} is not usable; names extractor used.")
+            return names, names_integrity
         if tagged is not None:
-            return tagged, assess_statement_integrity(tagged)
+            return tagged, tagged_integrity
+        return names, names_integrity
+
+    @staticmethod
+    def _extract_names(
+        tables: Dict[str, List[Dict[str, Any]]],
+        debt_notes: List[Dict[str, Any]],
+        supporting: List[Dict[str, Any]],
+        ticker: str,
+        fiscal_year: int,
+        target_years: List[int],
+    ) -> Tuple[Optional[ExtractionResult], Optional[StatementIntegrity]]:
         if not tables.get("income_statement"):
             return None, None
         try:

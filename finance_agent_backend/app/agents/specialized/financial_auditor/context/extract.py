@@ -41,17 +41,25 @@ CROSS_FILING_TOLERANCE_PCT = 0.5
 # How close pretax -/+ tax must come to net income for the tax line's sign to be read from it.
 TAX_SIGN_TIE_PCT = 2.0
 
-# Operating income is not required: some filers (e.g. integrated oil) print no operating line; its gap is reported
-# through LATEST_YEAR_FIELDS and the modules show it as n/a.
 REQUIRED_ANNUAL_FIELDS = [
     "revenue",
+    "operating_income",
     "net_income",
     "operating_cash_flow",
     "capital_expenditures",
 ]
 # Latest-year income lines the audit expects; a missing one is listed in missing_fields but does not shrink the window.
-LATEST_YEAR_FIELDS = ["operating_income", "gross_profit", "pretax_income", "income_tax_expense",
-                      "depreciation_amortization", "stock_based_compensation"]
+LATEST_YEAR_FIELDS = ["gross_profit", "pretax_income", "income_tax_expense", "depreciation_amortization",
+                      "stock_based_compensation"]
+
+
+def window_fields(operating_income_printed: bool = True) -> List[str]:
+    """The annual fields every audited year needs. Operating income drops out only when the filing is known not to
+    print the line (the tagged extraction's "not reported"); a line that could not be read is still required, so
+    that year leaves the window and the audit takes its usual fallback."""
+    if operating_income_printed:
+        return list(REQUIRED_ANNUAL_FIELDS)
+    return [f for f in REQUIRED_ANNUAL_FIELDS if f != "operating_income"]
 DEBT_FIELDS = ["short_term_debt", "long_term_debt"]
 REQUIRED_BALANCE_FIELDS = ["cash_and_equivalents", "stockholders_equity"]
 SHARE_COUNT_FIELDS = ["weighted_diluted_shares", "period_end_shares_outstanding"]

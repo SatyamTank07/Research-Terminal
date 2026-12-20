@@ -112,7 +112,7 @@ def code_summary(audit: Dict[str, Any]) -> str:
     if bs["net_debt"] is None:
         unreadable = ", ".join(name.replace("_", "-") for name in bs.get("unreadable_debt") or [])
         debt = (f"Liquid cash (cash plus marketable securities) was {_money(bs['total_liquid_cash'])}; total and net "
-                f"debt are unknown because {unreadable or 'a debt line'} could not be read.")
+                f"debt are unknown because {unreadable or 'a debt line'} could not be read or confirmed.")
     else:
         position = "net cash" if bs["net_cash_position"] else "net debt"
         debt = (f"Liquid cash (cash plus marketable securities) was {_money(bs['total_liquid_cash'])} against total "

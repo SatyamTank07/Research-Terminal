@@ -364,6 +364,23 @@ class TestExtractorChoice(unittest.TestCase):
         result, _, _, _ = _run(tagged=RuntimeError("database unavailable"))
         self.assertEqual(result.data_quality.extractor, "names")
 
+    def test_an_unusable_tagged_extraction_falls_back_to_the_names_extractor(self):
+        unusable = _tagged_tsla()
+        unusable.years = []  # e.g. the tagged window is empty
+        result, _, transcribe, _ = _run(tagged=unusable)
+        self.assertEqual(result.data_quality.extractor, "names")
+        self.assertEqual(result.data_quality.extraction_mode, "deterministic")
+        transcribe.assert_not_called()
+
+    def test_when_neither_is_usable_the_transcription_is_gap_filled_from_the_tagged_result(self):
+        unusable = _tagged_tsla()
+        unusable.years = []
+        result, _, transcribe, _ = _run(tagged=unusable, tables=_unparsable_tables(),
+                                        transcription=MINIMAL_TRANSCRIPTION)
+        transcribe.assert_called_once()
+        self.assertEqual(result.data_quality.extraction_mode, "llm_fallback")
+        self.assertEqual(result.data_quality.extractor, "tagged")
+
     def test_the_transcription_has_no_extractor(self):
         result, _, _, _ = _run(ticker="XYZ", tables=_unparsable_tables(), transcription=MINIMAL_TRANSCRIPTION)
         self.assertIsNone(result.data_quality.extractor)

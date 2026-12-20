@@ -291,9 +291,13 @@ def forecast_cash_flows(run: RunContext, upstream: Upstream) -> ForecastOutput:
     audit = upstream.get("financial_audit")
     missing = years_without_operating_income(audit)
     if missing:
+        statuses = {audit.data_quality.field_provenance.get(f"FY{year}.operating_income", {}).get("status")
+                    for year in missing}
+        reason = ("the filing does not print operating income" if statuses == {"not reported"}
+                  else "operating income is not available")
         raise AgentSkipped(
-            f"Forecast skipped: the filing does not print operating income (FY{', FY'.join(map(str, missing))}), "
-            "so there is no operating margin to project; the valuation is skipped with it."
+            f"Forecast skipped: {reason} (FY{', FY'.join(map(str, missing))}), so there is no operating margin to "
+            "project; the valuation is skipped with it."
         )
     return ForecastingAnalystAgent().forecast(
         ticker=run.ticker,

@@ -56,7 +56,7 @@ class ValuationBuild(BaseModel):
     pv_terminal_value: float
     terminal_value_pct_of_ev: float
     enterprise_value: float
-    # Equity-side figures are None when net debt is unknown (a debt line could not be read): enterprise value only.
+    # Equity-side figures are None when net debt is unknown (a debt line could not be read or confirmed): enterprise value only.
     net_debt: Optional[float] = Field(..., description="Negative indicates a net cash surplus; None when unknown")
     noncontrolling_interests: float = 0.0
     equity_value: Optional[float] = Field(..., description="Equity value at the valuation date")

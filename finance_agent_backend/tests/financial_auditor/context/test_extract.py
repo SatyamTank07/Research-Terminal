@@ -131,19 +131,19 @@ class TestTeslaExtraction(unittest.TestCase):
 
 
 class TestNoOperatingIncomeLine(unittest.TestCase):
-    """A filer that prints no operating income line (e.g. integrated oil) keeps its audit window."""
+    """The names extractor cannot tell a line it missed from one the filing does not print: operating income stays
+    required, so the year leaves the window and the audit takes its fallback."""
 
-    def test_the_window_holds_and_operating_income_is_a_listed_gap(self):
+    def test_a_missing_operating_income_leaves_the_window_empty(self):
         payloads = tsla_payloads()
         for table in payloads["income_statement"]:
             table["table_markdown"] = "\n".join(line for line in table["table_markdown"].split("\n")
                                                 if not line.startswith("| Income from operations"))
         result = extract_audit_inputs(build_statement_grids(payloads), 2025, [2023, 2024, 2025])
 
-        self.assertEqual(result.years, [2023, 2024, 2025])
-        self.assertIsNone(result.annual[2025].get("operating_income"))
+        self.assertEqual(result.years, [])
         self.assertIn("FY2025.operating_income", result.missing_fields)
-        self.assertTrue(assess_statement_integrity(result).is_usable)
+        self.assertFalse(assess_statement_integrity(result).is_usable)
 
 
 class TestCrossFilingDifferences(unittest.TestCase):
