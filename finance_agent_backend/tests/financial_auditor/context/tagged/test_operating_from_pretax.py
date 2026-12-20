@@ -26,6 +26,22 @@ def income_tree(costs=(("CostOfRevenue", 650.0), ("InterestExpense", 50.0), ("Se
     return make_tree({"income_statement": rows}, calcs)
 
 
+def _rows():
+    """The cost, non-operating, pre-tax, tax and net income rows of `income_tree`, after its revenue line."""
+    return [("CostsAndExpenses", 800.0), ("CostOfRevenue", 650.0, {"parent": "CostsAndExpenses"}),
+            ("InterestExpense", 50.0, {"parent": "CostsAndExpenses"}),
+            ("SellingGeneralAndAdministrativeExpense", 100.0, {"parent": "CostsAndExpenses"}),
+            ("NonoperatingIncomeExpense", 30.0), (PRETAX, 230.0), ("IncomeTaxExpenseBenefit", 50.0),
+            ("NetIncomeLoss", 180.0)]
+
+
+def _calcs():
+    return [(PRETAX, "Revenues", 1.0), (PRETAX, "CostsAndExpenses", -1.0), (PRETAX, "NonoperatingIncomeExpense", 1.0),
+            ("NetIncomeLoss", PRETAX, 1.0), ("NetIncomeLoss", "IncomeTaxExpenseBenefit", -1.0),
+            ("CostsAndExpenses", "CostOfRevenue", 1.0), ("CostsAndExpenses", "InterestExpense", 1.0),
+            ("CostsAndExpenses", "SellingGeneralAndAdministrativeExpense", 1.0)]
+
+
 def operating_income(tree):
     return resolve_filing(tree, [PERIOD_END], backup_candidates)[("operating_income", PERIOD_END)]
 
@@ -74,6 +90,27 @@ class DerivationTests(unittest.TestCase):
         entry = _provenance(operating_income(tree), "income_statement", 2031, tree)
         self.assertEqual(entry["derived"], "derived from pre-tax income (removed: InterestExpense, "
                                            "NonoperatingIncomeExpense)")
+
+    def test_printed_parts_of_revenue_that_are_other_or_affiliate_income_are_taken_out(self):
+        axis = "srt:ProductOrServiceAxis"
+        members = {(axis, "exco:SalesMember"): 940.0, (axis, "exco:OtherRevenueMember"): 25.0,
+                   (axis, "exco:IncomeFromEquityAffiliatesMember"): 35.0}
+        labels = {"exco:SalesMember": "Sales and other operating revenue", "exco:OtherRevenueMember": "Other income",
+                  "exco:IncomeFromEquityAffiliatesMember": "Share of affiliates"}
+        tree = make_tree({"income_statement": [("Revenues", 1000.0, {"members": members, "member_labels": labels}),
+                                               *_rows()]}, _calcs())
+        result = operating_income(tree)
+        self.assertAlmostEqual(result.value / M, 190.0)  # 250 less other income 25 (label) and affiliates 35 (name)
+        self.assertIn("Revenues [OtherRevenueMember]", result.chosen.reason)
+        self.assertIn("Revenues [IncomeFromEquityAffiliatesMember]", result.chosen.reason)
+
+    def test_an_operating_part_of_revenue_stays(self):
+        axis = "srt:ProductOrServiceAxis"
+        members = {(axis, "exco:ProductMember"): 700.0, (axis, "exco:ServiceMember"): 300.0}
+        labels = {"exco:ProductMember": "Products", "exco:ServiceMember": "Other operating revenue"}
+        tree = make_tree({"income_statement": [("Revenues", 1000.0, {"members": members, "member_labels": labels}),
+                                               *_rows()]}, _calcs())
+        self.assertAlmostEqual(operating_income(tree).value / M, 250.0)
 
     def test_a_printed_operating_income_line_is_never_replaced(self):
         tree = income_tree(extra=(("OperatingIncomeLoss", 250.0),))

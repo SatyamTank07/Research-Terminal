@@ -63,9 +63,11 @@
   },
   {
    "field": "operating_income",
-   "value": null,
-   "status": "not_in_filing",
-   "reason": "No operating income line printed."
+   "value": 8568.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Pre-tax income 10,000; + Interest and other financial charges 843 (added back); + Non-operating benefit cost (income) -788 (added back); - Other income (loss) (Note 19) 1,487 (subtracted)",
+   "reason": "No operating income line is printed; derived from pre-tax income less the non-operating lines printed inside it (two reviewers agreed). Note: No finance arm: insurance revenue is the run-off insurance business, not finance revenue, so interest stays non-operating. Insurance losses/annuity benefits stay operating because insurance revenue is booked. Non-operating benefit cost is a cost line printed negative (income of 788); removing it lowers operating income by 788. Investment income of the insurance run-off is inside 'Insurance revenue' and stays."
   },
   {
    "field": "pretax_income",

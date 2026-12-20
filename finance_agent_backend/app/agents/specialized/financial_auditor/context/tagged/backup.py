@@ -14,6 +14,7 @@ plain accounting words, never a company's own caption.
 """
 
 import math
+import re
 from datetime import date
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
@@ -144,6 +145,11 @@ NONOPERATING_WORDS = ("Nonoperating", "EquityMethod", "ExcludingServiceCost", "E
 INTEREST_STARTS = ("Interest", "InvestmentIncome")
 INTEREST_WORDS = ("Expense", "Charges", "Income")
 FINANCE_ARM_MEMBER = "us-gaap:FinancialServiceMember"  # revenue from a lending / leasing arm, on the product axis
+PRODUCT_AXIS = "ProductOrServiceAxis"
+# A printed part of a revenue line ("revenues and other income") is non-operating by its member's name or by its
+# printed row label in plain accounting words: other income, income from (equity) affiliates.
+MEMBER_WORDS = ("Nonoperating", "EquityMethod", "EquityAffiliate")
+AFFILIATE_WORDS = ("affiliates", "affiliate", "unconsolidated")
 
 
 def _interest_expense(name: str) -> bool:
@@ -162,6 +168,27 @@ def is_nonoperating(concept: str, finance_arm: bool = False) -> bool:
     if name.startswith(INTEREST_STARTS) and any(word in name for word in INTEREST_WORDS):
         return not (finance_arm and _interest_expense(name))
     return False
+
+
+def _nonoperating_part(member: str, row_label: str) -> bool:
+    if any(word in local(member) for word in MEMBER_WORDS):
+        return True
+    words = re.sub(r"[^a-z ]", " ", normalize_label(row_label)).split()
+    if words[:2] == ["other", "income"]:
+        return True
+    return any(w in words for w in AFFILIATE_WORDS) and ("income" in words or "earnings" in words)
+
+
+def _printed_parts(tree: FilingTree, line, period: str) -> List[TreeFact]:
+    """The non-operating parts of a line the statement prints split by product or service (a member each)."""
+    printed = {chunk.chunk_id for chunk in tree.statement_tables.get("income_statement", [])}
+    parts = []
+    for (axis, member), values in line.members.items():
+        fact = values.get(period)
+        if (PRODUCT_AXIS in axis and fact is not None and fact.value is not None and fact.chunk_id in printed
+                and member != FINANCE_ARM_MEMBER and _nonoperating_part(member, fact.row_label)):
+            parts.append(fact)
+    return parts
 
 
 def _has_finance_arm(tree: FilingTree, statement: Role, period: str) -> bool:
@@ -195,13 +222,15 @@ def _operating_from_pretax(tree: FilingTree, period: str) -> List[Candidate]:
             elif child_line is not None and child_line.calculation:
                 if not walk(child_line, sign * weight):
                     return False
+            elif child_line is not None:  # a single line, perhaps printed in parts (revenues and other income)
+                removed.extend((sign * weight, part) for part in _printed_parts(tree, child_line, period))
         return _adds_up(statement, line, period)
 
     if not walk(top, 1.0):
         return []
     pretax_fact = pretax[0].facts[0]
     value = pretax_fact.value - sum(sign * fact.value for sign, fact in removed)
-    names = ", ".join(local(fact.concept) for _, fact in removed) or "none"
+    names = ", ".join(_name(fact) for _, fact in removed) or "none"
     reason = f"derived from pre-tax income (removed: {names})"
     if _equity_income_elsewhere(tree, [fact for _, fact in removed]):
         reason += ("; the filing reports equity-method income that is not a line of its own here, so it may still be "
@@ -210,8 +239,18 @@ def _operating_from_pretax(tree: FilingTree, period: str) -> List[Candidate]:
                        reason)]
 
 
+def _name(fact: TreeFact) -> str:
+    """The tag, or for a printed part of a line its member ("Revenues [IncomeFromEquityAffiliatesMember]")."""
+    if fact.dimensions:
+        return f"{local(fact.concept)} [{local(next(iter(fact.dimensions.values())))}]"
+    return local(fact.concept)
+
+
 def _equity_income_elsewhere(tree: FilingTree, removed: Sequence[TreeFact]) -> bool:
     """The filing tags equity-method income (or its cash-flow adjustment) but none of the removed lines is it."""
+    if any(_nonoperating_part(member, "") or "Equity" in local(member)
+           for fact in removed for member in fact.dimensions.values()):
+        return False
     if any("EquityMethod" in local(fact.concept) for fact in removed):
         return False
     return any("EquityMethod" in local(concept) and "Income" in local(concept) and "Before" not in local(concept)

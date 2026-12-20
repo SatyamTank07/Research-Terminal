@@ -63,9 +63,11 @@
   },
   {
    "field": "operating_income",
-   "value": null,
-   "status": "not_in_filing",
-   "reason": "No operating income line printed."
+   "value": 26229.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Pre-tax income 29,584; - Income (loss) from equity affiliates 5,131 (subtracted); - Other income (loss) -1,095 (subtracted); + Interest and debt expense 469 (added back); + Other components of net periodic benefit costs 212 (added back)",
+   "reason": "No operating income line is printed; derived from pre-tax income less the non-operating lines printed inside it (two reviewers agreed). Note: Equity-affiliate income and other income sit inside 'Total Revenues and Other Income'; interest and the non-service pension cost sit inside 'Total Costs and Other Deductions'. 'Other income (loss)' can include asset-sale gains/losses and FX, all removed as one line per the definition."
   },
   {
    "field": "pretax_income",

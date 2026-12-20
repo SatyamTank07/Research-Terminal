@@ -63,9 +63,11 @@
   },
   {
    "field": "operating_income",
-   "value": null,
-   "status": "not_in_filing",
-   "reason": "No operating income line on the income statement; the tagged figure sits outside the statements and is not derived."
+   "value": 7441.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Pre-tax income 7,213; + Other (income) expense -830 (added back); + Interest and other financial charges 1,058 (added back)",
+   "reason": "No operating income line is printed; derived from pre-tax income less the non-operating lines printed inside it (two reviewers agreed). Note: 'Other (income) expense' is a cost-side line printed as a negative (income); removing it lowers operating income. Per the calc link it is OtherNonoperatingIncomeExpense; it bundles interest income, equity income, non-service pension income and FX, none printed separately."
   },
   {
    "field": "pretax_income",

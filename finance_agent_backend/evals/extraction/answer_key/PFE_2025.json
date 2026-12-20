@@ -61,9 +61,11 @@
   },
   {
    "field": "operating_income",
-   "value": null,
-   "status": "not_in_filing",
-   "reason": "Pfizer prints no operating income line (costs and expenses run straight to income before taxes)."
+   "value": 14244.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Pre-tax income 7,520; + Other (income)/deductions--net 6,724 (added back)",
+   "reason": "No operating income line is printed; derived from pre-tax income less the non-operating lines printed inside it (two reviewers agreed). Note: Pfizer prints no interest, equity-method or pension line: interest expense, interest income, equity income (e.g., Haleon), non-service pension items and investment gains/losses are all hidden inside 'Other (income)/deductions--net', which is removed as one printed line (calc tag OtherNonoperatingIncomeExpense). That line can also hold operating-type items (asset impairments, litigation, royalty income in older years)."
   },
   {
    "field": "pretax_income",

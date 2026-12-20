@@ -61,9 +61,11 @@
   },
   {
    "field": "operating_income",
-   "value": null,
-   "status": "not_in_filing",
-   "reason": "No operating income subtotal is printed"
+   "value": 33938.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Pre-tax income 41,268; - Income from equity affiliates 5,064 (subtracted); - Other income 3,269 (subtracted); + Non-service pension and postretirement benefit expense 400 (added back); + Interest expense 603 (added back)",
+   "reason": "No operating income line is printed; derived from pre-tax income less the non-operating lines printed inside it (two reviewers agreed). Note: Impairments are inside 'Depreciation and depletion (includes impairments)' and stay operating. 'Other income' may include asset-sale gains and interest/investment income; removed as one printed line."
   },
   {
    "field": "pretax_income",
