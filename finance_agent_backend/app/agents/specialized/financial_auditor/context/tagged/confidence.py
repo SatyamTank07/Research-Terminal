@@ -65,7 +65,7 @@ def _amount(value: float) -> str:
     return f"{value:,.0f}" if abs(value - round(value)) < 1e-6 else f"{value:,}"
 
 
-def _option_text(option: Option) -> str:
+def option_text(option: Option) -> str:
     if option.is_none:
         return option.labels[0]
     return f"{' / '.join(option.labels)}: {_amount(option.value)}"
@@ -80,7 +80,7 @@ def _question(options: FieldOptions) -> ChoiceQuestion:
     prompt = (f"Which printed amount is {options.field} for the fiscal year ending {options.period}? {definition} "
               "Amounts are in units (dollars or shares), not in the statement's printed scale.").strip()
     return ChoiceQuestion(question_id(options.field, options.period), prompt,
-                          tuple((option.id, _option_text(option)) for option in options.options))
+                          tuple((option.id, option_text(option)) for option in options.options))
 
 
 def questions_for(options_by_field: Mapping[Key, FieldOptions]) -> List[ChoiceQuestion]:

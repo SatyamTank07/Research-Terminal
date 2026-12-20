@@ -1,0 +1,24 @@
+You are checking numbers read from a company's annual report (10-K). For each question below, choose the printed
+amount that matches the definition, reading the statements as printed. Choose only among the listed options: never add,
+subtract or compute an amount. If none of the options matches the definition, or you are not sure, answer "gap": a
+missing number is far less harmful than a wrong one.
+
+The options list amounts in units (dollars or shares); the statements print them in their own scale (for example
+millions), so match the digits, not the scale.
+
+{{ statements }}
+
+## Questions
+{% for q in questions %}
+
+### {{ q.id }}
+{{ q.field }} for the fiscal year ending {{ q.period }}. {{ q.definition }}
+{% for option in q.options %}
+- [{{ option.id }}] {{ option.text }}
+{% endfor %}
+{% endfor %}
+
+## Answer
+Reply with one JSON object and nothing else:
+{"answers": [{"id": "<question id>", "choice": "<option id in brackets, without them, or gap>", "reason": "<one short sentence>"}]}
+Answer every question once.

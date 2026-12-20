@@ -10,14 +10,23 @@ are reported apart from the neighbouring rows that stand in for them.
 
 Usage (inside the backend container; answers cached under evals/.cache/decisions/):
   python -u -m evals.extraction.calibration [--models a b ...] [--dev] [--cutoff X] [--save]
+  python -u -m evals.extraction.calibration --decision [strong models ...] [--dev] [--cutoff X]
+
+With --decision, the flagged examples (the pinned confidence model at the cut-off) go to each strong model through the
+decision step as production runs it: the model chooses among the options without knowing ours, code keeps, switches or
+gaps, and a switch stands only when the maths confirms it. One call per filing covers every flagged field (the choice
+does not depend on which option is ours, so a field's right and wrong examples share it). Each example is judged alone,
+the filing's other picks as resolved. Outcomes: a right example kept, switched to a wrong value, or lost to a gap; a
+wrong one fixed, still wrong, or gapped.
 """
 
 import argparse
+import hashlib
 import json
 import math
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
@@ -25,7 +34,14 @@ from app.agents.specialized.financial_auditor.context.tagged.confidence import (
     MAX_TEXT_CHARS, NO_ANSWER, OTHER_ON_TOP, has_statements, question_id, questions_for, read_confidence,
     shared_text, text_size,
 )
+from app.agents.shared.llm_call import complete_once
+from app.agents.specialized.financial_auditor.context.tagged.backup import backup_candidates
+from app.agents.specialized.financial_auditor.context.tagged.decide import (
+    MAX_TOKENS, apply_decisions, decision_prompt, read_decisions,
+)
 from app.agents.specialized.financial_auditor.context.tagged.options import FieldOptions
+from app.agents.specialized.financial_auditor.context.tagged.resolve import Status, resolve_filing
+from app.config import settings
 from app.services.ai_gateway import DecisionError, evaluate_choices
 from app.services.statement_tree import FilingTree, load_tree
 from evals.extraction.calibration_set import Example, build_set
@@ -38,6 +54,10 @@ REAL_MISTAKES = ("rejected", "names")
 CACHE_DIR = Path(__file__).resolve().parents[1] / ".cache" / "decisions"
 SAVED = Path(__file__).resolve().parents[1] / "baselines" / "confidence.json"
 PARALLEL_CALLS = 4
+DECISION_MODELS = ("anthropic/claude-sonnet-5.5", "openai/gpt-6.2-sol")
+LLM_CACHE_DIR = CACHE_DIR / "llm"
+RIGHT_OUTCOMES = ("kept", "switched to wrong", "gap")
+WRONG_OUTCOMES = ("fixed", "still wrong", "gap")
 
 Filing = Tuple[str, int]
 
@@ -48,6 +68,7 @@ class Scored:
     kind: str
     probability: float  # of the option the example reads
     always_flagged: bool  # another option on top, or no answer: flagged whatever the cut-off
+    example: Optional[Example] = field(default=None, compare=False)
 
 
 @dataclass
@@ -131,7 +152,8 @@ def _score_filing(model: str, tree: FilingTree, examples: Sequence[Example], cli
             if options is None or options.options != e.options.options:
                 continue
             confidence = read_confidence(answers.get(question_id(e.field, e.period)), e.options.ours_id, 0.0)
-            out.append(Scored(e.right, e.kind, confidence.probability, confidence.reason in (OTHER_ON_TOP, NO_ANSWER)))
+            out.append(Scored(e.right, e.kind, confidence.probability, confidence.reason in (OTHER_ON_TOP, NO_ANSWER),
+                              e))
     return out
 
 
@@ -189,12 +211,138 @@ def print_report(rows: List[dict], failed: List[ModelResult]) -> None:
                   f"actual right {_pct(row['actual']):>7}")
 
 
+# --- decision step comparison -------------------------------------------------------------------------------------
+
+
+class LlmFailed(RuntimeError):
+    """The strong model's call failed, with and without JSON mode."""
+
+
+def cached_llm(model: str, prompt: str, *, llm=complete_once, cache_dir: Optional[Path] = LLM_CACHE_DIR) -> str:
+    """One decision reply, kept on disk by model and prompt. A model that rejects JSON mode is asked again in plain
+    text (the same reader finds the JSON object in it)."""
+    path = None
+    if cache_dir is not None:
+        path = cache_dir / (hashlib.sha256(json.dumps([model, prompt]).encode("utf-8")).hexdigest() + ".json")
+        if path.exists():
+            return json.loads(path.read_text(encoding="utf-8"))["reply"]
+    try:
+        reply = llm(model, prompt, max_tokens=MAX_TOKENS, json_mode=True)
+    except Exception:
+        try:
+            reply = llm(model, prompt, max_tokens=MAX_TOKENS)
+        except Exception as exc:
+            raise LlmFailed(f"{type(exc).__name__}: {str(exc)[:200]}") from exc
+    if path is not None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"model": model, "reply": reply}), encoding="utf-8")
+    return reply
+
+
+@dataclass
+class DecisionResult:
+    model: str
+    outcomes: Counter = field(default_factory=Counter)  # (group, outcome) -> count; group right | real | neighbour
+    calls: int = 0
+    failed: bool = False
+    error: str = ""
+
+
+def _group(e: Example) -> str:
+    return "right" if e.right else ("real" if e.kind in REAL_MISTAKES else "neighbour")
+
+
+def _close(a: Optional[float], b: Optional[float]) -> bool:
+    return a is not None and b is not None and abs(a - b) <= max(1.0, 1e-9 * abs(b))
+
+
+def _outcome(e: Example, final, right_value: Optional[float]) -> str:
+    if final.status.is_gap or final.value is None:
+        return "gap"
+    if _close(final.value, right_value):
+        return "kept" if e.right else "fixed"
+    return "switched to wrong" if e.right else "still wrong"
+
+
+def _decide_filing(model: str, tree: FilingTree, flagged: Sequence[Example], right_values: Mapping[tuple, float],
+                   llm, cache_dir) -> Tuple[Counter, int]:
+    period = flagged[0].period
+    results = resolve_filing(tree, [period], backup_candidates)
+    sets: List[Dict[Tuple[str, str], Tuple]] = []  # per call: key -> the option tuple asked
+    for e in flagged:
+        key = (e.field, e.period)
+        if any(asked.get(key) == e.options.options for asked in sets):
+            continue
+        target = next((asked for asked in sets if key not in asked), None)
+        if target is None:
+            sets.append(target := {})
+        target[key] = e.options.options
+    outcomes: Counter = Counter()
+    for asked in sets:
+        shown = {key: next(e.options for e in flagged if (e.field, e.period) == key and e.options.options == opts)
+                 for key, opts in asked.items()}
+        reply = cached_llm(model, decision_prompt(tree, shown), llm=llm, cache_dir=cache_dir)
+        for e in flagged:
+            key = (e.field, e.period)
+            if asked.get(key) != e.options.options:
+                continue
+            decision = read_decisions(reply, {key: e.options})[key]
+            trial = dict(results)
+            if not e.right:
+                ours = next(o for o in e.options.options if o.id == e.options.ours_id)
+                trial[key] = replace(results[key], value=ours.value, chosen=ours.candidate, status=Status.PICKED)
+            final = apply_decisions(tree, trial, {key: decision}, {key: e.options})[key]
+            outcomes[(_group(e), _outcome(e, final, right_values.get((e.ticker, e.fiscal_year) + key)))] += 1
+    return outcomes, len(sets)
+
+
+def decide_examples(model: str, trees: Mapping[Filing, FilingTree], flagged: Sequence[Example],
+                    examples: Sequence[Example], *, llm=complete_once,
+                    cache_dir: Optional[Path] = LLM_CACHE_DIR) -> DecisionResult:
+    """Every flagged example through the decision step with `model`; `examples` (the whole set) give the key's value
+    per field (the right example's option)."""
+    right_values = {}
+    for e in examples:
+        if e.kind == "pick":
+            ours = next(o for o in e.options.options if o.id == e.options.ours_id)
+            right_values[(e.ticker, e.fiscal_year, e.field, e.period)] = ours.value
+    by_filing: Dict[Filing, List[Example]] = {}
+    for e in flagged:
+        by_filing.setdefault((e.ticker, e.fiscal_year), []).append(e)
+    jobs = [(trees[f], found) for f, found in sorted(by_filing.items()) if f in trees]
+    result = DecisionResult(model)
+    try:
+        with ThreadPoolExecutor(max_workers=PARALLEL_CALLS) as pool:
+            for outcomes, calls in pool.map(
+                    lambda job: _decide_filing(model, job[0], job[1], right_values, llm, cache_dir), jobs):
+                result.outcomes += outcomes
+                result.calls += calls
+    except LlmFailed as exc:
+        return DecisionResult(model, failed=True, error=str(exc))
+    return result
+
+
+def print_decisions(results: List[DecisionResult]) -> None:
+    for r in results:
+        if r.failed:
+            print(f"\n{r.model}: FAILED: {r.error}")
+            continue
+        print(f"\n{r.model} ({r.calls} calls)")
+        for group, outcomes in (("right", RIGHT_OUTCOMES), ("real", WRONG_OUTCOMES), ("neighbour", WRONG_OUTCOMES)):
+            total = sum(r.outcomes[(group, o)] for o in outcomes)
+            cells = "  ".join(f"{o} {r.outcomes[(group, o)]}" for o in outcomes)
+            print(f"  {group:9} n={total:>5}  {cells}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--models", nargs="+", default=list(CANDIDATE_MODELS))
     parser.add_argument("--dev", action="store_true", help="Score the dev set (default: eval).")
     parser.add_argument("--cutoff", type=float, help="Use this cut-off instead of setting one (for dev).")
     parser.add_argument("--save", action="store_true", help="Write the first model's metrics to confidence.json.")
+    parser.add_argument("--decision", nargs="*", metavar="MODEL",
+                        help="Run the flagged examples through the decision step with these strong models "
+                             f"(default: {', '.join(DECISION_MODELS)}).")
     args = parser.parse_args()
 
     which = "dev" if args.dev else "eval"
@@ -202,6 +350,17 @@ def main() -> None:
     trees = {f: tree for f in sorted({(e.ticker, e.fiscal_year) for e in examples})
              if (tree := load_tree(*f)) is not None}
     print(f"{which}: {len(trees)} filings, {len(examples)} examples ({dict(Counter(e.kind for e in examples))})")
+
+    if args.decision is not None:
+        cutoff = settings.EXTRACTION_CONFIDENCE_CUTOFF if args.cutoff is None else args.cutoff
+        confidence = score_model(settings.EXTRACTION_CONFIDENCE_MODEL, trees, examples, cache_dir=CACHE_DIR)
+        if confidence.failed:
+            raise SystemExit(f"confidence call failed: {confidence.error}")
+        flagged = [s.example for s in confidence.scored if is_flagged(s, cutoff)]
+        print(f"confidence {settings.EXTRACTION_CONFIDENCE_MODEL} at {cutoff}: {len(flagged)} flagged "
+              f"({dict(Counter(_group(e) for e in flagged))})")
+        print_decisions([decide_examples(model, trees, flagged, examples) for model in args.decision or DECISION_MODELS])
+        return
 
     rows, failed = [], []
     for model in args.models:

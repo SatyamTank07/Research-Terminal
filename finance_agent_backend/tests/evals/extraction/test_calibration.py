@@ -1,11 +1,15 @@
 """The calibration report: the cut-off that flags 90% of wrong examples, what it costs in right ones, the bins, and a
 model whose call fails reported as failed."""
 
+import json
 import unittest
 
+from app.agents.specialized.financial_auditor.context.tagged.confidence import question_id
 from app.agents.specialized.financial_auditor.context.tagged.resolve import resolve_filing
 from app.services.ai_gateway import ChoiceAnswer, DecisionError
-from evals.extraction.calibration import Scored, auroc, bins, cutoff_for, flagged_share, score_model
+from evals.extraction.calibration import (
+    Scored, auroc, bins, cached_llm, cutoff_for, decide_examples, flagged_share, score_model,
+)
 from evals.extraction.calibration_set import examples_for
 from tests.financial_auditor.context.tagged.trees import PERIOD_END, make_tree
 
@@ -88,6 +92,53 @@ class ScoreModelTests(unittest.TestCase):
         self.assertFalse(by_kind["pick"].always_flagged)
         self.assertAlmostEqual(by_kind["rejected"].probability, 0.2)
         self.assertTrue(by_kind["rejected"].always_flagged)  # another option is on top
+
+
+def choose(choice):
+    def llm(model, prompt, **kwargs):
+        return json.dumps({"answers": [{"id": question_id("revenue", PERIOD_END), "choice": choice, "reason": "r"}]})
+    return llm
+
+
+class DecisionComparisonTests(unittest.TestCase):
+    def run_with(self, llm):
+        tree, found = filing()
+        return decide_examples("m", {("EXCO", 2031): tree}, found, found, llm=llm, cache_dir=None)
+
+    def test_choosing_the_right_option_keeps_right_and_fixes_wrong_when_the_maths_confirms(self):
+        result = self.run_with(choose("a"))  # a = Revenues 1,000 (the key)
+        self.assertEqual(result.calls, 1)
+        self.assertEqual(result.outcomes[("right", "kept")], 1)
+        self.assertEqual(result.outcomes[("real", "fixed")], 1)  # the rejected 990
+        self.assertEqual(result.outcomes[("neighbour", "fixed")], 1)  # cost of revenue 600
+
+    def test_choosing_a_wrong_option_the_maths_breaks_loses_the_right_example_to_a_gap(self):
+        result = self.run_with(choose("b"))  # b = 990: gross profit no longer adds up
+        self.assertEqual(result.outcomes[("right", "gap")], 1)
+        self.assertEqual(result.outcomes[("real", "still wrong")], 1)  # 990 kept: it is ours there
+
+    def test_a_gap_answer_gaps_every_example(self):
+        result = self.run_with(choose("gap"))
+        self.assertEqual(result.outcomes[("right", "gap")], 1)
+        self.assertEqual(result.outcomes[("real", "gap")] + result.outcomes[("neighbour", "gap")], 2)
+
+    def test_a_model_that_fails_with_and_without_json_mode_is_reported_failed(self):
+        def llm(model, prompt, **kwargs):
+            raise RuntimeError("unknown model")
+        result = self.run_with(llm)
+        self.assertTrue(result.failed)
+        self.assertIn("unknown model", result.error)
+
+    def test_a_model_that_rejects_json_mode_is_asked_in_plain_text(self):
+        modes = []
+
+        def llm(model, prompt, **kwargs):
+            modes.append(kwargs.get("json_mode", False))
+            if kwargs.get("json_mode"):
+                raise RuntimeError("response_format not supported")
+            return "ok"
+        self.assertEqual(cached_llm("m", "p", llm=llm, cache_dir=None), "ok")
+        self.assertEqual(modes, [True, False])
 
 
 if __name__ == "__main__":

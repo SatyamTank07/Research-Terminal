@@ -42,9 +42,9 @@ class Settings:
 
     # Extraction confidence (layer 5) and decision (layer 6): calibrated on the eval key (evals/baselines/confidence.json)
     EXTRACTION_CONFIDENCE_MODEL: str = os.getenv("EXTRACTION_CONFIDENCE_MODEL", "typesafe-ai/jev-1.14.0")
-    # Provisional: settled once the decision step shows how often review breaks a right pick.
+    # Kept after the decision step's eval run: review switched no right pick to a wrong value.
     EXTRACTION_CONFIDENCE_CUTOFF: float = float(os.getenv("EXTRACTION_CONFIDENCE_CUTOFF", "0.95"))
-    EXTRACTION_DECISION_MODEL: str = os.getenv("EXTRACTION_DECISION_MODEL", "")  # chosen with the decision step
+    EXTRACTION_DECISION_MODEL: str = os.getenv("EXTRACTION_DECISION_MODEL", "anthropic/claude-sonnet-5.5")
 
     @property
     def database_url(self) -> str:

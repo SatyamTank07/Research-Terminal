@@ -7,8 +7,8 @@ from pathlib import Path
 from evals.ingest_eval_set import DEV_SET, EVAL_SET, HOLDOUT
 
 BACKEND = Path(__file__).resolve().parents[4]
-RULE_FILES = sorted((BACKEND / "app/agents/specialized/financial_auditor/context/tagged").glob("*.py")) + [
-    BACKEND / "app/services/statement_tree.py"]
+TAGGED = BACKEND / "app/agents/specialized/financial_auditor/context/tagged"
+RULE_FILES = sorted(TAGGED.glob("*.py")) + sorted(TAGGED.glob("*.j2")) + [BACKEND / "app/services/statement_tree.py"]
 
 
 def _companies():
@@ -23,6 +23,7 @@ def _companies():
 class NoCompanyRulesTests(unittest.TestCase):
     def test_rule_files_exist(self):
         self.assertTrue(any(path.name == "fields.py" for path in RULE_FILES))
+        self.assertTrue(any(path.name == "decide.j2" for path in RULE_FILES))
 
     def test_no_rule_file_names_a_company(self):
         hits = []

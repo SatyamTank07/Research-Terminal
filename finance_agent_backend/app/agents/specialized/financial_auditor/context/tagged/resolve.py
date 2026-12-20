@@ -42,6 +42,7 @@ class Status(Enum):
     GAP_MATHS_BROKE = "gap: maths broke"
     GAP_AMBIGUOUS = "gap: ambiguous"
     GAP_BACKUP_NOT_CONFIRMED = "gap: backup not confirmed"
+    GAP_LOW_CONFIDENCE = "gap: low confidence"  # a flagged pick the decision step could not stand behind
 
     @property
     def is_gap(self) -> bool:
