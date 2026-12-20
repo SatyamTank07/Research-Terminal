@@ -50,7 +50,8 @@ class OperatingIncomeTests(unittest.TestCase):
                          calcs=[(PRETAX, "Revenues", 1.0), (PRETAX, "exco:OtherOperatingIncomeNet", 1.0),
                                 (PRETAX, "CostsAndExpenses", -1.0),
                                 ("NetIncomeLoss", PRETAX, 1.0), ("NetIncomeLoss", "IncomeTaxExpenseBenefit", -1.0)])
-        self.assertIsNone(resolved(tree, "operating_income").value)
+        result = resolved(tree, "operating_income")  # the 25 line is never read as operating income; with no
+        self.assertEqual((value(result), result.source), (225.0, "derived"))  # operating line, pre-tax gives it
 
     def test_a_company_made_operating_income_subtotal_is_read(self):
         tree = make_tree({IS: [("Revenues", 1000), ("CostsAndExpenses", 800), ("exco:OperatingIncome", 200)]},

@@ -1,0 +1,87 @@
+"""Operating income for a statement that prints none: pre-tax income less the non-operating lines the filing's own
+calculation links put inside it, each signed by the links that lead to it."""
+
+import unittest
+
+from app.agents.specialized.financial_auditor.context.tagged.backup import backup_candidates, is_nonoperating
+from app.agents.specialized.financial_auditor.context.tagged.resolve import Status, resolve_filing
+from tests.financial_auditor.context.tagged.trees import M, PERIOD_END, make_tree
+
+PRETAX = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
+FINANCE_ARM = {("us-gaap:ProductOrServiceAxis", "us-gaap:FinancialServiceMember"): 100.0}
+
+
+def income_tree(costs=(("CostOfRevenue", 650.0), ("InterestExpense", 50.0), ("SellingGeneralAndAdministrativeExpense", 100.0)),
+                revenue_parts=(), printed_costs=800.0, revenue_members=None, extra=()):
+    """Revenue 1,000 less costs 800 plus 30 of non-operating income = 230 pre-tax; tax 50; net income 180."""
+    rows = [("Revenues", 1000.0, {"members": revenue_members or {}})]
+    rows += [(name, value, {"parent": "Revenues"}) for name, value in revenue_parts]
+    rows += [("CostsAndExpenses", printed_costs)] + [(name, value, {"parent": "CostsAndExpenses"}) for name, value in costs]
+    rows += [("NonoperatingIncomeExpense", 30.0), *extra, (PRETAX, 230.0), ("IncomeTaxExpenseBenefit", 50.0),
+             ("NetIncomeLoss", 180.0)]
+    calcs = [(PRETAX, "Revenues", 1.0), (PRETAX, "CostsAndExpenses", -1.0), (PRETAX, "NonoperatingIncomeExpense", 1.0),
+             ("NetIncomeLoss", PRETAX, 1.0), ("NetIncomeLoss", "IncomeTaxExpenseBenefit", -1.0)]
+    calcs += [("Revenues", name, 1.0) for name, _ in revenue_parts]
+    calcs += [("CostsAndExpenses", name, 1.0) for name, _ in costs]
+    return make_tree({"income_statement": rows}, calcs)
+
+
+def operating_income(tree):
+    return resolve_filing(tree, [PERIOD_END], backup_candidates)[("operating_income", PERIOD_END)]
+
+
+class DerivationTests(unittest.TestCase):
+    def test_non_operating_lines_are_taken_out_of_pre_tax_income_with_their_signs(self):
+        result = operating_income(income_tree())
+        self.assertIs(result.status, Status.PICKED)
+        self.assertEqual(result.source, "derived")
+        self.assertAlmostEqual(result.value / M, 250.0)  # 230 + 50 interest - 30 non-operating income
+        self.assertIn("removed: InterestExpense, NonoperatingIncomeExpense", result.chosen.reason)
+
+    def test_a_company_tag_named_as_non_operating_is_taken_out(self):
+        tree = income_tree(revenue_parts=(("exco:EquityMethodIncomeFromAffiliates", 40.0), ("Revenue", 960.0)))
+        self.assertAlmostEqual(operating_income(tree).value / M, 210.0)  # the affiliates' 40 is not operating
+
+    def test_a_company_tag_without_non_operating_words_stays_operating(self):
+        tree = income_tree(costs=(("exco:ProductionExpenses", 650.0), ("InterestExpense", 50.0),
+                                  ("SellingGeneralAndAdministrativeExpense", 100.0)))
+        self.assertAlmostEqual(operating_income(tree).value / M, 250.0)
+
+    def test_with_a_finance_arm_interest_expense_stays_operating(self):
+        self.assertAlmostEqual(operating_income(income_tree(revenue_members=FINANCE_ARM)).value / M, 200.0)
+
+    def test_a_subtotal_that_does_not_add_up_gives_no_value(self):
+        self.assertIsNone(operating_income(income_tree(printed_costs=900.0)).value)
+
+    def test_a_non_operating_line_without_a_value_gives_no_value(self):
+        tree = income_tree(costs=(("CostOfRevenue", 650.0), ("InterestExpense", None),
+                                  ("SellingGeneralAndAdministrativeExpense", 100.0)), printed_costs=750.0)
+        result = operating_income(tree)
+        self.assertIsNone(result.value)
+        self.assertIs(result.status, Status.NOT_REPORTED)
+
+    def test_a_printed_operating_income_line_is_never_replaced(self):
+        tree = income_tree(extra=(("OperatingIncomeLoss", 250.0),))
+        result = operating_income(tree)
+        self.assertEqual((result.value / M, result.source), (250.0, "tag"))
+
+
+class NonOperatingNameTests(unittest.TestCase):
+    def test_names(self):
+        for concept in ("us-gaap:InterestExpenseNonoperating", "us-gaap:InvestmentIncomeInterest",
+                        "us-gaap:OtherNonoperatingIncomeExpense", "exco:NonoperatingIncome",
+                        "us-gaap:IncomeLossFromEquityMethodInvestments",
+                        "us-gaap:NetPeriodicDefinedBenefitsExpenseReversalOfExpenseExcludingServiceCostComponent",
+                        "exco:InterestAndOtherFinancialCharges", "us-gaap:GainsLossesOnExtinguishmentOfDebt"):
+            self.assertTrue(is_nonoperating(concept), concept)
+        for concept in ("exco:CostsAndOperatingAndNonoperatingExpenses", "us-gaap:InterestIncomeOperating",
+                        "us-gaap:CostOfRevenue", "exco:ProductionExpenses", "us-gaap:FinancingInterestExpense"):
+            self.assertFalse(is_nonoperating(concept), concept)
+
+    def test_a_finance_arm_keeps_interest_expense_but_not_interest_income(self):
+        self.assertFalse(is_nonoperating("us-gaap:InterestExpense", finance_arm=True))
+        self.assertTrue(is_nonoperating("us-gaap:InvestmentIncomeInterest", finance_arm=True))
+
+
+if __name__ == "__main__":
+    unittest.main()
