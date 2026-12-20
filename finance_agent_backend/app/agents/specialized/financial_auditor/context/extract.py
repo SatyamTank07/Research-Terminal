@@ -52,6 +52,7 @@ REQUIRED_ANNUAL_FIELDS = [
 # Latest-year income lines the audit expects; a missing one is listed in missing_fields but does not shrink the window.
 LATEST_YEAR_FIELDS = ["operating_income", "gross_profit", "pretax_income", "income_tax_expense",
                       "depreciation_amortization", "stock_based_compensation"]
+DEBT_FIELDS = ["short_term_debt", "long_term_debt"]
 REQUIRED_BALANCE_FIELDS = ["cash_and_equivalents", "stockholders_equity"]
 SHARE_COUNT_FIELDS = ["weighted_diluted_shares", "period_end_shares_outstanding"]
 
@@ -355,7 +356,7 @@ class ExtractionResult:
         for k in keys:
             if bs.get(k) is not None:
                 record[k] = bs[k]
-        return record
+        return self._mark_unreadable_debt(record, self.fiscal_year)
 
     def to_prior_balance_sheet_input(self) -> Optional[Dict[str, Any]]:
         prior_year = self.fiscal_year - 1
@@ -369,6 +370,19 @@ class ExtractionResult:
         ]:
             if bs.get(k) is not None:
                 record[k] = bs[k]
+        return self._mark_unreadable_debt(record, prior_year)
+
+    def unreadable_debt(self, year: int) -> List[str]:
+        """Debt lines of `year` the tagged extraction could not read (a gap, not "none reported"). The names
+        extractor cannot tell the two apart, so it reports none and a missing line stays 0 as before."""
+        if self.extractor != "tagged":
+            return []
+        return [k for k in DEBT_FIELDS if self.balance.get(year, {}).get(k) is None
+                and str(self.field_provenance.get(f"FY{year}.{k}", {}).get("status", "")).startswith("gap")]
+
+    def _mark_unreadable_debt(self, record: Dict[str, Any], year: int) -> Dict[str, Any]:
+        for k in self.unreadable_debt(year):
+            record[k] = None  # unknown, not 0: total and net debt cannot be summed
         return record
 
     def to_tool_kwargs(self) -> Dict[str, Any]:

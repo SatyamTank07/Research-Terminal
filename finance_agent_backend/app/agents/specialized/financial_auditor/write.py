@@ -108,11 +108,17 @@ def code_summary(audit: Dict[str, Any]) -> str:
         + (f", against {_pct(prior['operating_margin_pct'])} in FY{prior['fiscal_year']}" if prior else "")
         + f"; revenue growth was {_pct(latest.get('revenue_growth_pct'))}."
     )
-    position = "net cash" if bs["net_cash_position"] else "net debt"
     current_ratio = solvency.get("current_ratio")
+    if bs["net_debt"] is None:
+        unreadable = ", ".join(name.replace("_", "-") for name in bs.get("unreadable_debt") or [])
+        debt = (f"Liquid cash (cash plus marketable securities) was {_money(bs['total_liquid_cash'])}; total and net "
+                f"debt are unknown because {unreadable or 'a debt line'} could not be read.")
+    else:
+        position = "net cash" if bs["net_cash_position"] else "net debt"
+        debt = (f"Liquid cash (cash plus marketable securities) was {_money(bs['total_liquid_cash'])} against total "
+                f"debt of {_money(bs['total_debt'])}, a {position} position of {_money(abs(bs['net_debt']))}.")
     balance = (
-        f"Liquid cash (cash plus marketable securities) was {_money(bs['total_liquid_cash'])} against total debt of "
-        f"{_money(bs['total_debt'])}, a {position} position of {_money(abs(bs['net_debt']))}. The current ratio is "
+        f"{debt} The current ratio is "
         f"{'n/a' if current_ratio is None else f'{current_ratio:.2f}x'}; ROIC is "
         f"{_pct(returns.get('roic_pct'))} on {returns.get('capital_basis')} capital and ROE "
         f"{_pct(returns.get('roe_pct'))}."

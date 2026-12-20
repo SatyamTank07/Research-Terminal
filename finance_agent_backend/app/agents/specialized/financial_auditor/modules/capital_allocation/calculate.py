@@ -34,13 +34,16 @@ def measure_capital_returns(
     total_debt, total_liquid = balance.total_debt, balance.total_liquid_cash
     nopat = round(latest.operating_income * (1.0 - tax_rate), 2) if latest.operating_income is not None else None
     equity = balance.stockholders_equity
-    invested_capital = round(total_debt + equity - total_liquid, 2)
-    gross_capital = total_debt + equity
+    # Unknown debt leaves invested capital (and ROIC) unknown; ROE needs no debt.
+    invested_capital = round(total_debt + equity - total_liquid, 2) if total_debt is not None else None
+    gross_capital = total_debt + equity if total_debt is not None else None
     avg_equity = equity
     capital_basis: Literal["average", "ending"] = "ending"
-    if prior_balance_sheet is not None:
+    prior_debt = (prior_balance_sheet.short_term_debt + prior_balance_sheet.long_term_debt
+                  if prior_balance_sheet is not None and prior_balance_sheet.short_term_debt is not None
+                  and prior_balance_sheet.long_term_debt is not None else None)
+    if invested_capital is not None and prior_debt is not None:
         prior_liquid = prior_balance_sheet.cash_and_equivalents + (prior_balance_sheet.marketable_securities or 0.0)
-        prior_debt = (prior_balance_sheet.short_term_debt or 0.0) + (prior_balance_sheet.long_term_debt or 0.0)
         prior_ic = prior_debt + prior_balance_sheet.stockholders_equity - prior_liquid
         if prior_ic > 0 and invested_capital > 0 and prior_balance_sheet.stockholders_equity > 0 and equity > 0:
             invested_capital = round((invested_capital + prior_ic) / 2.0, 2)
@@ -50,9 +53,9 @@ def measure_capital_returns(
 
     roic_pct = roic_gross_pct = roe_pct = None
     if equity_status == "positive_book_equity":
-        if invested_capital > 0 and nopat is not None:
+        if invested_capital is not None and invested_capital > 0 and nopat is not None:
             roic_pct = round(nopat / invested_capital * 100.0, 2)
-        if gross_capital > 0 and nopat is not None:
+        if gross_capital is not None and gross_capital > 0 and nopat is not None:
             roic_gross_pct = round(nopat / gross_capital * 100.0, 2)
         roe_pct = round(latest.net_income / avg_equity * 100.0, 2)
 

@@ -171,7 +171,7 @@ def build_audit(
         rejected_normalization_adjustments=screened["rejected"],
     )
     logger.info(
-        f"build_audit: FY{balance_sheet.fiscal_year} net debt ${result.balance_sheet.net_debt:,.2f}M | "
+        f"build_audit: FY{balance_sheet.fiscal_year} net debt {result.balance_sheet.net_debt}M | "
         f"ROIC {result.profitability_and_return_ratios.roic_pct}% | findings {len(findings)}"
     )
     return result.model_dump()

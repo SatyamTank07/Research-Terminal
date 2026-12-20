@@ -207,6 +207,11 @@ def finish(result: ExtractionResult, target_years: List[int], trees: List[Filing
     for name in ("current_assets", "current_liabilities"):
         if latest_balance.get(name) is None:
             result.missing_fields.append(f"FY{fiscal_year}.balance_sheet.{name}")
+    for name in result.unreadable_debt(fiscal_year):
+        result.missing_fields.append(f"FY{fiscal_year}.balance_sheet.{name}")
+        status = result.field_provenance.get(f"FY{fiscal_year}.{name}", {}).get("status")
+        result.warnings.append(f"FY{fiscal_year}: {name.replace('_', '-')} could not be read ({status}); total and "
+                               "net debt are unknown, not counted as $0.")
 
     for tree in trees:
         for kind in STATEMENT_KINDS:

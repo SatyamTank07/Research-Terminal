@@ -38,14 +38,24 @@ class TestInputGuards(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, "period_end_shares_outstanding"):
             BalanceSheetInput.model_validate(bs)
 
-    def test_missing_securities_and_debt_count_as_zero(self):
+    def test_missing_securities_count_as_zero_and_a_null_debt_line_is_unknown(self):
         bs = BalanceSheetInput.model_validate({**_balance(2025), "short_term_debt": None})
-        self.assertEqual((bs.marketable_securities, bs.short_term_debt, bs.long_term_debt), (0.0, 0.0, 0.0))
+        self.assertEqual((bs.marketable_securities, bs.short_term_debt, bs.long_term_debt), (0.0, None, 0.0))
 
     def test_aliases_accept_common_label_spellings(self):
         raw = {k: v for k, v in _year(2025).items() if k != "capital_expenditures"}
         year = AnnualFinancialInput.model_validate({**raw, "capex": 7.0, "sbc": 2.0})
         self.assertEqual((year.capital_expenditures, year.stock_based_compensation), (7.0, 2.0))
+
+
+class TestDebtInputs(unittest.TestCase):
+    def test_an_omitted_debt_line_is_none_reported_and_an_explicit_none_is_unknown(self):
+        base = dict(fiscal_year=2025, cash_and_equivalents=1.0, stockholders_equity=1.0, weighted_diluted_shares=1.0)
+        omitted = BalanceSheetInput(**base)
+        self.assertEqual((omitted.short_term_debt, omitted.long_term_debt), (0.0, 0.0))
+        unknown = BalanceSheetInput(**base, short_term_debt=None)
+        self.assertIsNone(unknown.short_term_debt)
+        self.assertEqual(BalanceSheetInput(**base, marketable_securities=None).marketable_securities, 0.0)
 
 
 class TestAuditWindowGuards(unittest.TestCase):

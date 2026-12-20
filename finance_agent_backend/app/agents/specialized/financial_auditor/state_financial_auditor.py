@@ -23,7 +23,7 @@ class ProfitabilityRatiosResult(BaseModel):
     tax_rate_source: str
     equity_status: str
     nopat: Optional[float] = None
-    invested_capital: float
+    invested_capital: Optional[float] = None
     capital_basis: Literal["average", "ending"]
     roic_pct: Optional[float] = Field(None, description="NOPAT / (debt + equity - liquid cash)")
     roic_on_gross_capital_pct: Optional[float] = Field(
