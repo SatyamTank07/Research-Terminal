@@ -245,6 +245,20 @@ class TestAgentLeadSynthesizer(unittest.TestCase):
         self.assertIn("| Stock-based comp. | N/A | N/A | N/A |", md)
 
 
+    def test_16_a_derived_operating_income_is_labelled_in_the_audit(self):
+        audit = mock_audit()
+        audit.data_quality.field_provenance["FY2025.operating_income"] = {
+            "status": "picked", "derived": "derived from pre-tax income (removed: InterestExpense)"}
+        report = self._synth(failing_llm(), business_moat=mock_moat(), financial_audit=audit,
+                             forecast=mock_forecast(), dcf_valuation=mock_dcf(), risk_audit=mock_risk())
+        md = report.full_markdown_report
+        self.assertIn("| Operating income (derived from pre-tax income) |", md)
+        self.assertIn("operating income not printed, FY2025: derived from pre-tax income (removed: InterestExpense)",
+                      md)
+        plain = self._synth(failing_llm(), business_moat=mock_moat(), financial_audit=mock_audit(),
+                            forecast=mock_forecast(), dcf_valuation=mock_dcf(), risk_audit=mock_risk())
+        self.assertIn("| Operating income |", plain.full_markdown_report)
+
     def test_15_unknown_net_debt_reports_enterprise_value_only(self):
         audit = mock_audit()
         audit.balance_sheet = audit.balance_sheet.model_copy(update={

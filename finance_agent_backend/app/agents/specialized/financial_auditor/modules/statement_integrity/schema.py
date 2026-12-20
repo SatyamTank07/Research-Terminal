@@ -48,6 +48,14 @@ class AuditDataQuality(BaseModel):
     )
     warnings: List[str] = Field(default_factory=list)
 
+    def derived_notes(self, field: str) -> List[str]:
+        """'FY<year>: how it was computed' for each year whose value of `field` was derived, not printed."""
+        notes = []
+        for key, entry in sorted(self.field_provenance.items()):
+            if key.endswith(f".{field}") and entry.get("derived"):
+                notes.append(f"{key.split('.', 1)[0]}: {entry['derived']}")
+        return notes
+
 
 class InputCorrection(BaseModel):
     """A cited override of one deterministically extracted line item."""

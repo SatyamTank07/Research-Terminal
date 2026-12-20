@@ -202,8 +202,20 @@ def _operating_from_pretax(tree: FilingTree, period: str) -> List[Candidate]:
     pretax_fact = pretax[0].facts[0]
     value = pretax_fact.value - sum(sign * fact.value for sign, fact in removed)
     names = ", ".join(local(fact.concept) for _, fact in removed) or "none"
+    reason = f"derived from pre-tax income (removed: {names})"
+    if _equity_income_elsewhere(tree, [fact for _, fact in removed]):
+        reason += ("; the filing reports equity-method income that is not a line of its own here, so it may still be "
+                   "inside operating income")
     return [from_facts("operating_income", [pretax_fact] + [fact for _, fact in removed], value, Source.DERIVED,
-                       f"derived from pre-tax income (removed: {names})")]
+                       reason)]
+
+
+def _equity_income_elsewhere(tree: FilingTree, removed: Sequence[TreeFact]) -> bool:
+    """The filing tags equity-method income (or its cash-flow adjustment) but none of the removed lines is it."""
+    if any("EquityMethod" in local(fact.concept) for fact in removed):
+        return False
+    return any("EquityMethod" in local(concept) and "Income" in local(concept) and "Before" not in local(concept)
+               for concept in tree.facts_by_concept)
 
 
 def _adds_up(statement: Role, line, period: str) -> bool:

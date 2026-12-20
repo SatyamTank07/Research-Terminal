@@ -60,6 +60,21 @@ class DerivationTests(unittest.TestCase):
         self.assertIsNone(result.value)
         self.assertIs(result.status, Status.NOT_REPORTED)
 
+    def test_equity_income_the_filing_reports_but_not_as_a_line_here_gets_a_caveat(self):
+        tree = income_tree(extra=(("IncomeLossFromEquityMethodInvestmentsNetOfDividendsOrDistributions", 5.0,
+                                   {"duration": True}),))
+        self.assertIn("may still be inside operating income", operating_income(tree).chosen.reason)
+        self.assertNotIn("may still be", operating_income(income_tree()).chosen.reason)
+        removed_here = income_tree(revenue_parts=(("exco:EquityMethodIncomeFromAffiliates", 40.0), ("Revenue", 960.0)))
+        self.assertNotIn("may still be", operating_income(removed_here).chosen.reason)
+
+    def test_the_provenance_says_how_it_was_derived(self):
+        from app.agents.specialized.financial_auditor.context.tagged.adapter import _provenance
+        tree = income_tree()
+        entry = _provenance(operating_income(tree), "income_statement", 2031, tree)
+        self.assertEqual(entry["derived"], "derived from pre-tax income (removed: InterestExpense, "
+                                           "NonoperatingIncomeExpense)")
+
     def test_a_printed_operating_income_line_is_never_replaced(self):
         tree = income_tree(extra=(("OperatingIncomeLoss", 250.0),))
         result = operating_income(tree)
