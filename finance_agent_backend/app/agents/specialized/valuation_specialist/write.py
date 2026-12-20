@@ -43,12 +43,22 @@ def write_valuation_summary(build: ValuationBuild, complete: Callable[[str], str
 def summarize_from_template(v: ValuationBuild) -> str:
     """Deterministic commentary used when the LLM call fails or returns too little."""
     w = v.wacc_audit
-    paragraphs = [
+    enterprise = (
         f"Valuation bridge: the base-case DCF implies an enterprise value of ${v.enterprise_value:,.0f}M, "
         f"of which {v.terminal_value_pct_of_ev:.1f}% comes from the terminal value "
         f"({v.terminal_method.replace('_', ' ')}, {v.terminal_growth_rate * 100:.1f}% perpetual growth). "
-        f"After net debt of ${v.net_debt:,.0f}M and noncontrolling interests of ${v.noncontrolling_interests:,.0f}M, "
-        f"equity value is ${v.equity_value:,.0f}M, or ${v.implied_fair_value_per_share:.2f} per share.",
+    )
+    if v.implied_fair_value_per_share is None:
+        enterprise += ("Net debt is unknown because a debt line could not be read, so no equity value, per-share "
+                       "value or stance is stated.")
+    else:
+        enterprise += (
+            f"After net debt of ${v.net_debt:,.0f}M and noncontrolling interests of "
+            f"${v.noncontrolling_interests:,.0f}M, equity value is ${v.equity_value:,.0f}M, or "
+            f"${v.implied_fair_value_per_share:.2f} per share."
+        )
+    paragraphs = [
+        enterprise,
         f"Hurdle rate: the applied discount rate is {w.wacc_pct:.2f}% ({w.wacc_source.replace('_', ' ')}); "
         f"CAPM cost of equity is {w.cost_of_equity_pct:.2f}% (beta {w.beta:.2f}, Rf {w.risk_free_rate_pct:.2f}%, "
         f"ERP {w.equity_risk_premium_pct:.2f}%) and after-tax cost of debt is {w.cost_of_debt_after_tax_pct:.2f}% "
@@ -61,13 +71,14 @@ def summarize_from_template(v: ValuationBuild) -> str:
             f"bull ${v.bull_fair_value:.2f}; probability-weighted ${v.probability_weighted_fair_value:.2f}. "
             f"The {grids} bracket the base case."
         )
-    if v.current_share_price is not None:
-        paragraphs.append(
-            f"Margin of safety: against a ${v.current_share_price:.2f} share price the base case implies "
-            f"{v.upside_downside_pct:+.1f}% ({v.valuation_stance}). Reverse DCF: {v.reverse_dcf_summary}"
-        )
-    else:
-        paragraphs.append("Margin of safety: no market price was available, so no upside or stance is stated.")
+    if v.implied_fair_value_per_share is not None:  # no margin of safety without a per-share value
+        if v.current_share_price is not None:
+            paragraphs.append(
+                f"Margin of safety: against a ${v.current_share_price:.2f} share price the base case implies "
+                f"{v.upside_downside_pct:+.1f}% ({v.valuation_stance}). Reverse DCF: {v.reverse_dcf_summary}"
+            )
+        else:
+            paragraphs.append("Margin of safety: no market price was available, so no upside or stance is stated.")
     if v.data_quality.warnings:
         paragraphs.append("Caveats: " + " ".join(v.data_quality.warnings))
     return "\n\n".join(paragraphs)

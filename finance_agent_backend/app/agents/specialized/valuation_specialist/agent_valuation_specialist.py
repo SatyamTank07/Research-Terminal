@@ -6,6 +6,7 @@ is code-built; the write step makes the one tool-free LLM call for the commentar
 """
 
 import logging
+import dataclasses
 from datetime import date
 from typing import Any, List, Optional
 
@@ -14,7 +15,7 @@ from app.agents.shared.llm_call import complete_once
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.financial_auditor.state_financial_auditor import FinancialAuditOutput
 from app.agents.specialized.forecasting_analyst.state_forecasting_analyst import ForecastOutput
-from app.agents.specialized.valuation_specialist.assemble import assemble_valuation
+from app.agents.specialized.valuation_specialist.assemble import assemble_enterprise_value_only, assemble_valuation
 from app.agents.specialized.valuation_specialist.context import MarketInputs, balance_sheet_date, market_inputs
 from app.agents.specialized.valuation_specialist.modules import (
     cost_of_capital,
@@ -25,7 +26,7 @@ from app.agents.specialized.valuation_specialist.modules import (
     valuation_stance,
 )
 from app.agents.specialized.valuation_specialist.state_valuation_specialist import DCFValuationOutput, ValuationBuild
-from app.agents.specialized.valuation_specialist.write import write_valuation_summary
+from app.agents.specialized.valuation_specialist.write import summarize_from_template, write_valuation_summary
 from app.services.ai_gateway import DEFAULT_CHAT_MODEL
 
 
@@ -52,11 +53,21 @@ def build_valuation(
     capital = cost_of_capital.estimate_cost_of_capital(
         cost_of_capital.gather_capital_inputs(financial_audit, market, wacc_override)
     )
-    intrinsic = intrinsic_value.estimate_intrinsic_value(
-        intrinsic_value.gather_intrinsic_value_inputs(financial_audit, forecast, market, valuation_date, balance_sheet_date),
-        capital,
-        terminal_growth_rate,
-    )
+    value_inputs = intrinsic_value.gather_intrinsic_value_inputs(
+        financial_audit, forecast, market, valuation_date, balance_sheet_date)
+    debt_unknown = financial_audit.balance_sheet.net_debt is None
+    if debt_unknown:  # the enterprise value does not depend on net debt; the bridge built on this 0 is dropped
+        value_inputs = dataclasses.replace(value_inputs, net_debt=0.0)
+    intrinsic = intrinsic_value.estimate_intrinsic_value(value_inputs, capital, terminal_growth_rate)
+    if debt_unknown:
+        build = assemble_enterprise_value_only(
+            ticker=ticker, fiscal_year=fiscal_year, valuation_date=valuation_date,
+            terminal_growth_rate=terminal_growth_rate, market=market, price=price, capital=capital,
+            intrinsic=intrinsic, unreadable_debt=financial_audit.balance_sheet.unreadable_debt,
+        )
+        logger.info(f"build_valuation {build.ticker} FY{fiscal_year}: net debt unknown; enterprise value "
+                    f"${build.enterprise_value:,.0f}M only at WACC {capital.wacc_audit.wacc_pct:.2f}%")
+        return build
     scenarios = scenario_values.value_scenarios(forecast, intrinsic, capital, price)
     implied = market_implied_expectations.solve_market_implied_expectations(forecast, intrinsic, capital, price)
     grids = sensitivity.build_sensitivity_grids(intrinsic.dcf)
@@ -111,7 +122,10 @@ class ValuationSpecialistAgent:
             balance_sheet_date=balance_sheet_date,
         )
 
-        summary, source = write_valuation_summary(build, lambda prompt: self._run_commentary_llm(prompt, callbacks))
+        if build.implied_fair_value_per_share is None:  # enterprise value only: nothing for the commentary call
+            summary, source = summarize_from_template(build), "template"
+        else:
+            summary, source = write_valuation_summary(build, lambda prompt: self._run_commentary_llm(prompt, callbacks))
         return DCFValuationOutput(**build.model_dump(), valuation_summary=summary, commentary_source=source)
 
     def _run_commentary_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
@@ -150,11 +164,11 @@ def value_equity(run: RunContext, upstream: Upstream) -> DCFValuationOutput:
 def summarize_valuation(val: Optional[DCFValuationOutput]) -> StatusLine:
     if val is None:
         return "Valuation unavailable", None
-    message = (
-        f"Discounted at {val.wacc_audit.wacc_pct:.2f}% "
-        f"({'user override' if val.wacc_audit.wacc_source == 'user_override' else 'CAPM WACC'}); "
-        f"base-case DCF fair value ${val.implied_fair_value_per_share:.2f}/share"
-    )
+    rate = (f"Discounted at {val.wacc_audit.wacc_pct:.2f}% "
+            f"({'user override' if val.wacc_audit.wacc_source == 'user_override' else 'CAPM WACC'}); ")
+    if val.implied_fair_value_per_share is None:
+        return rate + f"enterprise value ${val.enterprise_value:,.0f}M (net debt unknown: no per-share value)", None
+    message = rate + f"base-case DCF fair value ${val.implied_fair_value_per_share:.2f}/share"
     if val.bear_fair_value is not None and val.bull_fair_value is not None:
         message += f" (bear ${val.bear_fair_value:.2f} - bull ${val.bull_fair_value:.2f})"
     return message, None

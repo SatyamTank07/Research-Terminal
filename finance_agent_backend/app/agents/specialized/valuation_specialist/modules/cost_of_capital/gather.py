@@ -43,11 +43,25 @@ def gather_capital_inputs(
         else:
             warnings.append("No market price and non-positive book equity: WACC weighted 100% equity.")
 
+    # Debt the audit could not read sets no weight of its own: last year's printed total stands in (debt moves
+    # slowly), else the firm is weighted as all equity. Only the discount rate uses it, never the equity bridge.
+    total_debt, total_debt_source = bs.total_debt, "10-K balance sheet"
+    if total_debt is None:
+        unreadable = ", ".join(name.replace("_", "-") for name in bs.unreadable_debt) or "a debt line"
+        if bs.prior_total_debt is not None:
+            total_debt, total_debt_source = bs.prior_total_debt, "prior-year 10-K balance sheet (latest unreadable)"
+            warnings.append(f"Latest total debt is unknown ({unreadable} could not be read); the WACC debt weight "
+                            f"uses the prior year's total debt of ${total_debt:,.1f}M.")
+        else:
+            total_debt, total_debt_source = 0.0, "unknown: weighted as all equity"
+            warnings.append(f"Total debt is unknown ({unreadable} could not be read) with no prior-year total; "
+                            "the WACC is weighted 100% equity, which overstates it for a leveraged firm.")
+
     return CostOfCapitalInputs(
         beta=beta,
         beta_source=beta_source,
         apply_blume_adjustment=blume,
-        total_debt=bs.total_debt,
+        total_debt=total_debt,
         prior_total_debt=bs.prior_total_debt,
         interest_expense=latest.interest_expense,
         equity_value=equity_value,
@@ -59,4 +73,5 @@ def gather_capital_inputs(
         marginal_tax_rate=marginal_tax_rate,
         wacc_override=wacc_override,
         warnings=tuple(warnings),
+        total_debt_source=total_debt_source,
     )

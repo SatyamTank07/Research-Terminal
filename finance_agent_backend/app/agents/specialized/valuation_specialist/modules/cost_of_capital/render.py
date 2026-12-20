@@ -30,7 +30,7 @@ def render_wacc_build_up(c: WACCComponents) -> str:
         f"| **Tax Rate ($t$)** | {c.tax_rate*100:.2f}% | Normalized forecast tax rate |",
         f"| **After-Tax Cost of Debt** | **{c.cost_of_debt_after_tax*100:.2f}%** | $K_d \\times (1 - t)$ |",
         f"| **Equity Value ($E$)** | {e_cell} | {equity_desc} |",
-        f"| **Gross Total Debt ($D$)** | ${c.total_debt:,.1f}M | 10-K balance sheet |",
+        f"| **Gross Total Debt ($D$)** | ${c.total_debt:,.1f}M | {c.total_debt_source} |",
         f"| **Equity Weight ($W_e$)** | {c.equity_weight*100:.2f}% | $E / (E + D)$ |",
         f"| **Debt Weight ($W_d$)** | {c.debt_weight*100:.2f}% | $D / (E + D)$ |",
         f"| **CAPM Blended WACC** | {c.capm_wacc*100:.2f}% | $(W_e \\times K_e) + (W_d \\times K_d \\times (1 - t))$ |",

@@ -20,6 +20,16 @@ from tests.forecast_fixtures import (
 
 
 class TestForecastBaseline(unittest.TestCase):
+    def test_unknown_debt_leaves_no_base_roic_and_the_default_ronic(self):
+        audit = make_aapl_audit()
+        audit = audit.model_copy(update={"balance_sheet": audit.balance_sheet.model_copy(
+            update={"total_debt": None, "net_debt": None, "unreadable_debt": ["long_term_debt"]})})
+        b = build_forecast_baseline(audit)
+        self.assertIsNone(b.base_invested_capital)
+        self.assertIsNone(b.base_roic)
+        self.assertEqual(b.steady_state_ronic, STEADY_STATE_RONIC_DEFAULT)
+        self.assertIn("Total debt is unknown", " ".join(b.warnings))
+
     def test_converts_auditor_percentages_once(self):
         b = build_forecast_baseline(make_aapl_audit())
         self.assertEqual(b.base_year, 2025)

@@ -27,7 +27,7 @@ _{{ what }} is unavailable for this report.{% for note in notes %} {{ note }}{% 
 {% endif %}
 | Current Share Price{{ cite.market("price") }} | {{ per_share(val.current_share_price) }}{% if val.current_share_price is not none %} ({{ val.data_quality.share_price_source }}){% endif %} |
 | Base-Case Upside / Downside | {{ pct(val.upside_downside_pct, "{:+.1f}%") }} |
-| Valuation Stance | {{ val.valuation_stance or "Not stated (no market price)" }} |
+| Valuation Stance | {{ val.valuation_stance or ("Not stated (net debt unknown)" if val.implied_fair_value_per_share is none else "Not stated (no market price)") }} |
 {% if val.market_implied_growth_pct is not none %}
 | Market-Implied Revenue Growth (reverse DCF) | {{ pct(val.market_implied_growth_pct, "{:.1f}%") }} |
 {% endif %}

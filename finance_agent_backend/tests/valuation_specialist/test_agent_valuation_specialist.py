@@ -288,6 +288,59 @@ class TestBuildValuationEdges(unittest.TestCase):
 
 
 
+def _debt_unknown(audit, prior_total_debt=None):
+    """The audit with its short-term debt unreadable: total and net debt unknown."""
+    bs = audit.balance_sheet.model_copy(update={
+        "short_term_debt": None, "total_debt": None, "net_debt": None, "net_cash_position": None,
+        "unreadable_debt": ["short_term_debt"], "prior_total_debt": prior_total_debt})
+    return audit.model_copy(update={"balance_sheet": bs})
+
+
+class TestUnknownNetDebt(unittest.TestCase):
+    def test_enterprise_value_only_with_the_reason(self):
+        known = _value(_indebted_audit(), make_forecast_output(), make_market())
+        build = _value(_debt_unknown(_indebted_audit(), prior_total_debt=20000.0), make_forecast_output(),
+                       make_market())
+
+        self.assertAlmostEqual(build.enterprise_value, known.enterprise_value, places=2)  # same debt weight
+        for field in ("net_debt", "equity_value", "implied_fair_value_per_share", "upside_downside_pct",
+                      "valuation_stance", "bear_fair_value", "bull_fair_value", "probability_weighted_fair_value",
+                      "market_implied_growth_pct", "market_implied_wacc_pct"):
+            self.assertIsNone(getattr(build, field), field)
+        self.assertEqual(build.scenario_valuations, [])
+        self.assertEqual((build.sensitivity_matrix_markdown, build.ronic_sensitivity_matrix_markdown), ("", ""))
+        self.assertEqual(build.reverse_dcf_status, "debt_unknown")
+        self.assertIn("short-term-debt could not be read", build.equity_bridge_markdown)
+        self.assertIn("no per-share fair value", " ".join(build.data_quality.warnings))
+
+    def test_the_prior_year_total_debt_sets_the_debt_weight(self):
+        build = _value(_debt_unknown(_indebted_audit(), prior_total_debt=15000.0), make_forecast_output(),
+                       make_market())
+        self.assertEqual(build.wacc_audit.total_debt, 15000.0)
+        self.assertIn("prior-year 10-K balance sheet", build.wacc_audit.formula_breakdown_markdown)
+        self.assertIn("uses the prior year's total debt of $15,000.0M", " ".join(build.data_quality.warnings))
+
+    def test_without_a_prior_year_total_the_firm_is_weighted_as_all_equity(self):
+        build = _value(_debt_unknown(_indebted_audit()), make_forecast_output(), make_market())
+        self.assertEqual(build.wacc_audit.debt_weight_pct, 0.0)
+        self.assertEqual(build.wacc_audit.wacc_pct, build.wacc_audit.cost_of_equity_pct)
+        self.assertIn("weighted 100% equity", " ".join(build.data_quality.warnings))
+
+    def test_no_commentary_call_and_the_template_states_the_reason(self):
+        agent = ValuationSpecialistAgent()
+        with patch.object(agent, "_run_commentary_llm") as llm:
+            out = agent.value("IND", 2025, _debt_unknown(_indebted_audit(), 20000.0), make_forecast_output(),
+                              make_market(), terminal_growth_rate=0.025, valuation_date=VALUATION_DATE,
+                              balance_sheet_date=AAPL_BALANCE_SHEET_DATE)
+        llm.assert_not_called()
+        self.assertEqual(out.commentary_source, "template")
+        self.assertIn("Net debt is unknown", out.valuation_summary)
+        self.assertNotIn("Margin of safety", out.valuation_summary)
+        from app.agents.specialized.valuation_specialist import AGENT
+        message, _ = AGENT.milestone(out)
+        self.assertIn("net debt unknown: no per-share value", message)
+
+
 class TestCommentaryCallSettings(unittest.TestCase):
     def test_commentary_call_has_system_prompt_cap_and_five_retries(self):
         from app.agents.specialized.valuation_specialist.agent_valuation_specialist import COMMENTARY_MAX_TOKENS
@@ -301,7 +354,7 @@ class TestCommentaryCallSettings(unittest.TestCase):
 
 
 REVERSE_STATUSES = {
-    "solved", "price_above_range", "price_below_range", "no_solution", "price_unavailable",
+    "solved", "price_above_range", "price_below_range", "no_solution", "price_unavailable", "debt_unknown",
 }
 
 

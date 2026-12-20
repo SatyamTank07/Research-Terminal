@@ -3,7 +3,8 @@
 from dataclasses import dataclass
 from typing import Literal, Optional, Tuple
 
-ReverseDCFStatus = Literal["solved", "price_above_range", "price_below_range", "no_solution", "price_unavailable"]
+ReverseDCFStatus = Literal["solved", "price_above_range", "price_below_range", "no_solution", "price_unavailable",
+                          "debt_unknown"]
 
 
 @dataclass(frozen=True)

@@ -77,6 +77,7 @@ class WACCComponents:
     capm_wacc: float
     wacc: float
     wacc_source: WACCSource
+    total_debt_source: str = "10-K balance sheet"
 
 
 @dataclass(frozen=True)
@@ -98,6 +99,7 @@ class CostOfCapitalInputs:
     marginal_tax_rate: float
     wacc_override: Optional[float]
     warnings: Tuple[str, ...]
+    total_debt_source: str = "10-K balance sheet"
 
 
 @dataclass(frozen=True)
