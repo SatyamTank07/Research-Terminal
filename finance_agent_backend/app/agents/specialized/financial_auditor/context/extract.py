@@ -297,6 +297,7 @@ class ExtractionResult:
     """Deterministically extracted audit inputs with provenance, missing fields and cross-filing differences."""
 
     fiscal_year: int
+    extractor: str = "names"  # "tagged" when read from the filing's iXBRL facts (context/tagged)
     years: List[int] = field(default_factory=list)
     annual: Dict[int, Dict[str, float]] = field(default_factory=dict)
     balance: Dict[int, Dict[str, float]] = field(default_factory=dict)

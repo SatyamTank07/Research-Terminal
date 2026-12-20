@@ -1,8 +1,9 @@
 """Tagged extraction: the Auditor's fields read from the filing's own iXBRL facts (tags, position, maths, backup).
 
-Built beside the names extractor (`context/extract.py`); the Auditor is not wired to it yet. `extract_tagged` gives the
-same `ExtractionResult`, each field a value or a visible gap with its reason in `field_provenance`. `layers=4` is
-tags, position, maths and backup; `layers=6` adds the confidence call and the decision on flagged picks (`review.py`).
+The Auditor's first choice; the names extractor (`context/extract.py`) reads a filing without iXBRL facts.
+`extract_tagged` gives the same `ExtractionResult`, each field a value or a visible gap with its reason in
+`field_provenance`. `layers=4` is tags, position, maths and backup; `layers=6` adds the confidence call and the
+decision on flagged picks (`review.py`).
 """
 
 from pathlib import Path
@@ -38,7 +39,7 @@ def extract_tagged(ticker: str, fiscal_year: int, target_years: Optional[List[in
     overrides = {name: value for name, value in (("client", client), ("llm", llm)) if value is not None}
     target_years = sorted(target_years or [fiscal_year - 2, fiscal_year - 1, fiscal_year])
     wanted = set(target_years) | {fiscal_year - 1}
-    result = ExtractionResult(fiscal_year=fiscal_year)
+    result = ExtractionResult(fiscal_year=fiscal_year, extractor="tagged")
     printed: Dict[str, Set[int]] = {}
     trees, unprinted = [], []
     for filing_year in range(fiscal_year, fiscal_year - OLDER_FILINGS - 1, -1):

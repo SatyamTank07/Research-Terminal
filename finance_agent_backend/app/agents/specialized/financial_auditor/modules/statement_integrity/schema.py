@@ -27,6 +27,9 @@ class AuditDataQuality(BaseModel):
     extraction_mode: ExtractionMode = Field(
         ..., description="deterministic = Python-parsed statements; llm_fallback = LLM-transcribed inputs"
     )
+    extractor: Optional[Literal["tagged", "names"]] = Field(
+        None, description="tagged = read from the filing's iXBRL facts; names = matched by printed row names"
+    )
     completeness_score: Optional[float] = Field(
         None, description="Share of institutionally expected latest-year line items that were found (0-1)"
     )

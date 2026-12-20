@@ -48,6 +48,7 @@ from app.agents.specialized.financial_auditor.context import (
     resolve_audit_window,
     validate_audit_inputs,
 )
+from app.agents.specialized.financial_auditor.context.tagged import extract_tagged
 from app.agents.specialized.financial_auditor.findings import rank_findings
 from app.agents.specialized.financial_auditor.judge import (
     AuditProposal,
@@ -101,6 +102,8 @@ logger = logging.getLogger("finance_agent.agents.financial_auditor")
 
 LLM_MAX_RETRIES = 5
 JUDGE_FAILED_NOTE = "The judge call failed; the audit is the baseline without corrections or one-off adjustments."
+# The tagged extractor with all six layers: tags, position, maths, backup, confidence and the decision on flagged picks.
+TAGGED_LAYERS = 6
 
 
 def build_audit(
@@ -358,6 +361,11 @@ class FinancialAuditorAgent:
         fiscal_year: int,
         target_years: List[int],
     ) -> Tuple[Optional[ExtractionResult], Optional[StatementIntegrity]]:
+        """The tagged extraction when the target filing's iXBRL facts can be read, else the names extractor over the
+        fetched tables for the whole filing (the two are never mixed field by field)."""
+        tagged = FinancialAuditorAgent._extract_tagged(ticker, fiscal_year, target_years)
+        if tagged is not None:
+            return tagged, assess_statement_integrity(tagged)
         if not tables.get("income_statement"):
             return None, None
         try:
@@ -369,6 +377,20 @@ class FinancialAuditorAgent:
         except Exception as e:
             logger.warning(f"Statement extraction failed for {ticker} FY{fiscal_year}: {e}")
             return None, None
+
+    @staticmethod
+    def _extract_tagged(ticker: str, fiscal_year: int, target_years: List[int]) -> Optional[ExtractionResult]:
+        """The tagged extraction, or None when the target filing has no readable tree (no iXBRL facts or links) or
+        the extraction fails: a window read only from older filings is not this filing's audit."""
+        try:
+            result = extract_tagged(ticker, fiscal_year, target_years, layers=TAGGED_LAYERS)
+        except Exception as e:
+            logger.warning(f"Tagged extraction failed for {ticker} FY{fiscal_year}: {e!r}; names extractor used.")
+            return None
+        if not any(p.get("filing_year") == fiscal_year for p in result.field_provenance.values()):
+            logger.info(f"No tagged facts for {ticker} FY{fiscal_year}; names extractor used.")
+            return None
+        return result
 
     @staticmethod
     def _deterministic_baseline(
