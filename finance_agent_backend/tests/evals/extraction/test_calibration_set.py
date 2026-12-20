@@ -1,5 +1,5 @@
 """The calibration question set: right examples from tagged picks that match the key, wrong ones from the resolver's
-rejected candidates and the names extractor's real mistakes."""
+rejected candidates, the names extractor's real mistakes and the printed rows near our line."""
 
 import unittest
 
@@ -40,9 +40,17 @@ class CalibrationSetTests(unittest.TestCase):
         self.assertEqual(chosen(wrong[0]).value, 990e6)
         self.assertIn(1000e6, [o.value for o in wrong[0].options.options])
 
-    def test_a_neighbouring_row_alone_is_not_a_wrong_example(self):
+    def test_a_neighbouring_row_off_the_key_is_a_neighbour_wrong_example(self):
         found, _ = examples(make_tree({IS: [("Revenues", 1000), ("CostOfRevenue", 600)]}), {"revenue": 1000.0})
-        self.assertEqual([e.kind for e in found], ["pick"])
+        self.assertEqual([e.kind for e in found], ["pick", "neighbour"])
+        self.assertFalse(found[1].right)
+        self.assertEqual(chosen(found[1]).value, 600e6)
+        self.assertIn(1000e6, [o.value for o in found[1].options.options])
+
+    def test_a_row_already_a_real_mistake_is_not_counted_again_as_a_neighbour(self):
+        found, _ = examples(revenue_tree(), {"revenue": 1000.0}, {"revenue": (600.0, "Cost of sales")})
+        kinds = sorted(e.kind for e in found if not e.right)
+        self.assertEqual(kinds, ["names", "rejected"])  # the 600 row is the names mistake, not also a neighbour
 
     def test_a_names_mistake_is_a_wrong_example_labelled_with_its_row(self):
         tree = make_tree({IS: [("Revenues", 1000), ("CostOfRevenue", 600)]})
@@ -55,7 +63,7 @@ class CalibrationSetTests(unittest.TestCase):
 
     def test_a_names_mistake_equal_to_an_existing_option_reuses_it(self):
         found, _ = examples(revenue_tree(), {"revenue": 1000.0}, {"revenue": (990.0, "Sales, net")})
-        wrong = [e for e in found if not e.right]
+        wrong = [e for e in found if e.kind in ("rejected", "names")]
         self.assertEqual(len(wrong), 1)  # the rejected 990 and the names 990 are one wrong example
 
     def test_a_names_mistake_with_no_row_label_is_skipped_and_counted(self):

@@ -4,7 +4,10 @@ For every graded field of an eval or dev filing whose tagged pick matches the re
 - one right example ("pick"): the question as production asks it, read at our pick;
 - one wrong example per rejected candidate off the key ("rejected"): the same question, read at that candidate;
 - one wrong example for the names extractor's value when it is off the key ("names"): its value is an option (an
-  existing one when equal, else added before "none" with the printed row it came from; no row label, skipped).
+  existing one when equal, else added before "none" with the printed row it came from; no row label, skipped);
+- one wrong example per remaining option off the key ("neighbour"): a printed row near our line, read as if we had
+  picked it. Real mistakes are rare, so these stand in for the commonest one (the row next door); the real ones
+  ("rejected", "names") stay a kind of their own, so the report can score them apart.
 
 A field whose pick misses the key gives no example: the right answer must be among the options. Fields the key grades
 as a sum of several extraction keys (total debt) are skipped, since the key cannot say which part is right. Options keep
@@ -41,7 +44,7 @@ class Example:
     period: str
     options: FieldOptions  # `ours_id` is the option this example reads
     right: bool
-    kind: str  # pick | rejected | names
+    kind: str  # pick | rejected | names | neighbour
 
 
 def graded_fields() -> Dict[str, str]:
@@ -99,22 +102,28 @@ def examples_for(ticker: str, fiscal_year: int, tree: FilingTree, period: str,
                 used.add(option.id)
 
         names_value, label = names.get(field, (None, ""))
-        if names_value is None or _right(names_value, key_value):
-            continue
-        same = next((o for o in options.options if not o.is_none and _right(o.value / MILLION, names_value)
-                     and not _right(o.value / MILLION, key_value)), None)
-        if same is not None:
-            if same.id not in used:
+        if names_value is not None and not _right(names_value, key_value):
+            same = next((o for o in options.options if not o.is_none and _right(o.value / MILLION, names_value)
+                         and not _right(o.value / MILLION, key_value)), None)
+            if same is not None:
+                if same.id not in used:
+                    examples.append(Example(ticker, fiscal_year, field, period,
+                                            replace(options, ours_id=same.id), False, "names"))
+                    used.add(same.id)
+            elif not label:
+                skipped["names without a row label"] += 1
+            else:
+                with_names = _with_names_option(options, names_value, label)
+                added = with_names.options[-2].id
                 examples.append(Example(ticker, fiscal_year, field, period,
-                                        replace(options, ours_id=same.id), False, "names"))
-            continue
-        if not label:
-            skipped["names without a row label"] += 1
-            continue
-        with_names = _with_names_option(options, names_value, label)
-        added = with_names.options[-2].id
-        examples.append(Example(ticker, fiscal_year, field, period,
-                                replace(with_names, ours_id=added), False, "names"))
+                                        replace(with_names, ours_id=added), False, "names"))
+
+        for option in options.options:
+            if (option.is_ours or option.is_none or option.id in used
+                    or _right(option.value / MILLION, key_value)):
+                continue
+            examples.append(Example(ticker, fiscal_year, field, period,
+                                    replace(options, ours_id=option.id), False, "neighbour"))
     return examples, skipped
 
 
