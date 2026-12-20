@@ -1,5 +1,6 @@
 {# Verified Financial Auditor tables, shared by the synthesizer prompt context and the code-assembled report. #}
 {% macro n(v, f="{:,.1f}") %}{{ f.format(v) if v is not none else "N/A" }}{% endmacro %}
+{% macro m(v) %}{{ ("$" ~ "{:,.1f}".format(v) ~ "M") if v is not none else "N/A" }}{% endmacro %}
 {% macro row(label, items, attr, f="{:,.1f}") %}| {{ label }}{% if cite is defined %}{{ cite.row(attr, items) }}{% endif %} |{% for it in items %} {{ n(it[attr], f) }} |{% endfor %}{{ "\n" }}{% endmacro %}
 {% macro fe(attr, year) %}{% if cite is defined %}{{ cite.field(attr, year) }}{% endif %}{% endmacro %}
 {% macro header(items) %}| Metric |{% for it in items %} FY{{ it.fiscal_year }} |{% endfor %}{{ "\n" }}| :--- |{% for it in items %} ---: |{% endfor %}{{ "\n" }}{% endmacro %}
@@ -19,15 +20,15 @@
 {% macro table_e(fa) %}{% set bs = fa.balance_sheet %}{% set pr = fa.profitability_and_return_ratios %}{% set sv = fa.solvency_and_liquidity_ratios %}
 | Metric | Value |
 | :--- | ---: |
-| Cash & equivalents{{ fe("cash_and_equivalents", bs.fiscal_year) }} | ${{ n(bs.cash_and_equivalents) }}M |
-| Marketable securities{{ fe("marketable_securities", bs.fiscal_year) }} | ${{ n(bs.marketable_securities) }}M |
-| Total liquid cash{{ fe("total_liquid_cash", bs.fiscal_year) }} | ${{ n(bs.total_liquid_cash) }}M |
-| Total debt{{ fe("total_debt", bs.fiscal_year) }} | ${{ n(bs.total_debt) }}M |
-| Net debt (negative = net cash){{ fe("net_debt", bs.fiscal_year) }} | ${{ n(bs.net_debt) }}M |
-| Stockholders' equity{{ fe("stockholders_equity", bs.fiscal_year) }} | ${{ n(bs.stockholders_equity) }}M |
+| Cash & equivalents{{ fe("cash_and_equivalents", bs.fiscal_year) }} | {{ m(bs.cash_and_equivalents) }} |
+| Marketable securities{{ fe("marketable_securities", bs.fiscal_year) }} | {{ m(bs.marketable_securities) }} |
+| Total liquid cash{{ fe("total_liquid_cash", bs.fiscal_year) }} | {{ m(bs.total_liquid_cash) }} |
+| Total debt{{ fe("total_debt", bs.fiscal_year) }} | {{ m(bs.total_debt) }} |
+| Net debt (negative = net cash){{ fe("net_debt", bs.fiscal_year) }} | {{ m(bs.net_debt) }} |
+| Stockholders' equity{{ fe("stockholders_equity", bs.fiscal_year) }} | {{ m(bs.stockholders_equity) }} |
 | Valuation share count{{ fe("valuation_shares_outstanding", bs.fiscal_year) }} | {{ n(bs.valuation_shares_outstanding) }}M ({{ bs.share_count_source }}) |
 | Current ratio{{ fe("current_ratio", bs.fiscal_year) }} | {{ n(sv.current_ratio, "{:.2f}x") }} |
-| EBITDA{{ fe("ebitda", bs.fiscal_year) }} | ${{ n(sv.ebitda) }}M |
+| EBITDA{{ fe("ebitda", bs.fiscal_year) }} | {{ m(sv.ebitda) }} |
 | Net debt / EBITDA{{ fe("net_debt_to_ebitda", bs.fiscal_year) }} | {{ n(sv.net_debt_to_ebitda, "{:.2f}x") }} |
 | Debt / equity{{ fe("total_debt_to_equity", bs.fiscal_year) }} | {{ n(sv.total_debt_to_equity, "{:.2f}x") }} |
 | Effective tax rate{{ fe("effective_tax_rate_pct", bs.fiscal_year) }} | {{ n(pr.effective_tax_rate_pct, "{:.1f}%") }} ({{ pr.tax_rate_source }}) |
