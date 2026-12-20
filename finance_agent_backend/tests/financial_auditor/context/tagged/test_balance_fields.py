@@ -238,13 +238,49 @@ class DebtTests(unittest.TestCase):
                              notes={"LeaseNote": note(("FinanceLeaseLiability", 45.0))})
         self.assertEqual(values(tree, "long_term_debt"), [855.0])
 
-    def test_a_lease_amount_the_filings_own_totals_contradict_is_a_gap(self):
-        # Debt with leases 960 and debt alone 950 say 10 of leases sit in the lines; the lease note tags 50.
+    def test_a_lease_amount_the_filings_own_totals_contradict_by_a_lot_is_a_gap(self):
+        # Debt with leases 960 and debt alone 950 say 10 of leases sit in the lines; the lease note tags 50: the
+        # 40 of disagreement is over 2% of the 960 of debt read.
         tree = balance_sheet(current_liabilities=[("LongTermDebtAndCapitalLeaseObligationsCurrent", 60.0)],
                              other_liabilities=[("LongTermDebtAndCapitalLeaseObligations", 900.0)],
                              notes={"DebtNote": note(("LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities", 960.0),
                                                      ("LongTermDebt", 950.0), ("FinanceLeaseLiabilityCurrent", 10.0),
                                                      ("FinanceLeaseLiabilityNoncurrent", 40.0))})
+        self.assertEqual(values(tree, "long_term_debt"), [])
+        self.assertTrue(resolved(tree, "long_term_debt").status.is_gap)
+
+    def test_debt_alone_tagged_with_the_leases_inside_still_loses_the_leases_and_says_so(self):
+        # The debt note's "total debt" (leases included) is tagged LongTermDebt and equals the with-leases total, so
+        # the totals imply no leases; the lease tags add up (1 + 4 = 5) and the 5 of disagreement is under 2%.
+        tree = balance_sheet(current_liabilities=[("LongTermDebtAndCapitalLeaseObligationsCurrent", 60.0)],
+                             other_liabilities=[("LongTermDebtAndCapitalLeaseObligations", 900.0)],
+                             notes={"DebtNote": note(("LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities", 960.0),
+                                                     ("LongTermDebt", 960.0), ("FinanceLeaseLiabilityCurrent", 1.0),
+                                                     ("FinanceLeaseLiabilityNoncurrent", 4.0),
+                                                     ("FinanceLeaseLiability", 5.0))})
+        self.assertEqual(values(tree, "short_term_debt"), [59.0])
+        self.assertEqual(values(tree, "long_term_debt"), [896.0])
+        (candidate,) = candidates(tree, "long_term_debt", PERIOD_END)
+        self.assertIn("debt totals", candidate.reason)
+
+    def test_debt_alone_tagged_as_principal_still_loses_the_leases(self):
+        # LongTermDebt is the principal of the maturity table (955), not the carrying amount: the totals imply 5 of
+        # leases, the lease tags give 8; 3 of disagreement on 960 of debt is under 2%.
+        tree = balance_sheet(current_liabilities=[("LongTermDebtAndCapitalLeaseObligationsCurrent", 60.0)],
+                             other_liabilities=[("LongTermDebtAndCapitalLeaseObligations", 900.0)],
+                             notes={"DebtNote": note(("LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities", 960.0),
+                                                     ("LongTermDebt", 955.0), ("FinanceLeaseLiabilityCurrent", 2.0),
+                                                     ("FinanceLeaseLiabilityNoncurrent", 6.0))})
+        self.assertEqual(values(tree, "short_term_debt"), [58.0])
+        self.assertEqual(values(tree, "long_term_debt"), [894.0])
+
+    def test_lease_tags_that_do_not_add_up_are_a_gap(self):
+        # Current 1 + non-current 4 is not the 9 tagged as the whole lease liability.
+        tree = balance_sheet(current_liabilities=[("LongTermDebtAndCapitalLeaseObligationsCurrent", 60.0)],
+                             other_liabilities=[("LongTermDebtAndCapitalLeaseObligations", 900.0)],
+                             notes={"LeaseNote": note(("FinanceLeaseLiabilityCurrent", 1.0),
+                                                      ("FinanceLeaseLiabilityNoncurrent", 4.0),
+                                                      ("FinanceLeaseLiability", 9.0))})
         self.assertEqual(values(tree, "long_term_debt"), [])
         self.assertTrue(resolved(tree, "long_term_debt").status.is_gap)
 

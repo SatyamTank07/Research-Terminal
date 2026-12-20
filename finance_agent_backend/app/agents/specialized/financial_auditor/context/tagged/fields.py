@@ -6,6 +6,7 @@ accounting words read in concept and member names (a company-made tag carries th
 """
 
 import re
+from dataclasses import replace
 from typing import Dict, List, Optional, Set, Tuple
 
 from app.agents.specialized.financial_auditor.context.tagged.maths import tolerance
@@ -441,6 +442,9 @@ NOT_DEBT_WORDS = ("Interest", "Issuance", "Cost", "Discount", "Premium", "Reserv
                   "Payments", "Proceeds", "Repayment", "Equity")
 CURRENT_WORDS = ("Current", "ShortTerm", "CommercialPaper")
 LEASE_WORDS = ("CapitalLease", "FinanceLease")
+# Largest disagreement, as a share of the debt read, between the removed finance leases and the leases the filing's
+# own debt totals imply that is written down as a note instead of a gap (leases are a small part of most debt).
+LEASE_MISMATCH_LIMIT = 0.02
 CURRENT_DEBT_PARTS = ("LongTermDebtCurrent", "ShortTermBorrowings", "CommercialPaper", "OtherShortTermBorrowings")
 MARKETABLE = ("MarketableSecuritiesCurrent", "ShortTermInvestments", "OtherShortTermInvestments",
               "AvailableForSaleSecuritiesDebtSecuritiesCurrent", "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent",
@@ -734,17 +738,41 @@ def _lease_free(tree: FilingTree, lines: List[Line], all_lease_lines: int, curre
                       conflict=any(period in line.conflicts for line in lines))
 
 
-def _check_leases(tree: FilingTree, found: List[Candidate], period: str) -> None:
-    """The lease amount taken out must match the one the filing's own totals imply (debt with leases less debt)."""
+def _with_note(candidate: Optional[Candidate], note: str) -> Optional[Candidate]:
+    """The candidate with the note added to its reason, when it removed finance leases."""
+    if candidate is None or not any(has_words(f.concept, ("FinanceLeaseLiability",)) for f in candidate.facts):
+        return candidate
+    return replace(candidate, reason="; ".join(r for r in (candidate.reason, note) if r))
+
+
+def _check_leases(tree: FilingTree, found: List[Candidate], period: str) -> str:
+    """The lease amounts taken out must add up among themselves (current + non-current = the whole, when all three are
+    tagged). A disagreement with the leases the filing's own totals imply (debt with leases less `LongTermDebt`) is a
+    note, not a gap, up to LEASE_MISMATCH_LIMIT of the debt read: filers tag `LongTermDebt` for different amounts (the
+    note's total debt with the leases inside, the principal of the maturity table). Returns the note ("" when none)."""
     removed = [f for c in found for f in c.facts if has_words(f.concept, ("FinanceLeaseLiability",))]
+    if not removed:
+        return ""
+    parts = [_single(tree, concept, period) for concept in ("FinanceLeaseLiabilityCurrent",
+                                                            "FinanceLeaseLiabilityNoncurrent")]
+    whole = _single(tree, "FinanceLeaseLiability", period)
+    if whole is not None and all(p is not None for p in parts):
+        if abs(whole.value - sum(p.value for p in parts)) > tolerance([whole.decimals] + [p.decimals for p in parts]):
+            raise Unresolved("the tagged finance-lease amounts do not add up (current + non-current is not the whole)")
     with_leases = _single(tree, "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities", period)
     debt_alone = _single(tree, "LongTermDebt", period)
-    if not removed or with_leases is None or debt_alone is None:
-        return
+    if with_leases is None or debt_alone is None:
+        return ""
     implied = with_leases.value - debt_alone.value
     taken = sum(f.value for f in removed)
-    if abs(implied - taken) > tolerance([with_leases.decimals, debt_alone.decimals] + [f.decimals for f in removed]):
+    gap = abs(implied - taken)
+    if gap <= tolerance([with_leases.decimals, debt_alone.decimals] + [f.decimals for f in removed]):
+        return ""
+    read = sum(c.value for c in found) + taken
+    if read <= 0 or gap > LEASE_MISMATCH_LIMIT * read:
         raise Unresolved("the tagged finance-lease amount does not match the leases the debt totals imply")
+    return ("the debt totals imply other finance leases than the lease tags; the lease tags (which add up) are "
+            "removed")
 
 
 def _debt(tree: FilingTree, period: str) -> Tuple[Optional[Candidate], Optional[Candidate]]:
@@ -760,7 +788,9 @@ def _debt(tree: FilingTree, period: str) -> Tuple[Optional[Candidate], Optional[
     lease_lines = sum(has_words(line.concept, LEASE_WORDS) for line in outermost(role, printed))
     short = _lease_free(tree, current, lease_lines, True, period, "short_term_debt")
     long = _lease_free(tree, noncurrent, lease_lines, False, period, "long_term_debt")
-    _check_leases(tree, [c for c in (short, long) if c is not None], period)
+    lease_note = _check_leases(tree, [c for c in (short, long) if c is not None], period)
+    if lease_note:
+        short, long = (_with_note(c, lease_note) for c in (short, long))
     if long is None:
         if any(_tagged(tree, "LongTermDebtNoncurrent", period)):
             raise Unresolved("non-current debt is tagged but no balance-sheet line prints it")
