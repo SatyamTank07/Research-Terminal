@@ -161,11 +161,13 @@ def write_fallback_prose(
         latest = financial_audit.multi_year_history[-1]
         serious = [f for f in financial_audit.forensic_findings if f.severity in ("high", "medium")]
         out["earnings_quality_commentary"] = financial_audit.auditor_summary
+        net_debt = financial_audit.balance_sheet.net_debt
+        debt_clause = (f"net debt is ${net_debt:,.1f}M (negative = net cash). " if net_debt is not None
+                       else "net debt is unknown (a debt line could not be read or confirmed). ")
         out["pillar_2_financial_durability"] = (
             f"FY{latest.fiscal_year} revenue was ${latest.revenue:,.1f}M with an operating margin of "
             f"{latest.operating_margin_pct:.2f}% and free cash flow of ${latest.free_cash_flow:,.1f}M; "
-            f"net debt is ${financial_audit.balance_sheet.net_debt:,.1f}M (negative = net cash). "
-            f"{len(serious)} high/medium forensic finding(s) were flagged."
+            f"{debt_clause}{len(serious)} high/medium forensic finding(s) were flagged."
         ) if latest.operating_margin_pct is not None else financial_audit.auditor_summary
         out["cash_flow_balance_sheet_commentary"] = (
             "See Tables D and E for the FCF bridge, capital intensity, dilution, liquidity and returns."
@@ -184,7 +186,12 @@ def write_fallback_prose(
     if dcf_valuation is not None:
         v = dcf_valuation
         out["valuation_commentary"] = v.valuation_summary
-        if v.current_share_price is not None:
+        if v.implied_fair_value_per_share is None:
+            valuation_line = (
+                f"The base-case DCF enterprise value is ${v.enterprise_value:,.1f}M; net debt is unknown (a debt line "
+                "could not be read or confirmed), so no per-share fair value or stance is stated."
+            )
+        elif v.current_share_price is not None:
             valuation_line = (
                 f"The base-case DCF fair value is ${v.implied_fair_value_per_share:,.2f} per share against a "
                 f"${v.current_share_price:,.2f} share price ({v.upside_downside_pct:+.1f}%, {v.valuation_stance})."

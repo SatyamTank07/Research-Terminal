@@ -245,5 +245,33 @@ class TestAgentLeadSynthesizer(unittest.TestCase):
         self.assertIn("| Stock-based comp. | N/A | N/A | N/A |", md)
 
 
+    def test_15_unknown_net_debt_reports_enterprise_value_only(self):
+        audit = mock_audit()
+        audit.balance_sheet = audit.balance_sheet.model_copy(update={
+            "short_term_debt": None, "total_debt": None, "net_debt": None, "net_cash_position": None,
+            "unreadable_debt": ["short_term_debt"]})
+        dcf = mock_dcf().model_copy(update={
+            "net_debt": None, "equity_value": None, "implied_fair_value_per_share": None, "upside_downside_pct": None,
+            "valuation_stance": None, "scenario_valuations": [], "bear_fair_value": None, "bull_fair_value": None,
+            "probability_weighted_fair_value": None, "market_implied_growth_pct": None,
+            "market_implied_wacc_pct": None, "reverse_dcf_status": "debt_unknown", "sensitivity_matrix_markdown": "",
+            "ronic_sensitivity_matrix_markdown": "", "scenario_table_markdown": "",
+            "reverse_dcf_summary": "Not run: net debt is unknown.",
+            "equity_bridge_markdown": "_Net debt is unknown (short-term-debt could not be read from the 10-K)._"})
+        report = self._synth(failing_llm(), business_moat=mock_moat(), financial_audit=audit,
+                             forecast=mock_forecast(), dcf_valuation=dcf, risk_audit=mock_risk())
+        md = report.full_markdown_report
+
+        self.assertIn("| **Base-Case DCF Fair Value / Share**", md)
+        self.assertIn("**N/A** |", md)
+        self.assertIn("| Valuation Stance | Not stated (net debt unknown) |", md)
+        self.assertIn("short-term-debt could not be read", md)
+        self.assertIn("net debt is unknown (a debt line could not be read or confirmed)", md)
+        self.assertIn("| N/A |", md.split("| Total debt", 1)[1].split("\n", 1)[0] + "|")
+        self.assertNotIn("$N/AM", md)
+        self.assertIsNone(report.implied_fair_value_per_share)
+        self.assertIsNone(report.valuation_stance)
+
+
 if __name__ == "__main__":
     unittest.main()

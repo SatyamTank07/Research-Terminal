@@ -179,6 +179,7 @@ def calculate_wacc(
     equity_risk_premium_source: str = "house_assumption_config",
     equity_value_source: str = "market_value",
     wacc_override: Optional[float] = None,
+    total_debt_source: str = "10-K balance sheet",
 ) -> WACCCalculationResult:
     """
     Calculates the Weighted Average Cost of Capital (WACC) using CAPM and institutional weighting.
@@ -289,6 +290,7 @@ def calculate_wacc(
         capm_wacc=capm_wacc,
         wacc=wacc,
         wacc_source=wacc_source,
+        total_debt_source=total_debt_source,
     )
 
     result = WACCCalculationResult(
@@ -342,6 +344,7 @@ def estimate_cost_of_capital(inputs: CostOfCapitalInputs) -> CostOfCapital:
         equity_risk_premium_source=inputs.equity_risk_premium_source,
         equity_value_source=inputs.equity_value_source,
         wacc_override=inputs.wacc_override,
+        total_debt_source=inputs.total_debt_source,
     )
     note = (wacc_audit.cost_of_debt_note,) if wacc_audit.cost_of_debt_note else ()
     return CostOfCapital(wacc_audit=wacc_audit, marginal_tax_rate=inputs.marginal_tax_rate, warnings=inputs.warnings + note)

@@ -42,10 +42,18 @@ from app.agents.specialized.forecasting_analyst.modules.audited_baseline.thresho
 if TYPE_CHECKING:  # runtime import would cycle through app.agents.specialized
     from app.agents.specialized.financial_auditor.state_financial_auditor import FinancialAuditOutput
 
+def years_without_operating_income(audit: FinancialAuditOutput) -> List[int]:
+    """Audited years whose filing prints no operating income: the forecast's margins have no base there."""
+    return sorted(h.fiscal_year for h in audit.multi_year_history if h.operating_income is None)
+
+
 def build_forecast_baseline(audit: FinancialAuditOutput) -> ForecastBaseline:
     history = sorted(audit.multi_year_history, key=lambda h: h.fiscal_year)
     if not history:
         raise ValueError("Forecast baseline needs at least one audited year.")
+    missing = years_without_operating_income(audit)
+    if missing:
+        raise ValueError(f"Forecast baseline needs operating income; not printed for FY{', FY'.join(map(str, missing))}.")
     latest = history[-1]
     if latest.revenue <= 0:
         raise ValueError(f"Forecast baseline needs positive base-year revenue, got {latest.revenue}.")
@@ -68,9 +76,13 @@ def build_forecast_baseline(audit: FinancialAuditOutput) -> ForecastBaseline:
     nwc_pct, nwc_source = _nwc_intensity(wc_by_year.get(latest.fiscal_year), latest, warnings)
     sbc = latest_eq.stock_based_compensation if latest_eq is not None else None
     growths = [h.revenue_growth_pct / 100.0 for h in history if h.revenue_growth_pct is not None]
-    invested = audit.balance_sheet.total_debt + audit.balance_sheet.stockholders_equity
+    total_debt = audit.balance_sheet.total_debt
+    invested = total_debt + audit.balance_sheet.stockholders_equity if total_debt is not None else None
+    if invested is None:
+        warnings.append("Total debt is unknown (a debt line could not be read or confirmed); no base ROIC, so the steady-state "
+                        "RONIC uses its default.")
     base_margin = _capped(margin, MARGIN_FLOOR, 1.0, "Base operating margin", warnings)
-    base_roic = latest.revenue * base_margin * (1.0 - tax_rate) / invested if invested > 0 else None
+    base_roic = latest.revenue * base_margin * (1.0 - tax_rate) / invested if invested and invested > 0 else None
     ronic_ss, ronic_source = _steady_state_ronic(base_roic)
     if ronic_source == "default_no_positive_roic":
         warnings.append(
@@ -100,7 +112,7 @@ def build_forecast_baseline(audit: FinancialAuditOutput) -> ForecastBaseline:
         nwc_source=nwc_source,
         sbc_pct_of_revenue=_capped(sbc / latest.revenue if sbc else 0.0, 0.0, 0.5, "SBC intensity", warnings),
         sbc_source="reported" if sbc is not None else "not_reported",
-        base_invested_capital=invested if invested > 0 else None,
+        base_invested_capital=invested if invested and invested > 0 else None,
         base_roic=base_roic,
         steady_state_ronic=ronic_ss,
         steady_state_ronic_source=ronic_source,

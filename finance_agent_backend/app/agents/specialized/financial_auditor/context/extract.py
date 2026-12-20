@@ -48,6 +48,19 @@ REQUIRED_ANNUAL_FIELDS = [
     "operating_cash_flow",
     "capital_expenditures",
 ]
+# Latest-year income lines the audit expects; a missing one is listed in missing_fields but does not shrink the window.
+LATEST_YEAR_FIELDS = ["gross_profit", "pretax_income", "income_tax_expense", "depreciation_amortization",
+                      "stock_based_compensation"]
+
+
+def window_fields(operating_income_printed: bool = True) -> List[str]:
+    """The annual fields every audited year needs. Operating income drops out only when the filing is known not to
+    print the line (the tagged extraction's "not reported"); a line that could not be read is still required, so
+    that year leaves the window and the audit takes its usual fallback."""
+    if operating_income_printed:
+        return list(REQUIRED_ANNUAL_FIELDS)
+    return [f for f in REQUIRED_ANNUAL_FIELDS if f != "operating_income"]
+DEBT_FIELDS = ["short_term_debt", "long_term_debt"]
 REQUIRED_BALANCE_FIELDS = ["cash_and_equivalents", "stockholders_equity"]
 SHARE_COUNT_FIELDS = ["weighted_diluted_shares", "period_end_shares_outstanding"]
 
@@ -297,6 +310,7 @@ class ExtractionResult:
     """Deterministically extracted audit inputs with provenance, missing fields and cross-filing differences."""
 
     fiscal_year: int
+    extractor: str = "names"  # "tagged" when read from the filing's iXBRL facts (context/tagged)
     years: List[int] = field(default_factory=list)
     annual: Dict[int, Dict[str, float]] = field(default_factory=dict)
     balance: Dict[int, Dict[str, float]] = field(default_factory=dict)
@@ -350,7 +364,7 @@ class ExtractionResult:
         for k in keys:
             if bs.get(k) is not None:
                 record[k] = bs[k]
-        return record
+        return self._mark_unreadable_debt(record, self.fiscal_year)
 
     def to_prior_balance_sheet_input(self) -> Optional[Dict[str, Any]]:
         prior_year = self.fiscal_year - 1
@@ -364,6 +378,19 @@ class ExtractionResult:
         ]:
             if bs.get(k) is not None:
                 record[k] = bs[k]
+        return self._mark_unreadable_debt(record, prior_year)
+
+    def unreadable_debt(self, year: int) -> List[str]:
+        """Debt lines of `year` the tagged extraction could not read (a gap, not "none reported"). The names
+        extractor cannot tell the two apart, so it reports none and a missing line stays 0 as before."""
+        if self.extractor != "tagged":
+            return []
+        return [k for k in DEBT_FIELDS if self.balance.get(year, {}).get(k) is None
+                and str(self.field_provenance.get(f"FY{year}.{k}", {}).get("status", "")).startswith("gap")]
+
+    def _mark_unreadable_debt(self, record: Dict[str, Any], year: int) -> Dict[str, Any]:
+        for k in self.unreadable_debt(year):
+            record[k] = None  # unknown, not 0: total and net debt cannot be summed
         return record
 
     def to_tool_kwargs(self) -> Dict[str, Any]:
@@ -1299,8 +1326,7 @@ def extract_audit_inputs(
         result.missing_fields.append(f"FY{fiscal_year}.share_count (weighted diluted or period-end)")
     elif latest_bs.get("weighted_diluted_shares") is None:
         result.warnings.append(f"FY{fiscal_year}: weighted diluted shares not found; period-end count only.")
-    for f in ["gross_profit", "pretax_income", "income_tax_expense", "depreciation_amortization",
-              "stock_based_compensation"]:
+    for f in LATEST_YEAR_FIELDS:
         latest = annual.get(fiscal_year, {})
         if latest.get(f) is None and not (f == "gross_profit" and latest.get("cost_of_revenue") is not None):
             result.missing_fields.append(f"FY{fiscal_year}.{f}")

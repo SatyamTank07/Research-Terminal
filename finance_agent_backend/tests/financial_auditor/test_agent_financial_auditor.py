@@ -7,15 +7,28 @@ Validates:
 4. The judge reads the target statements and the footnote tables, each with its chunk id.
 5. LLM fallback: the transcription is gap-filled from parsed rows, or used alone when nothing parsed.
 6. No statement tables, or an invalid transcription: the agent fails.
+7. The tagged extraction is read first; the names extractor reads the whole filing when the target filing has no
+   tagged facts or the tagged extraction fails.
 """
 
+import copy
 import json
 import unittest
 from unittest.mock import patch
 
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.financial_auditor import FinancialAuditOutput, FinancialAuditorAgent
-from app.agents.specialized.financial_auditor.agent_financial_auditor import JUDGE_FAILED_NOTE, LLM_MAX_RETRIES
+from app.agents.specialized.financial_auditor.agent_financial_auditor import (
+    JUDGE_FAILED_NOTE,
+    LLM_MAX_RETRIES,
+    TAGGED_LAYERS,
+)
+from app.agents.specialized.financial_auditor.context import (
+    ExtractionResult,
+    build_statement_grids,
+    extract_audit_inputs,
+    resolve_audit_window,
+)
 from app.agents.specialized.financial_auditor.write import SUMMARY_LABELS
 from tests.statement_fixtures import tsla_payloads
 
@@ -25,6 +38,9 @@ FOOTNOTES = f"{AGENT_MODULE}.fetch_footnote_tables"
 DEBT_NOTES = f"{AGENT_MODULE}.fetch_debt_note_tables"
 SUPPORTING = f"{AGENT_MODULE}.fetch_supporting_tables"
 COMPLETE = f"{AGENT_MODULE}.complete_once"
+TAGGED = f"{AGENT_MODULE}.extract_tagged"
+NAMES = f"{AGENT_MODULE}.extract_audit_inputs"
+NO_TAGGED_FILING = ExtractionResult(fiscal_year=2025, extractor="tagged")  # no tree: no field was read
 
 SUMMARY = (
     "**Earnings Quality** Operating income fell to $4,355M.\n\n**Cash Flow Durability** FCF $6,220M.\n\n"
@@ -72,11 +88,24 @@ def _unparsable_tables():
     return tables
 
 
+def _tagged_tsla(filing_year=2025):
+    """The TSLA fixture's fields as a tagged extraction read from the `filing_year` filing."""
+    result = copy.deepcopy(extract_audit_inputs(build_statement_grids(tsla_payloads()), 2025,
+                                                resolve_audit_window(2025, None)))
+    result.extractor = "tagged"
+    for entry in result.field_provenance.values():
+        entry["filing_year"] = filing_year
+    return result
+
+
 def _run(reply=None, tables=None, footnotes=(), transcription=None, judge_error=None, write=WRITE_REPLY,
-         debt_notes=(), **audit_kwargs):
-    """Runs the agent with fetched tables and mocked LLM calls; returns (output, judge, transcription, write mocks)."""
+         debt_notes=(), tagged=NO_TAGGED_FILING, **audit_kwargs):
+    """Runs the agent with fetched tables and mocked LLM calls; returns (output, judge, transcription, write mocks).
+    `tagged` is the tagged extraction's result, or an exception it raises (default: the filing has no tagged facts)."""
     judge_kwargs = {"side_effect": judge_error} if judge_error else {"return_value": reply or _reply()}
-    with patch(FETCH, return_value=tsla_payloads() if tables is None else tables), \
+    tagged_kwargs = {"side_effect": tagged} if isinstance(tagged, Exception) else {"return_value": tagged}
+    with patch(TAGGED, **tagged_kwargs), \
+            patch(FETCH, return_value=tsla_payloads() if tables is None else tables), \
             patch(FOOTNOTES, return_value=list(footnotes)), \
             patch(DEBT_NOTES, return_value=list(debt_notes)), \
             patch(SUPPORTING, return_value=[]), \
@@ -243,7 +272,8 @@ class TestCitedProposals(unittest.TestCase):
 
 class TestJudgeEvidence(unittest.TestCase):
     def test_the_footnote_search_skips_the_statement_tables(self):
-        with patch(FETCH, return_value=tsla_payloads()), \
+        with patch(TAGGED, return_value=NO_TAGGED_FILING), \
+                patch(FETCH, return_value=tsla_payloads()), \
                 patch(FOOTNOTES, return_value=[]) as footnotes, \
                 patch(DEBT_NOTES, return_value=[]), \
                 patch(SUPPORTING, return_value=[]), \
@@ -301,6 +331,59 @@ class TestLlmFallback(unittest.TestCase):
     def test_no_statement_tables_fail_the_audit_before_any_llm_call(self):
         with self.assertRaisesRegex(ValueError, "No Item 8 statement tables"):
             _run(tables={})
+
+
+class TestExtractorChoice(unittest.TestCase):
+    def test_the_tagged_extraction_is_the_audit_input_when_the_filing_has_tagged_facts(self):
+        with patch(NAMES) as names:
+            result, _, transcribe, _ = _run(tagged=_tagged_tsla())
+
+        names.assert_not_called()
+        transcribe.assert_not_called()
+        self.assertEqual(result.data_quality.extractor, "tagged")
+        self.assertEqual(result.data_quality.extraction_mode, "deterministic")
+        self.assertEqual(result.balance_sheet.net_debt, -35683.0)
+
+    def test_the_tagged_extraction_runs_all_six_layers_over_the_audit_window(self):
+        with patch(TAGGED, return_value=NO_TAGGED_FILING) as tagged:
+            FinancialAuditorAgent._extract_tagged("TSLA", 2025, [2023, 2024, 2025])
+        self.assertEqual(tagged.call_args.args, ("TSLA", 2025, [2023, 2024, 2025]))
+        self.assertEqual(tagged.call_args.kwargs, {"layers": TAGGED_LAYERS})
+        self.assertEqual(TAGGED_LAYERS, 6)
+
+    def test_without_tagged_facts_the_names_extractor_reads_the_filing(self):
+        result, _, _, _ = _run()
+        self.assertEqual(result.data_quality.extractor, "names")
+        self.assertEqual(result.balance_sheet.net_debt, -35683.0)
+
+    def test_a_window_read_only_from_older_filings_is_not_used(self):
+        result, _, _, _ = _run(tagged=_tagged_tsla(filing_year=2024))
+        self.assertEqual(result.data_quality.extractor, "names")
+
+    def test_a_failed_tagged_extraction_falls_back_to_the_names_extractor(self):
+        result, _, _, _ = _run(tagged=RuntimeError("database unavailable"))
+        self.assertEqual(result.data_quality.extractor, "names")
+
+    def test_an_unusable_tagged_extraction_falls_back_to_the_names_extractor(self):
+        unusable = _tagged_tsla()
+        unusable.years = []  # e.g. the tagged window is empty
+        result, _, transcribe, _ = _run(tagged=unusable)
+        self.assertEqual(result.data_quality.extractor, "names")
+        self.assertEqual(result.data_quality.extraction_mode, "deterministic")
+        transcribe.assert_not_called()
+
+    def test_when_neither_is_usable_the_transcription_is_gap_filled_from_the_tagged_result(self):
+        unusable = _tagged_tsla()
+        unusable.years = []
+        result, _, transcribe, _ = _run(tagged=unusable, tables=_unparsable_tables(),
+                                        transcription=MINIMAL_TRANSCRIPTION)
+        transcribe.assert_called_once()
+        self.assertEqual(result.data_quality.extraction_mode, "llm_fallback")
+        self.assertEqual(result.data_quality.extractor, "tagged")
+
+    def test_the_transcription_has_no_extractor(self):
+        result, _, _, _ = _run(ticker="XYZ", tables=_unparsable_tables(), transcription=MINIMAL_TRANSCRIPTION)
+        self.assertIsNone(result.data_quality.extractor)
 
 
 if __name__ == "__main__":

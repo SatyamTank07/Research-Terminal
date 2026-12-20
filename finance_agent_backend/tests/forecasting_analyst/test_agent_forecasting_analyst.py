@@ -278,6 +278,29 @@ class TestForecastSpec(unittest.TestCase):
         self.assertIsNone(update["outputs"]["forecast"])
         self.assertIn("no audited financial statements", update["notes"][0].message)
 
+    def test_skips_when_the_filing_prints_no_operating_income(self):
+        from app.agents.pipeline.node import make_agent_node
+        from app.agents.specialized.forecasting_analyst import AGENT
+        from tests.pipeline.fixtures import make_run_context
+
+        audit = make_aapl_audit()
+        for year in audit.multi_year_history:
+            year.operating_income = year.operating_margin_pct = None
+            audit.data_quality.field_provenance[f"FY{year.fiscal_year}.operating_income"] = {"status": "not reported"}
+        state = {"run": SimpleNamespace(run_context=make_run_context()), "outputs": {"financial_audit": audit}}
+        with patch.object(ForecastingAnalystAgent, "forecast") as mock_forecast:
+            update = asyncio.run(make_agent_node(AGENT)(state))
+        mock_forecast.assert_not_called()
+        self.assertIsNone(update["outputs"]["forecast"])
+        self.assertEqual(update["notes"][0].kind, "skipped")
+        self.assertIn("the filing does not print operating income (FY", update["notes"][0].message)
+
+        audit.data_quality.field_provenance.clear()  # e.g. a transcribed audit: no "not reported" status
+        update = asyncio.run(make_agent_node(AGENT)(state))
+        self.assertIn("operating income is not available (FY", update["notes"][0].message)
+        with self.assertRaisesRegex(ValueError, "needs operating income"):
+            build_forecast_baseline(audit)
+
     def test_failure_is_recorded_not_raised(self):
         from app.agents.pipeline.node import make_agent_node
         from app.agents.specialized.forecasting_analyst import AGENT

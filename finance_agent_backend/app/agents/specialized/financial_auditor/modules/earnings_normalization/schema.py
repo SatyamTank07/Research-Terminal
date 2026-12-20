@@ -39,7 +39,7 @@ class NormalizedYear:
     operating_income_adjustments_total: float
     net_income_adjustments_total: float
     adjustments_pct_of_operating_income: Optional[float]
-    normalized_operating_income: float
-    normalized_operating_margin_pct: float
+    normalized_operating_income: Optional[float]
+    normalized_operating_margin_pct: Optional[float]
     normalized_net_income: float
     normalized_net_margin_pct: float

@@ -4,7 +4,7 @@ import asyncio
 import logging
 from typing import Any, Awaitable, Callable, Dict, List
 
-from app.agents.pipeline.contract import AgentSpec, RunNote, Upstream
+from app.agents.pipeline.contract import AgentSkipped, AgentSpec, RunNote, Upstream
 from app.agents.pipeline.run_state import ResearchRunState
 from app.agents.specialized.supervisor import resolve_turn
 
@@ -41,6 +41,10 @@ def make_agent_node(spec: AgentSpec) -> Callable[[ResearchRunState], Awaitable[D
             )
         try:
             output = await asyncio.to_thread(spec.run, run_ctx, Upstream(outputs, spec.declared, notes))
+        except AgentSkipped as exc:
+            if spec.writes_final:
+                raise
+            return _update(spec, None, [RunNote(agent=spec.name, kind="skipped", message=str(exc))])
         except Exception as exc:
             if spec.writes_final:
                 raise

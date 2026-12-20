@@ -2,7 +2,7 @@ import asyncio
 import unittest
 from types import SimpleNamespace
 
-from app.agents.pipeline.contract import AgentSpec, RunNote
+from app.agents.pipeline.contract import AgentSkipped, AgentSpec, RunNote
 from app.agents.pipeline.node import RunAborted, failure_note, make_agent_node
 from app.agents.pipeline.run_state import merge_outputs
 from tests.pipeline.fixtures import make_run_context
@@ -58,6 +58,15 @@ class TestAgentNode(unittest.TestCase):
         self.assertEqual(update["outputs"], {"forecast": None})
         self.assertEqual(update["notes"], [RunNote(agent="forecasting_analyst", kind="skipped",
                                                    message="Forecast skipped: no audited financial statements were available.")])
+
+    def test_an_agent_that_skips_itself_leaves_a_skipped_note(self):
+        def run(ctx, upstream):
+            raise AgentSkipped("Forecast skipped: the filing does not print operating income.")
+
+        update = _call(_spec(run), _state())
+        self.assertEqual(update["outputs"], {"forecast": None})
+        self.assertEqual(update["notes"], [RunNote(agent="forecasting_analyst", kind="skipped",
+                                                   message="Forecast skipped: the filing does not print operating income.")])
 
     def test_failure_is_recorded_not_raised(self):
         def run(ctx, upstream):

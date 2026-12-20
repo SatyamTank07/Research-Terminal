@@ -14,15 +14,19 @@ Target: {{ company_name }} ({{ ticker }}), Fiscal Year: {{ fiscal_year }}{% if a
 {% if dcf_valuation %}
 [DCF VALUATION SPECIALIST FINDINGS & DETERMINISTIC TABLES]
 {% set w = dcf_valuation.wacc_audit %}
+{% if dcf_valuation.implied_fair_value_per_share is none %}
+- Net debt is unknown (a debt line could not be read or confirmed): enterprise value only; no per-share fair value, stance, scenarios or sensitivity grids. Do not state any.
+{% else %}
 - Base-Case Fair Value Per Share: ${{ "{:.2f}".format(dcf_valuation.implied_fair_value_per_share) }} (valued as of {{ dcf_valuation.valuation_date }}; balance sheet {{ dcf_valuation.balance_sheet_date or "date unknown" }}, rolled forward {{ "{:.2f}".format(dcf_valuation.roll_forward_years) }} yrs)
 {% if dcf_valuation.bear_fair_value is not none and dcf_valuation.bull_fair_value is not none %}
 - Scenario Range: Bear ${{ "{:.2f}".format(dcf_valuation.bear_fair_value) }} / Base ${{ "{:.2f}".format(dcf_valuation.implied_fair_value_per_share) }} / Bull ${{ "{:.2f}".format(dcf_valuation.bull_fair_value) }}; Probability-Weighted ${{ "{:.2f}".format(dcf_valuation.probability_weighted_fair_value) if dcf_valuation.probability_weighted_fair_value is not none else "N/A" }}
 {% endif %}
-{% if dcf_valuation.current_share_price %}
+{% endif %}
+{% if dcf_valuation.current_share_price and dcf_valuation.implied_fair_value_per_share is not none %}
 - Current Market Share Price: ${{ "{:.2f}".format(dcf_valuation.current_share_price) }} ({{ dcf_valuation.data_quality.share_price_source }})
 - Base-Case Upside / Downside: {{ "{:+.1f}%".format(dcf_valuation.upside_downside_pct) if dcf_valuation.upside_downside_pct is not none else "N/A" }}
 - Valuation Stance: {{ dcf_valuation.valuation_stance }}
-{% else %}
+{% elif dcf_valuation.implied_fair_value_per_share is not none %}
 - Market price unavailable: no upside or valuation stance is stated.
 {% endif %}
 - Discount Rate: {{ "{:.2f}%".format(w.wacc_pct) }} ({{ "User-specified override; CAPM WACC would be " ~ "{:.2f}%".format(w.capm_wacc_pct) if w.wacc_source == "user_override" else "CAPM blended WACC" }}) | Ke {{ "{:.2f}%".format(w.cost_of_equity_pct) }} (beta {{ w.beta }} {{ w.beta_source }}, Rf {{ w.risk_free_rate_pct }}% {{ w.risk_free_rate_source }}, ERP {{ w.equity_risk_premium_pct }}%) | Pre-tax Kd {{ "{:.2f}%".format(w.cost_of_debt_pre_tax_pct) }} ({{ w.cost_of_debt_source }})
@@ -35,8 +39,13 @@ Target: {{ company_name }} ({{ ticker }}), Fiscal Year: {{ fiscal_year }}{% if a
 {% endif %}
 - Terminal Value: {{ dcf_valuation.terminal_method }} at {{ "{:.1f}%".format(dcf_valuation.terminal_growth_rate * 100) }} growth{% if dcf_valuation.ronic_used_pct is not none %}, RONIC {{ dcf_valuation.ronic_used_pct }}%{% endif %}; {{ "{:.1f}%".format(dcf_valuation.terminal_value_pct_of_ev) }} of EV{% if dcf_valuation.implied_terminal_ev_ebitda is not none %}; implied terminal EV/EBITDA {{ dcf_valuation.implied_terminal_ev_ebitda }}x{% endif %}{% if dcf_valuation.implied_terminal_ev_nopat is not none %}; implied terminal EV/NOPAT {{ dcf_valuation.implied_terminal_ev_nopat }}x{% endif %}
 
+{% if dcf_valuation.net_debt is none %}
+- Implied Enterprise Value: ${{ "{:,.1f}".format(dcf_valuation.enterprise_value) }}M | Equity Value: unknown (net debt unknown)
+- Net Debt: unknown | Noncontrolling Interests: ${{ "{:,.1f}".format(dcf_valuation.noncontrolling_interests) }}M | Diluted Shares: {{ "{:,.1f}".format(dcf_valuation.diluted_shares) }}M
+{% else %}
 - Implied Enterprise Value: ${{ "{:,.1f}".format(dcf_valuation.enterprise_value) }}M | Equity Value: ${{ "{:,.1f}".format(dcf_valuation.equity_value) }}M
 - Net Debt: ${{ "{:,.1f}".format(dcf_valuation.net_debt) }}M ({% if dcf_valuation.net_debt <= 0 %}Net Cash Surplus{% else %}Net Debt Drag{% endif %}) | Noncontrolling Interests: ${{ "{:,.1f}".format(dcf_valuation.noncontrolling_interests) }}M | Diluted Shares: {{ "{:,.1f}".format(dcf_valuation.diluted_shares) }}M
+{% endif %}
 - Valuation Commentary: {{ dcf_valuation.valuation_summary }}
 {% if dcf_valuation.data_quality.warnings %}
 - Valuation Data-Quality Warnings (disclose these): {{ dcf_valuation.data_quality.warnings | join(" | ") }}
@@ -52,9 +61,11 @@ WACC Audit Table:
 Scenario Valuation Table:
 {{ dcf_valuation.scenario_table_markdown }}
 {% endif %}
+{% if dcf_valuation.sensitivity_matrix_markdown %}
 
 2-Way Sensitivity Matrix Table:
 {{ dcf_valuation.sensitivity_matrix_markdown }}
+{% endif %}
 {% if dcf_valuation.ronic_sensitivity_matrix_markdown %}
 
 WACC x RONIC Sensitivity Table:

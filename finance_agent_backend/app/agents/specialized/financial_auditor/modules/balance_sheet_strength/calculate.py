@@ -25,12 +25,14 @@ def measure_balance_sheet(
     """Liquid cash, gross and net debt, and the share count per-share value is divided by."""
     # Liquidity bridge
     sec = balance_sheet.marketable_securities or 0.0
-    st_debt = balance_sheet.short_term_debt or 0.0
-    lt_debt = balance_sheet.long_term_debt or 0.0
+    st_debt, lt_debt = balance_sheet.short_term_debt, balance_sheet.long_term_debt
     total_liquid = round(balance_sheet.cash_and_equivalents + sec, 2)
-    total_debt = round(st_debt + lt_debt, 2)
-    net_debt = round(total_debt - total_liquid, 2)
-    net_cash_pos = bool(net_debt < 0)
+    unreadable = [name for name, value in (("short_term_debt", st_debt), ("long_term_debt", lt_debt)) if value is None]
+    total_debt = net_debt = net_cash_pos = None  # a part that could not be read leaves the totals unknown
+    if not unreadable:
+        total_debt = round(st_debt + lt_debt, 2)
+        net_debt = round(total_debt - total_liquid, 2)
+        net_cash_pos = bool(net_debt < 0)
 
     # Valuation share count: never below the shares actually outstanding at period end.
     wd = balance_sheet.weighted_diluted_shares
@@ -53,12 +55,10 @@ def measure_balance_sheet(
         short_term_debt=st_debt,
         long_term_debt=lt_debt,
         total_debt=total_debt,
-        prior_total_debt=(
-            round((prior_balance_sheet.short_term_debt or 0.0) + (prior_balance_sheet.long_term_debt or 0.0), 2)
-            if prior_balance_sheet is not None else None
-        ),
+        prior_total_debt=_prior_total_debt(prior_balance_sheet),
         net_debt=net_debt,
         net_cash_position=net_cash_pos,
+        unreadable_debt=unreadable,
         stockholders_equity=balance_sheet.stockholders_equity,
         noncontrolling_interests=balance_sheet.noncontrolling_interests,
         valuation_shares_outstanding=valuation_shares,
@@ -69,6 +69,12 @@ def measure_balance_sheet(
         current_liabilities=balance_sheet.current_liabilities,
         total_assets=balance_sheet.total_assets,
     )
+
+
+def _prior_total_debt(prior: Optional[PriorBalanceSheetInput]) -> Optional[float]:
+    if prior is None or prior.short_term_debt is None or prior.long_term_debt is None:
+        return None
+    return round(prior.short_term_debt + prior.long_term_debt, 2)
 
 
 def classify_book_equity(equity: float) -> str:
@@ -92,14 +98,16 @@ def measure_solvency(
 ) -> SolvencyRatiosResult:
     """EBITDA, net debt / EBITDA, the current ratio and debt / equity (only on positive book equity)."""
     total_debt_equity = None
-    if equity_status == "positive_book_equity":
+    if equity_status == "positive_book_equity" and balance.total_debt is not None:
         total_debt_equity = round(balance.total_debt / balance.stockholders_equity, 2)
 
     ebitda = net_debt_ebitda = None
     ebitda_interp = "ebitda_not_available"
-    if latest_input.depreciation_amortization is not None:
+    if latest_input.depreciation_amortization is not None and latest.operating_income is not None:
         ebitda = round(latest.operating_income + latest_input.depreciation_amortization, 2)
-        if ebitda > 0:
+        if ebitda > 0 and balance.net_debt is None:
+            ebitda_interp = "net_debt_unknown"
+        elif ebitda > 0:
             net_debt_ebitda = round(balance.net_debt / ebitda, 2)
             ebitda_interp = "net_cash_surplus" if balance.net_cash_position else "leverage_ratio"
         elif ebitda < 0:

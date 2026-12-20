@@ -19,6 +19,7 @@ from app.agents.specialized.financial_auditor.agent_financial_auditor import (
     build_audit_from_inputs,
 )
 from app.agents.specialized.financial_auditor.context.audit_inputs import AnnualFinancialInput, BalanceSheetInput
+from app.agents.specialized.financial_auditor.write import code_summary
 
 
 class TestBuildAudit(unittest.TestCase):
@@ -619,8 +620,8 @@ class TestBuildAudit(unittest.TestCase):
     def test_13_null_gross_profit_and_null_debt_handling(self):
         """
         Verify that companies omitting Gross Profit (e.g. single-step, software, banks)
-        and balance sheets with null short_term_debt / marketable_securities do not trigger
-        Pydantic validation errors and calculate cleanly.
+        and balance sheets with null marketable securities / debt do not trigger Pydantic validation errors;
+        null securities count as 0, null debt lines are unreadable (total and net debt unknown, not 0).
         """
         tool_input = {
             "annual_financials": [
@@ -678,13 +679,14 @@ class TestBuildAudit(unittest.TestCase):
         self.assertIsNone(result["profitability_and_return_ratios"]["latest_gross_margin_pct"])
         self.assertEqual(result["profitability_and_return_ratios"]["latest_operating_margin_pct"], 30.0)
 
-        # Check balance sheet coercion of None to 0.0
-        self.assertEqual(result["balance_sheet"]["short_term_debt"], 0.0)
-        self.assertEqual(result["balance_sheet"]["long_term_debt"], 0.0)
+        # Null securities count as 0; null debt lines leave total and net debt unknown
+        self.assertIsNone(result["balance_sheet"]["short_term_debt"])
+        self.assertIsNone(result["balance_sheet"]["long_term_debt"])
+        self.assertEqual(result["balance_sheet"]["unreadable_debt"], ["short_term_debt", "long_term_debt"])
         self.assertEqual(result["balance_sheet"]["marketable_securities"], 0.0)
         self.assertEqual(result["balance_sheet"]["total_liquid_cash"], 500.0)
-        self.assertEqual(result["balance_sheet"]["net_debt"], -500.0)
-        self.assertTrue(result["balance_sheet"]["net_cash_position"])
+        self.assertIsNone(result["balance_sheet"]["net_debt"])
+        self.assertIsNone(result["balance_sheet"]["net_cash_position"])
 
 
 def _tsla_fy2025_inputs():
@@ -877,6 +879,48 @@ class TestInstitutionalQualityOfEarnings(unittest.TestCase):
         self.assertEqual(fy24["adjustments"], [])
         self.assertEqual(fy25["adjustments"], [])
         self.assertEqual(fy25["normalized_net_income"], 3794.0)
+
+    def test_without_operating_income_the_operating_measures_are_n_a(self):
+        inputs = _tsla_fy2025_inputs()
+        for year in inputs["annual_financials"]:
+            year.pop("operating_income")
+            year.pop("operating_expenses", None)
+        audit = build_audit_from_inputs(inputs)
+
+        latest = audit["multi_year_history"][-1]
+        self.assertIsNone(latest["operating_income"])
+        self.assertIsNone(latest["operating_margin_pct"])
+        self.assertIsNone(latest["operating_income_growth_pct"])
+        self.assertEqual(latest["net_income"], 3794.0)
+        quality = audit["earnings_quality"][-1]
+        for field in ("normalized_operating_income", "normalized_operating_margin_pct", "non_operating_income",
+                      "non_operating_to_operating_income_pct", "sbc_to_operating_income_pct"):
+            self.assertIsNone(quality[field], field)
+        returns = audit["profitability_and_return_ratios"]
+        self.assertIsNone(returns["nopat"])
+        self.assertIsNone(returns["roic_pct"])
+        self.assertIsNotNone(returns["roe_pct"])
+        self.assertIsNone(audit["solvency_and_liquidity_ratios"]["ebitda"])
+        self.assertTrue(all(c["operating_margin_change_bps"] is None for c in audit["cost_structure"]))
+        self.assertNotIn("MARGIN_COMPRESSION", {f["code"] for f in audit["forensic_findings"]})
+
+    def test_an_unreadable_debt_line_is_unknown_debt_not_zero(self):
+        inputs = _tsla_fy2025_inputs()
+        inputs["balance_sheet"]["short_term_debt"] = None
+        audit = build_audit_from_inputs(inputs)
+
+        bs = audit["balance_sheet"]
+        self.assertIsNone(bs["total_debt"])
+        self.assertIsNone(bs["net_debt"])
+        self.assertEqual(bs["unreadable_debt"], ["short_term_debt"])
+        returns = audit["profitability_and_return_ratios"]
+        self.assertIsNone(returns["invested_capital"])
+        self.assertIsNone(returns["roic_pct"])
+        self.assertEqual(returns["capital_basis"], "ending")
+        self.assertIsNotNone(returns["roe_pct"])
+        self.assertIsNone(audit["solvency_and_liquidity_ratios"]["total_debt_to_equity"])
+        self.assertIn("total and net debt are unknown because short-term-debt could not be read",
+                      code_summary(audit))
 
     def test_08_share_count_and_prior_balance_sheet_guards(self):
         with self.assertRaises(ValueError):

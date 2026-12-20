@@ -4,7 +4,7 @@
 {% set title_suffix = company_name ~ " (" ~ ticker ~ ")" %}
 {% set fa = financial_audit %}
 # Financial Statement Audit & Quality of Earnings: {{ title_suffix }}
-> **Filing Source**: SEC Form 10-K (FY{{ fiscal_year }}) | **Extraction**: {{ fa.data_quality.extraction_mode }} | **Forensic Findings**: {{ fa.forensic_findings | selectattr("severity", "in", ["high", "medium"]) | list | length }} high/medium
+> **Filing Source**: SEC Form 10-K (FY{{ fiscal_year }}) | **Extraction**: {{ fa.data_quality.extraction_mode }}{% if fa.data_quality.extractor == "tagged" %} (iXBRL tags){% elif fa.data_quality.extractor == "names" %} (row names){% endif %} | **Forensic Findings**: {{ fa.forensic_findings | selectattr("severity", "in", ["high", "medium"]) | list | length }} high/medium
 {{ b.provenance_note() }}
 
 ## 1. Executive Summary

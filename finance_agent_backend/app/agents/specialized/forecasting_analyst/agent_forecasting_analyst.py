@@ -18,7 +18,7 @@ Deterministic-first operating forecast:
 import logging
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
-from app.agents.pipeline.contract import RunContext, StatusLine, Upstream
+from app.agents.pipeline.contract import AgentSkipped, RunContext, StatusLine, Upstream
 from app.agents.shared.llm_call import complete_once, parse_json_content
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.business_strategist.state_business_strategist import BusinessMoatOutput
@@ -34,7 +34,12 @@ from app.agents.specialized.forecasting_analyst.context import (
     read_mdna_section,
     render_mdna_excerpts,
 )
-from app.agents.specialized.forecasting_analyst.modules.audited_baseline import ForecastBaseline, build_forecast_baseline, render_history_table
+from app.agents.specialized.forecasting_analyst.modules.audited_baseline import (
+    ForecastBaseline,
+    build_forecast_baseline,
+    render_history_table,
+    years_without_operating_income,
+)
 from app.agents.specialized.forecasting_analyst.modules.forecast_consistency import compute_diagnostics
 from app.agents.specialized.forecasting_analyst.modules.free_cash_flow_schedule import run_schedule
 from app.agents.specialized.forecasting_analyst.modules.management_guidance import (
@@ -280,11 +285,24 @@ class ForecastingAnalystAgent:
 
 
 def forecast_cash_flows(run: RunContext, upstream: Upstream) -> ForecastOutput:
-    """Pipeline entry: UFCF forecast from the audit, guided by moat and risk when they ran."""
+    """Pipeline entry: UFCF forecast from the audit, guided by moat and risk when they ran. Skipped when the filing
+    prints no operating income: the forecast projects operating margins, and a pre-tax margin would carry
+    non-operating items (equity-affiliate income, interest) into the cash flows."""
+    audit = upstream.get("financial_audit")
+    missing = years_without_operating_income(audit)
+    if missing:
+        statuses = {audit.data_quality.field_provenance.get(f"FY{year}.operating_income", {}).get("status")
+                    for year in missing}
+        reason = ("the filing does not print operating income" if statuses == {"not reported"}
+                  else "operating income is not available")
+        raise AgentSkipped(
+            f"Forecast skipped: {reason} (FY{', FY'.join(map(str, missing))}), so there is no operating margin to "
+            "project; the valuation is skipped with it."
+        )
     return ForecastingAnalystAgent().forecast(
         ticker=run.ticker,
         fiscal_year=run.fiscal_year,
-        financial_audit=upstream.get("financial_audit"),
+        financial_audit=audit,
         business_moat=upstream.get("business_moat"),
         risk_audit=upstream.get("risk_audit"),
         terminal_growth=run.terminal_growth_rate,

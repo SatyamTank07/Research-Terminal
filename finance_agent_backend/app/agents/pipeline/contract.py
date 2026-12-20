@@ -17,6 +17,11 @@ class RunNote(BaseModel):
     message: str
 
 
+class AgentSkipped(Exception):
+    """Raised by an agent's `run` when its inputs exist but cannot carry its work (e.g. the filing prints no operating
+    income to forecast from): the node records a `skipped` note with this message instead of a failure."""
+
+
 @dataclass(frozen=True)
 class Conversation:
     """The chat turn the Supervisor resolves. `ticker` and `fiscal_year` are None when the caller named none."""

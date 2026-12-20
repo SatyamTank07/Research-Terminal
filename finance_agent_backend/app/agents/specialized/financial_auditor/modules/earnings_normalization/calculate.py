@@ -32,25 +32,27 @@ def normalize_earnings(
     rows: List[NormalizedYear] = []
     for f in sorted(annual_financials, key=lambda x: x.fiscal_year):
         rev = f.revenue
-        non_op = round(f.pretax_income - f.operating_income, 2) if f.pretax_income is not None else None
+        ebit = f.operating_income  # None when the filing prints no operating line: the EBIT measures are n/a
+        non_op = round(f.pretax_income - ebit, 2) if f.pretax_income is not None and ebit is not None else None
         year_adj = adj_by_year.get(f.fiscal_year, [])
         ebit_adj = round(sum(a.signed_effect for a in year_adj if a.affects == "operating_income"), 2)
         ni_direct_adj = round(sum(a.signed_effect for a in year_adj if a.affects == "net_income"), 2)
         after_tax_factor = 1.0 - tax_effect_rate(f)
         ni_total_adj = round(ebit_adj * after_tax_factor + ni_direct_adj, 2)
-        norm_ebit = round(f.operating_income - ebit_adj, 2)
+        norm_ebit = round(ebit - ebit_adj, 2) if ebit is not None else None
         norm_ni = round(f.net_income - ni_total_adj, 2)
         abs_ebit_adj = sum(abs(a.amount) for a in year_adj if a.affects == "operating_income")
         rows.append(NormalizedYear(
             fiscal_year=f.fiscal_year,
             non_operating_income=non_op,
-            non_operating_to_operating_income_pct=pct_of(non_op, f.operating_income) if f.operating_income > 0 else None,
+            non_operating_to_operating_income_pct=pct_of(non_op, ebit) if ebit is not None and ebit > 0 else None,
             adjustments=year_adj,
             operating_income_adjustments_total=ebit_adj,
             net_income_adjustments_total=ni_total_adj,
-            adjustments_pct_of_operating_income=pct_of(abs_ebit_adj, abs(f.operating_income)) if year_adj else None,
+            adjustments_pct_of_operating_income=(pct_of(abs_ebit_adj, abs(ebit))
+                                                 if year_adj and ebit is not None else None),
             normalized_operating_income=norm_ebit,
-            normalized_operating_margin_pct=pct_of(norm_ebit, rev) or 0.0,
+            normalized_operating_margin_pct=(pct_of(norm_ebit, rev) or 0.0) if norm_ebit is not None else None,
             normalized_net_income=norm_ni,
             normalized_net_margin_pct=pct_of(norm_ni, rev) or 0.0,
         ))

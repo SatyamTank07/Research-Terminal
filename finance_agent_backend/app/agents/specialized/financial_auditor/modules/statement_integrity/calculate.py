@@ -159,6 +159,7 @@ def record_data_quality(
         )
     return AuditDataQuality(
         extraction_mode=mode,
+        extractor=extraction.extractor,
         completeness_score=integrity.completeness_score,
         missing_fields=extraction.missing_fields,
         identity_checks=integrity.identity_checks,

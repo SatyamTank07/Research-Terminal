@@ -5,7 +5,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from app.agents.specialized.financial_auditor.context import tagged
-from app.agents.specialized.financial_auditor.context.tagged.adapter import to_extraction_result, year_of_period
+from app.agents.specialized.financial_auditor.context.extract import ExtractionResult
+from app.agents.specialized.financial_auditor.context.tagged.adapter import finish, to_extraction_result, year_of_period
 from app.agents.specialized.financial_auditor.context.tagged.resolve import resolve_filing
 from tests.financial_auditor.context.tagged.trees import PERIOD_END, PRIOR_END, SHARES, make_tree
 
@@ -26,6 +27,73 @@ def extraction(tree=None):
     tree.fiscal_year = 2031
     results = resolve_filing(tree, (PERIOD_END, PRIOR_END))
     return to_extraction_result(results, tree, 2031, [2029, 2030, 2031])
+
+
+def debt_extraction(extractor="tagged", short_status="gap: ambiguous"):
+    """FY2031 with long-term debt read and short-term debt not stored, its provenance status `short_status`."""
+    result = ExtractionResult(fiscal_year=2031, extractor=extractor)
+    for year in (2030, 2031):
+        result.balance[year] = {"cash_and_equivalents": 50.0, "stockholders_equity": 400.0, "long_term_debt": 120.0}
+        result.field_provenance[f"FY{year}.short_term_debt"] = {"status": short_status, "filing_year": 2031}
+        result.field_provenance[f"FY{year}.long_term_debt"] = {"status": "picked", "filing_year": 2031}
+    return result
+
+
+class UnreadableDebtTests(unittest.TestCase):
+    def test_a_debt_gap_reaches_the_audit_as_unknown(self):
+        result = debt_extraction()
+        self.assertEqual(result.unreadable_debt(2031), ["short_term_debt"])
+        self.assertIn("short_term_debt", result.to_balance_sheet_input())
+        self.assertIsNone(result.to_balance_sheet_input()["short_term_debt"])
+        self.assertIsNone(result.to_prior_balance_sheet_input()["short_term_debt"])
+        self.assertEqual(result.to_balance_sheet_input()["long_term_debt"], 120.0)
+
+    def test_a_debt_gap_is_a_listed_missing_field_with_a_warning(self):
+        result = finish(debt_extraction(), [2031], [])
+        self.assertIn("FY2031.balance_sheet.short_term_debt", result.missing_fields)
+        self.assertIn("FY2031: short-term-debt could not be read or confirmed (gap: ambiguous); total and net debt are "
+                      "unknown, not counted as $0.", result.warnings)
+
+    def test_debt_not_reported_is_no_gap(self):
+        result = debt_extraction(short_status="not reported")
+        self.assertEqual(result.unreadable_debt(2031), [])
+        self.assertNotIn("short_term_debt", result.to_balance_sheet_input())
+
+    def test_the_names_extractor_keeps_a_missing_debt_line_as_none_reported(self):
+        result = debt_extraction(extractor="names")
+        self.assertEqual(result.unreadable_debt(2031), [])
+        self.assertNotIn("short_term_debt", result.to_balance_sheet_input())
+
+
+def income_extraction(statuses):
+    """FY2029-2031 with every required annual line but operating income; its status per year from `statuses`."""
+    result = ExtractionResult(fiscal_year=2031, extractor="tagged")
+    for year in (2029, 2030, 2031):
+        result.annual[year] = {"revenue": 100.0, "net_income": 10.0, "operating_cash_flow": 20.0,
+                               "capital_expenditures": 5.0}
+        status = statuses.get(year, "picked")
+        if status == "picked":
+            result.annual[year]["operating_income"] = 15.0
+        result.field_provenance[f"FY{year}.operating_income"] = {"status": status, "filing_year": 2031}
+    return result
+
+
+class OperatingIncomeWindowTests(unittest.TestCase):
+    def test_an_unprinted_operating_income_line_keeps_the_window_and_is_listed(self):
+        result = finish(income_extraction({2029: "not reported", 2030: "not reported", 2031: "not reported"}),
+                        [2029, 2030, 2031], [])
+        self.assertEqual(result.years, [2029, 2030, 2031])
+        self.assertIn("FY2031.operating_income", result.missing_fields)
+
+    def test_an_unreadable_operating_income_is_still_required(self):
+        result = finish(income_extraction({2031: "gap: ambiguous"}), [2029, 2030, 2031], [])
+        self.assertEqual(result.years, [])
+        self.assertIn("FY2031.operating_income", result.missing_fields)
+
+    def test_an_older_year_without_it_ends_the_window_when_the_latest_prints_it(self):
+        result = finish(income_extraction({2029: "gap: no tag"}), [2029, 2030, 2031], [])
+        self.assertEqual(result.years, [2030, 2031])
+        self.assertIn("FY2029 excluded from the audit window (missing: operating_income).", result.warnings)
 
 
 class AdapterTests(unittest.TestCase):

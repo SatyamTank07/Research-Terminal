@@ -130,6 +130,22 @@ class TestTeslaExtraction(unittest.TestCase):
         self.assertEqual({c["chunk_id"] for c in self.result.citations}, {"tsla-is", "tsla-bs", "tsla-cf"})
 
 
+class TestNoOperatingIncomeLine(unittest.TestCase):
+    """The names extractor cannot tell a line it missed from one the filing does not print: operating income stays
+    required, so the year leaves the window and the audit takes its fallback."""
+
+    def test_a_missing_operating_income_leaves_the_window_empty(self):
+        payloads = tsla_payloads()
+        for table in payloads["income_statement"]:
+            table["table_markdown"] = "\n".join(line for line in table["table_markdown"].split("\n")
+                                                if not line.startswith("| Income from operations"))
+        result = extract_audit_inputs(build_statement_grids(payloads), 2025, [2023, 2024, 2025])
+
+        self.assertEqual(result.years, [])
+        self.assertIn("FY2025.operating_income", result.missing_fields)
+        self.assertFalse(assess_statement_integrity(result).is_usable)
+
+
 class TestCrossFilingDifferences(unittest.TestCase):
     def test_01_latest_filing_precedence_and_restatement_candidates(self):
         payloads = tsla_payloads()

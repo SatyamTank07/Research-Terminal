@@ -68,6 +68,41 @@ class TestSolvency(unittest.TestCase):
         self.assertEqual(solvency.net_debt_to_ebitda_interpretation, "ebitda_not_available")
 
 
+def _bs_debt(short, long):
+    return BalanceSheetInput(fiscal_year=2025, cash_and_equivalents=30.0, marketable_securities=20.0,
+                             short_term_debt=short, long_term_debt=long, stockholders_equity=100.0,
+                             weighted_diluted_shares=10.0)
+
+
+class TestUnreadableDebt(unittest.TestCase):
+    def test_an_unreadable_debt_line_leaves_total_and_net_debt_unknown(self):
+        balance = measure_balance_sheet(_bs_debt(None, 60.0))
+        self.assertIsNone(balance.total_debt)
+        self.assertIsNone(balance.net_debt)
+        self.assertIsNone(balance.net_cash_position)
+        self.assertEqual(balance.unreadable_debt, ["short_term_debt"])
+        self.assertEqual(balance.long_term_debt, 60.0)
+        self.assertEqual(balance.total_liquid_cash, 50.0)
+
+    def test_debt_reported_as_none_is_zero(self):
+        balance = measure_balance_sheet(_bs_debt(0.0, 0.0))
+        self.assertEqual((balance.total_debt, balance.net_debt, balance.unreadable_debt), (0.0, -50.0, []))
+
+    def test_unknown_debt_ratios_are_n_a(self):
+        latest, year = _latest()
+        balance = measure_balance_sheet(_bs_debt(10.0, None))
+        solvency = measure_solvency(balance, latest, year, "positive_book_equity")
+        self.assertIsNone(solvency.total_debt_to_equity)
+        self.assertIsNone(solvency.net_debt_to_ebitda)
+        self.assertEqual(solvency.net_debt_to_ebitda_interpretation, "net_debt_unknown")
+        self.assertEqual(solvency.ebitda, 50.0)
+
+    def test_an_unreadable_prior_debt_line_leaves_prior_total_debt_unknown(self):
+        prior = PriorBalanceSheetInput(fiscal_year=2024, cash_and_equivalents=10.0, short_term_debt=None,
+                                       long_term_debt=50.0, stockholders_equity=90.0)
+        self.assertIsNone(measure_balance_sheet(_bs_debt(10.0, 60.0), prior).prior_total_debt)
+
+
 class TestNegativeBookEquity(unittest.TestCase):
     def test_negative_equity_is_a_high_finding(self):
         findings = screen_balance_sheet_strength(_bs(equity=-5.0))

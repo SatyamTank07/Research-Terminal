@@ -10,8 +10,8 @@ class YearFinancialsResult(BaseModel):
     revenue: float
     gross_profit: Optional[float] = None
     gross_margin_pct: Optional[float] = None
-    operating_income: float
-    operating_margin_pct: float
+    operating_income: Optional[float] = None  # None when the filing prints no operating line
+    operating_margin_pct: Optional[float] = None
     net_income: float
     net_margin_pct: float
     operating_cash_flow: float

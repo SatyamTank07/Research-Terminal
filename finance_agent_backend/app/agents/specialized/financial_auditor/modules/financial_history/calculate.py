@@ -47,7 +47,7 @@ def operating_expenses_of(inp: AnnualFinancialInput) -> Optional[float]:
     if inp.operating_expenses is not None:
         return inp.operating_expenses
     gp = gross_profit_of(inp)
-    return round(gp - inp.operating_income, 4) if gp is not None else None
+    return round(gp - inp.operating_income, 4) if gp is not None and inp.operating_income is not None else None
 
 
 def build_financial_history(annual_financials: List[AnnualFinancialInput]) -> List[YearFinancialsResult]:
@@ -59,7 +59,8 @@ def build_financial_history(annual_financials: List[AnnualFinancialInput]) -> Li
 
     for f in sorted_years:
         rev = require_finite(f.revenue, f"revenue ({f.fiscal_year})")
-        ebit = require_finite(f.operating_income, f"operating_income ({f.fiscal_year})")
+        ebit = (require_finite(f.operating_income, f"operating_income ({f.fiscal_year})")
+                if f.operating_income is not None else None)
         ni = require_finite(f.net_income, f"net_income ({f.fiscal_year})")
         ocf = require_finite(f.operating_cash_flow, f"operating_cash_flow ({f.fiscal_year})")
         capex = require_finite(f.capital_expenditures, f"capital_expenditures ({f.fiscal_year})")
@@ -72,7 +73,7 @@ def build_financial_history(annual_financials: List[AnnualFinancialInput]) -> Li
             gross_profit=gp,
             gross_margin_pct=pct_of(gp, rev),
             operating_income=ebit,
-            operating_margin_pct=pct_of(ebit, rev) or 0.0,
+            operating_margin_pct=(pct_of(ebit, rev) or 0.0) if ebit is not None else None,
             net_income=ni,
             net_margin_pct=pct_of(ni, rev) or 0.0,
             operating_cash_flow=ocf,
@@ -82,7 +83,8 @@ def build_financial_history(annual_financials: List[AnnualFinancialInput]) -> Li
             interest_expense=abs(f.interest_expense) if f.interest_expense is not None else None,
             fcf_conversion_pct=pct_of(fcf, ni),
             revenue_growth_pct=growth_pct(rev, prev.revenue) if prev else None,
-            operating_income_growth_pct=growth_pct(ebit, prev.operating_income) if prev else None,
+            operating_income_growth_pct=(growth_pct(ebit, prev.operating_income)
+                                         if prev and ebit is not None and prev.operating_income is not None else None),
             fcf_growth_pct=growth_pct(fcf, prev_fcf) if prev else None,
         ))
         prev, prev_fcf = f, fcf

@@ -56,12 +56,13 @@ class ValuationBuild(BaseModel):
     pv_terminal_value: float
     terminal_value_pct_of_ev: float
     enterprise_value: float
-    net_debt: float = Field(..., description="Negative indicates a net cash surplus")
+    # Equity-side figures are None when net debt is unknown (a debt line could not be read or confirmed): enterprise value only.
+    net_debt: Optional[float] = Field(..., description="Negative indicates a net cash surplus; None when unknown")
     noncontrolling_interests: float = 0.0
-    equity_value: float = Field(..., description="Equity value at the valuation date")
+    equity_value: Optional[float] = Field(..., description="Equity value at the valuation date")
     diluted_shares: float
 
-    implied_fair_value_per_share: float = Field(..., description="Base-case fair value per share ($)")
+    implied_fair_value_per_share: Optional[float] = Field(..., description="Base-case fair value per share ($)")
     current_share_price: Optional[float] = None
     upside_downside_pct: Optional[float] = None
     valuation_stance: Optional[ValuationStance] = None
@@ -92,14 +93,14 @@ class ValuationBuild(BaseModel):
     reverse_dcf_status: ReverseDCFStatus = Field(
         "price_unavailable",
         description="'solved'; 'price_above_range' / 'price_below_range' (no growth in -20%..60% reaches the price); "
-        "'no_solution' (no finite DCF values); 'price_unavailable'",
+        "'no_solution' (no finite DCF values); 'price_unavailable'; 'debt_unknown' (no equity value to compare)",
     )
     reverse_dcf_summary: str = Field("", description="One-line reverse-DCF result or the reason there is none")
     market_implied_wacc_pct: Optional[float] = Field(
         None, description="Discount rate at which the base-case cash flows and terminal value equal the share price (%)"
     )
 
-    sensitivity_matrix_markdown: str
+    sensitivity_matrix_markdown: str = ""
     ronic_sensitivity_matrix_markdown: str = Field(
         "", description="WACC x terminal RONIC grid of fair value per share ('' unless the TV is value-driver)"
     )

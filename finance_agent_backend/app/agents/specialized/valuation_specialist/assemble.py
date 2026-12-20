@@ -2,7 +2,7 @@
 value, reverse DCF."""
 
 from datetime import date
-from typing import Optional
+from typing import List, Optional
 
 from app.agents.specialized.valuation_specialist.context import MarketInputs
 from app.agents.specialized.valuation_specialist.modules.cost_of_capital import CostOfCapital
@@ -12,6 +12,66 @@ from app.agents.specialized.valuation_specialist.modules.scenario_values import 
 from app.agents.specialized.valuation_specialist.modules.sensitivity import Sensitivity
 from app.agents.specialized.valuation_specialist.modules.valuation_stance import ValuationStanceResult
 from app.agents.specialized.valuation_specialist.state_valuation_specialist import ValuationBuild, ValuationDataQuality
+
+
+def debt_unknown_note(unreadable_debt: List[str]) -> str:
+    lines = ", ".join(name.replace("_", "-") for name in unreadable_debt) or "a debt line"
+    return (f"Net debt is unknown ({lines} could not be read or confirmed from the 10-K), so the enterprise value is not bridged "
+            "to equity: no per-share fair value, valuation stance, scenarios, sensitivity grids or reverse DCF.")
+
+
+def assemble_enterprise_value_only(
+    *,
+    ticker: str,
+    fiscal_year: int,
+    valuation_date: date,
+    terminal_growth_rate: float,
+    market: MarketInputs,
+    price: Optional[float],
+    capital: CostOfCapital,
+    intrinsic: IntrinsicValue,
+    unreadable_debt: List[str],
+) -> ValuationBuild:
+    """The base-case enterprise value alone, when net debt is unknown: every equity-side figure is None and the
+    bridge, grids, scenarios and reverse DCF are left out with the reason (never computed on a guessed net debt)."""
+    dcf = intrinsic.dcf
+    note = debt_unknown_note(unreadable_debt)
+    return ValuationBuild(
+        ticker=ticker.upper(),
+        fiscal_year=fiscal_year,
+        valuation_date=valuation_date.isoformat(),
+        balance_sheet_date=intrinsic.balance_sheet_date.isoformat() if intrinsic.balance_sheet_date else None,
+        roll_forward_years=dcf.roll_forward_years,
+        wacc_audit=capital.wacc_audit,
+        terminal_growth_rate=terminal_growth_rate,
+        terminal_tax_rate_pct=round(capital.marginal_tax_rate * 100.0, 2),
+        discounting_convention=dcf.discounting_convention,
+        terminal_method=dcf.terminal_method,
+        terminal_fcf=dcf.terminal_fcf,
+        ronic_used_pct=round(dcf.ronic * 100.0, 2) if dcf.ronic is not None else None,
+        implied_terminal_ev_ebitda=dcf.implied_terminal_ev_ebitda,
+        implied_terminal_ev_nopat=dcf.implied_terminal_ev_nopat,
+        projected_fcfs=intrinsic.projected_fcfs,
+        pv_explicit_fcfs=dcf.pv_explicit_fcfs,
+        pv_terminal_value=dcf.pv_terminal_value,
+        terminal_value_pct_of_ev=dcf.terminal_value_pct_of_ev,
+        enterprise_value=dcf.enterprise_value,
+        net_debt=None,
+        noncontrolling_interests=dcf.noncontrolling_interests,
+        equity_value=None,
+        diluted_shares=dcf.diluted_shares,
+        implied_fair_value_per_share=None,
+        current_share_price=price,
+        implied_ev_ebitda=intrinsic.implied_ev_ebitda,
+        reverse_dcf_status="debt_unknown",
+        reverse_dcf_summary="Not run: net debt is unknown, so there is no equity value to compare with the price.",
+        equity_bridge_markdown=f"_{note}_",
+        data_quality=ValuationDataQuality(
+            market_data_source=market.market_data_source,
+            share_price_source=market.share_price_source if price is not None else "unavailable",
+            warnings=[*capital.warnings, *intrinsic.warnings, note],
+        ),
+    )
 
 
 def assemble_valuation(

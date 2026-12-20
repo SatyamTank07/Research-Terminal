@@ -46,8 +46,8 @@ class AnnualFinancialInput(BaseModel):
         None, description="Total operating expenses (below gross profit)",
         validation_alias=AliasChoices("operating_expenses", "total_operating_expenses", "opex"),
     )
-    operating_income: float = Field(
-        ..., description="Operating income / EBIT",
+    operating_income: Optional[float] = Field(
+        None, description="Operating income / EBIT (None when the filing prints no operating line)",
         validation_alias=AliasChoices("operating_income", "ebit", "operating_profit", "income_from_operations"),
     )
     interest_income: Optional[float] = Field(None, validation_alias=AliasChoices("interest_income"))
@@ -144,6 +144,7 @@ class BalanceSheetInput(BaseModel):
         description="Current + non-current liquid marketable securities / short-term investments",
         validation_alias=AliasChoices("marketable_securities", "short_term_investments", "liquid_investments"),
     )
+    # Debt: an omitted line is none reported (0); None is a line the extraction could not read (total debt unknown).
     short_term_debt: Optional[float] = Field(
         0.0, ge=0.0,
         validation_alias=AliasChoices(
@@ -175,7 +176,7 @@ class BalanceSheetInput(BaseModel):
     )
     total_assets: Optional[float] = Field(None, ge=0.0, validation_alias=AliasChoices("total_assets"))
 
-    @field_validator("marketable_securities", "short_term_debt", "long_term_debt", mode="before")
+    @field_validator("marketable_securities", mode="before")
     @classmethod
     def coerce_none_to_zero(cls, v: Any) -> Any:
         return 0.0 if v is None else v
@@ -201,12 +202,12 @@ class PriorBalanceSheetInput(BaseModel):
     fiscal_year: int = Field(..., validation_alias=AliasChoices("fiscal_year", "year", "fy"))
     cash_and_equivalents: float = Field(..., ge=0.0)
     marketable_securities: Optional[float] = Field(0.0, ge=0.0)
-    short_term_debt: Optional[float] = Field(0.0, ge=0.0)
+    short_term_debt: Optional[float] = Field(0.0, ge=0.0)  # None: not readable, as on BalanceSheetInput
     long_term_debt: Optional[float] = Field(0.0, ge=0.0)
     stockholders_equity: float
     total_assets: Optional[float] = Field(None, ge=0.0)
 
-    @field_validator("marketable_securities", "short_term_debt", "long_term_debt", mode="before")
+    @field_validator("marketable_securities", mode="before")
     @classmethod
     def coerce_none_to_zero(cls, v: Any) -> Any:
         return 0.0 if v is None else v

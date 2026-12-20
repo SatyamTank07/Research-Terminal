@@ -48,6 +48,7 @@ from app.agents.specialized.financial_auditor.context import (
     resolve_audit_window,
     validate_audit_inputs,
 )
+from app.agents.specialized.financial_auditor.context.tagged import extract_tagged
 from app.agents.specialized.financial_auditor.findings import rank_findings
 from app.agents.specialized.financial_auditor.judge import (
     AuditProposal,
@@ -101,6 +102,8 @@ logger = logging.getLogger("finance_agent.agents.financial_auditor")
 
 LLM_MAX_RETRIES = 5
 JUDGE_FAILED_NOTE = "The judge call failed; the audit is the baseline without corrections or one-off adjustments."
+# The tagged extractor with all six layers: tags, position, maths, backup, confidence and the decision on flagged picks.
+TAGGED_LAYERS = 6
 
 
 def build_audit(
@@ -168,7 +171,7 @@ def build_audit(
         rejected_normalization_adjustments=screened["rejected"],
     )
     logger.info(
-        f"build_audit: FY{balance_sheet.fiscal_year} net debt ${result.balance_sheet.net_debt:,.2f}M | "
+        f"build_audit: FY{balance_sheet.fiscal_year} net debt {result.balance_sheet.net_debt}M | "
         f"ROIC {result.profitability_and_return_ratios.roic_pct}% | findings {len(findings)}"
     )
     return result.model_dump()
@@ -358,6 +361,32 @@ class FinancialAuditorAgent:
         fiscal_year: int,
         target_years: List[int],
     ) -> Tuple[Optional[ExtractionResult], Optional[StatementIntegrity]]:
+        """One extractor for the whole filing, never mixed field by field: the tagged extraction when it gives a
+        usable audit, else the names extractor over the fetched tables when that does. When neither is usable the
+        audit is transcribed, gap-filled from the tagged result when there is one."""
+        tagged = FinancialAuditorAgent._extract_tagged(ticker, fiscal_year, target_years)
+        tagged_integrity = assess_statement_integrity(tagged) if tagged is not None else None
+        if tagged_integrity is not None and tagged_integrity.is_usable:
+            return tagged, tagged_integrity
+        names, names_integrity = FinancialAuditorAgent._extract_names(
+            tables, debt_notes, supporting, ticker, fiscal_year, target_years)
+        if names_integrity is not None and names_integrity.is_usable:
+            if tagged is not None:
+                logger.info(f"Tagged extraction for {ticker} FY{fiscal_year} is not usable; names extractor used.")
+            return names, names_integrity
+        if tagged is not None:
+            return tagged, tagged_integrity
+        return names, names_integrity
+
+    @staticmethod
+    def _extract_names(
+        tables: Dict[str, List[Dict[str, Any]]],
+        debt_notes: List[Dict[str, Any]],
+        supporting: List[Dict[str, Any]],
+        ticker: str,
+        fiscal_year: int,
+        target_years: List[int],
+    ) -> Tuple[Optional[ExtractionResult], Optional[StatementIntegrity]]:
         if not tables.get("income_statement"):
             return None, None
         try:
@@ -369,6 +398,20 @@ class FinancialAuditorAgent:
         except Exception as e:
             logger.warning(f"Statement extraction failed for {ticker} FY{fiscal_year}: {e}")
             return None, None
+
+    @staticmethod
+    def _extract_tagged(ticker: str, fiscal_year: int, target_years: List[int]) -> Optional[ExtractionResult]:
+        """The tagged extraction, or None when the target filing has no readable tree (no iXBRL facts or links) or
+        the extraction fails: a window read only from older filings is not this filing's audit."""
+        try:
+            result = extract_tagged(ticker, fiscal_year, target_years, layers=TAGGED_LAYERS)
+        except Exception as e:
+            logger.warning(f"Tagged extraction failed for {ticker} FY{fiscal_year}: {e!r}; names extractor used.")
+            return None
+        if not any(p.get("filing_year") == fiscal_year for p in result.field_provenance.values()):
+            logger.info(f"No tagged facts for {ticker} FY{fiscal_year}; names extractor used.")
+            return None
+        return result
 
     @staticmethod
     def _deterministic_baseline(

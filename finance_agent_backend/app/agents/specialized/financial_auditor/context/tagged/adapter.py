@@ -7,11 +7,12 @@ from typing import Dict, List, Optional, Set, Tuple
 
 from app.agents.specialized.financial_auditor.context.extract import (
     CROSS_FILING_TOLERANCE_PCT,
-    REQUIRED_ANNUAL_FIELDS,
+    LATEST_YEAR_FIELDS,
     REQUIRED_BALANCE_FIELDS,
     SHARE_COUNT_FIELDS,
     ExtractionResult,
     percent_difference,
+    window_fields,
 )
 from app.agents.specialized.financial_auditor.context.tagged.fields import FIELD_ROLES
 from app.agents.specialized.financial_auditor.context.tagged.resolve import FieldResult, Status
@@ -23,8 +24,6 @@ DAYS_PER_YEAR = 365.25
 YEAR_END_DRIFT_DAYS = 15
 # The Auditor keeps weighted diluted shares under two names: with the annual figures and with the balance sheet.
 ANNUAL_ALIASES = {"weighted_diluted_shares": "diluted_weighted_shares"}
-LATEST_YEAR_CHECKS = ["gross_profit", "pretax_income", "income_tax_expense", "depreciation_amortization",
-                      "stock_based_compensation"]
 
 
 def year_of_period(tree: FilingTree, fiscal_year: int) -> Dict[str, int]:
@@ -179,10 +178,15 @@ def place_unprinted(result: ExtractionResult, unprinted: List[Placement]) -> Non
 def finish(result: ExtractionResult, target_years: List[int], trees: List[FilingTree]) -> ExtractionResult:
     """The audit window, missing fields, warnings, clean tables and citations, as the names extractor builds them."""
     fiscal_year = result.fiscal_year
+    status = result.field_provenance.get(f"FY{fiscal_year}.operating_income", {}).get("status")
+    printed = status != Status.NOT_REPORTED.value
+    required = window_fields(operating_income_printed=printed)
+    if not printed:
+        result.missing_fields.append(f"FY{fiscal_year}.operating_income")
     years: List[int] = []
     for year in sorted(target_years, reverse=True):
         values = result.annual.get(year, {})
-        missing = [f for f in REQUIRED_ANNUAL_FIELDS if values.get(f) is None]
+        missing = [f for f in required if values.get(f) is None]
         if not missing:
             years.insert(0, year)
             continue
@@ -202,12 +206,17 @@ def finish(result: ExtractionResult, target_years: List[int], trees: List[Filing
         result.missing_fields.append(f"FY{fiscal_year}.share_count (weighted diluted or period-end)")
     elif latest_balance.get("weighted_diluted_shares") is None:
         result.warnings.append(f"FY{fiscal_year}: weighted diluted shares not found; period-end count only.")
-    for name in LATEST_YEAR_CHECKS:
+    for name in LATEST_YEAR_FIELDS:
         if latest.get(name) is None and not (name == "gross_profit" and latest.get("cost_of_revenue") is not None):
             result.missing_fields.append(f"FY{fiscal_year}.{name}")
     for name in ("current_assets", "current_liabilities"):
         if latest_balance.get(name) is None:
             result.missing_fields.append(f"FY{fiscal_year}.balance_sheet.{name}")
+    for name in result.unreadable_debt(fiscal_year):
+        result.missing_fields.append(f"FY{fiscal_year}.balance_sheet.{name}")
+        status = result.field_provenance.get(f"FY{fiscal_year}.{name}", {}).get("status")
+        result.warnings.append(f"FY{fiscal_year}: {name.replace('_', '-')} could not be read or confirmed ({status}); "
+                               "total and net debt are unknown, not counted as $0.")
 
     for tree in trees:
         for kind in STATEMENT_KINDS:
