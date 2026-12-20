@@ -63,9 +63,11 @@
   },
   {
    "field": "operating_income",
-   "value": null,
-   "status": "not_in_filing",
-   "reason": "Operating income is not printed in the tables (no operating income subtotal); not computed."
+   "value": 20804.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Pre-tax income 16,687; + Interest income -1,332 (added back); + Interest expense, net of portion capitalized (Note 4) 755 (added back); + Other (income) expense, net 4,694 (added back)",
+   "reason": "No operating income line is printed; derived from pre-tax income less the non-operating lines printed inside it (two reviewers agreed). Note: 'Other (income) expense, net' bundles items that are arguably operating (talc/litigation accruals, acquisition-related and fair-value changes on contingent consideration, equity investment gains/losses); removed as one printed non-operating line per the definition. In-process R&D impairments and restructuring stay operating. Interest income is a cost-side line printed negative; removing it lowers operating income."
   },
   {
    "field": "pretax_income",

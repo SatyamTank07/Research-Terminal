@@ -4,7 +4,7 @@ import re
 import unittest
 from pathlib import Path
 
-from evals.ingest_eval_set import DEV_SET, EVAL_SET, HOLDOUT
+from evals.ingest_eval_set import DEV_SET, EVAL_SET, HOLDOUT, NO_OPERATING_LINE_CHECK
 
 BACKEND = Path(__file__).resolve().parents[4]
 TAGGED = BACKEND / "app/agents/specialized/financial_auditor/context/tagged"
@@ -12,7 +12,7 @@ RULE_FILES = sorted(TAGGED.glob("*.py")) + sorted(TAGGED.glob("*.j2")) + [BACKEN
 
 
 def _companies():
-    for companies in (EVAL_SET, DEV_SET, HOLDOUT):
+    for companies in (EVAL_SET, DEV_SET, HOLDOUT, NO_OPERATING_LINE_CHECK):
         for ticker, description in companies.items():
             yield ticker
             name = description.split(" (")[0].strip()

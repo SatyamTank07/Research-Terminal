@@ -92,6 +92,14 @@ HOLDOUT = {
     "TRGP": "Targa Resources (natural gas pipelines and processing)",
 }
 
+# Drawn by `no_operating_line_draw` (latest 10-K with no operating income tag) to check the operating-income
+# derivation on unseen filers; scored once, aggregate only. Latest 10-K each; never a source for a fix.
+NO_OPERATING_LINE_CHECK = {
+    "OXY": "Occidental Petroleum", "SRE": "Sempra", "GPC": "Genuine Parts Company", "IBM": "IBM", "BIIB": "Biogen",
+    "PHM": "PulteGroup", "Q": "Qnity Electronics", "CASY": "Casey's", "BMY": "Bristol Myers Squibb",
+    "PSX": "Phillips 66",
+}
+
 FILINGS_DIR = Path(__file__).resolve().parents[1] / "data" / "sec_filings"
 SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
 OLDER_SUBMISSIONS_URL = "https://data.sec.gov/submissions/{name}"

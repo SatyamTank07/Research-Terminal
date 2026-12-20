@@ -13,7 +13,9 @@ FIELD_DEFINITIONS: Dict[str, str] = {
     "cost_of_revenue": "Cost of revenue (cost of sales, cost of goods sold) as printed on the income statement.",
     "gross_profit": "Gross profit: revenue less cost of revenue, as printed.",
     "operating_expenses": "Total operating expenses as printed on the income statement.",
-    "operating_income": "Operating income (loss) as printed, after restructuring and impairments. Never derived.",
+    "operating_income": "Operating income (loss) as printed, after restructuring and impairments. When the "
+                        "statement prints none: pre-tax income less the non-operating lines inside it (interest, investment and other "
+                        "non-operating income, equity-method income, non-service pension cost).",
     "interest_income": "Interest income as printed on the income statement.",
     "interest_expense": "Gross interest expense on debt. Interest income is not netted; finance-lease interest and "
                         "capitalized interest are left out.",

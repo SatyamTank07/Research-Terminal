@@ -63,9 +63,11 @@
   },
   {
    "field": "operating_income",
-   "value": null,
-   "status": "not_in_filing",
-   "reason": "No operating income / EBIT line printed on the income statement (only segment EBIT without a consolidated total)."
+   "value": 3797.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Pre-tax income 3,900; + Interest (income) expense, net -50 (added back); + Other (income) expense, net -53 (added back)",
+   "reason": "No operating income line is printed; derived from pre-tax income less the non-operating lines printed inside it (two reviewers agreed). Note: Both lines are cost-side and printed as income (negative); removing them lowers operating income. Nike's 'Other (income) expense, net' includes FX hedge gains/losses that management treats as non-operating."
   },
   {
    "field": "pretax_income",

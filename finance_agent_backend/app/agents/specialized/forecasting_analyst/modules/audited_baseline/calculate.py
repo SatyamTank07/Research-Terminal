@@ -76,6 +76,10 @@ def build_forecast_baseline(audit: FinancialAuditOutput) -> ForecastBaseline:
     nwc_pct, nwc_source = _nwc_intensity(wc_by_year.get(latest.fiscal_year), latest, warnings)
     sbc = latest_eq.stock_based_compensation if latest_eq is not None else None
     growths = [h.revenue_growth_pct / 100.0 for h in history if h.revenue_growth_pct is not None]
+    derived = audit.data_quality.derived_notes("operating_income")
+    if derived:
+        warnings.append("Operating income is not printed in the 10-K; the margin base uses operating income "
+                        f"{'; '.join(derived)}.")
     total_debt = audit.balance_sheet.total_debt
     invested = total_debt + audit.balance_sheet.stockholders_equity if total_debt is not None else None
     if invested is None:

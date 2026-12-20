@@ -24,7 +24,8 @@ For each field:
    a `reason` saying why the tag value is not the field.
 5. The filing does not settle it (two readings both fit the rule): status `unclear`, value empty, with the reason. An
    unclear cell is left out of the score; never guess.
-6. The filing does not report the line at all (no operating income line, no inventory): status `not_in_filing`.
+6. The filing does not report the line at all (no inventory): status `not_in_filing`. A missing operating income line
+   is derived (see operating_income below).
 
 `basis` names what the value adds up: tags (`DebtCurrent + LongTermDebtNoncurrent`) or printed rows
 (`Short-term debt 977 + Long-term debt 39,781`).
@@ -56,7 +57,11 @@ For each field:
   alliance revenue and royalties are in. Income from equity affiliates, interest and other income printed in the same
   "revenues and other income" block are out.
 - **operating_income:** GAAP operating income as printed, after restructuring and impairments. A filer that prints no
-  operating income line is `not_in_filing`; it is never derived.
+  operating income line gets a `decided` cell with source `derived`: pre-tax income less every non-operating item the
+  statement prints as its own line inside it (interest expense, except for a filer with a finance arm whose interest is
+  the cost of its finance revenue; interest and investment income; other non-operating income or expense; equity-method
+  income; non-service pension cost; gains or losses on extinguishing debt). Restructuring, impairments, amortization,
+  in-process R&D and litigation stay operating. `basis` lists the removed lines.
 - **pretax_income:** the line printed directly above the income-tax line, the base the tax is charged on. When equity
   income is shown after tax (AMD), pretax income excludes it.
 - **income_tax_expense:** the income-statement provision, current plus deferred.

@@ -63,9 +63,11 @@
   },
   {
    "field": "operating_income",
-   "value": null,
-   "status": "not_in_filing",
-   "reason": "No operating income line on the consolidated income statement (segment operating profit only in segment note)."
+   "value": 5238.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Pre-tax income 6,257; - Other income 1,019 (subtracted)",
+   "reason": "No operating income line is printed; derived from pre-tax income less the non-operating lines printed inside it (two reviewers agreed). Finance arm: interest expense stays operating as the cost of finance revenue. Note: Finance arm: revenue tagged us-gaap:FinancialServiceMember and printed as 'Finance and interest income', so 'Interest expense' (3,170) stays operating. That line also carries the equipment-operations interest expense (not split on the face), a non-operating piece left inside. 'Equity in income (loss) of unconsolidated affiliates' is printed below pre-tax income (blank/zero for 2025), so nothing to remove. Non-service pension cost and interest income on non-finance balances are not printed separately (likely inside other income / other operating expenses)."
   },
   {
    "field": "pretax_income",

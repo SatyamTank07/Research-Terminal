@@ -20,6 +20,15 @@ from tests.forecast_fixtures import (
 
 
 class TestForecastBaseline(unittest.TestCase):
+    def test_a_derived_operating_income_is_named_in_the_warnings(self):
+        audit = make_aapl_audit()
+        audit.data_quality.field_provenance["FY2025.operating_income"] = {
+            "status": "picked", "derived": "derived from pre-tax income (removed: InterestExpense)"}
+        warnings = " ".join(build_forecast_baseline(audit).warnings)
+        self.assertIn("Operating income is not printed in the 10-K; the margin base uses operating income "
+                      "FY2025: derived from pre-tax income (removed: InterestExpense).", warnings)
+        self.assertNotIn("not printed", " ".join(build_forecast_baseline(make_aapl_audit()).warnings))
+
     def test_unknown_debt_leaves_no_base_roic_and_the_default_ronic(self):
         audit = make_aapl_audit()
         audit = audit.model_copy(update={"balance_sheet": audit.balance_sheet.model_copy(

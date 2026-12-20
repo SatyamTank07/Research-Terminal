@@ -3,7 +3,7 @@
 import unittest
 
 from evals.holdout_draw import CAPTIVE_FINANCE
-from evals.ingest_eval_set import DEV_SET, EVAL_SET, HOLDOUT
+from evals.ingest_eval_set import DEV_SET, EVAL_SET, HOLDOUT, NO_OPERATING_LINE_CHECK
 from evals.ingestion.sample import scope_tickers
 
 OLD_HOLDOUT = {"COST", "NKE", "CSCO", "VZ", "UNP", "MCD"}
@@ -14,6 +14,9 @@ class CompanySetTests(unittest.TestCase):
         self.assertFalse(set(EVAL_SET) & set(DEV_SET))
         self.assertFalse(set(EVAL_SET) & set(HOLDOUT))
         self.assertFalse(set(DEV_SET) & set(HOLDOUT))
+
+    def test_the_no_operating_line_check_shares_no_company_with_the_other_sets(self):
+        self.assertFalse(set(NO_OPERATING_LINE_CHECK) & (set(EVAL_SET) | set(DEV_SET) | set(HOLDOUT)))
 
     def test_the_holdout_has_twelve_companies(self):
         self.assertEqual(len(HOLDOUT), 12)
