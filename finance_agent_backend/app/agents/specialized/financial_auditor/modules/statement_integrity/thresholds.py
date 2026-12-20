@@ -10,6 +10,7 @@ CITED_FIGURE_TOLERANCE_ABS = 0.5
 
 # Fields that an institutional audit expects to find; drives the completeness score.
 EXPECTED_LATEST_FIELDS = REQUIRED_ANNUAL_FIELDS + [
+    "operating_income",
     "gross_profit_or_cost_of_revenue",
     "pretax_income",
     "income_tax_expense",

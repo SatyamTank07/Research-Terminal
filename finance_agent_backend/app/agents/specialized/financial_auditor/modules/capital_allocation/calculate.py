@@ -32,7 +32,7 @@ def measure_capital_returns(
 ) -> CapitalReturns:
     """NOPAT over invested capital (net of liquid cash) and over gross capital, and ROE, on average capital when possible."""
     total_debt, total_liquid = balance.total_debt, balance.total_liquid_cash
-    nopat = round(latest.operating_income * (1.0 - tax_rate), 2)
+    nopat = round(latest.operating_income * (1.0 - tax_rate), 2) if latest.operating_income is not None else None
     equity = balance.stockholders_equity
     invested_capital = round(total_debt + equity - total_liquid, 2)
     gross_capital = total_debt + equity
@@ -50,9 +50,9 @@ def measure_capital_returns(
 
     roic_pct = roic_gross_pct = roe_pct = None
     if equity_status == "positive_book_equity":
-        if invested_capital > 0:
+        if invested_capital > 0 and nopat is not None:
             roic_pct = round(nopat / invested_capital * 100.0, 2)
-        if gross_capital > 0:
+        if gross_capital > 0 and nopat is not None:
             roic_gross_pct = round(nopat / gross_capital * 100.0, 2)
         roe_pct = round(latest.net_income / avg_equity * 100.0, 2)
 

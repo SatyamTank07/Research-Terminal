@@ -97,7 +97,7 @@ def measure_solvency(
 
     ebitda = net_debt_ebitda = None
     ebitda_interp = "ebitda_not_available"
-    if latest_input.depreciation_amortization is not None:
+    if latest_input.depreciation_amortization is not None and latest.operating_income is not None:
         ebitda = round(latest.operating_income + latest_input.depreciation_amortization, 2)
         if ebitda > 0:
             net_debt_ebitda = round(balance.net_debt / ebitda, 2)

@@ -46,8 +46,8 @@ class AnnualFinancialInput(BaseModel):
         None, description="Total operating expenses (below gross profit)",
         validation_alias=AliasChoices("operating_expenses", "total_operating_expenses", "opex"),
     )
-    operating_income: float = Field(
-        ..., description="Operating income / EBIT",
+    operating_income: Optional[float] = Field(
+        None, description="Operating income / EBIT (None when the filing prints no operating line)",
         validation_alias=AliasChoices("operating_income", "ebit", "operating_profit", "income_from_operations"),
     )
     interest_income: Optional[float] = Field(None, validation_alias=AliasChoices("interest_income"))

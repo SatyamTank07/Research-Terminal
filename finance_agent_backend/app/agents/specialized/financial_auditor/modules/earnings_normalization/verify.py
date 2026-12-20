@@ -70,7 +70,7 @@ def screen_normalization_adjustments(
             )
         elif tax_provision and abs(adj.amount - tax_provision) <= SUBTOTAL_MATCH_TOLERANCE_RATIO * tax_provision:
             reason = "amount equals the full income tax provision, a recurring expense"
-        elif f.pretax_income is not None:
+        elif f.pretax_income is not None and f.operating_income is not None:
             non_op = f.pretax_income - f.operating_income
             if non_op and abs(adj.amount - abs(non_op)) <= SUBTOTAL_MATCH_TOLERANCE_RATIO * abs(non_op):
                 reason = "amount equals the aggregate non-operating income subtotal"

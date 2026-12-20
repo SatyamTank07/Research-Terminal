@@ -42,10 +42,18 @@ from app.agents.specialized.forecasting_analyst.modules.audited_baseline.thresho
 if TYPE_CHECKING:  # runtime import would cycle through app.agents.specialized
     from app.agents.specialized.financial_auditor.state_financial_auditor import FinancialAuditOutput
 
+def years_without_operating_income(audit: FinancialAuditOutput) -> List[int]:
+    """Audited years whose filing prints no operating income: the forecast's margins have no base there."""
+    return sorted(h.fiscal_year for h in audit.multi_year_history if h.operating_income is None)
+
+
 def build_forecast_baseline(audit: FinancialAuditOutput) -> ForecastBaseline:
     history = sorted(audit.multi_year_history, key=lambda h: h.fiscal_year)
     if not history:
         raise ValueError("Forecast baseline needs at least one audited year.")
+    missing = years_without_operating_income(audit)
+    if missing:
+        raise ValueError(f"Forecast baseline needs operating income; not printed for FY{', FY'.join(map(str, missing))}.")
     latest = history[-1]
     if latest.revenue <= 0:
         raise ValueError(f"Forecast baseline needs positive base-year revenue, got {latest.revenue}.")

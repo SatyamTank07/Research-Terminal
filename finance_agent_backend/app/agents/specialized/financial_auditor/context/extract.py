@@ -41,13 +41,17 @@ CROSS_FILING_TOLERANCE_PCT = 0.5
 # How close pretax -/+ tax must come to net income for the tax line's sign to be read from it.
 TAX_SIGN_TIE_PCT = 2.0
 
+# Operating income is not required: some filers (e.g. integrated oil) print no operating line; its gap is reported
+# through LATEST_YEAR_FIELDS and the modules show it as n/a.
 REQUIRED_ANNUAL_FIELDS = [
     "revenue",
-    "operating_income",
     "net_income",
     "operating_cash_flow",
     "capital_expenditures",
 ]
+# Latest-year income lines the audit expects; a missing one is listed in missing_fields but does not shrink the window.
+LATEST_YEAR_FIELDS = ["operating_income", "gross_profit", "pretax_income", "income_tax_expense",
+                      "depreciation_amortization", "stock_based_compensation"]
 REQUIRED_BALANCE_FIELDS = ["cash_and_equivalents", "stockholders_equity"]
 SHARE_COUNT_FIELDS = ["weighted_diluted_shares", "period_end_shares_outstanding"]
 
@@ -1300,8 +1304,7 @@ def extract_audit_inputs(
         result.missing_fields.append(f"FY{fiscal_year}.share_count (weighted diluted or period-end)")
     elif latest_bs.get("weighted_diluted_shares") is None:
         result.warnings.append(f"FY{fiscal_year}: weighted diluted shares not found; period-end count only.")
-    for f in ["gross_profit", "pretax_income", "income_tax_expense", "depreciation_amortization",
-              "stock_based_compensation"]:
+    for f in LATEST_YEAR_FIELDS:
         latest = annual.get(fiscal_year, {})
         if latest.get(f) is None and not (f == "gross_profit" and latest.get("cost_of_revenue") is not None):
             result.missing_fields.append(f"FY{fiscal_year}.{f}")

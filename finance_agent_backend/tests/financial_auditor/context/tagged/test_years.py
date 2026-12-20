@@ -112,7 +112,7 @@ class PriorYearTests(unittest.TestCase):
     def test_a_missing_older_filing_leaves_the_year_out_with_the_window_warning(self):
         result = extracted({2031: NEWEST}, target_years=[2028, 2029, 2030, 2031])
         self.assertEqual(result.years, [2029, 2030, 2031])
-        self.assertIn("FY2028 excluded from the audit window (missing: revenue, operating_income, net_income, "
+        self.assertIn("FY2028 excluded from the audit window (missing: revenue, net_income, "
                       "operating_cash_flow, capital_expenditures).", result.warnings)
         self.assertNotIn(2029, result.balance)
 

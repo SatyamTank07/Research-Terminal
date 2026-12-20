@@ -22,7 +22,7 @@ class ProfitabilityRatiosResult(BaseModel):
     effective_tax_rate_pct: float
     tax_rate_source: str
     equity_status: str
-    nopat: float
+    nopat: Optional[float] = None
     invested_capital: float
     capital_basis: Literal["average", "ending"]
     roic_pct: Optional[float] = Field(None, description="NOPAT / (debt + equity - liquid cash)")
@@ -31,7 +31,7 @@ class ProfitabilityRatiosResult(BaseModel):
     )
     roe_pct: Optional[float] = None
     latest_gross_margin_pct: Optional[float] = None
-    latest_operating_margin_pct: float
+    latest_operating_margin_pct: Optional[float] = None
     latest_net_margin_pct: float
 
 
@@ -51,8 +51,8 @@ class YearEarningsQuality(BaseModel):
     operating_income_adjustments_total: float = 0.0
     net_income_adjustments_total: float = 0.0
     adjustments_pct_of_operating_income: Optional[float] = None
-    normalized_operating_income: float
-    normalized_operating_margin_pct: float
+    normalized_operating_income: Optional[float] = None
+    normalized_operating_margin_pct: Optional[float] = None
     normalized_net_income: float
     normalized_net_margin_pct: float
 

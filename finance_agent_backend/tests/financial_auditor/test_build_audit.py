@@ -878,6 +878,30 @@ class TestInstitutionalQualityOfEarnings(unittest.TestCase):
         self.assertEqual(fy25["adjustments"], [])
         self.assertEqual(fy25["normalized_net_income"], 3794.0)
 
+    def test_without_operating_income_the_operating_measures_are_n_a(self):
+        inputs = _tsla_fy2025_inputs()
+        for year in inputs["annual_financials"]:
+            year.pop("operating_income")
+            year.pop("operating_expenses", None)
+        audit = build_audit_from_inputs(inputs)
+
+        latest = audit["multi_year_history"][-1]
+        self.assertIsNone(latest["operating_income"])
+        self.assertIsNone(latest["operating_margin_pct"])
+        self.assertIsNone(latest["operating_income_growth_pct"])
+        self.assertEqual(latest["net_income"], 3794.0)
+        quality = audit["earnings_quality"][-1]
+        for field in ("normalized_operating_income", "normalized_operating_margin_pct", "non_operating_income",
+                      "non_operating_to_operating_income_pct", "sbc_to_operating_income_pct"):
+            self.assertIsNone(quality[field], field)
+        returns = audit["profitability_and_return_ratios"]
+        self.assertIsNone(returns["nopat"])
+        self.assertIsNone(returns["roic_pct"])
+        self.assertIsNotNone(returns["roe_pct"])
+        self.assertIsNone(audit["solvency_and_liquidity_ratios"]["ebitda"])
+        self.assertTrue(all(c["operating_margin_change_bps"] is None for c in audit["cost_structure"]))
+        self.assertNotIn("MARGIN_COMPRESSION", {f["code"] for f in audit["forensic_findings"]})
+
     def test_08_share_count_and_prior_balance_sheet_guards(self):
         with self.assertRaises(ValueError):
             BalanceSheetInput(fiscal_year=2025, cash_and_equivalents=1.0, stockholders_equity=1.0)

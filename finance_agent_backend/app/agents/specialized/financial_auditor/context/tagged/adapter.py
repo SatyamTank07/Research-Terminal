@@ -7,6 +7,7 @@ from typing import Dict, List, Optional, Set, Tuple
 
 from app.agents.specialized.financial_auditor.context.extract import (
     CROSS_FILING_TOLERANCE_PCT,
+    LATEST_YEAR_FIELDS,
     REQUIRED_ANNUAL_FIELDS,
     REQUIRED_BALANCE_FIELDS,
     SHARE_COUNT_FIELDS,
@@ -23,8 +24,6 @@ DAYS_PER_YEAR = 365.25
 YEAR_END_DRIFT_DAYS = 15
 # The Auditor keeps weighted diluted shares under two names: with the annual figures and with the balance sheet.
 ANNUAL_ALIASES = {"weighted_diluted_shares": "diluted_weighted_shares"}
-LATEST_YEAR_CHECKS = ["gross_profit", "pretax_income", "income_tax_expense", "depreciation_amortization",
-                      "stock_based_compensation"]
 
 
 def year_of_period(tree: FilingTree, fiscal_year: int) -> Dict[str, int]:
@@ -202,7 +201,7 @@ def finish(result: ExtractionResult, target_years: List[int], trees: List[Filing
         result.missing_fields.append(f"FY{fiscal_year}.share_count (weighted diluted or period-end)")
     elif latest_balance.get("weighted_diluted_shares") is None:
         result.warnings.append(f"FY{fiscal_year}: weighted diluted shares not found; period-end count only.")
-    for name in LATEST_YEAR_CHECKS:
+    for name in LATEST_YEAR_FIELDS:
         if latest.get(name) is None and not (name == "gross_profit" and latest.get("cost_of_revenue") is not None):
             result.missing_fields.append(f"FY{fiscal_year}.{name}")
     for name in ("current_assets", "current_liabilities"):

@@ -42,7 +42,8 @@ def measure_cash_conversion(
             sloan_accruals_ratio_pct=pct_of(accruals, avg_ta),
             stock_based_compensation=sbc,
             sbc_to_ocf_pct=pct_of(sbc, f.operating_cash_flow) if f.operating_cash_flow > 0 else None,
-            sbc_to_operating_income_pct=pct_of(sbc, f.operating_income) if f.operating_income > 0 else None,
+            sbc_to_operating_income_pct=(pct_of(sbc, f.operating_income)
+                                         if f.operating_income is not None and f.operating_income > 0 else None),
             sbc_adjusted_fcf=round(h.free_cash_flow - sbc, 2) if sbc is not None else None,
         ))
         prev = f

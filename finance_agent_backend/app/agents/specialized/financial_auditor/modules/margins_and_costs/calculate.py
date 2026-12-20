@@ -35,7 +35,8 @@ def measure_cost_structure(
             rev_growth = h.revenue_growth_pct
             if h.gross_margin_pct is not None and prev_h.gross_margin_pct is not None:
                 gm_bps = round((h.gross_margin_pct - prev_h.gross_margin_pct) * 100.0, 0)
-            om_bps = round((h.operating_margin_pct - prev_h.operating_margin_pct) * 100.0, 0)
+            if h.operating_margin_pct is not None and prev_h.operating_margin_pct is not None:
+                om_bps = round((h.operating_margin_pct - prev_h.operating_margin_pct) * 100.0, 0)
         rows.append(YearCostStructure(
             fiscal_year=f.fiscal_year,
             operating_expenses=opex,
@@ -68,7 +69,7 @@ def screen_margins_and_costs(
 
     margin_moves = [(yr, c.operating_margin_change_bps) for yr, c in sorted(cs.items())
                     if c.operating_margin_change_bps is not None]
-    if margin_moves:
+    if margin_moves and history[0].operating_margin_pct is not None and history[-1].operating_margin_pct is not None:
         worst_yr, worst = min(margin_moves, key=lambda m: m[1])
         cumulative = history[-1].operating_margin_pct - history[0].operating_margin_pct
         all_down = all(m[1] < 0 for m in margin_moves)

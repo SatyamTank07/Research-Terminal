@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 class CapitalReturns:
     """Latest-year NOPAT, invested capital and the returns on it."""
 
-    nopat: float
+    nopat: Optional[float]  # None when the filing prints no operating line
     invested_capital: float
     capital_basis: Literal["average", "ending"]
     roic_pct: Optional[float]

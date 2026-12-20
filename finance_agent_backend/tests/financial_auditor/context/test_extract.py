@@ -130,6 +130,22 @@ class TestTeslaExtraction(unittest.TestCase):
         self.assertEqual({c["chunk_id"] for c in self.result.citations}, {"tsla-is", "tsla-bs", "tsla-cf"})
 
 
+class TestNoOperatingIncomeLine(unittest.TestCase):
+    """A filer that prints no operating income line (e.g. integrated oil) keeps its audit window."""
+
+    def test_the_window_holds_and_operating_income_is_a_listed_gap(self):
+        payloads = tsla_payloads()
+        for table in payloads["income_statement"]:
+            table["table_markdown"] = "\n".join(line for line in table["table_markdown"].split("\n")
+                                                if not line.startswith("| Income from operations"))
+        result = extract_audit_inputs(build_statement_grids(payloads), 2025, [2023, 2024, 2025])
+
+        self.assertEqual(result.years, [2023, 2024, 2025])
+        self.assertIsNone(result.annual[2025].get("operating_income"))
+        self.assertIn("FY2025.operating_income", result.missing_fields)
+        self.assertTrue(assess_statement_integrity(result).is_usable)
+
+
 class TestCrossFilingDifferences(unittest.TestCase):
     def test_01_latest_filing_precedence_and_restatement_candidates(self):
         payloads = tsla_payloads()
