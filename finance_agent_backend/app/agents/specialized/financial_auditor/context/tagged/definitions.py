@@ -35,14 +35,15 @@ FIELD_DEFINITIONS: Dict[str, str] = {
                                  "costs or lease right-of-use assets on their own lines is not included.",
     "stock_based_compensation": "The operating cash flow add-back for stock-based compensation (the pre-tax expense).",
     "deferred_income_taxes": "The operating cash flow adjustment for deferred income taxes.",
-    "cash_and_equivalents": "Cash and cash equivalents on the balance sheet; restricted cash is out.",
+    "cash_and_equivalents": "Cash and cash equivalents on the balance sheet; restricted cash is out. When the filing "
+                            "prints cash only together with restricted cash, with no split anywhere, that line is used.",
     "marketable_securities": "Marketable securities, current plus non-current (debt securities and listed shares at "
                              "fair value), with short-term investments. Equity-method and private stakes are out.",
     "accounts_receivable": "Trade accounts receivable, net of allowance. A combined line gives way to the trade amount "
-                           "when the filing prints it.",
+                           "when the filing prints it; with no split anywhere, the combined line is used.",
     "inventories": "Inventories, net.",
     "accounts_payable": "Trade accounts payable. A combined line with accrued liabilities gives way to the payables "
-                        "amount when the filing prints it.",
+                        "amount when the filing prints it; with no split anywhere, the combined line is used.",
     "current_assets": "Total current assets on the balance sheet.",
     "current_liabilities": "Total current liabilities on the balance sheet.",
     "total_assets": "Total assets on the balance sheet.",

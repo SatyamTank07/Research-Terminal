@@ -15,7 +15,9 @@ when the maths confirms it.
 - If the call fails, every flagged pick becomes a gap ("decision not run"); unflagged picks are never touched.
 """
 
+import json
 import logging
+import re
 from dataclasses import dataclass, replace
 from typing import Callable, Dict, List, Mapping, Optional, Set, Tuple
 
@@ -69,11 +71,28 @@ def _short(text: object) -> str:
     return " ".join(str(text or "").split())[:REASON_CHARS]
 
 
+def _answer_objects(reply: str) -> list:
+    """The answers of a reply: its `answers` list, else every flat JSON object in the text that carries an id (a reply
+    whose JSON is broken, say a missing comma, then loses only the answers it garbled)."""
+    answers = parse_json_content(reply).get("answers")
+    if isinstance(answers, list):
+        return answers
+    found = []
+    for text in re.findall(r"\{[^{}]*\}", reply if isinstance(reply, str) else ""):
+        try:
+            item = json.loads(text)
+        except ValueError:
+            continue
+        if isinstance(item, dict) and "id" in item:
+            found.append(item)
+    return found
+
+
 def read_decisions(reply: str, flagged: Mapping[Key, FieldOptions]) -> Dict[Key, Decision]:
     """(field, period) -> decision for every flagged pick; anything unreadable, missing or unknown is a gap."""
-    answers = parse_json_content(reply).get("answers")
+    answers = _answer_objects(reply)
     by_id: Dict[str, dict] = {}
-    for answer in answers if isinstance(answers, list) else []:
+    for answer in answers:
         if isinstance(answer, dict) and isinstance(answer.get("id"), str):
             by_id.setdefault(answer["id"], answer)
     out: Dict[Key, Decision] = {}

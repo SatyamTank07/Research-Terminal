@@ -95,6 +95,15 @@ class ReadTests(unittest.TestCase):
         decisions = read_decisions("I think revenue is fine.", self.flagged())
         self.assertEqual({d.action for d in decisions.values()}, {"gap"})
 
+    def test_broken_json_loses_only_the_answers_it_garbled(self):
+        flagged = self.flagged()
+        ours = flagged[REVENUE].ours_id
+        text = ('{"answers":[\n{"id":"%s","choice":"%s","reason":"top line"}\n\n{"id":"%s","choice":"gap"'
+                % (question_id(*REVENUE), ours, question_id(*COST)))  # missing comma, then cut off
+        decisions = read_decisions(text, flagged)
+        self.assertEqual(decisions[REVENUE].action, "keep")
+        self.assertEqual(decisions[COST].action, "gap")
+
     def test_json_inside_plain_text_is_read(self):
         flagged = self.flagged()
         text = "Here you go:\n" + reply((REVENUE, flagged[REVENUE].ours_id)) + "\nDone."

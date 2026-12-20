@@ -50,6 +50,11 @@ class FileTests(unittest.TestCase):
         self.assertEqual(path_for("tagged").name, "extraction_tagged.json")
         self.assertEqual(path_for("tagged").parent, BASELINE_PATH.parent)
 
+    def test_the_tagged_extractor_keeps_a_baseline_per_layers(self):
+        self.assertEqual(path_for("tagged", 4).name, "extraction_tagged.json")
+        self.assertEqual(path_for("tagged", 6).name, "extraction_tagged_l6.json")
+        self.assertEqual(path_for("names", 6), BASELINE_PATH)
+
     def test_float_noise_is_rounded_away(self):
         text = to_json(baseline(case("AMZN", "total_debt", Band.PASS, ours=0.1 + 0.2, sec=0.3, diff_pct=1e-14)))
 

@@ -21,7 +21,6 @@ wrong one fixed, still wrong, or gapped.
 """
 
 import argparse
-import hashlib
 import json
 import math
 from collections import Counter
@@ -37,7 +36,7 @@ from app.agents.specialized.financial_auditor.context.tagged.confidence import (
 from app.agents.shared.llm_call import complete_once
 from app.agents.specialized.financial_auditor.context.tagged.backup import backup_candidates
 from app.agents.specialized.financial_auditor.context.tagged.decide import (
-    MAX_TOKENS, apply_decisions, decision_prompt, read_decisions,
+    apply_decisions, decision_prompt, read_decisions,
 )
 from app.agents.specialized.financial_auditor.context.tagged.options import FieldOptions
 from app.agents.specialized.financial_auditor.context.tagged.resolve import Status, resolve_filing
@@ -45,17 +44,16 @@ from app.config import settings
 from app.services.ai_gateway import DecisionError, evaluate_choices
 from app.services.statement_tree import FilingTree, load_tree
 from evals.extraction.calibration_set import Example, build_set
+from evals.extraction.llm_cache import CACHE_DIR, LLM_CACHE_DIR, LlmFailed, cached_llm
 
 CANDIDATE_MODELS = ("typesafe-ai/jev-1.14.0", "google/gemini-decision-2", "openai/gpt-6-luna-decisions",
                     "microsoft/decision-1.1")
 WRONG_FLAGGED_TARGET = 0.9
 BINS = 5
 REAL_MISTAKES = ("rejected", "names")
-CACHE_DIR = Path(__file__).resolve().parents[1] / ".cache" / "decisions"
 SAVED = Path(__file__).resolve().parents[1] / "baselines" / "confidence.json"
 PARALLEL_CALLS = 4
 DECISION_MODELS = ("anthropic/claude-sonnet-5.5", "openai/gpt-6.2-sol")
-LLM_CACHE_DIR = CACHE_DIR / "llm"
 RIGHT_OUTCOMES = ("kept", "switched to wrong", "gap")
 WRONG_OUTCOMES = ("fixed", "still wrong", "gap")
 
@@ -212,31 +210,6 @@ def print_report(rows: List[dict], failed: List[ModelResult]) -> None:
 
 
 # --- decision step comparison -------------------------------------------------------------------------------------
-
-
-class LlmFailed(RuntimeError):
-    """The strong model's call failed, with and without JSON mode."""
-
-
-def cached_llm(model: str, prompt: str, *, llm=complete_once, cache_dir: Optional[Path] = LLM_CACHE_DIR) -> str:
-    """One decision reply, kept on disk by model and prompt. A model that rejects JSON mode is asked again in plain
-    text (the same reader finds the JSON object in it)."""
-    path = None
-    if cache_dir is not None:
-        path = cache_dir / (hashlib.sha256(json.dumps([model, prompt]).encode("utf-8")).hexdigest() + ".json")
-        if path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))["reply"]
-    try:
-        reply = llm(model, prompt, max_tokens=MAX_TOKENS, json_mode=True)
-    except Exception:
-        try:
-            reply = llm(model, prompt, max_tokens=MAX_TOKENS)
-        except Exception as exc:
-            raise LlmFailed(f"{type(exc).__name__}: {str(exc)[:200]}") from exc
-    if path is not None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"model": model, "reply": reply}), encoding="utf-8")
-    return reply
 
 
 @dataclass

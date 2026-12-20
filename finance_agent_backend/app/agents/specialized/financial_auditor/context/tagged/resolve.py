@@ -49,6 +49,18 @@ class Status(Enum):
         return self.value.startswith("gap")
 
 
+@dataclass(frozen=True)
+class Review:
+    """What layers 5-6 said about a pick: the confidence model's probability of it, why it was flagged (None when
+    not), what the decision step did (kept | switched | gap | not run; None when not flagged), and whether the
+    confidence call ran at all."""
+
+    confidence: float
+    flag: Optional[str]
+    decision: Optional[str]
+    ran: bool
+
+
 @dataclass
 class FieldResult:
     field: str
@@ -59,6 +71,7 @@ class FieldResult:
     chosen: Optional[Candidate] = None
     rejected: Tuple[Candidate, ...] = ()
     checks: List[Check] = field(default_factory=list)
+    review: Optional[Review] = None  # set by layers 5-6 only
 
     @property
     def source(self) -> Optional[str]:

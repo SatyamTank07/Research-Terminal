@@ -77,6 +77,26 @@ class ExtractorChoiceTests(unittest.TestCase):
         self.assertEqual(results["noncontrolling_interests"].status, "gap: maths broke")
         self.assertIsNone(results["revenue"].ours)  # no status at all: not extracted
 
+    def grade_debt(self, provenance, balance):
+        tagged = type("Extraction", (), {"annual": {2024: {}}, "balance": {2024: balance},
+                                         "field_provenance": provenance})()
+        filing = IngestedFiling("WMT", 2024, "2024-01-31", ())
+        with patch.object(filing_check, "our_extraction", return_value=tagged), \
+                patch.object(filing_check, "diagnose", return_value=()):
+            return {c.field.name: c for c in filing_check.check_filing(filing, cells(), "answer key", "tagged")}
+
+    def test_a_sum_with_a_withheld_part_is_a_gap_not_the_parts_found(self):
+        provenance = {"FY2024.short_term_debt": {"status": "gap: low confidence"},
+                      "FY2024.long_term_debt": {"status": "picked"}}
+        results = self.grade_debt(provenance, {"long_term_debt": 36000.0})
+        self.assertIsNone(results["total_debt"].ours)
+
+    def test_a_sum_with_a_part_not_reported_adds_the_rest(self):
+        provenance = {"FY2024.short_term_debt": {"status": "not reported"},
+                      "FY2024.long_term_debt": {"status": "picked"}}
+        results = self.grade_debt(provenance, {"short_term_debt": 0.0, "long_term_debt": 36000.0})
+        self.assertEqual(results["total_debt"].ours, 36000.0)
+
 
 def us_gaap():
     def fact(value):
