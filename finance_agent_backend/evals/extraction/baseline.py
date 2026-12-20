@@ -83,12 +83,15 @@ def from_json(text: str) -> Baseline:
     return Baseline(data["run_on"], cases)
 
 
-def path_for(extractor: str) -> Path:
+def path_for(extractor: str, layers: int = 4) -> Path:
     """Each extractor keeps its own baseline: the names extractor `extraction.json`, the tagged one
-    `extraction_tagged.json`."""
+    `extraction_tagged.json` (layers 1-4) or `extraction_tagged_l6.json` (with confidence and decision)."""
     if extractor not in EXTRACTORS:
         raise ValueError(f"unknown extractor {extractor!r}")
-    return BASELINE_PATH if extractor == "names" else BASELINE_PATH.with_name(f"extraction_{extractor}.json")
+    if extractor == "names":
+        return BASELINE_PATH
+    suffix = "_l6" if layers == 6 else ""
+    return BASELINE_PATH.with_name(f"extraction_{extractor}{suffix}.json")
 
 
 def save(baseline: Baseline, path: Path = BASELINE_PATH) -> None:

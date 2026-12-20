@@ -48,7 +48,7 @@ def _provenance(result: FieldResult, statement: str, fiscal_year: int, tree: Fil
     facts = chosen.facts if chosen else ()
     chunk_ids = [f.chunk_id for f in facts if f.chunk_id]
     statement_chunks = tree.statement_tables.get(statement, [])
-    return {
+    entry = {
         "statement": statement,
         "labels": [f.row_label for f in facts if f.row_label],
         "chunk_id": chunk_ids[0] if chunk_ids else (statement_chunks[0].chunk_id if statement_chunks else None),
@@ -58,6 +58,10 @@ def _provenance(result: FieldResult, statement: str, fiscal_year: int, tree: Fil
         "reason": result.reason,
         "concepts": list(chosen.concepts) if chosen else [],
     }
+    if result.review is not None:  # layers 5-6 ran on this pick
+        entry.update(confidence=result.review.confidence, flag=result.review.flag,
+                     decision=result.review.decision, confidence_ran=result.review.ran)
+    return entry
 
 
 def printed_years(tree: FilingTree, fiscal_year: int) -> Dict[str, Set[int]]:

@@ -42,10 +42,23 @@ class Status(Enum):
     GAP_MATHS_BROKE = "gap: maths broke"
     GAP_AMBIGUOUS = "gap: ambiguous"
     GAP_BACKUP_NOT_CONFIRMED = "gap: backup not confirmed"
+    GAP_LOW_CONFIDENCE = "gap: low confidence"  # a flagged pick the decision step could not stand behind
 
     @property
     def is_gap(self) -> bool:
         return self.value.startswith("gap")
+
+
+@dataclass(frozen=True)
+class Review:
+    """What layers 5-6 said about a pick: the confidence model's probability of it, why it was flagged (None when
+    not), what the decision step did (kept | switched | gap | not run; None when not flagged), and whether the
+    confidence call ran at all."""
+
+    confidence: float
+    flag: Optional[str]
+    decision: Optional[str]
+    ran: bool
 
 
 @dataclass
@@ -58,6 +71,7 @@ class FieldResult:
     chosen: Optional[Candidate] = None
     rejected: Tuple[Candidate, ...] = ()
     checks: List[Check] = field(default_factory=list)
+    review: Optional[Review] = None  # set by layers 5-6 only
 
     @property
     def source(self) -> Optional[str]:
