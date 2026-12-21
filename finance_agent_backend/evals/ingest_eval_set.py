@@ -103,7 +103,7 @@ NO_OPERATING_LINE_CHECK = {
 # Drawn by `no_debt_line_draw` (latest 10-K tagging no debt at its year-end) to check the "no debt anywhere means 0"
 # rule on unseen filers; scored once, aggregate only. Latest 10-K each; never a source for a fix.
 NO_DEBT_LINE_CHECK = {
-    "P": "Everpure", "CPRT": "Copart", "CMG": "Chipotle Mexican Grill", "WSM": "Williams-Sonoma", "PLTR": "Palantir",
+    "PSTG": "Everpure (filed as Pure Storage)", "CPRT": "Copart", "CMG": "Chipotle Mexican Grill", "WSM": "Williams-Sonoma", "PLTR": "Palantir",
     "TPL": "Texas Pacific Land", "DECK": "Deckers Brands", "MPWR": "Monolithic Power Systems", "DDOG": "Datadog",
     "RDDT": "Reddit",
 }
