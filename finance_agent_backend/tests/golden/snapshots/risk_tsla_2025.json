@@ -18,7 +18,7 @@
    "type": "status"
   },
   {
-   "message": "Analyzed Item 1A risks & threats (6 verified risks, 1 severe; full-section read; no prior-year baseline)",
+   "message": "Analyzed Item 1A risks & threats (6 verified risks, 1 severe; full-section read; 1 new/expanded vs FY2024)",
    "node": "risk_analyst",
    "type": "status"
   },
@@ -28,22 +28,22 @@
    "type": "status"
   },
   {
-   "response": "# Material Risk Factors & Existential Overhangs: Tesla, Inc. (TSLA)\n> **Overall Risk Profile**: **Moderate** | **Severe Risks**: 1 of 6 | **Disclosure Baseline**: not assessed\n\n## 1. Risk Summary\n\nRisk disclosures focus on competition and regulation.\n\n## 2. Verified Risk Matrix\n\n| # | Risk | Category | Likelihood | Impact | Severity | Model line(s) hit | vs prior year |\n| :--- | :--- | :--- | :---: | :---: | :---: | :--- | :---: |\n| R1 | Loss of EV incentives | Competitive & Demand | Medium | High | **Severe** | Revenue | Not Assessed |\n| R2 | Battery cell supply | Supply Chain & Concentration | High | Medium | **Moderate** | Gross Margin, Capex & Working Capital | Not Assessed |\n| R3 | Autonomy and Robotaxi execution | Technological & Cybersecurity | High | Medium | **Moderate** | Revenue, Terminal Value | Not Assessed |\n| R4 | Claims and scrutiny over driver assistance | Regulatory & Legal | High | Medium | **Moderate** | Operating Expenses, Revenue | Not Assessed |\n| R5 | Dependence on Elon Musk | Operational | Medium | Medium | **Moderate** | Terminal Value | Not Assessed |\n| R6 | Vehicle market competition | Competitive & Demand | Medium | Medium | **Moderate** | Revenue | Not Assessed |\n\n_Severity is a fixed likelihood × impact matrix computed in code; every risk is backed by a verbatim quote from the filing (Item 1A, Item 3 or the legal note)._\n\n## 3. Risk-by-Risk Assessment\n\n### R1 — Loss of EV incentives\n- **Disclosure**: Expired EV incentives may have hurt sales.[[1]](#cite-1)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R2 — Battery cell supply\n- **Disclosure**: Growth requires substantially more lithium-ion cells.[[2]](#cite-2)[[3]](#cite-3)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Gross Margin, Capex & Working Capital\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R3 — Autonomy and Robotaxi execution\n- **Disclosure**: The future business depends on autonomous driving and Cybercab.[[4]](#cite-4)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue, Terminal Value\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R4 — Claims and scrutiny over driver assistance\n- **Disclosure**: The company faces claims and regulatory scrutiny over its technologies.[[5]](#cite-5)[[6]](#cite-6)\n- **Quantified exposure**: $ 129 million compensatory and $ 200 million punitive damages awarded in Benavides v. Tesla\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Operating Expenses, Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R5 — Dependence on Elon Musk\n- **Disclosure**: The company is highly dependent on its CEO.[[7]](#cite-7)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Terminal Value\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R6 — Vehicle market competition\n- **Disclosure**: Target demographics are highly competitive.[[8]](#cite-8)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n## 4. Primary Existential Threat & Bear-Case Linkage\n\nA demand slowdown is the main bear case.\n\n## 5. Year-over-Year Disclosure Changes\n\nNo prior-year Item 1A was available, so year-over-year disclosure changes were not assessed.\n\n## 6. Filing Evidence & Audit Trail\n\n| Chunk ID | Section | Breadcrumb |\n| :--- | :--- | :--- |\n| `0d95bcbc-2e74-4824-8e19-3fcdf8aa2e64` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `c909ad16-10c0-487f-959d-de25aba49915` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `7e9ac2a0-5437-44fa-93a6-814b9e084782` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `0f01ed4c-dbf2-4ace-9abb-9726562025c4` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `45a19053-3a2e-41e8-b6cd-1f1622eaa6be` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `53295bb0-94a0-4d4d-b770-0e1bef698e41` | Item 8 | Tesla, Inc. (TSLA) > 10-K FY2025 > PART II > Item 8: FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA |\n| `baf66bd4-7d64-4805-9025-53517d5286a8` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `21a45a2e-c0e9-471e-962c-d9ab05e7ef23` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n\n**Risk analysis data-quality notes**\n- Primary threat re-pointed to R1 ('Loss of EV incentives'): the model's choice ('Claims and scrutiny over driver assistance') was not among the most severe verified risks.\n\n_This report is generated from SEC Form 10-K disclosures and live market data for research purposes only. It is not investment advice. Every table is computed in code from the filing; narrative commentary is model-written and limited to figures present in those tables._\n\n> *Synthesis Provenance: `llm_structured`*\n",
+   "response": "# Material Risk Factors & Existential Overhangs: Tesla, Inc. (TSLA)\n> **Overall Risk Profile**: **Moderate** | **Severe Risks**: 1 of 6 | **Disclosure Baseline**: vs FY2024\n\n## 1. Risk Summary\n\nRisk disclosures focus on competition and regulation.\n\n## 2. Verified Risk Matrix\n\n| # | Risk | Category | Likelihood | Impact | Severity | Model line(s) hit | vs prior year |\n| :--- | :--- | :--- | :---: | :---: | :---: | :--- | :---: |\n| R1 | Loss of EV incentives | Competitive & Demand | Medium | High | **Severe** | Revenue | Unchanged |\n| R2 | Battery cell supply | Supply Chain & Concentration | High | Medium | **Moderate** | Gross Margin, Capex & Working Capital | Unchanged |\n| R3 | Autonomy and Robotaxi execution | Technological & Cybersecurity | High | Medium | **Moderate** | Revenue, Terminal Value | New |\n| R4 | Claims and scrutiny over driver assistance | Regulatory & Legal | High | Medium | **Moderate** | Operating Expenses, Revenue | Unchanged |\n| R5 | Dependence on Elon Musk | Operational | Medium | Medium | **Moderate** | Terminal Value | Unchanged |\n| R6 | Vehicle market competition | Competitive & Demand | Medium | Medium | **Moderate** | Revenue | Unchanged |\n\n_Severity is a fixed likelihood × impact matrix computed in code; every risk is backed by a verbatim quote from the filing (Item 1A, Item 3 or the legal note)._\n\n## 3. Risk-by-Risk Assessment\n\n### R1 — Loss of EV incentives\n- **Disclosure**: Expired EV incentives may have hurt sales.[[1]](#cite-1)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R2 — Battery cell supply\n- **Disclosure**: Growth requires substantially more lithium-ion cells.[[2]](#cite-2)[[3]](#cite-3)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Gross Margin, Capex & Working Capital\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R3 — Autonomy and Robotaxi execution\n- **Disclosure**: The future business depends on autonomous driving and Cybercab.[[4]](#cite-4)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue, Terminal Value\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R4 — Claims and scrutiny over driver assistance\n- **Disclosure**: The company faces claims and regulatory scrutiny over its technologies.[[5]](#cite-5)[[6]](#cite-6)\n- **Quantified exposure**: $ 129 million compensatory and $ 200 million punitive damages awarded in Benavides v. Tesla\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Operating Expenses, Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R5 — Dependence on Elon Musk\n- **Disclosure**: The company is highly dependent on its CEO.[[7]](#cite-7)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Terminal Value\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R6 — Vehicle market competition\n- **Disclosure**: Target demographics are highly competitive.[[8]](#cite-8)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n## 4. Primary Existential Threat & Bear-Case Linkage\n\nA demand slowdown is the main bear case.\n\n## 5. Year-over-Year Disclosure Changes\n\nFY2024 baseline: 48 new, 14 modified, 316 unchanged and 30 removed sentences (16.4% of the current text new or modified).\n\nYear-over-year risk changes are limited.\n\n## 6. Filing Evidence & Audit Trail\n\n| Chunk ID | Section | Breadcrumb |\n| :--- | :--- | :--- |\n| `db8d35e2-e085-4956-a513-f9ccb6607746` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `2a8132f7-3f2e-43e8-817e-7d127a3c91c0` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `2e85ba7d-b7ba-4c13-b294-365e3bab98fa` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `3154868d-6d60-459c-b2b6-ba86ee17c368` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `919e3fc8-e1f6-498d-beef-d11cd1c57cb3` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `93eed5bc-e644-4adf-949d-982a586b88c3` | Item 8 | Tesla, Inc. (TSLA) > 10-K FY2025 > PART II > Item 8: FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA |\n| `bedeb51f-624b-45f0-9ef0-91aae514e6e0` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `6ab019b1-9390-439f-8355-beb5c7dba7bc` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n\n**Risk analysis data-quality notes**\n- Primary threat re-pointed to R1 ('Loss of EV incentives'): the model's choice ('Claims and scrutiny over driver assistance') was not among the most severe verified risks.\n\n_This report is generated from SEC Form 10-K disclosures and live market data for research purposes only. It is not investment advice. Every table is computed in code from the filing; narrative commentary is model-written and limited to figures present in those tables._ _1 sentence(s) of commentary were removed because they cited figures absent from the verified data._\n\n> *Synthesis Provenance: `llm_structured`*\n",
    "sources": [
     {
      "chunks": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "0d95bcbc-2e74-4824-8e19-3fcdf8aa2e64",
+       "chunk_id": "db8d35e2-e085-4956-a513-f9ccb6607746",
        "chunk_index": 86,
-       "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+       "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
        "fiscal_year": 2025,
        "item": "Item 1A",
        "ticker": "TSLA"
       }
      ],
      "derived_from": null,
-     "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+     "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
      "fiscal_year": 2025,
      "kind": "verbatim",
      "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -56,16 +56,16 @@
      "chunks": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "c909ad16-10c0-487f-959d-de25aba49915",
+       "chunk_id": "2a8132f7-3f2e-43e8-817e-7d127a3c91c0",
        "chunk_index": 53,
-       "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+       "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
        "fiscal_year": 2025,
        "item": "Item 1A",
        "ticker": "TSLA"
       }
      ],
      "derived_from": null,
-     "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+     "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
      "fiscal_year": 2025,
      "kind": "verbatim",
      "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -78,16 +78,16 @@
      "chunks": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "7e9ac2a0-5437-44fa-93a6-814b9e084782",
+       "chunk_id": "2e85ba7d-b7ba-4c13-b294-365e3bab98fa",
        "chunk_index": 52,
-       "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+       "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
        "fiscal_year": 2025,
        "item": "Item 1A",
        "ticker": "TSLA"
       }
      ],
      "derived_from": null,
-     "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+     "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
      "fiscal_year": 2025,
      "kind": "verbatim",
      "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -100,16 +100,16 @@
      "chunks": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "0f01ed4c-dbf2-4ace-9abb-9726562025c4",
+       "chunk_id": "3154868d-6d60-459c-b2b6-ba86ee17c368",
        "chunk_index": 45,
-       "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+       "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
        "fiscal_year": 2025,
        "item": "Item 1A",
        "ticker": "TSLA"
       }
      ],
      "derived_from": null,
-     "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+     "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
      "fiscal_year": 2025,
      "kind": "verbatim",
      "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -122,16 +122,16 @@
      "chunks": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "45a19053-3a2e-41e8-b6cd-1f1622eaa6be",
+       "chunk_id": "919e3fc8-e1f6-498d-beef-d11cd1c57cb3",
        "chunk_index": 63,
-       "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+       "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
        "fiscal_year": 2025,
        "item": "Item 1A",
        "ticker": "TSLA"
       }
      ],
      "derived_from": null,
-     "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+     "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
      "fiscal_year": 2025,
      "kind": "verbatim",
      "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -144,16 +144,16 @@
      "chunks": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART II > Item 8: FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA",
-       "chunk_id": "53295bb0-94a0-4d4d-b770-0e1bef698e41",
-       "chunk_index": 237,
-       "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+       "chunk_id": "93eed5bc-e644-4adf-949d-982a586b88c3",
+       "chunk_index": 314,
+       "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
        "fiscal_year": 2025,
        "item": "Item 8",
        "ticker": "TSLA"
       }
      ],
      "derived_from": null,
-     "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+     "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
      "fiscal_year": 2025,
      "kind": "verbatim",
      "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART II > Item 8: FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA",
@@ -166,16 +166,16 @@
      "chunks": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "baf66bd4-7d64-4805-9025-53517d5286a8",
+       "chunk_id": "bedeb51f-624b-45f0-9ef0-91aae514e6e0",
        "chunk_index": 68,
-       "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+       "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
        "fiscal_year": 2025,
        "item": "Item 1A",
        "ticker": "TSLA"
       }
      ],
      "derived_from": null,
-     "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+     "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
      "fiscal_year": 2025,
      "kind": "verbatim",
      "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -188,16 +188,16 @@
      "chunks": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "21a45a2e-c0e9-471e-962c-d9ab05e7ef23",
+       "chunk_id": "6ab019b1-9390-439f-8355-beb5c7dba7bc",
        "chunk_index": 55,
-       "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+       "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
        "fiscal_year": 2025,
        "item": "Item 1A",
        "ticker": "TSLA"
       }
      ],
      "derived_from": null,
-     "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+     "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
      "fiscal_year": 2025,
      "kind": "verbatim",
      "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -213,7 +213,9 @@
     "active_fiscal_year": 2025,
     "active_ticker": "TSLA",
     "available_fiscal_years": [
-     2025
+     2025,
+     2024,
+     2023
     ],
     "last_query_type": "risk_factors_only"
    }
@@ -229,23 +231,23 @@
    "current_share_price": null,
    "executive_summary": "The filing supports a balanced view of the business.",
    "fiscal_year": 2025,
-   "full_markdown_report": "# Material Risk Factors & Existential Overhangs: Tesla, Inc. (TSLA)\n> **Overall Risk Profile**: **Moderate** | **Severe Risks**: 1 of 6 | **Disclosure Baseline**: not assessed\n\n## 1. Risk Summary\n\nRisk disclosures focus on competition and regulation.\n\n## 2. Verified Risk Matrix\n\n| # | Risk | Category | Likelihood | Impact | Severity | Model line(s) hit | vs prior year |\n| :--- | :--- | :--- | :---: | :---: | :---: | :--- | :---: |\n| R1 | Loss of EV incentives | Competitive & Demand | Medium | High | **Severe** | Revenue | Not Assessed |\n| R2 | Battery cell supply | Supply Chain & Concentration | High | Medium | **Moderate** | Gross Margin, Capex & Working Capital | Not Assessed |\n| R3 | Autonomy and Robotaxi execution | Technological & Cybersecurity | High | Medium | **Moderate** | Revenue, Terminal Value | Not Assessed |\n| R4 | Claims and scrutiny over driver assistance | Regulatory & Legal | High | Medium | **Moderate** | Operating Expenses, Revenue | Not Assessed |\n| R5 | Dependence on Elon Musk | Operational | Medium | Medium | **Moderate** | Terminal Value | Not Assessed |\n| R6 | Vehicle market competition | Competitive & Demand | Medium | Medium | **Moderate** | Revenue | Not Assessed |\n\n_Severity is a fixed likelihood × impact matrix computed in code; every risk is backed by a verbatim quote from the filing (Item 1A, Item 3 or the legal note)._\n\n## 3. Risk-by-Risk Assessment\n\n### R1 — Loss of EV incentives\n- **Disclosure**: Expired EV incentives may have hurt sales.[[1]](#cite-1)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R2 — Battery cell supply\n- **Disclosure**: Growth requires substantially more lithium-ion cells.[[2]](#cite-2)[[3]](#cite-3)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Gross Margin, Capex & Working Capital\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R3 — Autonomy and Robotaxi execution\n- **Disclosure**: The future business depends on autonomous driving and Cybercab.[[4]](#cite-4)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue, Terminal Value\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R4 — Claims and scrutiny over driver assistance\n- **Disclosure**: The company faces claims and regulatory scrutiny over its technologies.[[5]](#cite-5)[[6]](#cite-6)\n- **Quantified exposure**: $ 129 million compensatory and $ 200 million punitive damages awarded in Benavides v. Tesla\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Operating Expenses, Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R5 — Dependence on Elon Musk\n- **Disclosure**: The company is highly dependent on its CEO.[[7]](#cite-7)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Terminal Value\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R6 — Vehicle market competition\n- **Disclosure**: Target demographics are highly competitive.[[8]](#cite-8)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n## 4. Primary Existential Threat & Bear-Case Linkage\n\nA demand slowdown is the main bear case.\n\n## 5. Year-over-Year Disclosure Changes\n\nNo prior-year Item 1A was available, so year-over-year disclosure changes were not assessed.\n\n## 6. Filing Evidence & Audit Trail\n\n| Chunk ID | Section | Breadcrumb |\n| :--- | :--- | :--- |\n| `0d95bcbc-2e74-4824-8e19-3fcdf8aa2e64` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `c909ad16-10c0-487f-959d-de25aba49915` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `7e9ac2a0-5437-44fa-93a6-814b9e084782` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `0f01ed4c-dbf2-4ace-9abb-9726562025c4` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `45a19053-3a2e-41e8-b6cd-1f1622eaa6be` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `53295bb0-94a0-4d4d-b770-0e1bef698e41` | Item 8 | Tesla, Inc. (TSLA) > 10-K FY2025 > PART II > Item 8: FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA |\n| `baf66bd4-7d64-4805-9025-53517d5286a8` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `21a45a2e-c0e9-471e-962c-d9ab05e7ef23` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n\n**Risk analysis data-quality notes**\n- Primary threat re-pointed to R1 ('Loss of EV incentives'): the model's choice ('Claims and scrutiny over driver assistance') was not among the most severe verified risks.\n\n_This report is generated from SEC Form 10-K disclosures and live market data for research purposes only. It is not investment advice. Every table is computed in code from the filing; narrative commentary is model-written and limited to figures present in those tables._\n\n> *Synthesis Provenance: `llm_structured`*\n",
+   "full_markdown_report": "# Material Risk Factors & Existential Overhangs: Tesla, Inc. (TSLA)\n> **Overall Risk Profile**: **Moderate** | **Severe Risks**: 1 of 6 | **Disclosure Baseline**: vs FY2024\n\n## 1. Risk Summary\n\nRisk disclosures focus on competition and regulation.\n\n## 2. Verified Risk Matrix\n\n| # | Risk | Category | Likelihood | Impact | Severity | Model line(s) hit | vs prior year |\n| :--- | :--- | :--- | :---: | :---: | :---: | :--- | :---: |\n| R1 | Loss of EV incentives | Competitive & Demand | Medium | High | **Severe** | Revenue | Unchanged |\n| R2 | Battery cell supply | Supply Chain & Concentration | High | Medium | **Moderate** | Gross Margin, Capex & Working Capital | Unchanged |\n| R3 | Autonomy and Robotaxi execution | Technological & Cybersecurity | High | Medium | **Moderate** | Revenue, Terminal Value | New |\n| R4 | Claims and scrutiny over driver assistance | Regulatory & Legal | High | Medium | **Moderate** | Operating Expenses, Revenue | Unchanged |\n| R5 | Dependence on Elon Musk | Operational | Medium | Medium | **Moderate** | Terminal Value | Unchanged |\n| R6 | Vehicle market competition | Competitive & Demand | Medium | Medium | **Moderate** | Revenue | Unchanged |\n\n_Severity is a fixed likelihood × impact matrix computed in code; every risk is backed by a verbatim quote from the filing (Item 1A, Item 3 or the legal note)._\n\n## 3. Risk-by-Risk Assessment\n\n### R1 — Loss of EV incentives\n- **Disclosure**: Expired EV incentives may have hurt sales.[[1]](#cite-1)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R2 — Battery cell supply\n- **Disclosure**: Growth requires substantially more lithium-ion cells.[[2]](#cite-2)[[3]](#cite-3)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Gross Margin, Capex & Working Capital\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R3 — Autonomy and Robotaxi execution\n- **Disclosure**: The future business depends on autonomous driving and Cybercab.[[4]](#cite-4)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue, Terminal Value\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R4 — Claims and scrutiny over driver assistance\n- **Disclosure**: The company faces claims and regulatory scrutiny over its technologies.[[5]](#cite-5)[[6]](#cite-6)\n- **Quantified exposure**: $ 129 million compensatory and $ 200 million punitive damages awarded in Benavides v. Tesla\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Operating Expenses, Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R5 — Dependence on Elon Musk\n- **Disclosure**: The company is highly dependent on its CEO.[[7]](#cite-7)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Terminal Value\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n### R6 — Vehicle market competition\n- **Disclosure**: Target demographics are highly competitive.[[8]](#cite-8)\n- **Quantified exposure**: None stated in the filing\n- **Filing-stated mitigation**: None stated in the filing\n- **Model lines hit**: Revenue\n- **Signposts to monitor**: Disclosure updates in the next 10-K\n\n## 4. Primary Existential Threat & Bear-Case Linkage\n\nA demand slowdown is the main bear case.\n\n## 5. Year-over-Year Disclosure Changes\n\nFY2024 baseline: 48 new, 14 modified, 316 unchanged and 30 removed sentences (16.4% of the current text new or modified).\n\nYear-over-year risk changes are limited.\n\n## 6. Filing Evidence & Audit Trail\n\n| Chunk ID | Section | Breadcrumb |\n| :--- | :--- | :--- |\n| `db8d35e2-e085-4956-a513-f9ccb6607746` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `2a8132f7-3f2e-43e8-817e-7d127a3c91c0` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `2e85ba7d-b7ba-4c13-b294-365e3bab98fa` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `3154868d-6d60-459c-b2b6-ba86ee17c368` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `919e3fc8-e1f6-498d-beef-d11cd1c57cb3` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `93eed5bc-e644-4adf-949d-982a586b88c3` | Item 8 | Tesla, Inc. (TSLA) > 10-K FY2025 > PART II > Item 8: FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA |\n| `bedeb51f-624b-45f0-9ef0-91aae514e6e0` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `6ab019b1-9390-439f-8355-beb5c7dba7bc` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n\n**Risk analysis data-quality notes**\n- Primary threat re-pointed to R1 ('Loss of EV incentives'): the model's choice ('Claims and scrutiny over driver assistance') was not among the most severe verified risks.\n\n_This report is generated from SEC Form 10-K disclosures and live market data for research purposes only. It is not investment advice. Every table is computed in code from the filing; narrative commentary is model-written and limited to figures present in those tables._ _1 sentence(s) of commentary were removed because they cited figures absent from the verified data._\n\n> *Synthesis Provenance: `llm_structured`*\n",
    "implied_fair_value_per_share": null,
    "sources": [
     {
      "chunks": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "0d95bcbc-2e74-4824-8e19-3fcdf8aa2e64",
+       "chunk_id": "db8d35e2-e085-4956-a513-f9ccb6607746",
        "chunk_index": 86,
-       "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+       "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
        "fiscal_year": 2025,
        "item": "Item 1A",
        "ticker": "TSLA"
       }
      ],
      "derived_from": null,
-     "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+     "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
      "fiscal_year": 2025,
      "kind": "verbatim",
      "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -258,16 +260,16 @@
      "chunks": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "c909ad16-10c0-487f-959d-de25aba49915",
+       "chunk_id": "2a8132f7-3f2e-43e8-817e-7d127a3c91c0",
        "chunk_index": 53,
-       "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+       "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
        "fiscal_year": 2025,
        "item": "Item 1A",
        "ticker": "TSLA"
       }
      ],
      "derived_from": null,
-     "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+     "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
      "fiscal_year": 2025,
      "kind": "verbatim",
      "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -280,16 +282,16 @@
      "chunks": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "7e9ac2a0-5437-44fa-93a6-814b9e084782",
+       "chunk_id": "2e85ba7d-b7ba-4c13-b294-365e3bab98fa",
        "chunk_index": 52,
-       "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+       "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
        "fiscal_year": 2025,
        "item": "Item 1A",
        "ticker": "TSLA"
       }
      ],
      "derived_from": null,
-     "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+     "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
      "fiscal_year": 2025,
      "kind": "verbatim",
      "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -302,16 +304,16 @@
      "chunks": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "0f01ed4c-dbf2-4ace-9abb-9726562025c4",
+       "chunk_id": "3154868d-6d60-459c-b2b6-ba86ee17c368",
        "chunk_index": 45,
-       "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+       "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
        "fiscal_year": 2025,
        "item": "Item 1A",
        "ticker": "TSLA"
       }
      ],
      "derived_from": null,
-     "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+     "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
      "fiscal_year": 2025,
      "kind": "verbatim",
      "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -324,16 +326,16 @@
      "chunks": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "45a19053-3a2e-41e8-b6cd-1f1622eaa6be",
+       "chunk_id": "919e3fc8-e1f6-498d-beef-d11cd1c57cb3",
        "chunk_index": 63,
-       "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+       "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
        "fiscal_year": 2025,
        "item": "Item 1A",
        "ticker": "TSLA"
       }
      ],
      "derived_from": null,
-     "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+     "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
      "fiscal_year": 2025,
      "kind": "verbatim",
      "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -346,16 +348,16 @@
      "chunks": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART II > Item 8: FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA",
-       "chunk_id": "53295bb0-94a0-4d4d-b770-0e1bef698e41",
-       "chunk_index": 237,
-       "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+       "chunk_id": "93eed5bc-e644-4adf-949d-982a586b88c3",
+       "chunk_index": 314,
+       "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
        "fiscal_year": 2025,
        "item": "Item 8",
        "ticker": "TSLA"
       }
      ],
      "derived_from": null,
-     "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+     "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
      "fiscal_year": 2025,
      "kind": "verbatim",
      "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART II > Item 8: FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA",
@@ -368,16 +370,16 @@
      "chunks": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "baf66bd4-7d64-4805-9025-53517d5286a8",
+       "chunk_id": "bedeb51f-624b-45f0-9ef0-91aae514e6e0",
        "chunk_index": 68,
-       "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+       "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
        "fiscal_year": 2025,
        "item": "Item 1A",
        "ticker": "TSLA"
       }
      ],
      "derived_from": null,
-     "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+     "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
      "fiscal_year": 2025,
      "kind": "verbatim",
      "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -390,16 +392,16 @@
      "chunks": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "21a45a2e-c0e9-471e-962c-d9ab05e7ef23",
+       "chunk_id": "6ab019b1-9390-439f-8355-beb5c7dba7bc",
        "chunk_index": 55,
-       "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+       "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
        "fiscal_year": 2025,
        "item": "Item 1A",
        "ticker": "TSLA"
       }
      ],
      "derived_from": null,
-     "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+     "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
      "fiscal_year": 2025,
      "kind": "verbatim",
      "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -427,7 +429,7 @@
    "citations": [
     {
      "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-     "chunk_id": "0d95bcbc-2e74-4824-8e19-3fcdf8aa2e64",
+     "chunk_id": "db8d35e2-e085-4956-a513-f9ccb6607746",
      "fiscal_year": 2025,
      "item": "Item 1A",
      "sub_section": "RISK FACTORS",
@@ -435,7 +437,7 @@
     },
     {
      "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-     "chunk_id": "c909ad16-10c0-487f-959d-de25aba49915",
+     "chunk_id": "2a8132f7-3f2e-43e8-817e-7d127a3c91c0",
      "fiscal_year": 2025,
      "item": "Item 1A",
      "sub_section": "RISK FACTORS",
@@ -443,7 +445,7 @@
     },
     {
      "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-     "chunk_id": "7e9ac2a0-5437-44fa-93a6-814b9e084782",
+     "chunk_id": "2e85ba7d-b7ba-4c13-b294-365e3bab98fa",
      "fiscal_year": 2025,
      "item": "Item 1A",
      "sub_section": "RISK FACTORS",
@@ -451,7 +453,7 @@
     },
     {
      "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-     "chunk_id": "0f01ed4c-dbf2-4ace-9abb-9726562025c4",
+     "chunk_id": "3154868d-6d60-459c-b2b6-ba86ee17c368",
      "fiscal_year": 2025,
      "item": "Item 1A",
      "sub_section": "RISK FACTORS",
@@ -459,7 +461,7 @@
     },
     {
      "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-     "chunk_id": "45a19053-3a2e-41e8-b6cd-1f1622eaa6be",
+     "chunk_id": "919e3fc8-e1f6-498d-beef-d11cd1c57cb3",
      "fiscal_year": 2025,
      "item": "Item 1A",
      "sub_section": "RISK FACTORS",
@@ -467,7 +469,7 @@
     },
     {
      "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART II > Item 8: FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA",
-     "chunk_id": "53295bb0-94a0-4d4d-b770-0e1bef698e41",
+     "chunk_id": "93eed5bc-e644-4adf-949d-982a586b88c3",
      "fiscal_year": 2025,
      "item": "Item 8",
      "sub_section": "FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA",
@@ -475,7 +477,7 @@
     },
     {
      "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-     "chunk_id": "baf66bd4-7d64-4805-9025-53517d5286a8",
+     "chunk_id": "bedeb51f-624b-45f0-9ef0-91aae514e6e0",
      "fiscal_year": 2025,
      "item": "Item 1A",
      "sub_section": "RISK FACTORS",
@@ -483,7 +485,7 @@
     },
     {
      "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-     "chunk_id": "21a45a2e-c0e9-471e-962c-d9ab05e7ef23",
+     "chunk_id": "6ab019b1-9390-439f-8355-beb5c7dba7bc",
      "fiscal_year": 2025,
      "item": "Item 1A",
      "sub_section": "RISK FACTORS",
@@ -491,15 +493,15 @@
     }
    ],
    "data_quality": {
-    "chars_read": 86213,
+    "chars_read": 86397,
     "coverage_mode": "full_section",
     "item1a_chunks": 58,
-    "legal_chunks": 4,
+    "legal_chunks": 8,
     "legal_source": "legal_note",
     "notes": [
      "Primary threat re-pointed to R1 ('Loss of EV incentives'): the model's choice ('Claims and scrutiny over driver assistance') was not among the most severe verified risks."
     ],
-    "prior_fiscal_year": null,
+    "prior_fiscal_year": 2024,
     "quantified_disclosures": 0,
     "quantified_uncovered": [],
     "quotes_rejected": 0,
@@ -508,17 +510,130 @@
     "risks_proposed": 6,
     "section_located_by": "item_label"
    },
-   "disclosure_changes": null,
-   "evidence_table_markdown": "| Chunk ID | Section | Breadcrumb |\n| :--- | :--- | :--- |\n| `0d95bcbc-2e74-4824-8e19-3fcdf8aa2e64` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `c909ad16-10c0-487f-959d-de25aba49915` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `7e9ac2a0-5437-44fa-93a6-814b9e084782` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `0f01ed4c-dbf2-4ace-9abb-9726562025c4` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `45a19053-3a2e-41e8-b6cd-1f1622eaa6be` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `53295bb0-94a0-4d4d-b770-0e1bef698e41` | Item 8 | Tesla, Inc. (TSLA) > 10-K FY2025 > PART II > Item 8: FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA |\n| `baf66bd4-7d64-4805-9025-53517d5286a8` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `21a45a2e-c0e9-471e-962c-d9ab05e7ef23` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |",
+   "disclosure_changes": {
+    "change_ratio_pct": 16.4,
+    "current_sentences": 378,
+    "modified_sentences": 14,
+    "new_passages": [
+     {
+      "chunk_id": "1691ba22-6627-47c1-b9d4-3db341131020",
+      "similarity": 0.157,
+      "text": "We are developing new technologies and services, unique manufacturing processes and design features in our products. There is no guarantee we will be able to successfully develop or timely introduce and scale these new products, services and features, or that there will be widespread consumer adoption."
+     },
+     {
+      "chunk_id": "3154868d-6d60-459c-b2b6-ba86ee17c368",
+      "similarity": 0.25,
+      "text": "In particular, our future business depends on development of our driver assistance systems and autonomous driving solutions and increasing the production of mass-market vehicles, including Cybercab, our purpose-built Robotaxi product. Similarly, we are also developing Bots for future commercialization, and we may experience delays in launching and ramping the production of this product."
+     },
+     {
+      "chunk_id": "8c69dcb9-552b-47ba-ac04-e39a1df166f2",
+      "similarity": 0.023,
+      "text": "U.S. trade policy alterations in 2025, including heightened import tariffs and subsequent retaliatory measures, have impacted our supply chain costs, and may impact the availability of certain technologies or components, depending on the exact scope of the tariffs ultimately implemented and retaliatory export controls."
+     },
+     {
+      "chunk_id": "2483e499-6d59-4f8e-9a51-d9616b678358",
+      "similarity": 0.03,
+      "text": "Growth of our business is also dependent upon our ability to develop and commercialize Bots, including Optimus, which is in a nascent industry that has yet to develop commercially. 15 Table of Contents We currently are developing Bots, including Optimus, and intend for these products, as well as accompanying services, to be an important part of our business going forward."
+     },
+     {
+      "chunk_id": "2483e499-6d59-4f8e-9a51-d9616b678358",
+      "similarity": 0.075,
+      "text": "Our success will depend on various factors, including our ability to successfully apply our artificial neural network training experience to autonomous robots, to either source or custom develop the necessary technology and components, and the product’s cost-effectiveness, utility and competitive positioning relative to market alternatives."
+     },
+     {
+      "chunk_id": "b5dcd322-dc58-4a55-a776-f031847ac59e",
+      "similarity": 0.098,
+      "text": "We have little control over these matters which are inherently unpredictable. Further, the United States has recently announced changes to U.S. trade policy, including increasing tariffs on imports, in many cases significantly, and potentially renegotiating or terminating existing trade agreements."
+     },
+     {
+      "chunk_id": "b5dcd322-dc58-4a55-a776-f031847ac59e",
+      "similarity": 0.014,
+      "text": "We cannot predict whether, and to what extent, there may be changes to international trade agreements, such as those with China, or whether, or to what extent, quotas, duties, additional tariffs, export controls or other restrictions will be changed or imposed by the United States or by other countries."
+     },
+     {
+      "chunk_id": "c5024a3e-39df-44c1-8241-4868de81c402",
+      "similarity": 0.217,
+      "text": "While we attempt to identify and address or remedy defects we identify pre-production and sale, over time-in-use, defects we were unable to detect or control for may manifest that could not have reasonably been addressed prior to original sale or installations. We may be required to defend or insure against product liability claims."
+     },
+     {
+      "chunk_id": "919e3fc8-e1f6-498d-beef-d11cd1c57cb3",
+      "similarity": 0.264,
+      "text": "Such collisions, whether involving Robotaxi vehicles or customer vehicles with driver assistance features engaged, are often subject of significant public attention, especially in light of NHTSA’s Standing General Order requiring reports regarding certain crashes involving vehicles with advanced driver assistance or autonomous driving systems."
+     },
+     {
+      "chunk_id": "b8f7fef3-8fa2-4925-a73d-d5008c98ee51",
+      "similarity": 0.013,
+      "text": "There is a risk that the technologies and initiatives associated with the 2025 CEO Performance Award, including the product goals, are misaligned with current or future consumer demand, resulting in our failure to invest in or pursue another opportunity that generates significant financial returns or leads to greater shareholder value."
+     },
+     {
+      "chunk_id": "e0ea1539-3037-46ca-9ffc-fbd5857444d3",
+      "similarity": 0.016,
+      "text": "If the 2025 CEO Performance Award inadvertently directs our focus and resources toward specific technologies that are misaligned with market preferences, or such preferences evolve unfavorably, or customer demand for these innovations does not materialize as anticipated, we may miss opportunities better aligned with other needs."
+     },
+     {
+      "chunk_id": "e0ea1539-3037-46ca-9ffc-fbd5857444d3",
+      "similarity": 0.041,
+      "text": "As a result, misalignment of consumer demand and the technologies and initiatives associated with the 2025 CEO Performance Award, including the product goals, may impair our ability to realize returns on such investments and could lead to strategic misalignment, underperformance or write-downs of related assets, all of which could have a negative impact on our financial performance and stock price"
+     }
+    ],
+    "new_sentences": 48,
+    "prior_fiscal_year": 2024,
+    "prior_sentences": 359,
+    "removed_passages": [
+     {
+      "chunk_id": "1c862041-95f7-4f45-8c3b-1d23cbbc7c4c",
+      "similarity": 0.148,
+      "text": "For example, we encountered unanticipated supplier issues that led to delays during the initial ramp of our first Model X and experienced challenges with a supplier and with ramping full automation for certain of our initial Model 3 manufacturing processes. In addition, we may introduce in the future new or unique manufacturing processes and design features for our products."
+     },
+     {
+      "chunk_id": "d71b2418-b54e-4b69-9f29-55ec442bf621",
+      "similarity": 0.217,
+      "text": "While we attempt to identify and address or remedy defects we identify pre-production and sale, there may be latent defects that we may be unable to detect or control for in our products, and thereby address, prior to their sale to or installation for customers. 17 Table of Contents We may be required to defend or insure against product liability claims."
+     },
+     {
+      "chunk_id": "ef9e4e87-57b0-4d6f-87f4-4e7bdf599f87",
+      "similarity": 0.019,
+      "text": "Under this agreement, we are obligated to, among other things, meet employment targets as well as specified minimum numbers of personnel in the State of New York and in Buffalo, New York and spend or incur $5.00 billion in combined capital, operational expenses, costs of goods sold and other costs in the State of New York during a period that was initially 10 years beginning April 30, 2018."
+     },
+     {
+      "chunk_id": "ef9e4e87-57b0-4d6f-87f4-4e7bdf599f87",
+      "similarity": 0.029,
+      "text": "While we expect to have and grow significant operations at Gigafactory New York and the surrounding Buffalo area, any failure by us in any year over the course of the term of the agreement to meet all applicable future obligations may result in our incurring financial liabilities in the form of “program payments” which would not be expected to have a material adverse effect to our financial operat"
+     },
+     {
+      "chunk_id": "b3575013-375b-4400-9f33-7de76a6c752c",
+      "similarity": 0.015,
+      "text": "Companies across many industries are facing increasing scrutiny related to their environmental, social and governance (ESG) practices. Investor advocacy groups, certain institutional investors, investment funds and other influential investors are also increasingly focused on ESG practices and in recent years have placed increasing importance on the non-financial impacts of their investments."
+     },
+     {
+      "chunk_id": "b3575013-375b-4400-9f33-7de76a6c752c",
+      "similarity": 0.096,
+      "text": "While our mission is to accelerate the world’s transition to sustainable 23 Table of Contents energy, if our ESG practices do not meet investor or other industry stakeholder expectations, which continue to evolve, we may incur additional costs and our brand, ability to attract and retain qualified employees and business may be harmed."
+     },
+     {
+      "chunk_id": "7ba48247-31e7-46ac-935f-2a805e798a7f",
+      "similarity": 0.038,
+      "text": "Also, the broader consequences in the current conflict between Russia and Ukraine, which may include further embargoes, regional instability and geopolitical shifts; airspace bans relating to certain routes, or strategic decisions to alter certain routes; and potential retaliatory action by the Russian government against companies, and the extent of the conflict on our business and operating resul"
+     },
+     {
+      "chunk_id": "3790a066-f925-4795-ad5d-9d1877ed41ed",
+      "similarity": 0.062,
+      "text": "Finally, we and our fund investors claim these U.S. federal tax credits and certain state incentives in amounts based on independently appraised fair market values of our solar and energy storage systems. Some governmental authorities have audited such values and in certain cases have determined that these values should be lower, and they may do so again in the future."
+     }
+    ],
+    "removed_sentences": 30,
+    "unchanged_sentences": 316
+   },
+   "evidence_table_markdown": "| Chunk ID | Section | Breadcrumb |\n| :--- | :--- | :--- |\n| `db8d35e2-e085-4956-a513-f9ccb6607746` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `2a8132f7-3f2e-43e8-817e-7d127a3c91c0` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `2e85ba7d-b7ba-4c13-b294-365e3bab98fa` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `3154868d-6d60-459c-b2b6-ba86ee17c368` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `919e3fc8-e1f6-498d-beef-d11cd1c57cb3` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `93eed5bc-e644-4adf-949d-982a586b88c3` | Item 8 | Tesla, Inc. (TSLA) > 10-K FY2025 > PART II > Item 8: FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA |\n| `bedeb51f-624b-45f0-9ef0-91aae514e6e0` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |\n| `6ab019b1-9390-439f-8355-beb5c7dba7bc` | Item 1A | Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS |",
    "fiscal_year": 2025,
    "identified_risks": [
     {
      "adjustments": [],
-     "disclosure_change": "Not Assessed",
+     "disclosure_change": "Unchanged",
      "evidence": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "0d95bcbc-2e74-4824-8e19-3fcdf8aa2e64",
+       "chunk_id": "db8d35e2-e085-4956-a513-f9ccb6607746",
        "item": "Item 1A",
        "quote": "previously available incentives favoring electric vehicles in certain areas have expired or were cancelled or temporarily unavailable, and in some cases were not eventually replaced or reinstituted, which may have negatively impacted sales.",
        "verified": true
@@ -545,18 +660,18 @@
      "adjustments": [
       "Impact capped at Medium: no filing-stated magnitude or realized effect supports a High impact."
      ],
-     "disclosure_change": "Not Assessed",
+     "disclosure_change": "Unchanged",
      "evidence": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "c909ad16-10c0-487f-959d-de25aba49915",
+       "chunk_id": "2a8132f7-3f2e-43e8-817e-7d127a3c91c0",
        "item": "Item 1A",
        "quote": "We are dependent on the continued supply of lithium-ion battery cells for our vehicles and energy storage products, and we will require substantially more cells to grow our business according to our plans.",
        "verified": true
       },
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "7e9ac2a0-5437-44fa-93a6-814b9e084782",
+       "chunk_id": "2e85ba7d-b7ba-4c13-b294-365e3bab98fa",
        "item": "Item 1A",
        "quote": "We will need to maintain and significantly grow our access to battery cells, including through the development and manufacture of our own cells, and control our related costs.",
        "verified": true
@@ -584,11 +699,11 @@
      "adjustments": [
       "Impact capped at Medium: no filing-stated magnitude or realized effect supports a High impact."
      ],
-     "disclosure_change": "Not Assessed",
+     "disclosure_change": "New",
      "evidence": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "0f01ed4c-dbf2-4ace-9abb-9726562025c4",
+       "chunk_id": "3154868d-6d60-459c-b2b6-ba86ee17c368",
        "item": "Item 1A",
        "quote": "our future business depends on development of our driver assistance systems and autonomous driving solutions and increasing the production of mass-market vehicles, including Cybercab, our purpose-built Robotaxi product.",
        "verified": true
@@ -616,18 +731,18 @@
      "adjustments": [
       "Impact capped at Medium: the cited filing text states the matter is not expected to be material."
      ],
-     "disclosure_change": "Not Assessed",
+     "disclosure_change": "Unchanged",
      "evidence": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "45a19053-3a2e-41e8-b6cd-1f1622eaa6be",
+       "chunk_id": "919e3fc8-e1f6-498d-beef-d11cd1c57cb3",
        "item": "Item 1A",
        "quote": "We have experienced, and we expect to continue to face, claims and regulatory scrutiny arising from or related to misuse or claimed failures or alleged misrepresentations of the technologies that we are pioneering.",
        "verified": true
       },
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART II > Item 8: FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA",
-       "chunk_id": "53295bb0-94a0-4d4d-b770-0e1bef698e41",
+       "chunk_id": "93eed5bc-e644-4adf-949d-982a586b88c3",
        "item": "Item 8",
        "quote": "The jury awarded $ 129 million in total compensatory damages, finding the driver 67 % at fault and the Company 33 % at fault. The jury also awarded $ 200 million in punitive damages.",
        "verified": true
@@ -655,11 +770,11 @@
      "adjustments": [
       "Impact capped at Medium: no filing-stated magnitude or realized effect supports a High impact."
      ],
-     "disclosure_change": "Not Assessed",
+     "disclosure_change": "Unchanged",
      "evidence": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "baf66bd4-7d64-4805-9025-53517d5286a8",
+       "chunk_id": "bedeb51f-624b-45f0-9ef0-91aae514e6e0",
        "item": "Item 1A",
        "quote": "In particular, we are highly dependent on the services of Elon Musk, Technoking of Tesla and our Chief Executive Officer.",
        "verified": true
@@ -684,11 +799,11 @@
     },
     {
      "adjustments": [],
-     "disclosure_change": "Not Assessed",
+     "disclosure_change": "Unchanged",
      "evidence": [
       {
        "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-       "chunk_id": "21a45a2e-c0e9-471e-962c-d9ab05e7ef23",
+       "chunk_id": "6ab019b1-9390-439f-8355-beb5c7dba7bc",
        "item": "Item 1A",
        "quote": "The target demographics for our vehicles are highly competitive.",
        "verified": true
@@ -715,16 +830,18 @@
    "overall_risk_profile": "Moderate",
    "primary_existential_threat": "Loss of EV incentives: Expired EV incentives may have hurt sales.",
    "primary_threat_risk_id": "R1",
-   "risk_matrix_markdown": "| # | Risk | Category | Likelihood | Impact | Severity | Model line(s) hit | vs prior year |\n| :--- | :--- | :--- | :---: | :---: | :---: | :--- | :---: |\n| R1 | Loss of EV incentives | Competitive & Demand | Medium | High | **Severe** | Revenue | Not Assessed |\n| R2 | Battery cell supply | Supply Chain & Concentration | High | Medium | **Moderate** | Gross Margin, Capex & Working Capital | Not Assessed |\n| R3 | Autonomy and Robotaxi execution | Technological & Cybersecurity | High | Medium | **Moderate** | Revenue, Terminal Value | Not Assessed |\n| R4 | Claims and scrutiny over driver assistance | Regulatory & Legal | High | Medium | **Moderate** | Operating Expenses, Revenue | Not Assessed |\n| R5 | Dependence on Elon Musk | Operational | Medium | Medium | **Moderate** | Terminal Value | Not Assessed |\n| R6 | Vehicle market competition | Competitive & Demand | Medium | Medium | **Moderate** | Revenue | Not Assessed |",
+   "risk_matrix_markdown": "| # | Risk | Category | Likelihood | Impact | Severity | Model line(s) hit | vs prior year |\n| :--- | :--- | :--- | :---: | :---: | :---: | :--- | :---: |\n| R1 | Loss of EV incentives | Competitive & Demand | Medium | High | **Severe** | Revenue | Unchanged |\n| R2 | Battery cell supply | Supply Chain & Concentration | High | Medium | **Moderate** | Gross Margin, Capex & Working Capital | Unchanged |\n| R3 | Autonomy and Robotaxi execution | Technological & Cybersecurity | High | Medium | **Moderate** | Revenue, Terminal Value | New |\n| R4 | Claims and scrutiny over driver assistance | Regulatory & Legal | High | Medium | **Moderate** | Operating Expenses, Revenue | Unchanged |\n| R5 | Dependence on Elon Musk | Operational | Medium | Medium | **Moderate** | Terminal Value | Unchanged |\n| R6 | Vehicle market competition | Competitive & Demand | Medium | Medium | **Moderate** | Revenue | Unchanged |",
    "ticker": "TSLA"
   },
   "routing_plan": {
    "available_fiscal_years": [
-    2025
+    2025,
+    2024,
+    2023
    ],
    "company_name": "Tesla, Inc.",
    "conversational_response": null,
-   "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+   "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
    "fiscal_year": 2025,
    "parameter_notes": [],
    "query_type": "risk_factors_only",
@@ -735,7 +852,9 @@
     "active_fiscal_year": 2025,
     "active_ticker": "TSLA",
     "available_fiscal_years": [
-     2025
+     2025,
+     2024,
+     2023
     ],
     "last_query_type": "risk_factors_only"
    },
@@ -748,16 +867,16 @@
     "chunks": [
      {
       "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-      "chunk_id": "0d95bcbc-2e74-4824-8e19-3fcdf8aa2e64",
+      "chunk_id": "db8d35e2-e085-4956-a513-f9ccb6607746",
       "chunk_index": 86,
-      "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+      "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
       "fiscal_year": 2025,
       "item": "Item 1A",
       "ticker": "TSLA"
      }
     ],
     "derived_from": null,
-    "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+    "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
     "fiscal_year": 2025,
     "kind": "verbatim",
     "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -770,16 +889,16 @@
     "chunks": [
      {
       "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-      "chunk_id": "c909ad16-10c0-487f-959d-de25aba49915",
+      "chunk_id": "2a8132f7-3f2e-43e8-817e-7d127a3c91c0",
       "chunk_index": 53,
-      "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+      "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
       "fiscal_year": 2025,
       "item": "Item 1A",
       "ticker": "TSLA"
      }
     ],
     "derived_from": null,
-    "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+    "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
     "fiscal_year": 2025,
     "kind": "verbatim",
     "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -792,16 +911,16 @@
     "chunks": [
      {
       "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-      "chunk_id": "7e9ac2a0-5437-44fa-93a6-814b9e084782",
+      "chunk_id": "2e85ba7d-b7ba-4c13-b294-365e3bab98fa",
       "chunk_index": 52,
-      "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+      "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
       "fiscal_year": 2025,
       "item": "Item 1A",
       "ticker": "TSLA"
      }
     ],
     "derived_from": null,
-    "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+    "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
     "fiscal_year": 2025,
     "kind": "verbatim",
     "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -814,16 +933,16 @@
     "chunks": [
      {
       "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-      "chunk_id": "0f01ed4c-dbf2-4ace-9abb-9726562025c4",
+      "chunk_id": "3154868d-6d60-459c-b2b6-ba86ee17c368",
       "chunk_index": 45,
-      "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+      "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
       "fiscal_year": 2025,
       "item": "Item 1A",
       "ticker": "TSLA"
      }
     ],
     "derived_from": null,
-    "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+    "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
     "fiscal_year": 2025,
     "kind": "verbatim",
     "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -836,16 +955,16 @@
     "chunks": [
      {
       "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-      "chunk_id": "45a19053-3a2e-41e8-b6cd-1f1622eaa6be",
+      "chunk_id": "919e3fc8-e1f6-498d-beef-d11cd1c57cb3",
       "chunk_index": 63,
-      "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+      "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
       "fiscal_year": 2025,
       "item": "Item 1A",
       "ticker": "TSLA"
      }
     ],
     "derived_from": null,
-    "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+    "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
     "fiscal_year": 2025,
     "kind": "verbatim",
     "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -858,16 +977,16 @@
     "chunks": [
      {
       "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART II > Item 8: FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA",
-      "chunk_id": "53295bb0-94a0-4d4d-b770-0e1bef698e41",
-      "chunk_index": 237,
-      "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+      "chunk_id": "93eed5bc-e644-4adf-949d-982a586b88c3",
+      "chunk_index": 314,
+      "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
       "fiscal_year": 2025,
       "item": "Item 8",
       "ticker": "TSLA"
      }
     ],
     "derived_from": null,
-    "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+    "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
     "fiscal_year": 2025,
     "kind": "verbatim",
     "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART II > Item 8: FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA",
@@ -880,16 +999,16 @@
     "chunks": [
      {
       "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-      "chunk_id": "baf66bd4-7d64-4805-9025-53517d5286a8",
+      "chunk_id": "bedeb51f-624b-45f0-9ef0-91aae514e6e0",
       "chunk_index": 68,
-      "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+      "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
       "fiscal_year": 2025,
       "item": "Item 1A",
       "ticker": "TSLA"
      }
     ],
     "derived_from": null,
-    "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+    "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
     "fiscal_year": 2025,
     "kind": "verbatim",
     "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -902,16 +1021,16 @@
     "chunks": [
      {
       "breadcrumb": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
-      "chunk_id": "21a45a2e-c0e9-471e-962c-d9ab05e7ef23",
+      "chunk_id": "6ab019b1-9390-439f-8355-beb5c7dba7bc",
       "chunk_index": 55,
-      "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+      "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
       "fiscal_year": 2025,
       "item": "Item 1A",
       "ticker": "TSLA"
      }
     ],
     "derived_from": null,
-    "document_id": "4dbd2c7e-92a7-40b0-8fd8-734aa493842b",
+    "document_id": "a393c35e-c984-445b-b21f-1a86a8943839",
     "fiscal_year": 2025,
     "kind": "verbatim",
     "label": "Tesla, Inc. (TSLA) > 10-K FY2025 > PART I > Item 1A: RISK FACTORS",
@@ -926,7 +1045,9 @@
    "active_fiscal_year": 2025,
    "active_ticker": "TSLA",
    "available_fiscal_years": [
-    2025
+    2025,
+    2024,
+    2023
    ],
    "last_query_type": "risk_factors_only"
   }

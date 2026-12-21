@@ -48,34 +48,34 @@
      "chunks": [
       {
        "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
-       "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
-       "chunk_index": 103,
-       "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+       "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+       "chunk_index": 107,
+       "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
        "fiscal_year": 2025,
        "item": "Item 8",
        "ticker": "AAPL"
       },
       {
        "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
-       "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
-       "chunk_index": 106,
-       "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+       "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+       "chunk_index": 109,
+       "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
        "fiscal_year": 2025,
        "item": "Item 8",
        "ticker": "AAPL"
       },
       {
        "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
-       "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
-       "chunk_index": 108,
-       "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+       "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
+       "chunk_index": 111,
+       "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
        "fiscal_year": 2025,
        "item": "Item 8",
        "ticker": "AAPL"
       }
      ],
      "derived_from": "Computed from the audited income statement, balance sheet and cash flow statement",
-     "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+     "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
      "fiscal_year": 2025,
      "kind": "derived",
      "label": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
@@ -136,16 +136,16 @@
      "chunks": [
       {
        "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
-       "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
-       "chunk_index": 106,
-       "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+       "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+       "chunk_index": 109,
+       "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
        "fiscal_year": 2025,
        "item": "Item 8",
        "ticker": "AAPL"
       }
      ],
      "derived_from": "Computed from the audited balance sheet",
-     "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+     "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
      "fiscal_year": 2025,
      "kind": "derived",
      "label": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
@@ -161,6 +161,7 @@
     "active_fiscal_year": 2025,
     "active_ticker": "AAPL",
     "available_fiscal_years": [
+     2026,
      2025,
      2024
     ],
@@ -307,34 +308,34 @@
      "chunks": [
       {
        "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
-       "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
-       "chunk_index": 103,
-       "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+       "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+       "chunk_index": 107,
+       "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
        "fiscal_year": 2025,
        "item": "Item 8",
        "ticker": "AAPL"
       },
       {
        "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
-       "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
-       "chunk_index": 106,
-       "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+       "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+       "chunk_index": 109,
+       "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
        "fiscal_year": 2025,
        "item": "Item 8",
        "ticker": "AAPL"
       },
       {
        "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
-       "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
-       "chunk_index": 108,
-       "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+       "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
+       "chunk_index": 111,
+       "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
        "fiscal_year": 2025,
        "item": "Item 8",
        "ticker": "AAPL"
       }
      ],
      "derived_from": "Computed from the audited income statement, balance sheet and cash flow statement",
-     "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+     "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
      "fiscal_year": 2025,
      "kind": "derived",
      "label": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
@@ -395,16 +396,16 @@
      "chunks": [
       {
        "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
-       "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
-       "chunk_index": 106,
-       "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+       "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+       "chunk_index": 109,
+       "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
        "fiscal_year": 2025,
        "item": "Item 8",
        "ticker": "AAPL"
       }
      ],
      "derived_from": "Computed from the audited balance sheet",
-     "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+     "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
      "fiscal_year": 2025,
      "kind": "derived",
      "label": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
@@ -436,7 +437,7 @@
     "marketable_securities": 96486.0,
     "net_cash_position": true,
     "net_debt": -33763.0,
-    "noncontrolling_interests": null,
+    "noncontrolling_interests": 0.0,
     "period_end_shares_outstanding": 14773.26,
     "prior_total_debt": 106629.0,
     "share_count_source": "weighted_average_diluted",
@@ -445,10 +446,11 @@
     "total_assets": 359241.0,
     "total_debt": 98657.0,
     "total_liquid_cash": 132420.0,
+    "unreadable_debt": [],
     "valuation_shares_outstanding": 15004.697,
     "weighted_diluted_shares": 15004.697
    },
-   "balance_sheet_markdown_table": "| Line item | FY2025 | FY2024 |\n| :--- | ---: | ---: |\n| **ASSETS:** |  |  |\n| **Current assets:** |  |  |\n| Cash and cash equivalents | 35,934 | 29,943 |\n| Marketable securities | 18,763 | 35,228 |\n| Accounts receivable, net | 39,777 | 33,410 |\n| Vendor non-trade receivables | 33,180 | 32,833 |\n| Inventories | 5,718 | 7,286 |\n| Other current assets | 14,585 | 14,287 |\n| Total current assets | 147,957 | 152,987 |\n| **Non-current assets:** |  |  |\n| Marketable securities | 77,723 | 91,479 |\n| Property, plant and equipment, net | 49,834 | 45,680 |\n| Other non-current assets | 83,727 | 74,834 |\n| Total non-current assets | 211,284 | 211,993 |\n| Total assets | 359,241 | 364,980 |\n| **LIABILITIES AND SHAREHOLDERS’ EQUITY:** |  |  |\n| **Current liabilities:** |  |  |\n| Accounts payable | 69,860 | 68,960 |\n| Other current liabilities | 66,387 | 78,304 |\n| Deferred revenue | 9,055 | 8,249 |\n| Commercial paper | 7,979 | 9,967 |\n| Term debt | 12,350 | 10,912 |\n| Total current liabilities | 165,631 | 176,392 |\n| **Non-current liabilities:** |  |  |\n| Term debt | 78,328 | 85,750 |\n| Other non-current liabilities | 41,549 | 45,888 |\n| Total non-current liabilities | 119,877 | 131,638 |\n| Total liabilities | 285,508 | 308,030 |\n| **Commitments and contingencies** |  |  |\n| **Shareholders’ equity:** |  |  |\n| Common stock and additional paid-in capital, $0.00001 par value: 50,400,000 shares authorized; 14,773,260 and 15,116,786 shares issued and outstanding, respectively | 93,568 | 83,276 |\n| Accumulated deficit | (14,264) | (19,154) |\n| Accumulated other comprehensive loss | (5,571) | (7,172) |\n| Total shareholders’ equity | 73,733 | 56,950 |\n| Total liabilities and shareholders’ equity | 359,241 | 364,980 |",
+   "balance_sheet_markdown_table": "| Line item | FY2025 | FY2024 |\n| :--- | ---: | ---: |\n| **Current assets:** |  |  |\n| Cash and cash equivalents | 35,934 | 29,943 |\n| Marketable securities | 18,763 | 35,228 |\n| Accounts receivable, net | 39,777 | 33,410 |\n| Vendor non-trade receivables | 33,180 | 32,833 |\n| Inventories | 5,718 | 7,286 |\n| Other current assets | 14,585 | 14,287 |\n| Total current assets | 147,957 | 152,987 |\n| **Non-current assets:** |  |  |\n| Marketable securities | 77,723 | 91,479 |\n| Property, plant and equipment, net | 49,834 | 45,680 |\n| Other non-current assets | 83,727 | 74,834 |\n| Total non-current assets | 211,284 | 211,993 |\n| Total assets | 359,241 | 364,980 |\n| **Current liabilities:** |  |  |\n| Accounts payable | 69,860 | 68,960 |\n| Other current liabilities | 66,387 | 78,304 |\n| Deferred revenue | 9,055 | 8,249 |\n| Commercial paper | 7,979 | 9,967 |\n| Term debt | 12,350 | 10,912 |\n| Total current liabilities | 165,631 | 176,392 |\n| **Non-current liabilities:** |  |  |\n| Term debt | 78,328 | 85,750 |\n| Other non-current liabilities | 41,549 | 45,888 |\n| Total non-current liabilities | 119,877 | 131,638 |\n| Total liabilities | 285,508 | 308,030 |\n| **Commitments and contingencies** |  |  |\n| **Shareholders’ equity:** |  |  |\n| Common stock and additional paid-in capital, $0.00001 par value: 50,400,000 shares authorized; 14,773,260 and 15,116,786 shares issued and outstanding, respectively | 93,568 | 83,276 |\n| Accumulated deficit | (14,264) | (19,154) |\n| Accumulated other comprehensive loss | (5,571) | (7,172) |\n| Total shareholders’ equity | 73,733 | 56,950 |\n| Total liabilities and shareholders’ equity | 359,241 | 364,980 |",
    "capital_intensity": [
     {
      "capex_change": null,
@@ -482,7 +484,7 @@
    "citations": [
     {
      "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
-     "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+     "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
      "fiscal_year": 2025,
      "item": "Item 8",
      "statement_type": "income_statement",
@@ -490,7 +492,7 @@
     },
     {
      "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2024 > PART II > Item 8: Financial Statements and Supplementary Data",
-     "chunk_id": "df5fc807-4903-4e3c-9146-821be1992b1f",
+     "chunk_id": "894e7651-da04-4976-bc24-6e41ba13917a",
      "fiscal_year": 2024,
      "item": "Item 8",
      "statement_type": "income_statement",
@@ -498,7 +500,7 @@
     },
     {
      "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
-     "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+     "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
      "fiscal_year": 2025,
      "item": "Item 8",
      "statement_type": "balance_sheet",
@@ -506,7 +508,7 @@
     },
     {
      "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2024 > PART II > Item 8: Financial Statements and Supplementary Data",
-     "chunk_id": "9f67dc43-757b-4787-b600-86567c380184",
+     "chunk_id": "ad8cce90-cd0e-4fc5-9c88-f943ae144c46",
      "fiscal_year": 2024,
      "item": "Item 8",
      "statement_type": "balance_sheet",
@@ -514,7 +516,7 @@
     },
     {
      "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
-     "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
+     "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
      "fiscal_year": 2025,
      "item": "Item 8",
      "statement_type": "cash_flow",
@@ -522,7 +524,7 @@
     },
     {
      "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2024 > PART II > Item 8: Financial Statements and Supplementary Data",
-     "chunk_id": "1209dbe4-d0e4-4f8b-82d4-9428bfcf8a08",
+     "chunk_id": "9e445b35-e4c4-4720-af24-431f72de1913",
      "fiscal_year": 2024,
      "item": "Item 8",
      "statement_type": "cash_flow",
@@ -562,705 +564,1567 @@
     "completeness_score": 1.0,
     "cross_filing_differences": [],
     "extraction_mode": "deterministic",
+    "extractor": "tagged",
     "field_provenance": {
      "FY2023.accounts_payable": {
-      "chunk_id": "9f67dc43-757b-4787-b600-86567c380184",
+      "chunk_id": "ad8cce90-cd0e-4fc5-9c88-f943ae144c46",
+      "concepts": [
+       "us-gaap:AccountsPayableCurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2024,
+      "flag": "confidence not run",
       "labels": [
        "Accounts payable"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:LiabilitiesCurrent",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2023.accounts_receivable": {
-      "chunk_id": "9f67dc43-757b-4787-b600-86567c380184",
+      "chunk_id": "ad8cce90-cd0e-4fc5-9c88-f943ae144c46",
+      "concepts": [
+       "us-gaap:AccountsReceivableNetCurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2024,
+      "flag": "confidence not run",
       "labels": [
        "Accounts receivable, net"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:AssetsCurrent",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2023.capital_expenditures": {
-      "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
+      "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
+      "concepts": [
+       "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Payments for acquisition of property, plant and equipment"
       ],
-      "statement": "cash_flow"
+      "reason": "held: us-gaap:NetCashProvidedByUsedInInvestingActivities",
+      "source": "tag",
+      "statement": "cash_flow",
+      "status": "picked"
      },
      "FY2023.cash_and_equivalents": {
-      "chunk_id": "9f67dc43-757b-4787-b600-86567c380184",
+      "chunk_id": "ad8cce90-cd0e-4fc5-9c88-f943ae144c46",
+      "concepts": [
+       "us-gaap:CashAndCashEquivalentsAtCarryingValue"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2024,
+      "flag": "confidence not run",
       "labels": [
        "Cash and cash equivalents"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:AssetsCurrent",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2023.cost_of_revenue": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:CostOfGoodsAndServicesSold"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Total cost of sales"
       ],
-      "statement": "income_statement"
+      "reason": "held: gross_profit, us-gaap:GrossProfit",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2023.current_assets": {
-      "chunk_id": "9f67dc43-757b-4787-b600-86567c380184",
+      "chunk_id": "ad8cce90-cd0e-4fc5-9c88-f943ae144c46",
+      "concepts": [
+       "us-gaap:AssetsCurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2024,
+      "flag": "confidence not run",
       "labels": [
        "Total current assets"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:AssetsCurrent, us-gaap:Assets",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2023.current_liabilities": {
-      "chunk_id": "9f67dc43-757b-4787-b600-86567c380184",
+      "chunk_id": "ad8cce90-cd0e-4fc5-9c88-f943ae144c46",
+      "concepts": [
+       "us-gaap:LiabilitiesCurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2024,
+      "flag": "confidence not run",
       "labels": [
        "Total current liabilities"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:LiabilitiesCurrent, us-gaap:Liabilities",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
+     },
+     "FY2023.deferred_income_taxes": {
+      "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
+      "concepts": [],
+      "filing_year": 2025,
+      "labels": [],
+      "reason": "the statement prints no such line",
+      "source": null,
+      "statement": "cash_flow",
+      "status": "not reported"
      },
      "FY2023.depreciation_amortization": {
-      "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
+      "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
+      "concepts": [
+       "us-gaap:DepreciationDepletionAndAmortization"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Depreciation and amortization"
       ],
-      "statement": "cash_flow"
-     },
-     "FY2023.diluted_weighted_shares": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
-      "filing_year": 2025,
-      "labels": [
-       "Diluted"
-      ],
-      "statement": "income_statement"
+      "reason": "held: us-gaap:NetCashProvidedByUsedInOperatingActivities",
+      "source": "tag",
+      "statement": "cash_flow",
+      "status": "picked"
      },
      "FY2023.gross_profit": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:GrossProfit"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Gross margin"
       ],
-      "statement": "income_statement"
+      "reason": "held: gross_profit, us-gaap:GrossProfit, us-gaap:OperatingIncomeLoss",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2023.income_tax_expense": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:IncomeTaxExpenseBenefit"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Provision for income taxes"
       ],
-      "statement": "income_statement"
+      "reason": "held: pretax_tax, us-gaap:NetIncomeLoss",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
+     },
+     "FY2023.interest_expense": {
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [],
+      "filing_year": 2025,
+      "labels": [],
+      "reason": "the statement prints no such line",
+      "source": null,
+      "statement": "income_statement",
+      "status": "not reported"
+     },
+     "FY2023.interest_income": {
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [],
+      "filing_year": 2025,
+      "labels": [],
+      "reason": "the statement prints no such line",
+      "source": null,
+      "statement": "income_statement",
+      "status": "not reported"
      },
      "FY2023.inventories": {
-      "chunk_id": "9f67dc43-757b-4787-b600-86567c380184",
+      "chunk_id": "ad8cce90-cd0e-4fc5-9c88-f943ae144c46",
+      "concepts": [
+       "us-gaap:InventoryNet"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2024,
+      "flag": "confidence not run",
       "labels": [
        "Inventories"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:AssetsCurrent",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2023.long_term_debt": {
-      "chunk_id": "9f67dc43-757b-4787-b600-86567c380184",
+      "chunk_id": "ad8cce90-cd0e-4fc5-9c88-f943ae144c46",
+      "concepts": [
+       "us-gaap:LongTermDebtNoncurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2024,
+      "flag": "confidence not run",
       "labels": [
        "Term debt"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:LiabilitiesNoncurrent",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2023.marketable_securities": {
-      "chunk_id": "9f67dc43-757b-4787-b600-86567c380184",
+      "chunk_id": "ad8cce90-cd0e-4fc5-9c88-f943ae144c46",
+      "concepts": [
+       "us-gaap:MarketableSecuritiesCurrent",
+       "us-gaap:MarketableSecuritiesNoncurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2024,
+      "flag": "confidence not run",
       "labels": [
        "Marketable securities",
        "Marketable securities"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:AssetsCurrent, us-gaap:AssetsNoncurrent",
+      "source": "sum",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
-     "FY2023.net_income_cf": {
-      "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
+     "FY2023.net_income": {
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:NetIncomeLoss"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Net income"
       ],
-      "statement": "cash_flow"
+      "reason": "held: attributable, us-gaap:NetIncomeLoss, us-gaap:NetCashProvidedByUsedInOperatingActivities",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2023.net_income_total": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:NetIncomeLoss"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Net income"
       ],
-      "statement": "income_statement"
+      "reason": "held: attributable, pretax_tax, us-gaap:NetIncomeLoss, us-gaap:NetCashProvidedByUsedInOperatingActivities",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
+     },
+     "FY2023.noncontrolling_interests": {
+      "chunk_id": "ad8cce90-cd0e-4fc5-9c88-f943ae144c46",
+      "concepts": [
+       "us-gaap:StockholdersEquity"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
+      "derived": "no minority interests: no line, total equity is the parent's",
+      "filing_year": 2024,
+      "flag": "confidence not run",
+      "labels": [
+       "Total shareholders’ equity"
+      ],
+      "reason": "held: us-gaap:StockholdersEquity",
+      "source": "derived",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2023.operating_cash_flow": {
-      "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
+      "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
+      "concepts": [
+       "us-gaap:NetCashProvidedByUsedInOperatingActivities"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Cash generated by operating activities"
       ],
-      "statement": "cash_flow"
+      "reason": "held: cash_roll, us-gaap:NetCashProvidedByUsedInOperatingActivities, us-gaap:CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseIncludingExchangeRateEffect",
+      "source": "tag",
+      "statement": "cash_flow",
+      "status": "picked"
      },
      "FY2023.operating_expenses": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:OperatingExpenses"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Total operating expenses"
       ],
-      "statement": "income_statement"
+      "reason": "held: us-gaap:OperatingExpenses, us-gaap:OperatingIncomeLoss",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2023.operating_income": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:OperatingIncomeLoss"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Operating income"
       ],
-      "statement": "income_statement"
+      "reason": "held: us-gaap:OperatingIncomeLoss, us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2023.period_end_shares_outstanding": {
-      "chunk_id": "9f67dc43-757b-4787-b600-86567c380184",
-      "filing_year": 2024,
-      "labels": [
-       "Common stock and additional paid-in capital, $0.00001 par value: 50,400,000 shares authorized; 15,116,786 and 15,550,061 shares issued and outstanding, respectively"
+      "chunk_id": "ad8cce90-cd0e-4fc5-9c88-f943ae144c46",
+      "concepts": [
+       "us-gaap:CommonStockSharesOutstanding"
       ],
-      "statement": "balance_sheet"
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
+      "filing_year": 2024,
+      "flag": "confidence not run",
+      "labels": [],
+      "reason": "held: shares_band",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2023.pretax_income": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Income before provision for income taxes"
       ],
-      "statement": "income_statement"
+      "reason": "held: pretax_tax, us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest, us-gaap:NetIncomeLoss",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2023.revenue": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Total net sales"
       ],
-      "statement": "income_statement"
+      "reason": "held: gross_profit, us-gaap:GrossProfit",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2023.short_term_debt": {
-      "chunk_id": "9f67dc43-757b-4787-b600-86567c380184",
+      "chunk_id": "ad8cce90-cd0e-4fc5-9c88-f943ae144c46",
+      "concepts": [
+       "us-gaap:CommercialPaper",
+       "us-gaap:LongTermDebtCurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2024,
+      "flag": "confidence not run",
       "labels": [
        "Commercial paper",
        "Term debt"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:LiabilitiesCurrent",
+      "source": "sum",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2023.stock_based_compensation": {
-      "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
+      "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
+      "concepts": [
+       "us-gaap:ShareBasedCompensation"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Share-based compensation expense"
       ],
-      "statement": "cash_flow"
+      "reason": "held: us-gaap:NetCashProvidedByUsedInOperatingActivities",
+      "source": "tag",
+      "statement": "cash_flow",
+      "status": "picked"
      },
      "FY2023.stockholders_equity": {
-      "chunk_id": "9f67dc43-757b-4787-b600-86567c380184",
+      "chunk_id": "ad8cce90-cd0e-4fc5-9c88-f943ae144c46",
+      "concepts": [
+       "us-gaap:StockholdersEquity"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2024,
+      "flag": "confidence not run",
       "labels": [
        "Total shareholders’ equity"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:StockholdersEquity",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2023.total_assets": {
-      "chunk_id": "9f67dc43-757b-4787-b600-86567c380184",
+      "chunk_id": "ad8cce90-cd0e-4fc5-9c88-f943ae144c46",
+      "concepts": [
+       "us-gaap:Assets"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2024,
+      "flag": "confidence not run",
       "labels": [
        "Total assets"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: balance, us-gaap:Assets",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
-     "FY2023.total_liabilities": {
-      "chunk_id": "9f67dc43-757b-4787-b600-86567c380184",
-      "filing_year": 2024,
-      "labels": [
-       "Total liabilities"
+     "FY2023.weighted_diluted_shares": {
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding"
       ],
-      "statement": "balance_sheet"
-     },
-     "FY2023.total_liabilities_and_equity": {
-      "chunk_id": "9f67dc43-757b-4787-b600-86567c380184",
-      "filing_year": 2024,
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
+      "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
-       "Total liabilities and shareholders’ equity"
+       "Diluted"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: eps_diluted, shares_band",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2024.accounts_payable": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:AccountsPayableCurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Accounts payable"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:LiabilitiesCurrent",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2024.accounts_receivable": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:AccountsReceivableNetCurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Accounts receivable, net"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:AssetsCurrent",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2024.capital_expenditures": {
-      "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
+      "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
+      "concepts": [
+       "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Payments for acquisition of property, plant and equipment"
       ],
-      "statement": "cash_flow"
+      "reason": "held: us-gaap:NetCashProvidedByUsedInInvestingActivities",
+      "source": "tag",
+      "statement": "cash_flow",
+      "status": "picked"
      },
      "FY2024.cash_and_equivalents": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:CashAndCashEquivalentsAtCarryingValue"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Cash and cash equivalents"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:AssetsCurrent",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2024.cost_of_revenue": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:CostOfGoodsAndServicesSold"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Total cost of sales"
       ],
-      "statement": "income_statement"
+      "reason": "held: gross_profit, us-gaap:GrossProfit",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2024.current_assets": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:AssetsCurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Total current assets"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:AssetsCurrent, us-gaap:Assets",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2024.current_liabilities": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:LiabilitiesCurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Total current liabilities"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:LiabilitiesCurrent, us-gaap:Liabilities",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
+     },
+     "FY2024.deferred_income_taxes": {
+      "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
+      "concepts": [],
+      "filing_year": 2025,
+      "labels": [],
+      "reason": "the statement prints no such line",
+      "source": null,
+      "statement": "cash_flow",
+      "status": "not reported"
      },
      "FY2024.depreciation_amortization": {
-      "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
+      "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
+      "concepts": [
+       "us-gaap:DepreciationDepletionAndAmortization"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Depreciation and amortization"
       ],
-      "statement": "cash_flow"
-     },
-     "FY2024.diluted_weighted_shares": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
-      "filing_year": 2025,
-      "labels": [
-       "Diluted"
-      ],
-      "statement": "income_statement"
+      "reason": "held: us-gaap:NetCashProvidedByUsedInOperatingActivities",
+      "source": "tag",
+      "statement": "cash_flow",
+      "status": "picked"
      },
      "FY2024.gross_profit": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:GrossProfit"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Gross margin"
       ],
-      "statement": "income_statement"
+      "reason": "held: gross_profit, us-gaap:GrossProfit, us-gaap:OperatingIncomeLoss",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2024.income_tax_expense": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:IncomeTaxExpenseBenefit"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Provision for income taxes"
       ],
-      "statement": "income_statement"
+      "reason": "held: pretax_tax, us-gaap:NetIncomeLoss",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
+     },
+     "FY2024.interest_expense": {
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [],
+      "filing_year": 2025,
+      "labels": [],
+      "reason": "the statement prints no such line",
+      "source": null,
+      "statement": "income_statement",
+      "status": "not reported"
+     },
+     "FY2024.interest_income": {
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [],
+      "filing_year": 2025,
+      "labels": [],
+      "reason": "the statement prints no such line",
+      "source": null,
+      "statement": "income_statement",
+      "status": "not reported"
      },
      "FY2024.inventories": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:InventoryNet"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Inventories"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:AssetsCurrent",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2024.long_term_debt": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:LongTermDebtNoncurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Term debt"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:LiabilitiesNoncurrent",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2024.marketable_securities": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:MarketableSecuritiesCurrent",
+       "us-gaap:MarketableSecuritiesNoncurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Marketable securities",
        "Marketable securities"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:AssetsCurrent, us-gaap:AssetsNoncurrent",
+      "source": "sum",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
-     "FY2024.net_income_cf": {
-      "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
+     "FY2024.net_income": {
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:NetIncomeLoss"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Net income"
       ],
-      "statement": "cash_flow"
+      "reason": "held: attributable, us-gaap:NetIncomeLoss, us-gaap:NetCashProvidedByUsedInOperatingActivities",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2024.net_income_total": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:NetIncomeLoss"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Net income"
       ],
-      "statement": "income_statement"
+      "reason": "held: attributable, pretax_tax, us-gaap:NetIncomeLoss, us-gaap:NetCashProvidedByUsedInOperatingActivities",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
+     },
+     "FY2024.noncontrolling_interests": {
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:StockholdersEquity"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
+      "derived": "no minority interests: no line, total equity is the parent's",
+      "filing_year": 2025,
+      "flag": "confidence not run",
+      "labels": [
+       "Total shareholders’ equity"
+      ],
+      "reason": "held: us-gaap:StockholdersEquity",
+      "source": "derived",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2024.operating_cash_flow": {
-      "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
+      "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
+      "concepts": [
+       "us-gaap:NetCashProvidedByUsedInOperatingActivities"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Cash generated by operating activities"
       ],
-      "statement": "cash_flow"
+      "reason": "held: cash_roll, us-gaap:NetCashProvidedByUsedInOperatingActivities, us-gaap:CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseIncludingExchangeRateEffect",
+      "source": "tag",
+      "statement": "cash_flow",
+      "status": "picked"
      },
      "FY2024.operating_expenses": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:OperatingExpenses"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Total operating expenses"
       ],
-      "statement": "income_statement"
+      "reason": "held: us-gaap:OperatingExpenses, us-gaap:OperatingIncomeLoss",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2024.operating_income": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:OperatingIncomeLoss"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Operating income"
       ],
-      "statement": "income_statement"
+      "reason": "held: us-gaap:OperatingIncomeLoss, us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2024.period_end_shares_outstanding": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
-      "filing_year": 2025,
-      "labels": [
-       "Common stock and additional paid-in capital, $0.00001 par value: 50,400,000 shares authorized; 14,773,260 and 15,116,786 shares issued and outstanding, respectively"
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:CommonStockSharesOutstanding"
       ],
-      "statement": "balance_sheet"
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
+      "filing_year": 2025,
+      "flag": "confidence not run",
+      "labels": [],
+      "reason": "held: shares_band",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2024.pretax_income": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Income before provision for income taxes"
       ],
-      "statement": "income_statement"
+      "reason": "held: pretax_tax, us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest, us-gaap:NetIncomeLoss",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2024.revenue": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Total net sales"
       ],
-      "statement": "income_statement"
+      "reason": "held: gross_profit, us-gaap:GrossProfit",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2024.short_term_debt": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:CommercialPaper",
+       "us-gaap:LongTermDebtCurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Commercial paper",
        "Term debt"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:LiabilitiesCurrent",
+      "source": "sum",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2024.stock_based_compensation": {
-      "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
+      "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
+      "concepts": [
+       "us-gaap:ShareBasedCompensation"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Share-based compensation expense"
       ],
-      "statement": "cash_flow"
+      "reason": "held: us-gaap:NetCashProvidedByUsedInOperatingActivities",
+      "source": "tag",
+      "statement": "cash_flow",
+      "status": "picked"
      },
      "FY2024.stockholders_equity": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:StockholdersEquity"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Total shareholders’ equity"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:StockholdersEquity",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2024.total_assets": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:Assets"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Total assets"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: balance, us-gaap:Assets",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
-     "FY2024.total_liabilities": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
-      "filing_year": 2025,
-      "labels": [
-       "Total liabilities"
+     "FY2024.weighted_diluted_shares": {
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding"
       ],
-      "statement": "balance_sheet"
-     },
-     "FY2024.total_liabilities_and_equity": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
-       "Total liabilities and shareholders’ equity"
+       "Diluted"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: eps_diluted, shares_band",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2025.accounts_payable": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:AccountsPayableCurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Accounts payable"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:LiabilitiesCurrent",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2025.accounts_receivable": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:AccountsReceivableNetCurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Accounts receivable, net"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:AssetsCurrent",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2025.capital_expenditures": {
-      "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
+      "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
+      "concepts": [
+       "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Payments for acquisition of property, plant and equipment"
       ],
-      "statement": "cash_flow"
+      "reason": "held: us-gaap:NetCashProvidedByUsedInInvestingActivities",
+      "source": "tag",
+      "statement": "cash_flow",
+      "status": "picked"
      },
      "FY2025.cash_and_equivalents": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:CashAndCashEquivalentsAtCarryingValue"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Cash and cash equivalents"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:AssetsCurrent",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2025.cost_of_revenue": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:CostOfGoodsAndServicesSold"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Total cost of sales"
       ],
-      "statement": "income_statement"
+      "reason": "held: gross_profit, us-gaap:GrossProfit",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2025.current_assets": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:AssetsCurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Total current assets"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:AssetsCurrent, us-gaap:Assets",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2025.current_liabilities": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:LiabilitiesCurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Total current liabilities"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:LiabilitiesCurrent, us-gaap:Liabilities",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
+     },
+     "FY2025.deferred_income_taxes": {
+      "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
+      "concepts": [],
+      "filing_year": 2025,
+      "labels": [],
+      "reason": "the statement prints no such line",
+      "source": null,
+      "statement": "cash_flow",
+      "status": "not reported"
      },
      "FY2025.depreciation_amortization": {
-      "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
+      "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
+      "concepts": [
+       "us-gaap:DepreciationDepletionAndAmortization"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Depreciation and amortization"
       ],
-      "statement": "cash_flow"
-     },
-     "FY2025.diluted_weighted_shares": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
-      "filing_year": 2025,
-      "labels": [
-       "Diluted"
-      ],
-      "statement": "income_statement"
+      "reason": "held: us-gaap:NetCashProvidedByUsedInOperatingActivities",
+      "source": "tag",
+      "statement": "cash_flow",
+      "status": "picked"
      },
      "FY2025.gross_profit": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:GrossProfit"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Gross margin"
       ],
-      "statement": "income_statement"
+      "reason": "held: gross_profit, us-gaap:GrossProfit, us-gaap:OperatingIncomeLoss",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2025.income_tax_expense": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:IncomeTaxExpenseBenefit"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Provision for income taxes"
       ],
-      "statement": "income_statement"
+      "reason": "held: pretax_tax, us-gaap:NetIncomeLoss",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
+     },
+     "FY2025.interest_expense": {
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [],
+      "filing_year": 2025,
+      "labels": [],
+      "reason": "the statement prints no such line",
+      "source": null,
+      "statement": "income_statement",
+      "status": "not reported"
+     },
+     "FY2025.interest_income": {
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [],
+      "filing_year": 2025,
+      "labels": [],
+      "reason": "the statement prints no such line",
+      "source": null,
+      "statement": "income_statement",
+      "status": "not reported"
      },
      "FY2025.inventories": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:InventoryNet"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Inventories"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:AssetsCurrent",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2025.long_term_debt": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:LongTermDebtNoncurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Term debt"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:LiabilitiesNoncurrent",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2025.marketable_securities": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:MarketableSecuritiesCurrent",
+       "us-gaap:MarketableSecuritiesNoncurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Marketable securities",
        "Marketable securities"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:AssetsCurrent, us-gaap:AssetsNoncurrent",
+      "source": "sum",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
-     "FY2025.net_income_cf": {
-      "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
+     "FY2025.net_income": {
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:NetIncomeLoss"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Net income"
       ],
-      "statement": "cash_flow"
+      "reason": "held: attributable, us-gaap:NetIncomeLoss, us-gaap:NetCashProvidedByUsedInOperatingActivities",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2025.net_income_total": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:NetIncomeLoss"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Net income"
       ],
-      "statement": "income_statement"
+      "reason": "held: attributable, pretax_tax, us-gaap:NetIncomeLoss, us-gaap:NetCashProvidedByUsedInOperatingActivities",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
+     },
+     "FY2025.noncontrolling_interests": {
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:StockholdersEquity"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
+      "derived": "no minority interests: no line, total equity is the parent's",
+      "filing_year": 2025,
+      "flag": "confidence not run",
+      "labels": [
+       "Total shareholders’ equity"
+      ],
+      "reason": "held: us-gaap:StockholdersEquity",
+      "source": "derived",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2025.operating_cash_flow": {
-      "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
+      "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
+      "concepts": [
+       "us-gaap:NetCashProvidedByUsedInOperatingActivities"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Cash generated by operating activities"
       ],
-      "statement": "cash_flow"
+      "reason": "held: cash_roll, us-gaap:NetCashProvidedByUsedInOperatingActivities, us-gaap:CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseIncludingExchangeRateEffect",
+      "source": "tag",
+      "statement": "cash_flow",
+      "status": "picked"
      },
      "FY2025.operating_expenses": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:OperatingExpenses"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Total operating expenses"
       ],
-      "statement": "income_statement"
+      "reason": "held: us-gaap:OperatingExpenses, us-gaap:OperatingIncomeLoss",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2025.operating_income": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:OperatingIncomeLoss"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Operating income"
       ],
-      "statement": "income_statement"
+      "reason": "held: us-gaap:OperatingIncomeLoss, us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2025.period_end_shares_outstanding": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
-      "filing_year": 2025,
-      "labels": [
-       "Common stock and additional paid-in capital, $0.00001 par value: 50,400,000 shares authorized; 14,773,260 and 15,116,786 shares issued and outstanding, respectively"
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:CommonStockSharesOutstanding"
       ],
-      "statement": "balance_sheet"
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
+      "filing_year": 2025,
+      "flag": "confidence not run",
+      "labels": [],
+      "reason": "held: shares_band",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2025.pretax_income": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Income before provision for income taxes"
       ],
-      "statement": "income_statement"
+      "reason": "held: pretax_tax, us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest, us-gaap:NetIncomeLoss",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2025.revenue": {
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Total net sales"
       ],
-      "statement": "income_statement"
+      "reason": "held: gross_profit, us-gaap:GrossProfit",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      },
      "FY2025.short_term_debt": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:CommercialPaper",
+       "us-gaap:LongTermDebtCurrent"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Commercial paper",
        "Term debt"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:LiabilitiesCurrent",
+      "source": "sum",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2025.stock_based_compensation": {
-      "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
+      "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
+      "concepts": [
+       "us-gaap:ShareBasedCompensation"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Share-based compensation expense"
       ],
-      "statement": "cash_flow"
+      "reason": "held: us-gaap:NetCashProvidedByUsedInOperatingActivities",
+      "source": "tag",
+      "statement": "cash_flow",
+      "status": "picked"
      },
      "FY2025.stockholders_equity": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:StockholdersEquity"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Total shareholders’ equity"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: us-gaap:StockholdersEquity",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
      "FY2025.total_assets": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "concepts": [
+       "us-gaap:Assets"
+      ],
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
        "Total assets"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: balance, us-gaap:Assets",
+      "source": "tag",
+      "statement": "balance_sheet",
+      "status": "picked"
      },
-     "FY2025.total_liabilities": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
-      "filing_year": 2025,
-      "labels": [
-       "Total liabilities"
+     "FY2025.weighted_diluted_shares": {
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "concepts": [
+       "us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding"
       ],
-      "statement": "balance_sheet"
-     },
-     "FY2025.total_liabilities_and_equity": {
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
+      "confidence": 0.0,
+      "confidence_ran": false,
+      "decision": null,
       "filing_year": 2025,
+      "flag": "confidence not run",
       "labels": [
-       "Total liabilities and shareholders’ equity"
+       "Diluted"
       ],
-      "statement": "balance_sheet"
+      "reason": "held: eps_diluted, shares_band",
+      "source": "tag",
+      "statement": "income_statement",
+      "status": "picked"
      }
     },
     "identity_checks": [
-     {
-      "critical": true,
-      "detail": "Validates that the balance sheet grid was parsed with correct period alignment.",
-      "difference_pct": 0.0,
-      "lhs": 359241.0,
-      "name": "FY2025 balance sheet: total assets = total liabilities and equity",
-      "rhs": 359241.0,
-      "status": "passed"
-     },
-     {
-      "critical": false,
-      "detail": "Validates the stockholders' equity and liabilities rows used for ROE / invested capital.",
-      "difference_pct": 0.0,
-      "lhs": 359241.0,
-      "name": "FY2025 balance sheet: assets = liabilities + mezzanine + equity (incl. NCI)",
-      "rhs": 359241.0,
-      "status": "passed"
-     },
      {
       "critical": false,
       "detail": "Validates revenue and cost of revenue row selection.",
@@ -1268,15 +2132,6 @@
       "lhs": 169148.0,
       "name": "FY2023 gross profit = revenue - cost of revenue",
       "rhs": 169148.0,
-      "status": "passed"
-     },
-     {
-      "critical": false,
-      "detail": "Validates that the income statement and cash flow statement describe the same periods.",
-      "difference_pct": 0.0,
-      "lhs": 96995.0,
-      "name": "FY2023 net income: income statement = cash flow statement",
-      "rhs": 96995.0,
       "status": "passed"
      },
      {
@@ -1290,29 +2145,11 @@
      },
      {
       "critical": false,
-      "detail": "Validates that the income statement and cash flow statement describe the same periods.",
-      "difference_pct": 0.0,
-      "lhs": 93736.0,
-      "name": "FY2024 net income: income statement = cash flow statement",
-      "rhs": 93736.0,
-      "status": "passed"
-     },
-     {
-      "critical": false,
       "detail": "Validates revenue and cost of revenue row selection.",
       "difference_pct": 0.0,
       "lhs": 195201.0,
       "name": "FY2025 gross profit = revenue - cost of revenue",
       "rhs": 195201.0,
-      "status": "passed"
-     },
-     {
-      "critical": false,
-      "detail": "Validates that the income statement and cash flow statement describe the same periods.",
-      "difference_pct": 0.0,
-      "lhs": 112010.0,
-      "name": "FY2025 net income: income statement = cash flow statement",
-      "rhs": 112010.0,
       "status": "passed"
      }
     ],
@@ -1823,12 +2660,13 @@
   "risk_audit": null,
   "routing_plan": {
    "available_fiscal_years": [
+    2026,
     2025,
     2024
    ],
    "company_name": "Apple Inc.",
    "conversational_response": null,
-   "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+   "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
    "fiscal_year": 2025,
    "parameter_notes": [],
    "query_type": "dcf_valuation_only",
@@ -1839,6 +2677,7 @@
     "active_fiscal_year": 2025,
     "active_ticker": "AAPL",
     "available_fiscal_years": [
+     2026,
      2025,
      2024
     ],
@@ -1862,34 +2701,34 @@
     "chunks": [
      {
       "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
-      "chunk_id": "36733e1c-c92b-4932-8648-3daaa8866c75",
-      "chunk_index": 103,
-      "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "chunk_index": 107,
+      "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
       "fiscal_year": 2025,
       "item": "Item 8",
       "ticker": "AAPL"
      },
      {
       "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
-      "chunk_index": 106,
-      "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "chunk_index": 109,
+      "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
       "fiscal_year": 2025,
       "item": "Item 8",
       "ticker": "AAPL"
      },
      {
       "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
-      "chunk_id": "fbc6ec74-e856-4b6d-83f4-1294cbc87969",
-      "chunk_index": 108,
-      "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+      "chunk_id": "047fbb8e-eecc-4cec-8d89-8b2421c16c9b",
+      "chunk_index": 111,
+      "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
       "fiscal_year": 2025,
       "item": "Item 8",
       "ticker": "AAPL"
      }
     ],
     "derived_from": "Computed from the audited income statement, balance sheet and cash flow statement",
-    "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+    "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
     "fiscal_year": 2025,
     "kind": "derived",
     "label": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
@@ -1950,16 +2789,16 @@
     "chunks": [
      {
       "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
-      "chunk_id": "e07dfc8c-c2b8-462d-8f18-5ab39df9fe67",
-      "chunk_index": 106,
-      "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+      "chunk_id": "4e6850f5-1b80-4cc7-ad8b-e7e41f745da4",
+      "chunk_index": 109,
+      "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
       "fiscal_year": 2025,
       "item": "Item 8",
       "ticker": "AAPL"
      }
     ],
     "derived_from": "Computed from the audited balance sheet",
-    "document_id": "ba78b338-96c4-4205-b1a1-5a424d720a4b",
+    "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
     "fiscal_year": 2025,
     "kind": "derived",
     "label": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
@@ -1974,6 +2813,7 @@
    "active_fiscal_year": 2025,
    "active_ticker": "AAPL",
    "available_fiscal_years": [
+    2026,
     2025,
     2024
    ],

@@ -3,6 +3,8 @@
 Every boundary that leaves the process is replaced: chat models, embeddings, market quotes and the clock
 that dates the valuation. The fakes patch library classes (langchain_openai, yfinance) rather than app
 modules, so snapshots keep working while app code moves between files. Two things track app code:
+- Decision models (the extraction confidence call) are unreachable: the call fails as the gateway would when down, so the
+  tagged extraction runs with its confidence "not run" and no per-filing answers need to be canned.
 - CLOCK_TARGETS: update it when a module that reads today's date moves.
 - CANNED_REPLIES: chat models answer "{}" except the judgements listed there (the Auditor's judgement and summary, the
   Strategist's judgement, the Risk Analyst's inventory and its coverage repair, the Forecaster's drivers and their
@@ -20,10 +22,13 @@ from datetime import date
 from typing import Any, AsyncIterator, Dict, Iterator, List, Mapping, Optional
 from unittest.mock import patch
 
+import httpx
+import openai
 import pandas as pd
 from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
+from openai.resources.decisions import AsyncDecisions, Decisions
 
 from tests.golden.audit_replies import AUDIT_REPLIES, AUDIT_WRITE_REPLIES
 from tests.golden.forecast_replies import FORECAST_REPLIES, FORECAST_WRITE_REPLIES
@@ -99,12 +104,22 @@ async def _fake_agenerate(self, messages, stop=None, run_manager=None, **kwargs)
     return _fake_generate(self, messages, stop, run_manager, **kwargs)
 
 
+def _final_chunk(messages: List[BaseMessage]) -> ChatGenerationChunk:
+    """The whole reply as one chunk that carries the finish signal a real OpenAI stream ends with."""
+    return ChatGenerationChunk(message=AIMessageChunk(content=chat_reply(messages), response_metadata={"finish_reason": "stop"}))
+
+
 def _fake_stream(self, messages, stop=None, run_manager=None, **kwargs) -> Iterator[ChatGenerationChunk]:
-    yield ChatGenerationChunk(message=AIMessageChunk(content=chat_reply(messages)))
+    yield _final_chunk(messages)
 
 
 async def _fake_astream(self, messages, stop=None, run_manager=None, **kwargs) -> AsyncIterator[ChatGenerationChunk]:
-    yield ChatGenerationChunk(message=AIMessageChunk(content=chat_reply(messages)))
+    yield _final_chunk(messages)
+
+
+def _unreachable_decisions(self, *args: Any, **kwargs: Any) -> Any:
+    raise openai.APIConnectionError(message="decision gateway is offline in golden runs",
+                                    request=httpx.Request("POST", "https://offline.invalid/v1/decisions"))
 
 
 class FakeStructuredModel:
@@ -175,6 +190,8 @@ def offline(structured_responses: Mapping[str, Dict[str, Any]]) -> Iterator[None
             OpenAIEmbeddings, "embed_documents",
             lambda self, texts, chunk_size=None, **kwargs: [fake_vector(text) for text in texts],
         ))
+        stack.enter_context(patch.object(Decisions, "create", _unreachable_decisions))
+        stack.enter_context(patch.object(AsyncDecisions, "create", _unreachable_decisions))
         stack.enter_context(patch("yfinance.Ticker", FakeTicker))
         for target in CLOCK_TARGETS:
             stack.enter_context(patch(target, FakeDate))

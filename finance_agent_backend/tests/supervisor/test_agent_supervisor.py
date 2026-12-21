@@ -265,7 +265,7 @@ class TestSupervisorSessionContinuity(unittest.TestCase):
         renamed = self._route(
             "Run a DCF on Apple", SupervisorExtraction(query_type="dcf_valuation_only", extracted_ticker="AAPL"), self.SESSION,
         )
-        self.assertEqual(renamed.fiscal_year, 2025)
+        self.assertEqual(renamed.fiscal_year, max(renamed.available_fiscal_years))
 
     def test_clarification_turn_parameters_carry_to_the_named_company(self):
         turn1 = self._route(

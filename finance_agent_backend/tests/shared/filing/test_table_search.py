@@ -150,8 +150,8 @@ class TestRAGTableTools(unittest.TestCase):
         self.assertIn(2025, years_found)
         self.assertIn(2024, years_found)
         
-        # Verify newest filing appears first
-        self.assertEqual(results[0].fiscal_year, 2025)
+        # Verify newest filing appears first (the latest stored year, whichever it is)
+        self.assertEqual(results[0].fiscal_year, max(years_found))
 
     def test_08_dynamic_keyword_search(self):
         """Verify dynamic caller keyword search (e.g. searching for Debt or Leases)."""
