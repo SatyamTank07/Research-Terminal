@@ -43,6 +43,22 @@ class CompactGridTests(unittest.TestCase):
             [["Other income (expense)", "$(159)", "$42"], ["Tax rate", "21.0%", "19.5%"]],
         )
 
+    def test_a_negative_printed_one_column_early_lines_up_with_the_other_values(self):
+        self.assertEqual(
+            grid(row("Total revenues", "$", "94,827", "", "$", "97,690")
+                 + row("Interest expense", "(338", ")", "", "(350", ")")
+                 + row("Net income", "$", "3,855", "", "$", "7,153")),
+            [["Total revenues", "$94,827", "$97,690"], ["Interest expense", "(338)", "(350)"],
+             ["Net income", "$3,855", "$7,153"]],
+        )
+
+    def test_a_negative_with_its_closing_parenthesis_in_its_own_column_stays_under_its_values(self):
+        self.assertEqual(
+            grid(row("Total revenues", "$", "94,827", "", "", "$", "97,690", "")
+                 + row("Interest expense", "", "(338", ")", "", "", "(350", ")")),
+            [["Total revenues", "$94,827", "$97,690"], ["Interest expense", "(338)", "(350)"]],
+        )
+
     def test_a_year_header_spanning_its_value_cells_sits_over_its_values(self):
         header = row("", '<td colspan="3">2025</td>', '<td colspan="3">2024</td>')
         body = row("Net sales", "$", "1,234", "", "$", "1,000", "")

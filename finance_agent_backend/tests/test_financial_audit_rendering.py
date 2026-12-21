@@ -102,11 +102,12 @@ class TestFinancialAuditRendering(unittest.TestCase):
         """
         table = BeautifulSoup(html, "html.parser").find("table")
         markdown, grid, _title = SECParser().table_to_markdown(table)
-        self.assertIn("| Line item | 2025 | 2024 |", markdown)
-        self.assertIn("| Total revenues | 94,827 | 97,690 |", markdown)
+        self.assertIn("|  | 2025 | 2024 |", markdown)
+        self.assertIn("| Total revenues | $94,827 | $97,690 |", markdown)
         self.assertIn("| Interest expense | (338) | (350) |", markdown)
         self.assertNotIn("Col_", markdown)
         self.assertEqual(len(grid), 4)
+        self.assertTrue(all(len(r) == 3 for r in grid))
 
     def test_04_ingestion_parser_keeps_non_statement_tables(self):
         html = """
