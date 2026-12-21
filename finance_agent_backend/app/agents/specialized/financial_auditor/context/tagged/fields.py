@@ -441,6 +441,13 @@ NOT_DEBT_WORDS = ("Interest", "Issuance", "Cost", "Discount", "Premium", "Reserv
                   "Receivable", "Gain", "Loss", "Extinguishment", "Retirement", "Guarantee", "Covenant", "Fair", "Rate",
                   "Payments", "Proceeds", "Repayment", "Equity")
 CURRENT_WORDS = ("Current", "ShortTerm", "CommercialPaper")
+# Debt balances a note tags beside the statement families (a debt line hidden inside another balance-sheet line).
+DEBT_BALANCES = ("DebtInstrumentCarryingAmount", "DebtLongtermAndShorttermCombinedAmount", "LongTermDebtFairValue",
+                 "DebtInstrumentFairValue", "LineOfCredit")
+# The balance-sheet totals a "no debt" reading is anchored on (the year must be printed to say it has no debt).
+LIABILITY_TOTALS = ("Liabilities", "LiabilitiesAndStockholdersEquity")
+# Words of credit-line amounts that are available, not borrowed.
+UNDRAWN_WORDS = ("Capacity", "Maximum", "Remaining", "Unused", "Available", "Undrawn")
 LEASE_WORDS = ("CapitalLease", "FinanceLease")
 # Largest disagreement, as a share of the debt read, between the removed finance leases and the leases the filing's
 # own debt totals imply that is written down as a note instead of a gap (leases are a small part of most debt).
@@ -705,6 +712,21 @@ def _is_current(role: Role, line: Line, has_current: bool) -> bool:
     return has_words(line.concept, CURRENT_WORDS) and not has_words(line.concept, ("Noncurrent",))
 
 
+def _debt_tagged_anywhere(tree: FilingTree, period: str) -> List[str]:
+    """The debt concepts the filing tags with a non-zero amount at the date, in any role or dimension (notes
+    included): debt that may sit inside another balance-sheet line. Credit-line capacity is not a debt amount."""
+    found = []
+    for concept, facts in tree.facts_by_concept.items():
+        name = local(concept)
+        debt = (name in DEBT + DEBT_BALANCES
+                or (is_company(concept) and has_words(concept, DEBT_WORDS) and not has_words(concept, NOT_DEBT_WORDS)))
+        if not debt or has_words(concept, UNDRAWN_WORDS):
+            continue
+        if any(f.period_start is None and f.period_end == period and f.value for f in facts):
+            found.append(name)
+    return sorted(found)
+
+
 def _facts_of(line: Line, period: str, segment_facts: Dict[str, List[TreeFact]]) -> List[TreeFact]:
     """The line's own fact, or (printed only by segment) the segment facts that add up to it."""
     return segment_facts.get(line.concept) or [line_fact(line, period)]
@@ -828,7 +850,15 @@ def _debt(tree: FilingTree, period: str) -> Tuple[Optional[Candidate], Optional[
     printed = printed + [line for line in {l.concept: l for l in reversed(segment_only)}.values()
                          if line.concept in segment_facts]  # each concept once (its first line)
     if not printed:
-        return None, None
+        anchor = next((line_fact(line, period) for line in _bs_first(tree, LIABILITY_TOTALS, period)), None)
+        if anchor is None:
+            return None, None  # the balance sheet does not print the year: nothing to read
+        tagged = _debt_tagged_anywhere(tree, period)
+        if tagged:
+            raise Unresolved("no debt line on the balance sheet, but the filing tags debt: " + ", ".join(tagged))
+        reason = "no debt line on the balance sheet and no debt tagged anywhere in the filing"
+        return (from_facts("short_term_debt", [anchor], 0.0, Source.DERIVED, reason),
+                from_facts("long_term_debt", [anchor], 0.0, Source.DERIVED, reason))
     current = [line for line in printed if _is_current(role, line, has_current)]
     noncurrent = [line for line in printed if line not in current]
     lease_lines = sum(has_words(line.concept, LEASE_WORDS) for line in outermost(role, printed))

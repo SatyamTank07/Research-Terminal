@@ -357,6 +357,31 @@ class DebtTests(unittest.TestCase):
         self.assertEqual(values(tree, "long_term_debt"), [])
         self.assertEqual(values(tree, "short_term_debt"), [])
 
+    def test_no_debt_line_and_no_debt_tag_anywhere_is_no_debt(self):
+        tree = balance_sheet(other_liabilities=[("OtherLiabilitiesNoncurrent", 300.0)])
+        for field in ("short_term_debt", "long_term_debt"):
+            result = resolved(tree, field)
+            self.assertFalse(result.status.is_gap)
+            self.assertEqual(result.value, 0.0)
+        (candidate,) = candidates(tree, "long_term_debt", PERIOD_END)
+        self.assertIn("no debt", candidate.reason)
+
+    def test_no_debt_line_but_debt_tagged_in_a_note_is_a_gap(self):
+        # The debt sits inside another balance-sheet line: the note tags it, the statement does not show it.
+        tree = balance_sheet(other_liabilities=[("OtherLiabilitiesNoncurrent", 300.0)],
+                             notes={"DebtNote": note(("LongTermDebt", 250.0))})
+        for field in ("short_term_debt", "long_term_debt"):
+            self.assertTrue(resolved(tree, field).status.is_gap)
+        self.assertIn("LongTermDebt", resolved(tree, "long_term_debt").reason)
+
+    def test_an_undrawn_credit_line_or_a_zero_debt_tag_is_not_debt(self):
+        tree = balance_sheet(other_liabilities=[("OtherLiabilitiesNoncurrent", 300.0)],
+                             notes={"CreditNote": note(("LineOfCreditFacilityMaximumBorrowingCapacity", 1000.0),
+                                                       ("exco:RevolvingCreditFacilityRemainingBorrowingCapacity", 1000.0),
+                                                       ("LongTermDebt", 0.0))})
+        for field in ("short_term_debt", "long_term_debt"):
+            self.assertEqual(resolved(tree, field).value, 0.0)
+
     def test_no_current_debt_line_and_a_total_equal_to_the_noncurrent_line_means_none_is_current(self):
         tree = balance_sheet(other_liabilities=[("LongTermDebtNoncurrent", 800.0)],
                              notes={"DebtNote": note(("LongTermDebt", 800.0), ("LongTermDebtCurrent", 70.0))})
