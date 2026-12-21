@@ -70,10 +70,11 @@ def verify_quotes(
         if not isinstance(quote, str) or not quote.strip():
             continue
         quote = quote.strip()[:MAX_QUOTE_CHARS]
-        hit = find_quote_chunk(quote, chunk_id, pool)
-        if hit is None:
+        match = find_quote_chunk(quote, chunk_id, pool)
+        if match is None:
             tally.quotes_rejected += 1
             continue
+        hit, quote = match.chunk, match.span  # the filing's own words, not the judge's, from here on
         if supports is not None and not supports(quote, hit.get("content") or ""):
             tally.quotes_off_topic += 1
             continue

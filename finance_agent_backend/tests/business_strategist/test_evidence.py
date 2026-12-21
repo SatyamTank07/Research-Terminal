@@ -56,11 +56,25 @@ class TestVerifyQuotes(unittest.TestCase):
         self.assertEqual(MAX_EVIDENCE_PER_CLAIM, 2)
         self.assertEqual(len(kept), 1)  # the third quote is past the per-claim limit
 
-    def test_long_quotes_are_cut_to_the_limit(self):
+    def test_long_quotes_are_cut_to_the_limit_and_end_on_the_filing_word(self):
         sentence = " ".join(f"word{i}" for i in range(80))
         pool = {"c": {"chunk_id": "c", "content": sentence}}
         kept = verify_quotes([_ev("c", sentence)], pool, VerifyTally(), "primary_moat", None)
-        self.assertEqual(kept[0].quote, sentence[:MAX_QUOTE_CHARS])
+        cut = sentence[:MAX_QUOTE_CHARS]
+        whole_words = sentence[: sentence.index(" ", MAX_QUOTE_CHARS)] if not sentence[MAX_QUOTE_CHARS].isspace() else cut
+        self.assertEqual(kept[0].quote, whole_words)
+
+    def test_the_kept_quote_is_the_filing_text_not_the_judges(self):
+        tally = VerifyTally()
+        judge = "EACH additional seller attracts more buyers to the marketplace"
+        kept = verify_quotes(_ev("a", judge), POOL, tally, "primary_moat", None)
+        self.assertEqual([e.quote for e in kept], ["Each additional seller attracts more buyers to our marketplace"])
+
+    def test_a_quote_that_flips_the_filing_is_rejected(self):
+        tally = VerifyTally()
+        flipped = "Each additional seller attracts fewer buyers"
+        self.assertEqual(verify_quotes(_ev("a", flipped), POOL, tally, "primary_moat", None), [])
+        self.assertEqual(tally.quotes_rejected, 1)
 
     def test_malformed_evidence_is_tolerated(self):
         tally = VerifyTally()
