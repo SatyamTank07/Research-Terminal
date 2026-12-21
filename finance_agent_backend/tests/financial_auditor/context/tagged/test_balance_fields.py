@@ -10,6 +10,19 @@ from tests.financial_auditor.context.tagged.trees import M, PERIOD_END, make_tre
 BS = "balance_sheet"
 INSTANT = {"duration": False}
 EQUITY_WITH_MINORITY = "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+SEG_AXIS = "srt:ProductOrServiceAxis"
+SEG_A, SEG_B = (SEG_AXIS, "exco:MachineryMember"), (SEG_AXIS, "exco:FinanceArmMember")
+
+
+def _counted(row):
+    """What a row adds to its section's total: its value, else (printed by segment only) its members' sum, unless the
+    row's `counts_as` option says otherwise."""
+    options = row[2] if len(row) > 2 else {}
+    if "counts_as" in options:
+        return options["counts_as"]
+    if row[1] is not None:
+        return row[1]
+    return sum(options.get("members", {}).values())
 
 
 def balance_sheet(current_assets=(("CashAndCashEquivalentsAtCarryingValue", 200.0),), other_assets=(),
@@ -21,7 +34,7 @@ def balance_sheet(current_assets=(("CashAndCashEquivalentsAtCarryingValue", 200.
     current_assets, other_assets = list(current_assets), list(other_assets)
     current_liabilities, other_liabilities = list(current_liabilities), list(other_liabilities)
     parts = {child for _, child, _ in extra_calcs}
-    top = lambda rows: sum(r[1] for r in rows if r[0] not in parts and r[1] is not None)
+    top = lambda rows: sum(_counted(r) for r in rows if r[0] not in parts)
     parent = top(equity)
     total_equity = parent + (minority or 0.0)
     liabilities = top(current_liabilities) + top(other_liabilities)
@@ -306,7 +319,37 @@ class DebtTests(unittest.TestCase):
         self.assertEqual(values(tree, "short_term_debt"), [400.0])
         self.assertEqual(values(tree, "long_term_debt"), [2000.0])
 
-    def test_debt_printed_only_by_segment_is_a_gap(self):
+    def test_debt_printed_only_by_segment_is_the_segments_sum_when_the_totals_add_up(self):
+        tree = balance_sheet(current_liabilities=[("ShortTermBorrowings", 100.0),
+                                                  ("LongTermDebtCurrent", None, {"members": {SEG_A: 5.0, SEG_B: 70.0}}),
+                                                  ("AccountsPayableCurrent", 150.0)],
+                             other_liabilities=[("LongTermDebtNoncurrent", None,
+                                                 {"members": {SEG_A: 800.0, SEG_B: 1200.0}})])
+        self.assertEqual(values(tree, "short_term_debt"), [175.0])
+        self.assertEqual(values(tree, "long_term_debt"), [2000.0])
+        (candidate,) = candidates(tree, "long_term_debt", PERIOD_END)
+        self.assertIn("segment", candidate.reason)
+
+    def test_a_segment_value_tagged_again_outside_the_balance_sheet_is_not_added(self):
+        # A segment note tags the finance arm's debt again under another member: only the statement's own count.
+        tree = balance_sheet(current_liabilities=[("LongTermDebtCurrent", None, {"members": {SEG_A: 5.0, SEG_B: 70.0}}),
+                                                  ("AccountsPayableCurrent", 150.0)],
+                             other_liabilities=[("LongTermDebtNoncurrent", None,
+                                                 {"members": {SEG_A: 800.0, SEG_B: 1200.0}})],
+                             notes={"SegmentNote": [("LongTermDebtNoncurrent", None,
+                                                     {"members": {(SEG_AXIS, "exco:FinanceSegmentMember"): 1200.0}})]})
+        self.assertEqual(values(tree, "long_term_debt"), [2000.0])
+
+    def test_segments_that_do_not_close_the_total_are_a_gap(self):
+        # The current-liabilities total counts 90 for the line; the printed segments give 75.
+        tree = balance_sheet(current_liabilities=[("LongTermDebtCurrent", None,
+                                                   {"members": {SEG_A: 5.0, SEG_B: 70.0}, "counts_as": 90.0}),
+                                                  ("AccountsPayableCurrent", 150.0)],
+                             other_liabilities=[("LongTermDebtNoncurrent", 800.0)])
+        self.assertEqual(values(tree, "short_term_debt"), [])
+        self.assertTrue(resolved(tree, "short_term_debt").status.is_gap)
+
+    def test_debt_printed_only_by_segment_outside_any_total_is_a_gap(self):
         axis = "dei:LegalEntityAxis"
         tree = balance_sheet(current_liabilities=[("ShortTermBorrowings", 100.0)],
                              members={"LongTermDebtNoncurrent": {(axis, "exco:MachineryMember"): 800.0,

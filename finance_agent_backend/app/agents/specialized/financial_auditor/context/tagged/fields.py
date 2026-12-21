@@ -705,16 +705,61 @@ def _is_current(role: Role, line: Line, has_current: bool) -> bool:
     return has_words(line.concept, CURRENT_WORDS) and not has_words(line.concept, ("Noncurrent",))
 
 
+def _facts_of(line: Line, period: str, segment_facts: Dict[str, List[TreeFact]]) -> List[TreeFact]:
+    """The line's own fact, or (printed only by segment) the segment facts that add up to it."""
+    return segment_facts.get(line.concept) or [line_fact(line, period)]
+
+
+def _segment_sums(tree: FilingTree, role: Role, segment_only: List[Line], period: str) -> Dict[str, List[TreeFact]]:
+    """concept -> the segment facts of each debt line the balance sheet prints only by segment. The segments are the
+    ones printed in the balance-sheet table itself, on one axis (a note that tags a segment again is never added), and
+    are used only when the line's calculation total adds up with their sum; else the debt cannot be read whole."""
+    if not segment_only:
+        return {}
+    table = {chunk.chunk_id for chunk in tree.statement_tables.get(BS, [])}
+    out: Dict[str, List[TreeFact]] = {}
+    for line in segment_only:
+        facts = [by_period[period] for by_period in line.members.values()
+                 if period in by_period and by_period[period].chunk_id in table]
+        if not facts or len({axis for f in facts for axis in f.dimensions}) != 1:
+            raise Unresolved(f"debt printed only by segment: {local(line.concept)} (no one set of segments printed "
+                             f"on the balance sheet)")
+        out[line.concept] = facts
+    for line in segment_only:
+        parent = next((p for p in role.lines if any(child == line.concept for _, child in calc_children(role, p.concept))),
+                      None)
+        total = line_fact(parent, period) if parent is not None else None
+        terms = []
+        for weight, child in (calc_children(role, parent.concept) if total is not None else ()):
+            child_line = role.line(child)
+            facts = out.get(child) or ([line_fact(child_line, period)] if child_line is not None else [None])
+            if any(f is None for f in facts):
+                terms = None
+                break
+            terms.append((weight, facts))
+        if not terms:
+            raise Unresolved(f"debt printed only by segment: {local(line.concept)} (no total to check the segments)")
+        value = sum(weight * sum(f.value for f in facts) for weight, facts in terms)
+        decimals = [total.decimals] + [f.decimals for _, facts in terms for f in facts]
+        if abs(value - total.value) > tolerance(decimals):
+            raise Unresolved(f"debt printed only by segment: {local(line.concept)} (the segments do not add up to "
+                             f"{local(parent.concept)})")
+    return out
+
+
 def _lease_free(tree: FilingTree, lines: List[Line], all_lease_lines: int, current: bool, period: str,
-                name: str) -> Optional[Candidate]:
-    """The lines added up, less the finance-lease liability a line includes when the filing tags it apart."""
+                name: str, segment_facts: Optional[Dict[str, List[TreeFact]]] = None) -> Optional[Candidate]:
+    """The lines added up, less the finance-lease liability a line includes when the filing tags it apart; a line
+    printed only by segment counts as the sum of its segments."""
     role = _role(tree, BS)
     lines = outermost(role, lines)
     if not lines:
         return None
-    facts = [line_fact(line, period) for line in lines]
+    segment_facts = segment_facts or {}
+    facts = [f for line in lines for f in _facts_of(line, period, segment_facts)]
     value = sum(f.value for f in facts)
-    notes = []
+    notes = [f"{local(line.concept)} printed only by segment: the segments added up" for line in lines
+             if line.concept in segment_facts]
     for line in lines:
         if not has_words(line.concept, LEASE_WORDS):
             continue
@@ -778,23 +823,24 @@ def _check_leases(tree: FilingTree, found: List[Candidate], period: str) -> str:
 def _debt(tree: FilingTree, period: str) -> Tuple[Optional[Candidate], Optional[Candidate]]:
     """(short-term, long-term) borrowings on the balance sheet; (None, None) when they cannot be read whole."""
     printed, segment_only, has_current = _liability_lines(tree, period)
-    if segment_only:
-        raise Unresolved("debt printed only by segment: " + ", ".join(local(l.concept) for l in segment_only))
+    role = _role(tree, BS)
+    segment_facts = _segment_sums(tree, role, segment_only, period)
+    printed = printed + [line for line in {l.concept: l for l in reversed(segment_only)}.values()
+                         if line.concept in segment_facts]  # each concept once (its first line)
     if not printed:
         return None, None
-    role = _role(tree, BS)
     current = [line for line in printed if _is_current(role, line, has_current)]
     noncurrent = [line for line in printed if line not in current]
     lease_lines = sum(has_words(line.concept, LEASE_WORDS) for line in outermost(role, printed))
-    short = _lease_free(tree, current, lease_lines, True, period, "short_term_debt")
-    long = _lease_free(tree, noncurrent, lease_lines, False, period, "long_term_debt")
+    short = _lease_free(tree, current, lease_lines, True, period, "short_term_debt", segment_facts)
+    long = _lease_free(tree, noncurrent, lease_lines, False, period, "long_term_debt", segment_facts)
     lease_note = _check_leases(tree, [c for c in (short, long) if c is not None], period)
     if lease_note:
         short, long = (_with_note(c, lease_note) for c in (short, long))
     if long is None:
         if any(_tagged(tree, "LongTermDebtNoncurrent", period)):
             raise Unresolved("non-current debt is tagged but no balance-sheet line prints it")
-        anchor = line_fact(current[0], period)
+        anchor = _facts_of(current[0], period, segment_facts)[0]
         long = from_facts("long_term_debt", [anchor], 0.0, Source.DERIVED, "no non-current debt line or tag")
     if short is None:
         short = _current_from_tags(tree, long, period)
