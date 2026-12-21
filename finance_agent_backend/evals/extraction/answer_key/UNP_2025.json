@@ -7,11 +7,11 @@
  "cells": [
   {
    "field": "total_debt",
-   "value": 31775.0,
-   "status": "agreed",
-   "source": "tag",
-   "basis": "CommercialPaper + LongTermDebtAndCapitalLeaseObligationsCurrent - FinanceLeaseLiabilityCurrent + LongTermDebt - LongTermDebtAndCapitalLeaseObligationsCurrent",
-   "reason": ""
+   "value": 31709.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Debt due within one year 1,520 + Debt due after one year 30,294 - Finance leases 105 (Note 14; 39 current + 66 non-current, Note 16)",
+   "reason": "Both printed debt lines include finance leases (Note 14 'Total debt' 31,814 lists them); the printed lease amount is removed. The LongTermDebt tag is that total with the leases inside, so the tag recipe removed only the current part."
   },
   {
    "field": "cash_and_equivalents",

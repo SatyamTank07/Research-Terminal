@@ -7,11 +7,11 @@
  "cells": [
   {
    "field": "total_debt",
-   "value": 39738.0,
-   "status": "agreed",
-   "source": "tag",
-   "basis": "LongTermDebtAndCapitalLeaseObligationsCurrent - FinanceLeaseLiabilityCurrent + LongTermDebt - LongTermDebtAndCapitalLeaseObligationsCurrent",
-   "reason": ""
+   "value": 39530.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Current maturities of long-term debt 2,431 + Long-term debt, excluding current maturities 37,490 - Finance lease obligations 391 (debt note; 81 current + 310 non-current, Note 7)",
+   "reason": "Both printed debt lines include finance leases; the printed lease amount is removed. The LongTermDebt tag (39,819) is the principal of the maturity table, not the carrying amount."
   },
   {
    "field": "cash_and_equivalents",
