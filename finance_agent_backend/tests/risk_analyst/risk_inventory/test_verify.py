@@ -93,6 +93,15 @@ class TestVerifyInventory(unittest.TestCase):
         self.assertEqual((hit.chunk_id, hit.item, hit.verified), ("c1", "Item 1A", True))
         self.assertIsNone(verify_evidence(RiskEvidence(chunk_id="c1", quote="an invented sentence about power grids"), POOL))
 
+    def test_the_kept_quote_is_the_filing_text_not_the_judges(self):
+        judge = "We are party to the patent lawsuit in Texas seeking damages from the company"
+        hit = verify_evidence(RiskEvidence(chunk_id="c2", quote=judge), POOL)
+        self.assertEqual(hit.quote, "We are party to a patent lawsuit in Texas seeking damages from the company")
+
+    def test_a_quote_that_flips_the_filing_is_rejected(self):
+        flipped = "We are not party to a patent lawsuit in Texas seeking damages from the company"
+        self.assertIsNone(verify_evidence(RiskEvidence(chunk_id="c2", quote=flipped), POOL))
+
     def test_a_risk_without_a_verified_quote_is_dropped_and_counted(self):
         kept = _risk("Customer concentration", [("c1", CUSTOMER_QUOTE), ("c1", "an invented quote about grids")])
         invented = _risk("Power grid", [("c1", "an invented sentence about power grids")])

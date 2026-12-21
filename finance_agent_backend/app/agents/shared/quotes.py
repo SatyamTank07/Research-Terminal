@@ -78,16 +78,18 @@ def match_quote(quote: str, chunk_text: str, allow_fuzzy: bool = True) -> Option
         return None
     hay = _tokens(chunk_text)
     hay_words = [t.word for t in hay]
+    ends_sentence = quote.rstrip(_SEGMENT_EDGE.replace(".", "")).endswith((".", "!", "?"))
     spans: List[str] = []
     cursor = 0
-    for needle in segments:
+    for k, needle in enumerate(segments):
         found = _exact_match(needle, hay_words, cursor)
         if found is None and allow_fuzzy:
             found = _fuzzy_match(needle, hay_words, cursor)
         if found is None:
             return None
         first, last = found
-        spans.append(_span_text(chunk_text, hay[first], hay[last]))
+        last_segment = k == len(segments) - 1
+        spans.append(_span_text(chunk_text, hay[first], hay[last], ends_sentence and last_segment))
         cursor = last + 1
     return SEGMENT_JOINER.join(spans)
 
@@ -182,13 +184,18 @@ def _changes_meaning(words: List[str]) -> bool:
     return any(w in MEANING_WORDS or any(ch.isdigit() for ch in w) for w in words)
 
 
-def _span_text(text: str, first: _Token, last: _Token) -> str:
-    """The filing's text from the first to the last matched word, keeping a leading "$" and a trailing
-    "%", with whitespace runs collapsed."""
+def _span_text(text: str, first: _Token, last: _Token, ends_sentence: bool = False) -> str:
+    """The filing's text from the first to the last matched word, keeping a leading "$", a trailing "%",
+    the ")" that closes a "(" inside the span and, when the quote ends a sentence, the filing's own
+    closing mark; whitespace runs collapsed."""
     start, end = first.start, last.end
     if start > 0 and text[start - 1] == "$":
         start -= 1
     if end < len(text) and text[end] == "%":
+        end += 1
+    if end < len(text) and text[end] == ")" and text.count("(", start, end) > text.count(")", start, end):
+        end += 1
+    if ends_sentence and end < len(text) and text[end] in ".!?":
         end += 1
     return " ".join(text[start:end].split())
 

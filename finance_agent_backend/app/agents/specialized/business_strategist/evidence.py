@@ -74,7 +74,7 @@ def verify_quotes(
         if match is None:
             tally.quotes_rejected += 1
             continue
-        hit = match.chunk
+        hit, quote = match.chunk, match.span  # the filing's own words, not the judge's, from here on
         if supports is not None and not supports(quote, hit.get("content") or ""):
             tally.quotes_off_topic += 1
             continue

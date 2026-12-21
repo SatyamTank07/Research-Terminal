@@ -236,7 +236,8 @@ def verify_inventory(risks: Sequence[RiskItem], pool: Pool) -> InventoryResult:
 
 
 def verify_evidence(ev: Optional[RiskEvidence], pool: Pool) -> Optional[RiskEvidence]:
-    """Matches a quote to its claimed chunk (exact or near-verbatim), else to any pooled chunk (exact)."""
+    """Matches a quote to its claimed chunk (exact or near-verbatim), else to any pooled chunk (exact); the
+    kept evidence quotes the filing's own words for the matched place."""
     if ev is None or not pool:
         return None
     match = find_quote_chunk(ev.quote, ev.chunk_id, pool)
@@ -245,7 +246,7 @@ def verify_evidence(ev: Optional[RiskEvidence], pool: Pool) -> Optional[RiskEvid
     hit = match.chunk
     return RiskEvidence(
         chunk_id=hit["chunk_id"],
-        quote=ev.quote,
+        quote=match.span,
         item=hit.get("item"),
         breadcrumb=hit.get("breadcrumb"),
         verified=True,

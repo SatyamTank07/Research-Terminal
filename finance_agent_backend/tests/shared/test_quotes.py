@@ -106,6 +106,13 @@ class TestMeaningChanges(unittest.TestCase):
             "sales to one direct customer represented 22% of total revenue",
         )
 
+    def test_the_span_closes_its_bracket_and_keeps_the_sentence_end(self):
+        text = "Risks include government regulation (such as regulation of competition); and more. Demand may fall."
+        self.assertEqual(match_quote("government regulation (such as regulation of competition", text),
+                         "government regulation (such as regulation of competition)")
+        self.assertEqual(match_quote("Risks include government regulation such as regulation of competition and more.", text),
+                         "Risks include government regulation (such as regulation of competition); and more.")
+
     def test_a_cut_number_never_stands_for_a_longer_one(self):
         self.assertIsNone(match_quote("another direct customer represented 1", CONCENTRATION))
 
