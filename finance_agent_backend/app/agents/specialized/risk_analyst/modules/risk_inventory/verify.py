@@ -239,9 +239,10 @@ def verify_evidence(ev: Optional[RiskEvidence], pool: Pool) -> Optional[RiskEvid
     """Matches a quote to its claimed chunk (exact or near-verbatim), else to any pooled chunk (exact)."""
     if ev is None or not pool:
         return None
-    hit = find_quote_chunk(ev.quote, ev.chunk_id, pool)
-    if hit is None:
+    match = find_quote_chunk(ev.quote, ev.chunk_id, pool)
+    if match is None:
         return None
+    hit = match.chunk
     return RiskEvidence(
         chunk_id=hit["chunk_id"],
         quote=ev.quote,
