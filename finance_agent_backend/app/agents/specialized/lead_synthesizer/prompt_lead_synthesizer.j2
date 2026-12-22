@@ -203,6 +203,8 @@ Rules:
    from the filing may appear only inside a double-quoted phrase copied word for word from a verified Evidence quote above.
    A sentence with a typed number or an unlisted slot is deleted by code. Fiscal years written as FY{{ fiscal_year }} are fine.
    Upstream commentary above is shown in slot form: reuse its slots, they name the same facts.
+   The values after "=" in [FACTS] and the figures in the tables are for your reading only; NEVER copy them into the
+   text. Write "free cash flow was {free_cash_flow_FY{{ fiscal_year }}} on revenue of {revenue_FY{{ fiscal_year }}}", NOT "free cash flow was $7.7B ...".
 3. Do not state an analysis date, report date, or "as of" date other than dates in the context.
 4. Be balanced: name the strongest bull and bear argument the data supports. Never invent risks, mitigations, segments or guidance.
 {% if business_moat and business_moat.moat_assessment != "verified" %}

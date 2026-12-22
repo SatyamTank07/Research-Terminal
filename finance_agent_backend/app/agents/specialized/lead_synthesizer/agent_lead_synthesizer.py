@@ -100,7 +100,8 @@ class LeadSynthesizerAgent:
             year_substituted=year_substituted, pipeline_notes=notes, artifacts=artifacts, facts=facts,
         )
         raw, provenance = self._invoke_llm(context, instruction, callbacks)
-        screened = screen_prose(raw, facts, verified_quotes(business_moat, risk_audit), risk_audit)
+        screened = screen_prose(raw, facts, verified_quotes(business_moat, risk_audit), risk_audit,
+                                repair=lambda prompt: self._run_repair_llm(prompt, callbacks))
         removed = screened.removed
         prose = fill_empty_prose(screened.prose, write_fallback_prose(ticker, company_name, fiscal_year, **artifacts))
 
@@ -142,6 +143,12 @@ class LeadSynthesizerAgent:
         except Exception as e:
             logger.error(f"Synthesis LLM fallback failed ({e!r}); using deterministic commentary.")
         return {}, "template_default"
+
+
+    def _run_repair_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
+        """The slot repair call: rewrites the sentences the screen removed, as JSON text."""
+        config = {"callbacks": callbacks} if callbacks else {}
+        return self._get_llm().invoke([HumanMessage(content=prompt)], config=config).content
 
 
 def write_research_report(run: RunContext, upstream: Upstream) -> Final10KResearchReport:

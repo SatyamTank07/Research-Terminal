@@ -10,11 +10,11 @@ every field has a deterministic fallback, so a failed LLM call still yields a co
 import logging
 import re
 from dataclasses import dataclass
-from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple
 
 from pydantic import BaseModel, Field
 
-from app.agents.shared.facts import FactList, render_fact_block, screen_and_fill
+from app.agents.shared.facts import FactList, format_value, render_fact_block, screen_fields
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.business_strategist.state_business_strategist import BusinessMoatOutput
 from app.agents.specialized.financial_auditor.facts import audit_facts
@@ -166,26 +166,28 @@ class ScreenedProse:
 
 
 def screen_prose(
-    raw: Dict[str, Any], facts: FactList, quotes: Sequence[str], risk_audit: Optional[RiskAuditOutput],
+    raw: Dict[str, Any],
+    facts: FactList,
+    quotes: Sequence[str],
+    risk_audit: Optional[RiskAuditOutput],
+    repair: Optional[Callable[[str], str]] = None,
 ) -> ScreenedProse:
-    """Keeps only verified prose: no layout, no invented dates, no typed or unknown figures, no baseless YoY claims."""
+    """Keeps only verified prose: no layout, no invented dates, no typed or unknown figures, no baseless YoY claims.
+    Sentences removed for a typed figure or an unknown slot get one repair call (`repair`) across all fields."""
     no_risk_baseline = risk_audit is not None and risk_audit.disclosure_changes is None
-    prose: Dict[str, Optional[str]] = {}
-    slots: Dict[str, str] = {}
-    removed_total = 0
-    for key in PROSE_FIELDS:
-        text = raw.get(key)
-        if not isinstance(text, str) or not text.strip():
-            prose[key] = None
-            continue
+
+    def clean(key: str, text: str) -> str:
         text = drop_sentences(strip_layout(text), _DATE_CLAIM)
         if no_risk_baseline and key in _RISK_PROSE:
             text = drop_sentences(text, _YOY_CLAIM)
-        result = screen_and_fill(text, facts, quotes)
-        removed_total += result.dropped
-        prose[key] = result.text or None
-        if result.text:
-            slots[key] = result.template
+        return text
+
+    texts = {key: clean(key, raw[key]) for key in PROSE_FIELDS if isinstance(raw.get(key), str) and raw[key].strip()}
+    results = screen_fields(texts, facts, quotes, repair=repair, clean=clean)
+    prose: Dict[str, Optional[str]] = {key: (results[key].text or None) if key in results else None
+                                       for key in PROSE_FIELDS}
+    slots = {key: result.template for key, result in results.items() if result.text}
+    removed_total = sum(result.dropped for result in results.values())
     if removed_total:
         logger.warning(f"Synthesis: removed {removed_total} sentence(s) with a typed figure or unknown slot.")
     return ScreenedProse(prose, slots, removed_total)
@@ -220,11 +222,16 @@ def write_fallback_prose(
         serious = [f for f in financial_audit.forensic_findings if f.severity in ("high", "medium")]
         out["earnings_quality_commentary"] = financial_audit.auditor_summary
         net_debt = financial_audit.balance_sheet.net_debt
-        debt_clause = (f"net debt is ${net_debt:,.1f}M (negative = net cash). " if net_debt is not None
-                       else "net debt is unknown (a debt line could not be read or confirmed). ")
+        if net_debt is None:
+            debt_clause = "net debt is unknown (a debt line could not be read or confirmed). "
+        elif net_debt > 0:
+            debt_clause = f"net debt is {format_value(net_debt, 'usd_m')}. "
+        else:
+            debt_clause = f"net cash is {format_value(-net_debt, 'usd_m')}. "
         out["pillar_2_financial_durability"] = (
-            f"FY{latest.fiscal_year} revenue was ${latest.revenue:,.1f}M with an operating margin of "
-            f"{latest.operating_margin_pct:.2f}% and free cash flow of ${latest.free_cash_flow:,.1f}M; "
+            f"FY{latest.fiscal_year} revenue was {format_value(latest.revenue, 'usd_m')} with an operating margin of "
+            f"{format_value(latest.operating_margin_pct, 'pct')} and free cash flow of "
+            f"{format_value(latest.free_cash_flow, 'usd_m')}; "
             f"{debt_clause}{len(serious)} high/medium forensic finding(s) were flagged."
         ) if latest.operating_margin_pct is not None else financial_audit.auditor_summary
         out["cash_flow_balance_sheet_commentary"] = (
@@ -237,7 +244,7 @@ def write_fallback_prose(
     if forecast is not None:
         out["forecast_commentary"] = (
             f"The base case projects a {forecast.revenue_cagr_pct:.1f}% revenue CAGR over "
-            f"{forecast.forecast_horizon_years} years and cumulative UFCF of ${forecast.cumulative_fcf:,.1f}M "
+            f"{forecast.forecast_horizon_years} years and cumulative UFCF of {format_value(forecast.cumulative_fcf, 'usd_m')} "
             f"({forecast.guidance_source.replace('_', ' ')})."
         )
 
@@ -246,7 +253,7 @@ def write_fallback_prose(
         out["valuation_commentary"] = v.valuation_summary
         if v.implied_fair_value_per_share is None:
             valuation_line = (
-                f"The base-case DCF enterprise value is ${v.enterprise_value:,.1f}M; net debt is unknown (a debt line "
+                f"The base-case DCF enterprise value is {format_value(v.enterprise_value, 'usd_m')}; net debt is unknown (a debt line "
                 "could not be read or confirmed), so no per-share fair value or stance is stated."
             )
         elif v.current_share_price is not None:

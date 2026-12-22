@@ -1,5 +1,6 @@
 """Write-step rules: what the prose screen removes and how every prose field is backed up."""
 
+import json
 import re
 import unittest
 
@@ -81,6 +82,30 @@ class TestRunFacts(unittest.TestCase):
                                   'The filing warns of "net sales of $19.9 billion in Greater China".'}
         self.assertEqual(screen_prose(raw, self.facts, quotes, None).prose["risk_commentary"],
                          'The filing warns of "net sales of $15.2 billion in Greater China".')
+
+
+class TestSynthesisRepair(unittest.TestCase):
+    def test_one_repair_call_across_fields_and_the_date_screen_applies_to_rewrites(self):
+        facts = run_facts(mock_audit(), mock_forecast(), mock_dcf())
+        raw = {"executive_summary": "Free cash flow was $98.8B. The moat holds.",
+               "valuation_commentary": "The discount rate is 9.1%."}
+        prompts = []
+
+        def repair(prompt):
+            prompts.append(prompt)
+            return json.dumps({"rewrites": ["Free cash flow was {free_cash_flow_FY2025}.",
+                                            "The report date is today. The discount rate is {wacc}."]})
+        screened = screen_prose(raw, facts, (), None, repair=repair)
+        self.assertEqual(len(prompts), 1)
+        self.assertEqual(screened.prose["executive_summary"], "Free cash flow was $98.8B. The moat holds.")
+        self.assertTrue(screened.prose["valuation_commentary"].startswith("The discount rate is "))
+        self.assertNotIn("report date", screened.prose["valuation_commentary"])
+        self.assertEqual(screened.removed, 0)
+
+    def test_fallback_prose_uses_the_slot_format(self):
+        fallback = write_fallback_prose("AAPL", "Apple Inc.", 2025, None, mock_audit(), None, None, None)
+        self.assertIn("free cash flow of $98.8B", fallback["pillar_2_financial_durability"])
+        self.assertIn("net cash is $33.8B", fallback["pillar_2_financial_durability"])
 
 
 class TestSynthesisContext(unittest.TestCase):
