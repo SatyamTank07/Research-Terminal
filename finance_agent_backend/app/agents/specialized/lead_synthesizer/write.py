@@ -1,22 +1,28 @@
 """The agent's write step: one LLM call writes the route's prose fields; code screens them and backs each one up.
 
-Prose is screened in code: sentences citing figures absent from the verified context are removed, invented dates
-and unsupported year-over-year risk claims are stripped, and every field has a deterministic fallback, so a failed
-LLM call still yields a complete report.
+The run's facts are the union of the Auditor's, the Forecaster's and the Valuation Specialist's; the model writes
+figures only as their slots and sees the other agents' prose in slot form too. Prose is screened in code: a sentence
+with an unknown slot or a typed figure is removed (unless the figure sits in a quoted phrase matching a verified
+moat or risk quote the context shows), invented dates and unsupported year-over-year risk claims are stripped, and
+every field has a deterministic fallback, so a failed LLM call still yields a complete report.
 """
 
 import logging
 import re
-from typing import Any, Dict, List, Literal, Optional, Tuple
+from dataclasses import dataclass
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
 
 from pydantic import BaseModel, Field
 
-from app.agents.shared.figures import collect_known_figures, strip_unverified_sentences
+from app.agents.shared.facts import FactList, render_fact_block, screen_and_fill
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.business_strategist.state_business_strategist import BusinessMoatOutput
+from app.agents.specialized.financial_auditor.facts import audit_facts
 from app.agents.specialized.financial_auditor.state_financial_auditor import FinancialAuditOutput
+from app.agents.specialized.forecasting_analyst.facts import forecast_output_facts
 from app.agents.specialized.forecasting_analyst.state_forecasting_analyst import ForecastOutput
 from app.agents.specialized.risk_analyst import RiskAuditOutput
+from app.agents.specialized.valuation_specialist.facts import valuation_facts
 from app.agents.specialized.valuation_specialist.state_valuation_specialist import DCFValuationOutput
 
 logger = logging.getLogger("finance_agent.agents.lead_synthesizer")
@@ -76,6 +82,42 @@ def strip_layout(text: str) -> str:
     return "\n".join(lines).strip()
 
 
+def run_facts(
+    financial_audit: Optional[FinancialAuditOutput],
+    forecast: Optional[ForecastOutput],
+    dcf_valuation: Optional[DCFValuationOutput],
+) -> FactList:
+    """The union of the agents' facts. Ids are designed not to clash; if two agents ever give one id two values,
+    the first is kept and the clash is logged, so a report is never lost to it."""
+    lists = []
+    if financial_audit is not None:
+        lists.append(audit_facts(financial_audit.model_dump()))
+    if forecast is not None:
+        growth = dcf_valuation.terminal_growth_rate if dcf_valuation is not None else None
+        lists.append(forecast_output_facts(forecast, growth))
+    if dcf_valuation is not None:
+        lists.append(valuation_facts(dcf_valuation))
+    facts = FactList()
+    for fact in (f for facts_of_agent in lists for f in facts_of_agent):
+        try:
+            facts.add(fact.id, fact.label, fact.value, fact.unit, fact.period, fact.source)
+        except ValueError as e:
+            logger.error(f"Synthesis facts: {e}; the first value is kept.")
+    return facts
+
+
+def verified_quotes(business_moat: Optional[BusinessMoatOutput], risk_audit: Optional[RiskAuditOutput]) -> Tuple[str, ...]:
+    """The filing text the context shows as verified quotes: a figure in prose may only come from inside these."""
+    quotes: List[str] = []
+    if business_moat is not None:
+        quotes += [e.quote for e in business_moat.evidence if e.quote]
+    if risk_audit is not None:
+        for risk in risk_audit.identified_risks:
+            quotes += [e.quote for e in risk.evidence if e.quote]
+        quotes += [text for text in risk_audit.data_quality.quantified_uncovered or [] if text]
+    return tuple(dict.fromkeys(quotes))
+
+
 def render_write_prompts(
     ticker: str,
     company_name: str,
@@ -86,10 +128,13 @@ def render_write_prompts(
     year_substituted: bool,
     pipeline_notes: List[str],
     artifacts: Dict[str, Any],
+    facts: FactList,
 ) -> Tuple[str, str]:
-    """(system context, instruction): the verified upstream context and the route's prose mandate."""
+    """(system context, instruction): the verified upstream context with the run's facts and the route's prose
+    mandate."""
     context = render_prompt(
         "lead_synthesizer", "prompt_lead_synthesizer.j2",
+        facts_block=render_fact_block(facts),
         ticker=ticker,
         company_name=company_name,
         fiscal_year=fiscal_year,
@@ -111,11 +156,22 @@ def render_write_prompts(
     return context, instruction
 
 
-def screen_prose(raw: Dict[str, Any], context: str, risk_audit: Optional[RiskAuditOutput]) -> Tuple[Dict[str, Optional[str]], int]:
-    """Keeps only verified prose: no layout, no invented dates, no untraceable figures, no baseless YoY claims."""
-    known = collect_known_figures(context)
+@dataclass(frozen=True)
+class ScreenedProse:
+    """The screened prose fields (slots filled), the same in slot form, and how many sentences were removed."""
+
+    prose: Dict[str, Optional[str]]
+    slots: Dict[str, str]
+    removed: int
+
+
+def screen_prose(
+    raw: Dict[str, Any], facts: FactList, quotes: Sequence[str], risk_audit: Optional[RiskAuditOutput],
+) -> ScreenedProse:
+    """Keeps only verified prose: no layout, no invented dates, no typed or unknown figures, no baseless YoY claims."""
     no_risk_baseline = risk_audit is not None and risk_audit.disclosure_changes is None
     prose: Dict[str, Optional[str]] = {}
+    slots: Dict[str, str] = {}
     removed_total = 0
     for key in PROSE_FIELDS:
         text = raw.get(key)
@@ -125,12 +181,14 @@ def screen_prose(raw: Dict[str, Any], context: str, risk_audit: Optional[RiskAud
         text = drop_sentences(strip_layout(text), _DATE_CLAIM)
         if no_risk_baseline and key in _RISK_PROSE:
             text = drop_sentences(text, _YOY_CLAIM)
-        text, removed = strip_unverified_sentences(text, known)
-        removed_total += removed
-        prose[key] = text or None
+        result = screen_and_fill(text, facts, quotes)
+        removed_total += result.dropped
+        prose[key] = result.text or None
+        if result.text:
+            slots[key] = result.template
     if removed_total:
-        logger.warning(f"Synthesis: removed {removed_total} sentence(s) citing figures absent from the context.")
-    return prose, removed_total
+        logger.warning(f"Synthesis: removed {removed_total} sentence(s) with a typed figure or unknown slot.")
+    return ScreenedProse(prose, slots, removed_total)
 
 
 def write_fallback_prose(

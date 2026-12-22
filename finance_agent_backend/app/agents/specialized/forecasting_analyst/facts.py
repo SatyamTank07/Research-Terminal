@@ -14,6 +14,7 @@ from app.agents.specialized.forecasting_analyst.modules.revenue_and_margin_drive
     DriverAdjustment,
     ForecastDrivers,
 )
+from app.agents.specialized.forecasting_analyst.state_forecasting_analyst import ForecastOutput
 
 
 def _pct(value: Optional[float]) -> Optional[float]:
@@ -57,9 +58,32 @@ def forecast_facts(
     return facts
 
 
+def forecast_output_facts(forecast: ForecastOutput, terminal_growth: Optional[float] = None) -> FactList:
+    """The rationale's facts rebuilt from the final output (so its slot form fills the same), plus the schedule's
+    totals and the scenarios. `terminal_growth` (decimal) defaults to the diagnostics' rounded value."""
+    if terminal_growth is None and forecast.diagnostics.terminal_growth_pct is not None:
+        terminal_growth = forecast.diagnostics.terminal_growth_pct / 100
+    facts = forecast_facts(
+        baseline=forecast.assumptions, drivers=forecast.applied_drivers, revenue_cagr_pct=forecast.revenue_cagr_pct,
+        horizon_years=forecast.forecast_horizon_years, terminal_growth=terminal_growth,
+        adjustments=forecast.driver_adjustments,
+    )
+    years = f"over {forecast.forecast_horizon_years} forecast years"
+    facts.add("forecast_cumulative_fcf", f"Cumulative base-case unlevered FCF {years}", forecast.cumulative_fcf, "usd_m")
+    facts.add("forecast_average_fcf", "Average base-case unlevered FCF per forecast year", forecast.average_annual_fcf,
+              "usd_m")
+    facts.add("forecast_tax_rate", "Tax rate applied to forecast EBIT", forecast.tax_rate_pct, "pct")
+    for s in forecast.scenarios:
+        name = s.name.capitalize()
+        facts.add(f"forecast_{s.name}_revenue_cagr", f"{name}-case forecast revenue CAGR", s.revenue_cagr_pct, "pct")
+        facts.add(f"forecast_{s.name}_cumulative_fcf", f"{name}-case cumulative unlevered FCF {years}",
+                  s.cumulative_fcf, "usd_m")
+    return facts
+
+
 def forecast_year_id(line: str, base_year: int, year_index: int) -> str:
     """The id of forecast year `year_index` (1-based) of `line`."""
     return period_id(f"forecast_{line}", base_year + year_index)
 
 
-__all__ = ["forecast_facts", "forecast_year_id"]
+__all__ = ["forecast_facts", "forecast_output_facts", "forecast_year_id"]

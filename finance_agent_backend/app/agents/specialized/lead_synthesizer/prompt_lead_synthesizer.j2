@@ -46,7 +46,7 @@ Target: {{ company_name }} ({{ ticker }}), Fiscal Year: {{ fiscal_year }}{% if a
 - Implied Enterprise Value: ${{ "{:,.1f}".format(dcf_valuation.enterprise_value) }}M | Equity Value: ${{ "{:,.1f}".format(dcf_valuation.equity_value) }}M
 - Net Debt: ${{ "{:,.1f}".format(dcf_valuation.net_debt) }}M ({% if dcf_valuation.net_debt <= 0 %}Net Cash Surplus{% else %}Net Debt Drag{% endif %}) | Noncontrolling Interests: ${{ "{:,.1f}".format(dcf_valuation.noncontrolling_interests) }}M | Diluted Shares: {{ "{:,.1f}".format(dcf_valuation.diluted_shares) }}M
 {% endif %}
-- Valuation Commentary: {{ dcf_valuation.valuation_summary }}
+- Valuation Commentary: {{ dcf_valuation.valuation_summary_slots or dcf_valuation.valuation_summary }}
 {% if dcf_valuation.data_quality.warnings %}
 - Valuation Data-Quality Warnings (disclose these): {{ dcf_valuation.data_quality.warnings | join(" | ") }}
 {% endif %}
@@ -78,8 +78,8 @@ WACC x RONIC Sensitivity Table:
 - Explicit horizon: {{ forecast.forecast_horizon_years }} years | Guidance source: {{ forecast.guidance_source }}
 - Base-case revenue CAGR: {{ "{:.1f}%".format(forecast.revenue_cagr_pct) }} | Cumulative UFCF (SBC expensed in EBIT): ${{ "{:,.1f}".format(forecast.cumulative_fcf) }}M (average ${{ "{:,.1f}".format(forecast.average_annual_fcf) }}M per year)
 - Baseline: {{ forecast.assumptions.margin_source }} operating margin {{ "{:.2f}%".format(forecast.assumptions.base_operating_margin * 100) }}; tax {{ "{:.2f}%".format(forecast.assumptions.tax_rate * 100) }} ({{ forecast.assumptions.tax_source }}); D&A {{ forecast.assumptions.da_source }}; working capital {{ forecast.assumptions.nwc_source }}
-- Growth Rationale: {{ forecast.growth_rationale }}
-- Margin Rationale: {{ forecast.margin_rationale }}
+- Growth Rationale: {{ forecast.rationale_slots.get("growth_rationale") or forecast.growth_rationale }}
+- Margin Rationale: {{ forecast.rationale_slots.get("margin_rationale") or forecast.margin_rationale }}
 - Reinvestment Rationale: {{ forecast.reinvestment_rationale }}
 - Scenarios:
 {% for s in forecast.scenarios %}
@@ -155,6 +155,11 @@ Forecast Schedule Table:
 {% if risk_audit %}
 {% include "risk_audit_context.j2" %}
 {% endif %}
+{% if facts_block %}
+
+[FACTS — every figure you may write, as its slot]
+{{ facts_block }}
+{% endif %}
 </operating_context>
 
 <synthesis_mandate>
@@ -193,8 +198,11 @@ Fields to write for route `{{ query_type }}` (leave every other field null):
 
 Rules:
 1. Prose only: no headings, no tables, no code fences. Short markdown bullets are allowed where requested.
-2. Every figure you write must appear in the context above (rounding is fine, e.g. $716,924M -> $716.9B). Do not compute new
-   figures (ratios, differences, CAGRs) that are not in the context. Sentences with untraceable figures are deleted by code.
+2. Write every figure ONLY as its slot from [FACTS], exactly as listed (e.g. "an operating margin of {operating_margin_FY{{ fiscal_year }}}"):
+   code fills in the value. Never type a number yourself, even one shown in a table, and never compute a new one. A figure
+   from the filing may appear only inside a double-quoted phrase copied word for word from a verified Evidence quote above.
+   A sentence with a typed number or an unlisted slot is deleted by code. Fiscal years written as FY{{ fiscal_year }} are fine.
+   Upstream commentary above is shown in slot form: reuse its slots, they name the same facts.
 3. Do not state an analysis date, report date, or "as of" date other than dates in the context.
 4. Be balanced: name the strongest bull and bear argument the data supports. Never invent risks, mitigations, segments or guidance.
 {% if business_moat and business_moat.moat_assessment != "verified" %}

@@ -7,7 +7,8 @@ LLM call gets "{}", so agents take their deterministic paths (the code being mov
 from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
-# One sentence carries a figure found in no filing, so the figure screen must drop it.
+# In fact-slot form, as the model writes it. One sentence types a figure, so the screen must drop it; the
+# discount-rate slot fills on the routes with a valuation and drops its sentence on the others.
 SYNTHESIS_PROSE: Dict[str, str] = {
     "executive_summary": "The filing supports a balanced view of the business. Revenue reached $999,999 million last year.",
     "bottom_line": "The stance depends on whether margins hold.",
@@ -18,7 +19,7 @@ SYNTHESIS_PROSE: Dict[str, str] = {
     "earnings_quality_commentary": "Reported and normalized earnings are compared year by year.",
     "cash_flow_balance_sheet_commentary": "Free cash flow funds buybacks and dividends.",
     "forecast_commentary": "Growth fades toward the terminal rate.",
-    "valuation_commentary": "The discount rate drives most of the value range.",
+    "valuation_commentary": "The discount rate drives most of the value range. It is {wacc} in the base case.",
     "risk_commentary": "Risk disclosures focus on competition and regulation.",
     "bear_case_commentary": "A demand slowdown is the main bear case.",
     "disclosure_change_commentary": "Year-over-year risk changes are limited.",

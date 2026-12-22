@@ -54,7 +54,7 @@ class TestSynthesizerCitations(unittest.TestCase):
 
     def test_prose_figures_are_attributed(self):
         md = self._report().full_markdown_report
-        self.assertRegex(md, r"free cash flow was \$98,767M(\[\[\d+\]\]\(#cite-\d+\))+\.")
+        self.assertRegex(md, r"free cash flow was \$98\.8B(\[\[\d+\]\]\(#cite-\d+\))+\.")
 
     def test_verbatim_quotes_become_sources(self):
         report = self._report()
@@ -99,9 +99,11 @@ class TestSynthesizerCitations(unittest.TestCase):
     def test_computed_valuation_figures_get_no_misattributed_marker(self):
         # Rounded computed figures that, before unit-aware attribution, collided with unrelated statement rows.
         dcf, forecast = mock_dcf(), mock_forecast()
-        sentence = (f"Terminal growth is about {dcf.terminal_growth_rate * 100:.0f}% while revenue compounds "
-                    f"at roughly {forecast.revenue_cagr_pct:.0f}%.")
-        prose = FULL_PROSE.model_copy(update={"valuation_commentary": sentence})
+        sentence = (f"Terminal growth is {dcf.terminal_growth_rate * 100:.1f}% while revenue compounds "
+                    f"at {forecast.revenue_cagr_pct:.1f}%.")
+        prose = FULL_PROSE.model_copy(update={
+            "valuation_commentary": "Terminal growth is {dcf_terminal_growth} while revenue compounds at "
+                                    "{forecast_revenue_cagr}."})
         with patch.object(self.synth, "_get_llm", return_value=mock_llm(prose)):
             md = self.synth.synthesize(
                 ticker="AAPL", company_name="Apple Inc.", fiscal_year=2025, business_moat=moat_with_evidence(),

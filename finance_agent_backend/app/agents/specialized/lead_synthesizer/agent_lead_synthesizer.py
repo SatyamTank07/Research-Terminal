@@ -31,7 +31,9 @@ from app.agents.specialized.lead_synthesizer.write import (
     SynthesisProvenance,
     fill_empty_prose,
     render_write_prompts,
+    run_facts,
     screen_prose,
+    verified_quotes,
     write_fallback_prose,
 )
 from app.agents.specialized.risk_analyst import RiskAuditOutput
@@ -91,14 +93,16 @@ class LeadSynthesizerAgent:
         coverage = assess_report_coverage(query_type, artifacts, pipeline_notes or [])
         query_type, notes = coverage.route, list(coverage.notes)
 
+        facts = run_facts(financial_audit, forecast, dcf_valuation)
         context, instruction = render_write_prompts(
             ticker=ticker, company_name=company_name, fiscal_year=fiscal_year,
             available_fiscal_years=available_fiscal_years, query_type=query_type, user_query=user_query,
-            year_substituted=year_substituted, pipeline_notes=notes, artifacts=artifacts,
+            year_substituted=year_substituted, pipeline_notes=notes, artifacts=artifacts, facts=facts,
         )
         raw, provenance = self._invoke_llm(context, instruction, callbacks)
-        prose, removed = screen_prose(raw, context, risk_audit)
-        prose = fill_empty_prose(prose, write_fallback_prose(ticker, company_name, fiscal_year, **artifacts))
+        screened = screen_prose(raw, facts, verified_quotes(business_moat, risk_audit), risk_audit)
+        removed = screened.removed
+        prose = fill_empty_prose(screened.prose, write_fallback_prose(ticker, company_name, fiscal_year, **artifacts))
 
         citer, cited_prose = cite_prose(prose, fiscal_year, artifacts, notes)
         markdown = render_report(
