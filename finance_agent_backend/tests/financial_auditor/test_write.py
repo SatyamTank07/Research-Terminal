@@ -5,6 +5,7 @@ import unittest
 
 from app.agents.specialized.financial_auditor.agent_financial_auditor import build_audit_from_inputs
 from app.agents.specialized.financial_auditor.context import build_statement_grids, extract_audit_inputs
+from app.agents.specialized.financial_auditor.facts import audit_facts
 from app.agents.specialized.financial_auditor.write import (
     SUMMARY_LABELS,
     code_summary,
@@ -20,17 +21,21 @@ def _tsla_audit():
 
 
 def _prompt(log=("Normalized FY2025 operating_income: removed 'Automotive regulatory credits' (1,993.0M)",)):
-    return render_write_prompt(ticker="tsla", fiscal_year=2025, extraction_mode="deterministic", audit=_tsla_audit(),
-                               reconciliation_log=list(log), restatement_notes=["FY2024 revenue was reclassified."])
+    audit = _tsla_audit()
+    return render_write_prompt(ticker="tsla", fiscal_year=2025, extraction_mode="deterministic", audit=audit,
+                               facts=audit_facts(audit), reconciliation_log=list(log),
+                               restatement_notes=["FY2024 revenue was reclassified."])
 
 
 class TestRenderWritePrompt(unittest.TestCase):
-    def test_shows_the_final_audit_the_log_and_the_restatement_notes(self):
+    def test_shows_the_facts_the_log_and_the_restatement_notes(self):
         prompt = _prompt()
         self.assertTrue(prompt.startswith("Write the auditor summary for the TSLA FY2025 audit from the final numbers"))
         self.assertIn("- Normalized FY2025 operating_income: removed 'Automotive regulatory credits'", prompt)
         self.assertIn("- FY2024 revenue was reclassified.", prompt)
-        self.assertIn('"multi_year_history"', prompt)
+        self.assertIn("{net_income_FY2025}: Net income, FY2025 = $3.8B", prompt)
+        self.assertIn('"code": "SHARE_DILUTION"', prompt)
+        self.assertNotIn('"multi_year_history"', prompt)  # raw numbers are not shown, only slots
         for label in SUMMARY_LABELS:
             self.assertIn(f"**{label}**", prompt)
 
@@ -39,16 +44,45 @@ class TestRenderWritePrompt(unittest.TestCase):
 
 
 class TestWriteAuditorSummary(unittest.TestCase):
-    def test_sentences_with_figures_absent_from_the_final_audit_are_removed(self):
-        reply = json.dumps({"auditor_summary": "**Earnings Quality** Net income was $3,794M. Margins hit 61.7%."})
-        self.assertEqual(write_auditor_summary(_prompt(), lambda p: reply), "**Earnings Quality** Net income was $3,794M.")
+    def setUp(self):
+        self.facts = audit_facts(_tsla_audit())
+
+    def _write(self, summary):
+        return write_auditor_summary(_prompt(), self.facts, lambda p: json.dumps({"auditor_summary": summary}))
+
+    def test_slots_fill_from_the_final_audit(self):
+        result = self._write("**Balance Sheet & Returns** Net cash was {net_cash_FY2025} and the current ratio "
+                             "{current_ratio_FY2025}; operating margin moved {operating_margin_change_FY2025}.")
+        self.assertEqual(result.text, "**Balance Sheet & Returns** Net cash was $35.7B and the current ratio 2.2x; "
+                                      "operating margin moved -265 bps.")
+
+    def test_a_typed_figure_drops_its_sentence_even_when_it_is_right(self):
+        result = self._write("**Earnings Quality** Net income was {net_income_FY2025}. Net income was $3,794M.")
+        self.assertEqual(result.text, "**Earnings Quality** Net income was $3.8B.")
+        self.assertEqual(result.dropped, 1)
+
+    def test_a_slot_for_an_unknown_figure_drops_its_sentence(self):
+        audit = _tsla_audit()
+        audit["balance_sheet"] = {**audit["balance_sheet"], "total_debt": None, "net_debt": None,
+                                  "net_cash_position": None, "unreadable_debt": ["long_term_debt"]}
+        facts = audit_facts(audit)
+        self.assertNotIn("net_cash_FY2025", facts)
+        self.assertNotIn("net_debt_FY2025", facts)
+        self.assertNotIn("total_debt_FY2025", facts)
+        reply = json.dumps({"auditor_summary": "**Balance Sheet & Returns** Liquid cash was {liquid_cash_FY2025}. "
+                                               "Net cash was {net_cash_FY2025}."})
+        result = write_auditor_summary(_prompt(), facts, lambda p: reply)
+        self.assertEqual(result.text, "**Balance Sheet & Returns** Liquid cash was $44.1B.")
+
+    def test_a_reply_that_loses_every_sentence_gives_none(self):
+        self.assertIsNone(self._write("Margins hit 61.7%."))
 
     def test_an_empty_or_failed_reply_gives_none(self):
-        self.assertIsNone(write_auditor_summary(_prompt(), lambda p: "{}"))
+        self.assertIsNone(write_auditor_summary(_prompt(), self.facts, lambda p: "{}"))
 
         def fail(prompt):
             raise RuntimeError("timeout")
-        self.assertIsNone(write_auditor_summary(_prompt(), fail))
+        self.assertIsNone(write_auditor_summary(_prompt(), self.facts, fail))
 
 
 class TestCodeSummary(unittest.TestCase):
@@ -59,13 +93,6 @@ class TestCodeSummary(unittest.TestCase):
         self.assertIn("net income $3,794M", summary)
         self.assertIn("net cash position of $35,683M", summary)
         self.assertIn("SHARE_DILUTION", paragraphs[-1])
-
-    def test_every_code_figure_passes_the_figure_check(self):
-        audit = _tsla_audit()
-        prompt = render_write_prompt(ticker="TSLA", fiscal_year=2025, extraction_mode="deterministic", audit=audit,
-                                     reconciliation_log=[], restatement_notes=[])
-        summary = code_summary(audit)
-        self.assertEqual(write_auditor_summary(prompt, lambda p: json.dumps({"auditor_summary": summary})), summary)
 
 
 if __name__ == "__main__":

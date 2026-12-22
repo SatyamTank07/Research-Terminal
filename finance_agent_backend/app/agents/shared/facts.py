@@ -16,7 +16,7 @@ from typing import Dict, Hashable, Iterable, List, Literal, Optional, Sequence
 from app.agents.shared.figures import contains_figure
 from app.agents.shared.quotes import match_quote
 
-Unit = Literal["usd_m", "pct", "bps", "x", "usd_per_share", "shares_m", "number"]
+Unit = Literal["usd_m", "pct", "bps", "x", "usd_per_share", "shares_m", "days", "number"]
 
 SLOT = re.compile(r"(\$?)\{([A-Za-z0-9_]+)\}(%?)")
 _QUOTED = re.compile(r"\"([^\"]+)\"|“([^”]+)”")
@@ -118,6 +118,8 @@ def format_fact(fact: Fact) -> str:
         return f"-${-v:,.2f}" if v < 0 else f"${v:,.2f}"
     if unit == "shares_m":
         return f"{v:,.0f}M"
+    if unit == "days":
+        return f"{v:,.1f}"
     return f"{v:,.2f}"
 
 

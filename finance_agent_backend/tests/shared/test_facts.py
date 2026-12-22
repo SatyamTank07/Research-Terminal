@@ -33,7 +33,8 @@ class TestFormatting(unittest.TestCase):
             ("usd_m", 68_593.0, "$68.6B"), ("usd_m", 512.4, "$512M"), ("usd_m", 4.46, "$4.5M"),
             ("usd_m", -1_234.0, "-$1.2B"), ("usd_m", 3_500_000.0, "$3.5T"), ("pct", 31.25, "31.2%"),
             ("bps", 120.0, "+120 bps"), ("bps", -80.4, "-80 bps"), ("x", 23.46, "23.5x"),
-            ("usd_per_share", 185.4, "$185.40"), ("shares_m", 15_204.3, "15,204M"), ("number", 1.124, "1.12"),
+            ("usd_per_share", 185.4, "$185.40"), ("shares_m", 15_204.3, "15,204M"), ("days", -71.14, "-71.1"),
+            ("number", 1.124, "1.12"),
         ]
         for unit, value, expected in cases:
             self.assertEqual(format_fact(Fact("f", "F", value, unit)), expected, unit)

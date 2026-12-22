@@ -42,10 +42,17 @@ TAGGED = f"{AGENT_MODULE}.extract_tagged"
 NAMES = f"{AGENT_MODULE}.extract_audit_inputs"
 NO_TAGGED_FILING = ExtractionResult(fiscal_year=2025, extractor="tagged")  # no tree: no field was read
 
+SUMMARY_SLOTS = (
+    "**Earnings Quality** Operating income fell to {operating_income_FY2025}.\n\n"
+    "**Cash Flow Durability** FCF {free_cash_flow_FY2025}.\n\n"
+    "**Margins & Cost Structure** Operating margin {operating_margin_FY2025}.\n\n"
+    "**Balance Sheet & Returns** Net cash {net_cash_FY2025}.\n\n"
+    "**Forensic Findings & Monitoring** Share count growth {period_end_share_growth_FY2025}."
+)
 SUMMARY = (
-    "**Earnings Quality** Operating income fell to $4,355M.\n\n**Cash Flow Durability** FCF $6,220M.\n\n"
-    "**Margins & Cost Structure** Operating margin 4.59%.\n\n**Balance Sheet & Returns** Net cash $35,683M.\n\n"
-    "**Forensic Findings & Monitoring** Share count +16.64%."
+    "**Earnings Quality** Operating income fell to $4.4B.\n\n**Cash Flow Durability** FCF $6.2B.\n\n"
+    "**Margins & Cost Structure** Operating margin 4.6%.\n\n**Balance Sheet & Returns** Net cash $35.7B.\n\n"
+    "**Forensic Findings & Monitoring** Share count growth 16.6%."
 )
 CREDITS = {"fiscal_year": 2025, "label": "Automotive regulatory credits", "amount": 1993.0,
            "direction": "inflated_reported_earnings", "affects": "operating_income",
@@ -78,7 +85,7 @@ def _reply(**fields):
     return json.dumps({"restatement_notes": [], **fields})
 
 
-WRITE_REPLY = json.dumps({"auditor_summary": SUMMARY})
+WRITE_REPLY = json.dumps({"auditor_summary": SUMMARY_SLOTS})
 
 
 def _unparsable_tables():
@@ -205,23 +212,29 @@ class TestWriteStep(unittest.TestCase):
         prompt = writer.call_args.args[0]
         self.assertTrue(prompt.startswith("Write the auditor summary for the TSLA FY2025 audit"))
         self.assertIn("Normalized FY2025 operating_income: removed 'Automotive regulatory credits'", prompt)
-        self.assertIn('"normalized_operating_income": 2362.0', prompt)
+        self.assertIn("{normalized_operating_income_FY2025}: Normalized operating income, FY2025 = $2.4B", prompt)
+        self.assertIn("{one_off_1_FY2025}: One-off: Automotive regulatory credits (inflated reported operating income), "
+                      "FY2025 = $2.0B", prompt)
         self.assertEqual(result.auditor_summary, SUMMARY)
+        self.assertEqual(result.auditor_summary_slots, SUMMARY_SLOTS)
 
     def test_a_rejected_one_off_reaches_the_write_step_as_rejected(self):
         _, _, _, writer = _run(_reply(normalization_adjustments=[{**CREDITS, "source_chunk_id": None}]))
         self.assertIn("- Rejected normalization FY2025 'Automotive regulatory credits': no source table cited.",
                       writer.call_args.args[0])
 
-    def test_sentences_with_figures_outside_the_final_audit_are_removed(self):
-        reply = json.dumps({"auditor_summary": "**Earnings Quality** Net income was $3,794M. ROIC hit 87.3%."})
+    def test_sentences_with_typed_figures_or_unknown_slots_are_removed(self):
+        reply = json.dumps({"auditor_summary": "**Earnings Quality** Net income was {net_income_FY2025}. ROIC hit "
+                                               "87.3%. Margin was {invented_margin_FY2025}."})
         result, _, _, _ = _run(write=reply)
-        self.assertEqual(result.auditor_summary, "**Earnings Quality** Net income was $3,794M.")
+        self.assertEqual(result.auditor_summary, "**Earnings Quality** Net income was $3.8B.")
+        self.assertEqual(result.auditor_summary_slots, "**Earnings Quality** Net income was {net_income_FY2025}.")
 
     def test_an_empty_write_reply_takes_the_code_summary(self):
         result, _, _, _ = _run(write="{}")
         self.assertEqual([p.split("**")[1] for p in result.auditor_summary.split("\n\n")], list(SUMMARY_LABELS))
         self.assertIn("net cash position of $35,683M", result.auditor_summary)
+        self.assertEqual(result.auditor_summary_slots, "")
 
 
 class TestCitedProposals(unittest.TestCase):
