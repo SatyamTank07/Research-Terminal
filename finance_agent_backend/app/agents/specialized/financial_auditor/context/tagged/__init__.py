@@ -17,6 +17,7 @@ from app.agents.specialized.financial_auditor.context.tagged.adapter import (
     printed_years,
     year_of_period,
 )
+from app.agents.specialized.financial_auditor.context.tagged.audit_checks import audit_checks
 from app.agents.specialized.financial_auditor.context.tagged.backup import backup_candidates
 from app.agents.specialized.financial_auditor.context.tagged.resolve import resolve_filing
 from app.agents.specialized.financial_auditor.context.tagged.review import review_filing
@@ -41,7 +42,7 @@ def extract_tagged(ticker: str, fiscal_year: int, target_years: Optional[List[in
     wanted = set(target_years) | {fiscal_year - 1}
     result = ExtractionResult(fiscal_year=fiscal_year, extractor="tagged")
     printed: Dict[str, Set[int]] = {}
-    trees, unprinted = [], []
+    trees, filings, unprinted = [], [], []
     for filing_year in range(fiscal_year, fiscal_year - OLDER_FILINGS - 1, -1):
         if trees and all(wanted <= printed.get(kind, set()) for kind in STATEMENT_KINDS):
             break
@@ -56,8 +57,11 @@ def extract_tagged(ticker: str, fiscal_year: int, target_years: Optional[List[in
         for kind, years in printed_years(tree, filing_year).items():
             printed.setdefault(kind, set()).update(years)
         trees.append(tree)
+        filings.append((tree, results, filing_year))
     place_unprinted(result, unprinted)
-    return finish(result, target_years, trees)
+    finish(result, target_years, trees)
+    result.identity_checks = audit_checks(result, filings, target_years)
+    return result
 
 
 __all__ = ["extract_tagged"]

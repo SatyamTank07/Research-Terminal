@@ -90,6 +90,17 @@ class TestDataQuality(unittest.TestCase):
         self.assertEqual({(f.code, f.severity) for f in findings}, {("DATA_QUALITY", "high")})
         self.assertIn("Identity check failed", findings[0].message)
 
+    def test_a_failed_check_of_a_tagged_filing_names_the_values_it_removed(self):
+        extraction = _extract(tsla_payloads())
+        extraction.identity_checks = [{
+            "name": "FY2025 cash flow: change in cash = the three flows", "covers": "cash flow", "status": "failed",
+            "critical": False, "lhs": 90.0, "rhs": 50.0, "difference_pct": 44.44,
+            "removed_fields": ["operating_cash_flow"]}]
+        dq = record_data_quality(extraction, assess_statement_integrity(extraction), "deterministic", [])
+        finding = flag_data_quality(dq)[0]
+        self.assertEqual(finding.severity, "medium")
+        self.assertTrue(finding.message.endswith("Tagged value not used: operating cash flow."), finding.message)
+
     def test_llm_transcription_is_flagged_for_verification(self):
         dq = record_data_quality(None, None, "llm_fallback", [])
         self.assertEqual([(f.severity, f.metric) for f in flag_data_quality(dq)], [("info", "extraction_mode")])

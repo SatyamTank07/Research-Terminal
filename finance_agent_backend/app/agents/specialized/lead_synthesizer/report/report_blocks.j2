@@ -20,12 +20,12 @@ _{{ what }} is unavailable for this report.{% for note in notes %} {{ note }}{% 
 {% set w = val.wacc_audit %}
 | Metric | Value |
 | :--- | ---: |
-| **Base-Case DCF Fair Value / Share**{{ cite.statements() }} | **{{ per_share(val.implied_fair_value_per_share) }}** |
+| **Base-Case DCF Fair Value / Share**{{ cite.statements() if val.implied_fair_value_per_share is not none else "" }} | **{{ per_share(val.implied_fair_value_per_share) }}** |
 {% if val.bear_fair_value is not none and val.bull_fair_value is not none %}
 | Bear / Bull Fair Value | {{ per_share(val.bear_fair_value) }} / {{ per_share(val.bull_fair_value) }} |
 | Probability-Weighted Fair Value | {{ per_share(val.probability_weighted_fair_value) }} |
 {% endif %}
-| Current Share Price{{ cite.market("price") }} | {{ per_share(val.current_share_price) }}{% if val.current_share_price is not none %} ({{ val.data_quality.share_price_source }}){% endif %} |
+| Current Share Price{{ cite.market("price") if val.current_share_price is not none else "" }} | {{ per_share(val.current_share_price) }}{% if val.current_share_price is not none %} ({{ val.data_quality.share_price_source }}){% endif %} |
 | Base-Case Upside / Downside | {{ pct(val.upside_downside_pct, "{:+.1f}%") }} |
 | Valuation Stance | {{ val.valuation_stance or ("Not stated (net debt unknown)" if val.implied_fair_value_per_share is none else "Not stated (no market price)") }} |
 {% if val.market_implied_growth_pct is not none %}
@@ -39,7 +39,7 @@ _{{ what }} is unavailable for this report.{% for note in notes %} {{ note }}{% 
 | Terminal Tax Rate (marginal) | {{ pct(val.terminal_tax_rate_pct, "{:.1f}%") }} |
 | Terminal Value % of EV | {{ pct(val.terminal_value_pct_of_ev, "{:.1f}%") }} |
 | Enterprise Value | {{ money(val.enterprise_value) }} |
-| Net Debt (negative = net cash){{ cite.field("net_debt") }} | {{ money(val.net_debt) }} |
+| Net Debt (negative = net cash){{ cite.field("net_debt") if val.net_debt is not none else "" }} | {{ money(val.net_debt) }} |
 | Equity Value (as of {{ val.valuation_date }}) | {{ money(val.equity_value) }} |
 | Valuation Shares{{ cite.field("valuation_shares_outstanding") }} | {{ "{:,.1f}".format(val.diluted_shares) }}M |
 {% if fc %}
@@ -172,7 +172,7 @@ _Market inputs_: risk-free rate, equity risk premium and beta{{ inputs }}
 
 {% macro bridge_block(val) %}
 {{ val.equity_bridge_markdown }}
-{% set bridge = cite.field("net_debt") %}
+{% set bridge = cite.field("net_debt") if val.net_debt is not none else "" %}
 {% if bridge %}
 
 _Debt, cash and share count from the audited balance sheet_{{ bridge }}

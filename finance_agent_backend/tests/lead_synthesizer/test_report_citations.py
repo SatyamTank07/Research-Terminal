@@ -3,6 +3,7 @@
 import re
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 from app.agents.shared.citations import CitationRegistry, marker
@@ -47,6 +48,20 @@ class TestReportCiter(unittest.TestCase):
         c = citer()
         self.assertEqual(c.row("not_a_metric", audit_with_provenance().multi_year_history), "")
         self.assertEqual(citer(financial_audit=mock_audit()).row("revenue", mock_audit().multi_year_history), "")
+
+    def test_a_row_without_any_value_gets_no_marker(self):
+        items = [m.model_copy(update={"operating_income": None}) for m in audit_with_provenance().multi_year_history]
+        c = citer()
+        self.assertEqual(c.row("operating_income", items), "")
+        self.assertEqual(c.registry._specs, [])
+
+    def test_a_change_row_also_cites_the_first_year_it_is_computed_from(self):
+        def row(year, growth):
+            return SimpleNamespace(fiscal_year=year, period_end_share_growth_pct=growth)
+
+        c = citer()
+        c.row("period_end_share_growth_pct", [row(2024, None), row(2025, 0.0)])
+        self.assertEqual(c.registry._specs[0].chunk_ids, ("balance_sheet-fy2024", "balance_sheet-fy2025"))
 
     def test_field_uses_anchor_year_by_default(self):
         c = citer()

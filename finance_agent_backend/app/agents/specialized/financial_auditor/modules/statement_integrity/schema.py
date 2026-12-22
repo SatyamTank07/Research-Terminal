@@ -35,7 +35,8 @@ class AuditDataQuality(BaseModel):
     )
     missing_fields: List[str] = Field(default_factory=list)
     identity_checks: List[Dict[str, Any]] = Field(
-        default_factory=list, description="Accounting identity checks (balance sheet, gross profit, NI tie-out)"
+        default_factory=list,
+        description="Accounting identity checks run: what each covers, both sides, and the fields a failed one removed",
     )
     cross_filing_differences: List[Dict[str, Any]] = Field(
         default_factory=list, description="Same field/year reported differently by consecutive filings"

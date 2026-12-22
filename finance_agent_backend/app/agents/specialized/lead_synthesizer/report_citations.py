@@ -242,7 +242,12 @@ class ReportCiter:
     # --- template markers -------------------------------------------------
     @_safe
     def row(self, attr: str, items: Any) -> str:
-        years = [getattr(item, "fiscal_year", None) for item in (items or [])]
+        """No marker for a row of N/A cells. A row with any value cites every year shown: a change's first year is
+        empty, but the next year's value is computed from it."""
+        items = items or []
+        if all(getattr(item, attr, None) is None for item in items):
+            return ""
+        years = [getattr(item, "fiscal_year", None) for item in items]
         return self.registry.cite(self._statement_spec(ROW_STATEMENTS.get(attr, ()), years))
 
     @_safe
