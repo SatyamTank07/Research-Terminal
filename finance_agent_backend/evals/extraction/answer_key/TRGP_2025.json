@@ -1,0 +1,200 @@
+{
+ "ticker": "TRGP",
+ "fiscal_year": 2025,
+ "period_end": "2025-12-31",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 17079.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Note 8: Total debt obligations 17,432.5 (LongTermDebt; = Current debt obligations 770.1 + Long-term debt 16,662.4) - Finance lease liabilities current 93.1 - noncurrent 260.4 (FinanceLeaseLiability 353.5) = 17,079.0",
+   "reason": "Leases are not debt: both balance-sheet debt lines include finance lease liabilities, which Note 8 and the lease note print and tag; they are removed. No commercial paper is outstanding apart from the Note 8 lines, so nothing is added twice."
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 166.1,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue (Cash and cash equivalents)",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": null,
+   "status": "not_in_filing",
+   "source": "",
+   "basis": "",
+   "reason": "No marketable securities, short-term investments or investment securities line on the balance sheet; the raw filing has no available-for-sale, debt or equity securities holdings (only equity-method investments in unconsolidated affiliates, which are out)."
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 130.3,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "MinorityInterest (Noncontrolling interests); no redeemable noncontrolling interests in the filing",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 216.9,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding (Weighted average shares outstanding - diluted)",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 214.662156,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CommonStockSharesOutstanding (balance sheet: outstanding shares at December 31, 2025)",
+   "reason": ""
+  },
+  {
+   "field": "revenue",
+   "value": 17028.3,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Revenues (Total revenues)",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": 3331.2,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "OperatingIncomeLoss (Income (loss) from operations)",
+   "reason": ""
+  },
+  {
+   "field": "pretax_income",
+   "value": 2486.4,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest (Income (loss) before income taxes)",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 529.7,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit (Income tax (expense) benefit, an expense)",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 1515.3,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization (Depreciation and amortization expense, cash-flow add-back)",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 3333.3,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquirePropertyPlantAndEquipment (Outlays for property, plant and equipment)",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 3917.4,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 69.5,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation (Compensation on equity grants, cash-flow add-back)",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 1923.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss (Net income (loss) attributable to Targa Resources Corp.)",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 1956.7,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ProfitLoss (Net income (loss))",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 1474.6,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsReceivableNetCurrent (Trade receivables, net of allowances)",
+   "reason": ""
+  },
+  {
+   "field": "inventories",
+   "value": 429.3,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet (Inventories)",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 1873.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent (Accounts payable, printed apart from accrued liabilities)",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 2362.7,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 3546.8,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 25218.4,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 3067.9,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity (Total Targa Resources Corp. stockholders' equity)",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 836.7,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Interest expense, net 852.8 (InterestIncomeExpenseNonoperatingNet) - finance lease interest expense 16.1 (FinanceLeaseInterestExpense, lease cost table) = 836.7",
+   "reason": "The only printed interest line is 'Interest expense, net'; the lease note says finance-lease interest sits inside it, so that is removed (leases are not debt). The line is after capitalized interest (77.3, disclosed in Note 20), which the rule leaves out; the filing discloses no interest income anywhere, and MD&A treats the whole line less debt-cost amortization as interest on debt obligations."
+  }
+ ]
+}

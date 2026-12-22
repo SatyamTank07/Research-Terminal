@@ -32,7 +32,7 @@ def _facts(concept: str, value: Value, duration: bool, chunk_id: Optional[str], 
             for end, v in by_end.items()]
 
 
-Row = Tuple  # (concept, value[, options dict]); options: parent, unit, decimals, preferred_label, members, member_labels, row_label
+Row = Tuple  # (concept, value[, options dict]); options: parent, unit, decimals, preferred_label, members, member_labels, row_label, chunk_id
 
 
 def make_tree(statements: Dict[str, Sequence[Row]], calcs: Iterable[Tuple[str, str, float]] = (),
@@ -54,12 +54,13 @@ def make_tree(statements: Dict[str, Sequence[Row]], calcs: Iterable[Tuple[str, s
             parent = _concept(options["parent"]) if "parent" in options else root
             arcs.append(TreeArc("presentation", uri, parent, concept, float(order), None, options.get("preferred_label")))
             is_duration = options.get("duration", duration)
+            printed_in = options.get("chunk_id", chunk_id)
             unit = options.get("unit", "iso4217:USD")
             scale = 1.0 if unit not in ("iso4217:USD", "xbrli:shares") else M
-            facts += _facts(concept, value, is_duration, chunk_id, unit=unit, decimals=options.get("decimals", -6),
+            facts += _facts(concept, value, is_duration, printed_in, unit=unit, decimals=options.get("decimals", -6),
                             scale=scale, row_label=options.get("row_label", ""))
             for (axis, member), member_value in options.get("members", {}).items():
-                facts += _facts(concept, member_value, is_duration, chunk_id, unit=unit, dimensions={axis: member},
+                facts += _facts(concept, member_value, is_duration, printed_in, unit=unit, dimensions={axis: member},
                                 scale=scale, row_label=options.get("member_labels", {}).get(member, ""))
         if chunk_id:
             chunks.append(StatementChunk(chunk_id, name, (chunk_markdown or {}).get(name, ""), 10))

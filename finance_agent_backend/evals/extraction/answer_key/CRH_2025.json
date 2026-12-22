@@ -1,0 +1,200 @@
+{
+ "ticker": "CRH",
+ "fiscal_year": 2025,
+ "period_end": "2025-12-31",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 17653.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Balance sheet: Current portion of long-term debt 1,175 + Long-term debt 16,478 (= DebtCurrent + LongTermDebtNoncurrent; segment note prints Total debt 17,653, tagged DebtLongtermAndShorttermCombinedAmount)",
+   "reason": "Debt rule: the current line holds the note's current portion 1,055 plus bank overdrafts 120 (short-term borrowings, note 10 footnote iii); euro commercial paper 170 sits inside the note's long-term debt total and is not added again; finance leases are in other current / noncurrent liabilities (note 9), so nothing is removed."
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 4096.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue (Cash and cash equivalents 4,096); restricted cash 51 left out",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": null,
+   "status": "not_in_filing",
+   "source": "",
+   "basis": "",
+   "reason": "No marketable securities, short-term investments or fair-value securities on the balance sheet or in the notes (searched the raw filing: note 9 other assets, note 13 fair value, cash-flow investing lines, AOCI components); venture stakes are private and out."
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 1474.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Noncontrolling interests 1,044 (MinorityInterest) + Redeemable noncontrolling interests 430 (RedeemableNoncontrollingInterestEquityCarryingAmount)",
+   "reason": "Field rule: noncontrolling interests in equity plus the redeemable (mezzanine) ones, each counted once."
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 677.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding (Diluted 677.0)",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 668.63,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Common stock shares issued 706,946,142 (CommonStockSharesIssued) - Treasury stock shares 38,315,792 (TreasuryStockCommonShares)",
+   "reason": "The balance-sheet caption and the CommonStockSharesOutstanding / SharesOutstanding tags give the issued count including treasury shares; treasury shares do not rank for dividend and are excluded from EPS and from the cover's outstanding count, so outstanding = issued less treasury, both printed."
+  },
+  {
+   "field": "revenue",
+   "value": 37447.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "RevenueFromContractWithCustomerExcludingAssessedTax (Total revenues 37,447)",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": 5440.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "OperatingIncomeLoss (Operating income 5,440)",
+   "reason": ""
+  },
+  {
+   "field": "pretax_income",
+   "value": 4805.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments (Income before income tax expense and income from equity method investments 4,805; equity income shown after tax)",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 1041.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit (Income tax expense 1,041)",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 2156.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization (Depreciation, depletion and amortization 2,156)",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 2713.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquirePropertyPlantAndEquipment (Purchases of property, plant and equipment, and intangibles 2,713)",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 5625.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities (Net cash provided by operating activities 5,625)",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 143.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation (Share-based compensation add-back 143)",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 3753.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss (Net income attributable to CRH 3,753)",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 3790.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ProfitLoss (Net income 3,790, the cash-flow statement's start)",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 4159.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Note 4: Trade receivables 4,296 (AccountsReceivableGrossCurrent) - allowance for credit losses 137",
+   "reason": "Combined-line rule: the balance-sheet line 5,178 also holds construction contract assets 525 and other current receivables 494; trade receivables less the allowance the note deducts."
+  },
+  {
+   "field": "inventories",
+   "value": 5251.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet (Inventories 5,251)",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 3263.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent (Accounts payable 3,263; accrued expenses printed apart)",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 15254.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent (Total current assets 15,254)",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 8754.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent (Total current liabilities 8,754)",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 58329.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets (Total assets 58,329)",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 24004.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity (Total shareholders' equity attributable to CRH shareholders 24,004)",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": null,
+   "status": "unclear",
+   "source": "",
+   "basis": "Interest expense line (InterestExpenseNonoperating); lease note tags FinanceLeaseInterestExpense separately",
+   "reason": "Finance-lease interest must be left out, and the lease note gives its amount, but the filing never says whether that amount sits inside the income-statement interest expense line or in another line; the two readings differ by more than rounding."
+  }
+ ]
+}

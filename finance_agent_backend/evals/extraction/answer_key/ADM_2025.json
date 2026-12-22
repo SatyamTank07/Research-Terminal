@@ -1,0 +1,200 @@
+{
+ "ticker": "ADM",
+ "fiscal_year": 2025,
+ "period_end": "2025-12-31",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 8410.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShortTermBorrowings + LongTermDebtCurrent + LongTermDebtNoncurrent (Short-term debt 798 + Current maturities of long-term debt 1,006 + Long-term debt 6,606)",
+   "reason": ""
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 1015.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue (Cash and cash equivalents)",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": 32.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Short-term marketable securities (balance sheet); fair-value note: Marketable securities, Level 1",
+   "reason": "Only the current marketable securities line holds marketable securities (foreign government securities and term deposits per the notes). Segregated cash and investments are restricted brokerage-customer assets and the investments in other non-current assets are cost-method private stakes, both out by the field rule; no non-current fair-value securities are disclosed."
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 294.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "MinorityInterest + TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests (Non-controlling interests in equity 7 + Temporary Equity - Redeemable non-controlling interest 287)",
+   "reason": "Field rule: noncontrolling interests in equity plus redeemable (mezzanine) ones; the filer tags the redeemable part under a temporary-equity tag outside the recipe's list."
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 484.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 480.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CommonStockSharesOutstanding (equity statement, Balance December 31, 2025, Shares column)",
+   "reason": ""
+  },
+  {
+   "field": "revenue",
+   "value": 80269.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Revenues",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": null,
+   "status": "not_in_filing",
+   "source": "",
+   "basis": "",
+   "reason": "The statement of earnings prints no operating income line (gross profit, then expenses and other income items down to earnings before income taxes); only segment operating profit is shown, so under the rule it is not derived."
+  },
+  {
+   "field": "pretax_income",
+   "value": 1255.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest (Earnings Before Income Taxes)",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 182.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 1181.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization (cash-flow add-back Depreciation and amortization)",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 1248.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquirePropertyPlantAndEquipment (Capital expenditures)",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 5452.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 83.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation (cash-flow add-back Stock compensation expense)",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 1078.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss (Net Earnings Attributable to Controlling Interests)",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 1073.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ProfitLoss (Net Earnings Including Non-controlling Interests)",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 3021.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsReceivableNetCurrent (Trade receivables - net)",
+   "reason": ""
+  },
+  {
+   "field": "inventories",
+   "value": 10369.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 5195.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent (Trade payables)",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 26665.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 19534.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 52389.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 22733.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Total Shareholders' Equity 22,740 - Non-controlling interests 7 (= Common stock 3,281 + Reinvested earnings 21,983 + AOCI -2,531)",
+   "reason": "The balance sheet's total includes noncontrolling interests and no parent-only total is printed or tagged (no StockholdersEquity fact); the parent's equity is the total less the printed noncontrolling-interest line."
+  },
+  {
+   "field": "interest_expense",
+   "value": 612.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InterestExpense (statement of earnings Interest expense)",
+   "reason": ""
+  }
+ ]
+}

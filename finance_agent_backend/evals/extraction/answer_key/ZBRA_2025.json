@@ -1,0 +1,200 @@
+{
+ "ticker": "ZBRA",
+ "fiscal_year": 2025,
+ "period_end": "2025-12-31",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 2502.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LongTermDebtCurrent 141 + LongTermDebtNoncurrent 2,361 (Current portion of long-term debt + Long-term debt; Note 12 total debt incl. Receivables Financing Facility, no commercial paper, no finance leases)",
+   "reason": ""
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 125.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue (Cash and cash equivalents; no restricted cash at year-end)",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": null,
+   "status": "unclear",
+   "source": "",
+   "basis": "",
+   "reason": "No marketable securities or short-term investments line. Long-term investments (Note 8, in other long-term assets) are venture-capital private stakes at cost: out. Note 10 shows Level 1 securities held for the deferred compensation plan, matched by an equal plan liability, inside a line no note names or breaks down; whether these count as marketable or as earmarked plan assets is not settled by the rule."
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 0.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "No noncontrolling interest line on the balance sheet, income statement or equity statement",
+   "reason": "The filer has no outside owners in subsidiaries (no noncontrolling interest anywhere in the filing); by the rule a filer with none has 0."
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 51.212395,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding (Note 17 Diluted weighted-average shares outstanding, shares converted to millions)",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 49.592946,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CommonStockSharesOutstanding (equity statement Balance at December 31, 2025, Class A shares; equals issued less treasury on the balance sheet)",
+   "reason": ""
+  },
+  {
+   "field": "revenue",
+   "value": 5396.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "RevenueFromContractWithCustomerExcludingAssessedTax (Total Net sales)",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": 700.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "OperatingIncomeLoss (Operating income)",
+   "reason": ""
+  },
+  {
+   "field": "pretax_income",
+   "value": 560.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest (Income before income tax)",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 141.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit (Income tax expense)",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 185.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationAndAmortization (cash-flow add-back Depreciation and amortization)",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 86.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquirePropertyPlantAndEquipment (Purchases of property, plant and equipment)",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 917.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities (Net cash provided by (used in) operating activities)",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 163.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation (cash-flow add-back Equity-settled share-based compensation)",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 419.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss (Net income; no noncontrolling interests)",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 419.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss (cash-flow statement starting Net income; no noncontrolling interests, so consolidated equals parent)",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 801.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsReceivableNetCurrent (Accounts receivable, net of allowances)",
+   "reason": ""
+  },
+  {
+   "field": "inventories",
+   "value": 729.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet (Inventories, net)",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 695.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent (Accounts payable, printed apart from accrued liabilities)",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 1796.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent (Total Current assets)",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 1852.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent (Total Current liabilities)",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 8502.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets (Total Assets)",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 3588.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity (Total Stockholders' Equity)",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": null,
+   "status": "not_in_filing",
+   "source": "",
+   "basis": "",
+   "reason": "Only 'Interest expense, net' is printed (tagged InterestIncomeExpenseNonoperatingNet; MD&A says it nets interest income on cash equivalents); no note or tag gives gross interest expense, and cash interest paid is not the expense."
+  }
+ ]
+}

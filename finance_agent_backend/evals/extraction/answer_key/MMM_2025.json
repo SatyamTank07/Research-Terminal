@@ -1,0 +1,200 @@
+{
+ "ticker": "MMM",
+ "fiscal_year": 2025,
+ "period_end": "2025-12-31",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 12602.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DebtCurrent + LongTermDebtNoncurrent: Short-term borrowings and current portion of long-term debt 1,670 + Long-term debt 10,932 (Note 12 total long-term debt 12,602; short-term section lists only the current portion; finance leases sit in other liabilities, not debt)",
+   "reason": ""
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 5235.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents (the filer's tag on the balance-sheet line; no restricted cash disclosed anywhere in the filing): Cash and cash equivalents 5,235",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": 2736.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Current marketable securities 698 + Non-current marketable securities 12 (Note 11) + Solventum common stock 2,026 (Note 16, Level 1, in other current assets; EquitySecuritiesFvNi)",
+   "reason": "Field rule counts listed shares at fair value wherever the notes place them: Note 1 says the retained Solventum interest is an equity investment with a readily determinable fair value (not equity method, no significant influence), measured at fair value and reclassified to other current assets in 2025. AFS debt securities 710 per Note 11 added."
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 45.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "MinorityInterest: Noncontrolling interest 45 (no redeemable noncontrolling interest printed)",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 541.3,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding: Weighted average 3M common shares outstanding - diluted 541.3",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 530.279131,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CommonStockSharesOutstanding: balance sheet shares outstanding December 31, 2025 530,279,131 (= issued 944,033,056 less treasury 413,753,925)",
+   "reason": ""
+  },
+  {
+   "field": "revenue",
+   "value": 24948.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Revenues: Net sales 24,948",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": 4629.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "OperatingIncomeLoss: Operating income (loss) 4,629",
+   "reason": ""
+  },
+  {
+   "field": "pretax_income",
+   "value": 4213.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest: Income (loss) from continuing operations before income taxes 4,213",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 1003.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit: Provision (benefit) for income taxes 1,003",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 1308.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization: Depreciation and amortization 1,308",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 910.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquirePropertyPlantAndEquipment: Purchases of property, plant and equipment (PP&E) 910",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 2306.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities: Net cash provided by (used in) operating activities 2,306 (no discontinued operations in 2025)",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 225.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation: Stock-based compensation expense 225 (cash-flow add-back)",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 3250.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss: Net income (loss) attributable to 3M 3,250",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 3262.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ProfitLoss: Net income (loss) including noncontrolling interest 3,262",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 3533.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsReceivableNetCurrent: Accounts receivable - net of allowances 3,533",
+   "reason": ""
+  },
+  {
+   "field": "inventories",
+   "value": 3661.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet: Total inventories 3,661",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 2702.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent: Accounts payable 2,702",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 16387.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent: Total current assets 16,387",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 9595.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent: Total current liabilities 9,595",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 37733.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets: Total assets 37,733",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 4702.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity: Total 3M Company shareholders' equity 4,702",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 448.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Note 7 footnote (a): interest expense related to outstanding debt 448 (tagged InterestExpenseDebt), inside the printed Interest expense line 946 (InterestExpenseNonoperating)",
+   "reason": "Field is gross interest on debt: the printed 946 also holds imputed interest on the PWS, New Jersey and CAE settlement obligations, which are not debt; the note gives the debt-only amount."
+  }
+ ]
+}

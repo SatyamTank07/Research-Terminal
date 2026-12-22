@@ -1,12 +1,13 @@
-"""The eval, dev and holdout sets: separate, the right size, and the old holdout kept as a dev set."""
+"""The eval, dev and holdout sets: separate, the right size, and the old holdouts kept as a dev set."""
 
 import unittest
 
-from evals.holdout_draw import CAPTIVE_FINANCE
+from evals.holdout_draw import CAPTIVE_FINANCE, SEED, draw, eligible, load_snapshot, used_tickers
 from evals.ingest_eval_set import DEV_SET, EVAL_SET, HOLDOUT, NO_OPERATING_LINE_CHECK
 from evals.ingestion.sample import scope_tickers
 
-OLD_HOLDOUT = {"COST", "NKE", "CSCO", "VZ", "UNP", "MCD"}
+OLD_HOLDOUTS = {"COST", "NKE", "CSCO", "VZ", "UNP", "MCD",
+                "FOXA", "RL", "ADM", "EXE", "ALGN", "MMM", "STX", "CRH", "ATO", "WYNN", "ZBRA", "TRGP"}
 
 
 class CompanySetTests(unittest.TestCase):
@@ -21,14 +22,19 @@ class CompanySetTests(unittest.TestCase):
     def test_the_holdout_has_twelve_companies(self):
         self.assertEqual(len(HOLDOUT), 12)
 
-    def test_the_old_holdout_is_now_part_of_the_dev_set(self):
-        self.assertLessEqual(OLD_HOLDOUT, set(DEV_SET))
+    def test_the_old_holdouts_are_now_part_of_the_dev_set(self):
+        self.assertLessEqual(OLD_HOLDOUTS, set(DEV_SET))
 
     def test_no_captive_finance_filer_is_in_the_holdout(self):
         self.assertFalse(set(CAPTIVE_FINANCE) & set(HOLDOUT))
 
     def test_a_holdout_run_covers_exactly_the_holdout(self):
         self.assertEqual(scope_tickers("holdout"), set(HOLDOUT))
+
+    def test_the_holdout_is_the_seeded_draw_over_companies_never_used(self):
+        self.assertFalse(set(HOLDOUT) & used_tickers())
+        picks = draw(eligible(load_snapshot(), used_tickers()), SEED, lambda ticker: True)
+        self.assertEqual([pick.listed.ticker for pick in picks], list(HOLDOUT))
 
 
 if __name__ == "__main__":

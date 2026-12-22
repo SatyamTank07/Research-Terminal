@@ -1,0 +1,200 @@
+{
+ "ticker": "RL",
+ "fiscal_year": 2026,
+ "period_end": "2026-03-28",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 1238.9,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LongTermDebtCurrent (nil) + LongTermDebtNoncurrent; DebtLongtermAndShorttermCombinedAmount (Note 10 Total debt)",
+   "reason": ""
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 1988.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": 77.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Balance sheet: Short-term investments (ShortTermInvestments)",
+   "reason": "Short-term investments (time deposits with original maturities over 90 days, classified available-for-sale) count under the marketable-securities rule. The only other investment, 'Equity method and other investments' inside other non-current assets, is an equity-method/private stake and is left out; no other securities are held."
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 0.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "no noncontrolling-interest tag; StockholdersEquity equals Total equity on the balance sheet",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 62.3,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 60.1,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Balance sheet captions: Class A shares outstanding 38.2 + Class B shares issued and outstanding 21.9",
+   "reason": "All classes summed: the balance sheet prints Class A and Class B outstanding counts separately and no single total line; cross-check equity statement shares 135.4 less treasury 75.3."
+  },
+  {
+   "field": "revenue",
+   "value": 8114.5,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Revenues",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": 1179.2,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "OperatingIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "pretax_income",
+   "value": 1177.7,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 236.6,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 233.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 408.1,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquireMachineryAndEquipment (cash-flow line 'Capital expenditures')",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 1154.2,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 111.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 941.1,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 941.1,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss (no noncontrolling interests; cash-flow statement starts from it)",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 491.7,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsReceivableNetCurrent",
+   "reason": ""
+  },
+  {
+   "field": "inventories",
+   "value": 1014.3,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 431.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 3887.2,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 1826.5,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 7739.5,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 2841.4,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 47.2,
+   "status": "decided",
+   "source": "derived",
+   "basis": "InterestExpense (income statement Interest expense) 54.2 - FinanceLeaseInterestExpense (Note 13 Accretion of lease liabilities, recorded in Interest expense) 7.0",
+   "reason": "Leases are not debt: the lease-cost note places finance-lease accretion inside the printed interest expense line, so it is removed. Interest income is not netted. The reported line also carries the net-investment-hedge excluded component (derivatives note); the rules remove only finance-lease interest, so it stays as reported."
+  }
+ ]
+}

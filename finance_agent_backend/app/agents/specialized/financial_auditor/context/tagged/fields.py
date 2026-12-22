@@ -6,7 +6,7 @@ accounting words read in concept and member names (a company-made tag carries th
 """
 
 import re
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import Dict, List, Optional, Set, Tuple
 
 from app.agents.specialized.financial_auditor.context.tagged.maths import tolerance
@@ -414,6 +414,44 @@ COMBINED_RECEIVABLES = ("ReceivablesNetCurrent", "AccountsNotesAndLoansReceivabl
 TRADE_PAYABLES = ("AccountsPayableCurrent", "AccountsPayableTradeCurrent")
 COMBINED_PAYABLES = ("AccountsPayableAndAccruedLiabilitiesCurrent", "AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent",
                      "AccountsPayableAndOtherAccruedLiabilitiesCurrent")
+
+
+@dataclass(frozen=True)
+class SplitWords:
+    """Plain words that sort the parts a note prints of a line: `wanted` is what the field means, `not_wanted` anything
+    else the line may hold. `concepts`: only facts whose tag carries one of these words are parts (none: any)."""
+
+    field: str
+    who: str
+    wanted: Tuple[str, ...]
+    not_wanted: Tuple[str, ...]
+    concepts: Tuple[str, ...] = ()
+    revenue_members: bool = False  # a part tagged with a member the filer reports revenue under is wanted
+
+
+CUSTOMERS = SplitWords(
+    "accounts_receivable", "customer", ("trade", "customer", "customers", "billed", "unbilled", "sales"),
+    ("non trade", "nontrade", "contract asset", "contract assets", "insurance receivable", "insurance recoveries",
+     "insurance recovery", "insurance recoverable", "joint interest", "joint interests", "joint interest billings",
+     "sales tax", "sales taxes", "tax", "taxes", "notes", "note", "loan", "loans", "financing", "vendor", "vendors",
+     "supplier", "suppliers", "rebate", "rebates", "related party", "related parties", "affiliate", "affiliates",
+     "employee", "employees", "accrued interest", "interest receivable", "government", "grant", "grants", "derivative",
+     "derivatives", "margin deposits", "disposed businesses"),
+    concepts=("Receivable",), revenue_members=True)
+SUPPLIERS = SplitWords(
+    "accounts_payable", "supplier", ("trade", "accounts payable", "supply chain finance", "supplier finance",
+                                     "supplier financing", "supplier", "suppliers", "vendor", "vendors"),
+    ("non trade", "nontrade", "accrued", "accrual", "accruals", "employee", "employees", "compensation", "salaries",
+     "wages", "payroll", "vacation", "benefits", "bonuses", "pension", "sales tax", "sales taxes", "tax", "taxes",
+     "interest", "dividend", "dividends", "lease", "leases", "rent", "rents", "partner", "partners", "warranty",
+     "warranties", "unearned", "deferred", "contract liability", "contract liabilities", "deposits", "customer",
+     "customers", "derivative", "derivatives", "affiliate", "affiliates", "related party", "related parties", "rebate",
+     "rebates", "incentives", "return", "returns", "royalty", "royalties", "marketing", "advertising", "insurance",
+     "litigation", "legal", "casualty", "environmental", "restructuring", "contingent consideration", "debt", "notes",
+     "loans", "borrowings", "overdraft", "overdrafts", "construction", "capital expenditures"))
+OTHER_PARTS = ("other", "miscellaneous", "sundry")
+ALLOWANCE_WORDS = ("Allowance",)
+SEGMENT_AXIS = "StatementBusinessSegmentsAxis"
 INVENTORY_TOTAL = ("InventoryNet",)
 INVENTORY_WORDS = ("Inventor",)
 SUPPLIES = ("MaterialsSuppliesAndOther", "OtherInventorySupplies")
@@ -590,12 +628,117 @@ def _gross_less_allowance(tree: FilingTree, period: str) -> List[Candidate]:
                        "trade receivables gross less the allowance")]
 
 
+def _words(text: str) -> str:
+    """A label or tag name as plain lower-case words, padded so a phrase can be looked up whole."""
+    text = re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", text)
+    return f" {' '.join(re.findall('[a-z]+', text.lower()))} "
+
+
+def _named_kind(text: str, words: SplitWords) -> Optional[str]:
+    """wanted | not wanted | other | unclear (words of both kinds); None when no word names it."""
+    not_wanted = [phrase for phrase in words.not_wanted if f" {phrase} " in text]
+    for phrase in sorted(not_wanted, key=len, reverse=True):
+        text = text.replace(f" {phrase} ", " ")
+    wanted = any(f" {phrase} " in text for phrase in words.wanted)
+    if not_wanted:
+        return "unclear" if wanted else "not wanted"
+    if wanted:
+        return "wanted"
+    return "other" if any(f" {word} " in text for word in OTHER_PARTS) else None
+
+
+def _part_kind(tree: FilingTree, fact: TreeFact, words: SplitWords) -> str:
+    """What one printed part is: its printed label says it, else the name of its member or tag."""
+    members = [local(member).removesuffix("Member") for member in fact.dimensions.values()]
+    kind = (_named_kind(_words(fact.row_label), words)
+            or _named_kind(" |".join(map(_words, members or [local(fact.concept)])), words))
+    if kind is None and words.revenue_members and _tags_revenue(tree, set(fact.dimensions.values())):
+        return "wanted"
+    return kind or "unclear"
+
+
+def _tags_revenue(tree: FilingTree, members: Set[str]) -> bool:
+    """The filer reports revenue under one of these members: what it owes the filer is owed by customers."""
+    return any(members & set(fact.dimensions.values())
+               for concept in REVENUE for fact in tree.facts_by_concept.get(f"us-gaap:{concept}", []))
+
+
+def _printed_parts(tree: FilingTree, line: Line, period: str,
+                   words: SplitWords) -> List[Tuple[List[TreeFact], List[TreeFact]]]:
+    """(parts, allowances) of every note table that prints the line's total and whose rows add up to it."""
+    total = line_fact(line, period)
+    total_words = ("Receivable",) if words is CUSTOMERS else ("Payable",)
+    statement_chunks = {chunk.chunk_id for chunks in tree.statement_tables.values() for chunk in chunks}
+    tables: Dict[str, List[TreeFact]] = {}
+    for concept, facts in tree.facts_by_concept.items():
+        if words.concepts and (not has_words(concept, words.concepts) or has_words(concept, ("Noncurrent",))):
+            continue
+        for fact in facts:
+            if (fact.chunk_id and fact.chunk_id not in statement_chunks and fact.period_end == period
+                    and fact.period_start is None and fact.value and has_unit(fact, "USD")
+                    and not any(local(axis) == SEGMENT_AXIS for axis in fact.dimensions)):
+                tables.setdefault(fact.chunk_id, []).append(fact)
+
+    def same_total(fact: TreeFact) -> bool:
+        return (not fact.dimensions and has_words(fact.concept, total_words)
+                and not has_words(fact.concept, ALLOWANCE_WORDS)
+                and abs(fact.value - total.value) <= tolerance([fact.decimals, total.decimals]))
+
+    found = []
+    for facts in tables.values():
+        if not any(same_total(fact) for fact in facts):
+            continue
+        by_member = {fact.concept for fact in facts if fact.dimensions}
+        allowances = [fact for fact in facts if has_words(fact.concept, ALLOWANCE_WORDS)]
+        # an undimensioned amount of a concept also printed by member is those members' subtotal
+        parts = [fact for fact in facts if fact not in allowances and not same_total(fact)
+                 and (fact.dimensions or fact.concept not in by_member)]
+        # one label on several parts: the split runs across columns, not rows ("Other" may head several rows)
+        labels = [fact.row_label for fact in parts if _named_kind(_words(fact.row_label), words) != "other"]
+        if len(parts) < 2 or len(set(labels)) < len(labels):
+            continue
+        left = total.value - sum(f.value for f in parts) + sum(abs(f.value) for f in allowances)
+        if abs(left) <= tolerance([f.decimals for f in [total, *parts, *allowances]]):
+            found.append((parts, allowances))
+    return found
+
+
+def _split_by_a_note(tree: FilingTree, line: Line, period: str, words: SplitWords) -> List[Candidate]:
+    """What customers owe, or suppliers are owed, when a note splits the printed line and shows that it holds more than
+    that. A part that cannot be named is a gap; a line whose parts are all wanted (or an unspecified "other") gives no
+    candidate: it stays whole."""
+    out = []
+    for parts, allowances in _printed_parts(tree, line, period, words):
+        kinds = [(_part_kind(tree, part, words), part) for part in parts]
+        of = lambda *names: [part for kind, part in kinds if kind in names]
+        named = lambda facts: ", ".join(f.row_label or local(f.concept) for f in facts)
+        if of("unclear"):
+            raise Unresolved(f"a note splits {local(line.concept)} into parts that cannot all be named as {words.who} "
+                             f"balances or not: {named(of('unclear'))}")
+        if not of("not wanted"):
+            continue
+        if not of("wanted"):
+            raise Unresolved(f"a note splits {local(line.concept)} but names no {words.who} part: {named(parts)}")
+        value = sum(f.value for f in of("wanted")) - sum(abs(f.value) for f in allowances)
+        less = ", less the allowance" if allowances else ""
+        out.append(from_facts(words.field, of("wanted") + allowances, value, Source.DERIVED,
+                              f"the {words.who} parts of a note's split{less}; left out: "
+                              f"{named(of('not wanted', 'other'))}"))
+    return distinct(out)
+
+
 def accounts_receivable(tree: FilingTree, period: str) -> List[Candidate]:
     hits = _bs_first(tree, PRINTED_TRADE_RECEIVABLES, period)
+    split = _split_by_a_note(tree, hits[0], period, CUSTOMERS) if hits else []
+    if split:
+        return split
     if hits:
         return distinct(from_line("accounts_receivable", line, period) for line in hits)
     combined = _bs_first(tree, COMBINED_RECEIVABLES, period)
     if combined and _printed_as_trade(combined[0], period, "accounts receivable"):
+        split = _split_by_a_note(tree, combined[0], period, CUSTOMERS)
+        if split:
+            return split
         return [from_line("accounts_receivable", combined[0], period, reason="printed as accounts receivable")]
     if combined:
         return _narrower("accounts_receivable", tree, combined, TRADE_RECEIVABLES, period, _gross_less_allowance)
@@ -607,13 +750,20 @@ def accounts_receivable(tree: FilingTree, period: str) -> List[Candidate]:
 
 def accounts_payable(tree: FilingTree, period: str) -> List[Candidate]:
     hits = _bs_first(tree, TRADE_PAYABLES, period)
+    split = _split_by_a_note(tree, hits[0], period, SUPPLIERS) if hits else []
+    if split:
+        return split
     if hits:
         return distinct(from_line("accounts_payable", line, period) for line in hits)
     combined = _bs_first(tree, COMBINED_PAYABLES, period)
     if combined and _printed_as_trade(combined[0], period, "accounts payable"):
+        split = _split_by_a_note(tree, combined[0], period, SUPPLIERS)
+        if split:
+            return split
         return [from_line("accounts_payable", combined[0], period, reason="printed as accounts payable")]
     if combined:
-        return _narrower("accounts_payable", tree, combined, TRADE_PAYABLES, period)
+        return _narrower("accounts_payable", tree, combined, TRADE_PAYABLES, period,
+                         lambda tree, period: _split_by_a_note(tree, combined[0], period, SUPPLIERS))
     return []
 
 

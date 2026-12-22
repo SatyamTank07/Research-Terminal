@@ -196,6 +196,179 @@ class ReceivablesAndPayablesTests(unittest.TestCase):
         self.assertTrue(resolved(tree, "accounts_payable").status.is_gap)
 
 
+KIND_AXIS = "us-gaap:AccountsNotesLoansAndFinancingReceivableByReceivableTypeAxis"
+PRODUCT_AXIS = "srt:ProductOrServiceAxis"
+SEGMENT_AXIS = "us-gaap:StatementBusinessSegmentsAxis"
+ALLOWANCE = "AllowanceForDoubtfulAccountsReceivableCurrent"
+GROSS = "AccountsReceivableGrossCurrent"
+
+
+def note_table(*rows, chunk_id="note"):
+    """The rows of one printed note table: (concept, value, label), or (concept, value, label, (axis, member))."""
+    out = []
+    for concept, value, label, *member in rows:
+        options = {**INSTANT, "chunk_id": chunk_id, "row_label": label}
+        if member:
+            options.update(members={member[0]: value}, member_labels={member[0][1]: label})
+        out.append((concept, None if member else value, options))
+    return out
+
+
+class ReceivablesSplitByANoteTests(unittest.TestCase):
+    """The balance-sheet line holds more than customers owe, and a note prints its parts."""
+
+    LINE = ("AccountsReceivableNetCurrent", 500.0, {"row_label": "Accounts receivable, net"})
+    TOTAL = ("AccountsReceivableNetCurrent", 500.0, "Total accounts receivable, net")
+
+    def tree(self, *rows, line=LINE, **notes):
+        tables = {"ReceivablesNote": note_table(*rows)} if rows else {}
+        return balance_sheet(current_assets=[line], notes={**tables, **notes})
+
+    def test_the_customer_parts_less_the_allowance(self):
+        tree = self.tree((GROSS, 430.0, "Trade receivables", (KIND_AXIS, "us-gaap:TradeAccountsReceivableMember")),
+                         (GROSS, 60.0, "Contract assets", (KIND_AXIS, "exco:ContractsMember")),
+                         (GROSS, 490.0, "Total accounts receivable"),
+                         ("OtherReceivablesNetCurrent", 25.0, "Other current receivables"),
+                         (ALLOWANCE, 15.0, "Less: allowance for credit losses"), self.TOTAL)
+        (candidate,) = candidates(tree, "accounts_receivable", PERIOD_END)
+        self.assertEqual((candidate.value / M, candidate.source), (415.0, Source.DERIVED))
+        self.assertIn("Contract assets", candidate.reason)
+        self.assertIs(resolved(tree, "accounts_receivable").status, Status.PICKED)
+
+    def test_a_combined_concept_printed_as_accounts_receivable_is_split_too(self):
+        line = ("AccountsAndOtherReceivablesNetCurrent", 500.0, {"row_label": "Accounts receivable, net"})
+        tree = self.tree((GROSS, 440.0, "Trade receivables", (KIND_AXIS, "us-gaap:TradeAccountsReceivableMember")),
+                         (GROSS, 60.0, "Contract assets", (KIND_AXIS, "exco:ContractsMember")),
+                         ("AccountsAndOtherReceivablesNetCurrent", 500.0, "Total"), line=line)
+        self.assertEqual(values(tree, "accounts_receivable"), [440.0])
+
+    def test_billed_and_unbilled_sales_are_both_customers(self):
+        tree = self.tree((GROSS, 250.0, "Billed accounts receivable", (KIND_AXIS, "exco:BilledRevenuesMember")),
+                         (GROSS, 150.0, "Unbilled revenue", (KIND_AXIS, "exco:UnbilledRevenuesMember")),
+                         (GROSS, 120.0, "Insurance receivable", (KIND_AXIS, "exco:InsuranceReceivableMember")),
+                         (ALLOWANCE, 20.0, "Allowance"), self.TOTAL)
+        self.assertEqual(values(tree, "accounts_receivable"), [380.0])
+
+    def test_a_part_named_like_the_filers_revenue_is_customers(self):
+        revenue = [("RevenueFromContractWithCustomerExcludingAssessedTax", None,
+                    {"duration": True, "members": {(PRODUCT_AXIS, "exco:LodgingMember"): 900.0}})]
+        tree = self.tree((GROSS, 430.0, "Lodging", (PRODUCT_AXIS, "exco:LodgingMember")),
+                         (GROSS, 70.0, "Joint interest", (PRODUCT_AXIS, "exco:JointInterestMember")), self.TOTAL,
+                         RevenueNote=revenue)
+        self.assertEqual(values(tree, "accounts_receivable"), [430.0])
+
+    def test_parts_that_do_not_add_up_leave_the_line_as_it_is(self):
+        tree = self.tree((GROSS, 300.0, "Trade receivables", (KIND_AXIS, "us-gaap:TradeAccountsReceivableMember")),
+                         (GROSS, 60.0, "Contract assets", (KIND_AXIS, "exco:ContractsMember")), self.TOTAL)
+        self.assertEqual(values(tree, "accounts_receivable"), [500.0])
+
+    def test_a_part_we_cannot_name_is_a_gap_that_names_it(self):
+        tree = self.tree((GROSS, 430.0, "Trade receivables", (KIND_AXIS, "us-gaap:TradeAccountsReceivableMember")),
+                         (GROSS, 70.0, "Zebra balances", (KIND_AXIS, "exco:ZebraMember")), self.TOTAL)
+        result = resolved(tree, "accounts_receivable")
+        self.assertTrue(result.status.is_gap)
+        self.assertIn("Zebra balances", result.reason)
+
+    def test_a_part_with_both_kinds_of_words_is_a_gap(self):
+        tree = self.tree((GROSS, 430.0, "Trade receivables", (KIND_AXIS, "us-gaap:TradeAccountsReceivableMember")),
+                         (GROSS, 70.0, "Trade notes receivable", (KIND_AXIS, "exco:TradeNotesMember")), self.TOTAL)
+        self.assertTrue(resolved(tree, "accounts_receivable").status.is_gap)
+
+    def test_sales_tax_is_not_a_customer_balance(self):
+        tree = self.tree((GROSS, 430.0, "Trade receivables", (KIND_AXIS, "us-gaap:TradeAccountsReceivableMember")),
+                         (GROSS, 70.0, "Sales tax receivable", (KIND_AXIS, "exco:SalesTaxMember")), self.TOTAL)
+        self.assertEqual(values(tree, "accounts_receivable"), [430.0])
+
+    def test_customers_and_an_unspecified_other_part_keep_the_line(self):
+        tree = self.tree((GROSS, 430.0, "Trade receivables", (KIND_AXIS, "us-gaap:TradeAccountsReceivableMember")),
+                         (GROSS, 70.0, "Other", (KIND_AXIS, "exco:RetailAndOtherMember")), self.TOTAL)
+        self.assertEqual(values(tree, "accounts_receivable"), [500.0])
+
+    def test_gross_less_allowance_alone_is_not_a_split(self):
+        tree = self.tree((GROSS, 520.0, "Total receivables"), (ALLOWANCE, 20.0, "Allowance"), self.TOTAL)
+        self.assertEqual(values(tree, "accounts_receivable"), [500.0])
+
+    def test_a_split_by_business_segment_is_not_a_split_by_kind(self):
+        tree = self.tree((GROSS, 430.0, "Machines", (SEGMENT_AXIS, "exco:MachinesMember")),
+                         (GROSS, 70.0, "Contract services", (SEGMENT_AXIS, "exco:ServicesMember")), self.TOTAL)
+        self.assertEqual(values(tree, "accounts_receivable"), [500.0])
+
+    def test_a_split_across_columns_is_not_read_as_parts(self):
+        tree = self.tree((GROSS, 430.0, "Accounts receivable", (KIND_AXIS, "exco:PlanReceivablesMember")),
+                         (GROSS, 70.0, "Accounts receivable", (KIND_AXIS, "exco:OtherReceivablesMember")), self.TOTAL)
+        self.assertEqual(values(tree, "accounts_receivable"), [500.0])
+
+    def test_an_equal_amount_of_another_kind_does_not_make_a_table_the_split(self):
+        tree = self.tree((GROSS, 430.0, "Trade receivables", (KIND_AXIS, "us-gaap:TradeAccountsReceivableMember")),
+                         (GROSS, 70.0, "Contract assets", (KIND_AXIS, "exco:ContractsMember")),
+                         ("DebtInstrumentCarryingAmount", 500.0, "Total"))
+        self.assertEqual(values(tree, "accounts_receivable"), [500.0])
+
+    def test_two_notes_that_give_different_customer_amounts_are_not_guessed_between(self):
+        other = note_table((GROSS, 410.0, "Trade receivables", (KIND_AXIS, "us-gaap:TradeAccountsReceivableMember")),
+                           (GROSS, 90.0, "Contract assets", (KIND_AXIS, "exco:ContractsMember")), self.TOTAL,
+                           chunk_id="second")
+        tree = self.tree((GROSS, 430.0, "Trade receivables", (KIND_AXIS, "us-gaap:TradeAccountsReceivableMember")),
+                         (GROSS, 70.0, "Contract assets", (KIND_AXIS, "exco:ContractsMember")), self.TOTAL,
+                         SecondNote=other)
+        self.assertTrue(resolved(tree, "accounts_receivable").status.is_gap)
+
+
+class PayablesSplitByANoteTests(unittest.TestCase):
+    """The balance-sheet line holds more than suppliers are owed, and a note prints its parts."""
+
+    PLAIN = ("AccountsPayableCurrent", 500.0, {"row_label": "Accounts payable"})
+    MIXED = ("AccountsPayableAndAccruedLiabilitiesCurrent", 500.0, {"row_label": "Accounts payable and accrued liabilities"})
+    PLAIN_TOTAL = ("AccountsPayableCurrent", 500.0, "Accounts payable")
+    MIXED_TOTAL = ("AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent", 500.0, "Total")
+
+    def tree(self, line, *rows):
+        return balance_sheet(current_liabilities=[line], notes={"PayablesNote": note_table(*rows)})
+
+    def test_trade_and_supplier_finance_are_both_supplier_bills(self):
+        tree = self.tree(self.PLAIN, self.PLAIN_TOTAL, ("AccountsPayableTradeCurrent", 280.0, "Trade payables"),
+                         ("SupplierFinanceProgramObligationCurrent", 70.0, "Supply chain finance programs"),
+                         ("exco:PartnerPayables", 120.0, "Revenue sharing and other partner payables(a)"),
+                         ("OtherSundryLiabilitiesCurrent", 30.0, "Sundry payables"))
+        (candidate,) = candidates(tree, "accounts_payable", PERIOD_END)
+        self.assertEqual((candidate.value / M, candidate.source), (350.0, Source.DERIVED))
+        self.assertIn("partner payables", candidate.reason)
+
+    def test_a_mixed_line_takes_the_trade_row_tagged_with_an_unclassified_concept(self):
+        tree = self.tree(self.MIXED, self.MIXED_TOTAL,
+                         ("AccountsPayableCurrentAndNoncurrent", 350.0, "Trade accounts payable"),
+                         ("exco:AccruedGasPayable", 50.0, "Accrued gas payable"),
+                         ("AccruedLiabilitiesCurrentAndNoncurrent", 100.0, "Accrued liabilities"))
+        self.assertEqual(values(tree, "accounts_payable"), [350.0])
+
+    def test_two_other_rows_and_a_trade_row_tagged_by_party(self):
+        party = "us-gaap:RelatedPartyTransactionsByRelatedPartyAxis"
+        trade = "AccountsPayableTradeCurrentAndNoncurrent"
+        tree = self.tree(self.MIXED, self.MIXED_TOTAL,
+                         (trade, 300.0, "Trade payables", (party, "us-gaap:NonrelatedPartyMember")),
+                         (trade, 10.0, "Payables to unconsolidated affiliates", (party, "us-gaap:RelatedPartyMember")),
+                         ("AccountsPayableOtherCurrentAndNoncurrent", 40.0, "Other"),
+                         ("AccruedEmployeeBenefitsCurrentAndNoncurrent", 90.0, "Employee benefits"),
+                         ("OtherAccruedLiabilitiesCurrentAndNoncurrent", 60.0, "Other"))
+        self.assertEqual(values(tree, "accounts_payable"), [300.0])
+
+    def test_a_part_we_cannot_name_is_a_gap_that_names_it(self):
+        tree = self.tree(self.PLAIN, self.PLAIN_TOTAL, ("AccountsPayableTradeCurrent", 280.0, "Trade payables"),
+                         ("exco:ZebraBalances", 220.0, "Zebra balances"))
+        result = resolved(tree, "accounts_payable")
+        self.assertTrue(result.status.is_gap)
+        self.assertIn("Zebra balances", result.reason)
+
+    def test_parts_that_do_not_add_up_leave_the_line_as_it_is(self):
+        tree = self.tree(self.PLAIN, self.PLAIN_TOTAL, ("AccountsPayableTradeCurrent", 280.0, "Trade payables"),
+                         ("AccruedLiabilitiesCurrent", 100.0, "Accrued liabilities"))
+        self.assertEqual(values(tree, "accounts_payable"), [500.0])
+
+    def test_a_supplier_finance_balance_alone_in_a_note_changes_nothing(self):
+        tree = self.tree(self.PLAIN, ("SupplierFinanceProgramObligationCurrent", 70.0, "Outstanding obligations"))
+        self.assertEqual(values(tree, "accounts_payable"), [500.0])
+
+
 class InventoryTests(unittest.TestCase):
     def test_no_inventories_in_a_complete_balance_sheet_is_not_reported(self):
         self.assertIs(resolved(balance_sheet(), "inventories").status, Status.NOT_REPORTED)

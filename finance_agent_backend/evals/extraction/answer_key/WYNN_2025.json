@@ -1,0 +1,200 @@
+{
+ "ticker": "WYNN",
+ "fiscal_year": 2025,
+ "period_end": "2025-12-31",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 10546.812,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LongTermDebtCurrent + LongTermDebtNoncurrent (Current portion of long-term debt 9,410 + Long-term debt 10,537,402 = LongTermDebt 10,546,812, in thousands)",
+   "reason": ""
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 1463.442,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue (Cash and cash equivalents 1,463,442 thousand)",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": 669.35,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Investments 601,756 + Long-term investments 67,594 (in thousands)",
+   "reason": "The investments policy note says the current Investments line holds fixed deposits at fair value and U.S. treasuries, and Long-term investments holds U.S. treasuries (held to maturity, with Level 1 quoted prices). Treasuries are marketable and time deposits maturing within a year count as short-term investments, so both lines count. Investments in unconsolidated affiliates are equity-method stakes and stay out."
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": -755.787,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "MinorityInterest (Noncontrolling interests (755,787) thousand; the filing reports no redeemable noncontrolling interests)",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 104.243,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding (Diluted 104,243 thousand shares)",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 103.989787,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CommonStockSharesOutstanding (balance-sheet common stock caption: 103,989,787 shares outstanding; same in the equity statement)",
+   "reason": ""
+  },
+  {
+   "field": "revenue",
+   "value": 7137.924,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "RevenueFromContractWithCustomerIncludingAssessedTax (Total operating revenues 7,137,924 thousand)",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": 1118.384,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "OperatingIncomeLoss (Operating income 1,118,384 thousand)",
+   "reason": ""
+  },
+  {
+   "field": "pretax_income",
+   "value": 514.14,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest (Income before income taxes 514,140 thousand)",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 105.005,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit ((Provision) for income taxes (105,005) thousand; provision shown positive)",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 620.633,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationAndAmortization (cash-flow add-back Depreciation and amortization 620,633 thousand)",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 660.433,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquirePropertyPlantAndEquipment (Capital expenditures, net of construction payables and retention (660,433) thousand)",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 1352.653,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities (Net cash provided by operating activities 1,352,653 thousand)",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 91.927,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation (cash-flow add-back Stock-based compensation expense 91,927 thousand)",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 327.334,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss (Net income attributable to Wynn Resorts, Limited 327,334 thousand)",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 409.135,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ProfitLoss (Net income 409,135 thousand)",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 402.641,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ReceivablesNetCurrent (Accounts receivable, net of allowance for credit losses 402,641 thousand; Note 4 breaks it into casino, hotel and other customer receivables less one allowance)",
+   "reason": ""
+  },
+  {
+   "field": "inventories",
+   "value": 88.478,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet (Inventories 88,478 thousand)",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 255.307,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Accounts and construction payables 255,307 thousand (tagged AccountsPayableCurrent)",
+   "reason": "Combined-line rule: the balance-sheet line joins trade and construction payables and no note prints the trade payables balance apart (the cash-flow supplemental 'accounts and construction payables related to property and equipment' is a non-cash investing disclosure, not a stated split of the balance), so the printed line is used."
+  },
+  {
+   "field": "current_assets",
+   "value": 2683.521,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent (Total current assets 2,683,521 thousand)",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 1643.178,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent (Total current liabilities 1,643,178 thousand)",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 13108.117,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets (Total assets 13,108,117 thousand)",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": -275.492,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity (Total Wynn Resorts, Limited stockholders' deficit (275,492) thousand)",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 618.419,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Interest expense, net of amounts capitalized 625,556 (InterestExpenseNonoperating) - Finance lease interest cost 7,137 (Note 16 lease cost table, FinanceLeaseInterestExpense), in thousands",
+   "reason": "Finance-lease interest is left out (leases are not debt). The lease note prints and tags the finance-lease interest cost; ASC 842 presents it with other interest expense, and the income statement has no other interest line, so it is removed from the printed line. Capitalized interest is already excluded from the printed line."
+  }
+ ]
+}

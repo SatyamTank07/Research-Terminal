@@ -103,7 +103,9 @@ For each field:
 - **net_income_total:** consolidated net income including noncontrolling interests (the cash-flow statement's start).
 - **accounts_receivable:** trade receivables, net of allowance.
 - **inventories:** inventories, net; `not_in_filing` for a filer with none.
-- **accounts_payable:** trade payables (see the combined-line rule).
+- **accounts_payable:** trade payables (see the combined-line rule), plus supplier finance (supply chain finance)
+  obligations the note prints as a part of the payables line: they are unpaid supplier bills. Partners' shares of
+  revenue, sundry and accrued balances the note prints apart are left out.
 - **current_assets, current_liabilities, total_assets:** the balance-sheet totals.
 - **stockholders_equity:** the parent's equity, signed as reported (negative after large buybacks).
 - **interest_expense:** gross interest expense on debt, from the income statement or its note; interest income is not
