@@ -187,11 +187,11 @@
   },
   {
    "field": "interest_expense",
-   "value": 3170.0,
-   "status": "agreed",
-   "source": "tag",
-   "basis": "InterestExpense",
-   "reason": ""
+   "value": 3165.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Interest expense 3,170 - finance-lease interest 5 (lease note)",
+   "reason": "Finance-lease interest is left out (leases are not debt). The filing does not say which line holds it, so it is taken as presented with other interest expense and removed. Interest of the consolidated finance arm stays in."
   }
  ]
 }

@@ -189,11 +189,11 @@
   },
   {
    "field": "interest_expense",
-   "value": 4599.0,
-   "status": "agreed",
-   "source": "tag",
-   "basis": "InterestExpense",
-   "reason": ""
+   "value": 4320.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Interest expense 4,599 - finance-lease interest 279 (lease note)",
+   "reason": "Finance-lease interest is left out (leases are not debt). The filing does not say which line holds it, so it is taken as presented with other interest expense and removed. The weakest of these readings: debt rates times balances give more than the printed line even without leases. If the lease interest sat elsewhere, the value would be 4,599."
   }
  ]
 }

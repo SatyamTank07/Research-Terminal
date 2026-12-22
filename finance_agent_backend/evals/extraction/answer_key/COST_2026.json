@@ -191,11 +191,11 @@
   },
   {
    "field": "interest_expense",
-   "value": 145.0,
-   "status": "agreed",
-   "source": "tag",
-   "basis": "InterestExpense",
-   "reason": ""
+   "value": null,
+   "status": "unclear",
+   "source": "",
+   "basis": "Interest expense 145; Interest on lease liabilities 64 (lease note)",
+   "reason": "The lease note's footnote says the 64 is included in interest expense and merchandise costs, with no split. 145 is too high and 145 - 64 = 81 is too low (the Senior Note coupons alone are 92.7)."
   }
  ]
 }

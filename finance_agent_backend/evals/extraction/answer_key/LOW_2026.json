@@ -189,9 +189,11 @@
   },
   {
    "field": "interest_expense",
-   "value": null,
-   "status": "not_in_filing",
-   "reason": "Only 'Interest – net' (1,406, net of interest income) is printed; gross interest expense is not in these tables."
+   "value": 1479.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Note 17 interest table: Long-term debt 1,487 + Short-term borrowings 0 - Interest capitalized 8",
+   "reason": "The income statement prints only 'Interest - net' (1,406, net of interest income); the note splits it. Its rows for finance lease obligations 20, interest on tax uncertainties 3 and an unexplained 'Other' 25 are not interest on debt."
   }
  ]
 }

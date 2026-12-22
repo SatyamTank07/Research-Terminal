@@ -109,4 +109,7 @@ For each field:
 - **current_assets, current_liabilities, total_assets:** the balance-sheet totals.
 - **stockholders_equity:** the parent's equity, signed as reported (negative after large buybacks).
 - **interest_expense:** gross interest expense on debt, from the income statement or its note; interest income is not
-  netted, finance-lease interest is left out, capitalized interest is left out.
+  netted, capitalized interest is left out. Finance-lease interest is removed from the printed line when the filing
+  prints its amount, also when the filing does not say which line holds it: it is normally presented with other
+  interest expense. It is not removed when the filing prints it on a line of its own. When the filing shows that only
+  part of it is in the line, without the split, the cell is `unclear`.

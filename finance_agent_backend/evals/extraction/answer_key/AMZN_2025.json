@@ -191,11 +191,11 @@
   },
   {
    "field": "interest_expense",
-   "value": 2274.0,
-   "status": "agreed",
-   "source": "tag",
-   "basis": "InterestExpenseNonoperating",
-   "reason": ""
+   "value": 1962.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Interest expense 2,274 - finance-lease interest 312 (lease note)",
+   "reason": "Finance-lease interest is left out (leases are not debt). The leases policy says the interest component of a finance lease is included in interest expense."
   }
  ]
 }

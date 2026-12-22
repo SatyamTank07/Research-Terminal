@@ -191,11 +191,11 @@
   },
   {
    "field": "interest_expense",
-   "value": 1058.0,
+   "value": 1043.0,
    "status": "decided",
-   "source": "printed",
-   "basis": "Interest and other financial charges",
-   "reason": "None of the recipe's tags holds this value; read from the printed line(s). Only interest line printed; label includes 'other financial charges'. Interest income not netted."
+   "source": "derived",
+   "basis": "Interest and other financial charges 1,058 - finance-lease interest 15 (lease note)",
+   "reason": "Finance-lease interest is left out (leases are not debt). The filing does not say which line holds it, so it is taken as presented with other interest expense and removed. Only interest line printed; label includes 'other financial charges'. The FY2025 filing recasts this year's line and its lease interest down by the same 10."
   }
  ]
 }
