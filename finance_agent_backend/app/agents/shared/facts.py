@@ -129,6 +129,8 @@ def format_fact(fact: Fact) -> str:
 
 def _money(v: float) -> str:
     sign, a = ("-" if v < 0 else ""), abs(v)
+    if a == 0:
+        return "$0"
     if a >= 1_000_000:
         return f"{sign}${a / 1_000_000:.1f}T"
     if a >= 1_000:

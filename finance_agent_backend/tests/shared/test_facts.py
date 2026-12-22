@@ -38,7 +38,7 @@ class TestFormatting(unittest.TestCase):
 
     def test_each_unit_has_one_format(self):
         cases = [
-            ("usd_m", 68_593.0, "$68.6B"), ("usd_m", 512.4, "$512M"), ("usd_m", 4.46, "$4.5M"),
+            ("usd_m", 68_593.0, "$68.6B"), ("usd_m", 512.4, "$512M"), ("usd_m", 4.46, "$4.5M"), ("usd_m", 0.0, "$0"),
             ("usd_m", -1_234.0, "-$1.2B"), ("usd_m", 3_500_000.0, "$3.5T"), ("pct", 31.25, "31.2%"),
             ("bps", 120.0, "+120 bps"), ("bps", -80.4, "-80 bps"), ("x", 23.46, "23.5x"),
             ("usd_per_share", 185.4, "$185.40"), ("shares_m", 15_204.3, "15,204M"), ("days", -71.14, "-71.1"),

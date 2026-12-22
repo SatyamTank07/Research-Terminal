@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass
 from typing import Callable, Literal
 
-from app.agents.shared.facts import render_fact_block, screen_and_fill
+from app.agents.shared.facts import format_value, render_fact_block, screen_and_fill
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.valuation_specialist.facts import valuation_facts
 from app.agents.specialized.valuation_specialist.state_valuation_specialist import ValuationBuild
@@ -63,11 +63,15 @@ def template_commentary(build: ValuationBuild) -> Commentary:
     return Commentary(summarize_from_template(build), "", "template")
 
 
+def _m(value: float) -> str:
+    return format_value(value, "usd_m")
+
+
 def summarize_from_template(v: ValuationBuild) -> str:
     """Deterministic commentary used when the LLM call fails or returns too little."""
     w = v.wacc_audit
     enterprise = (
-        f"Valuation bridge: the base-case DCF implies an enterprise value of ${v.enterprise_value:,.0f}M, "
+        f"Valuation bridge: the base-case DCF implies an enterprise value of {_m(v.enterprise_value)}, "
         f"of which {v.terminal_value_pct_of_ev:.1f}% comes from the terminal value "
         f"({v.terminal_method.replace('_', ' ')}, {v.terminal_growth_rate * 100:.1f}% perpetual growth). "
     )
@@ -76,8 +80,8 @@ def summarize_from_template(v: ValuationBuild) -> str:
                        "value or stance is stated.")
     else:
         enterprise += (
-            f"After net debt of ${v.net_debt:,.0f}M and noncontrolling interests of "
-            f"${v.noncontrolling_interests:,.0f}M, equity value is ${v.equity_value:,.0f}M, or "
+            f"After {'net debt' if v.net_debt > 0 else 'net cash'} of {_m(abs(v.net_debt))} and noncontrolling "
+            f"interests of {_m(v.noncontrolling_interests)}, equity value is {_m(v.equity_value)}, or "
             f"${v.implied_fair_value_per_share:.2f} per share."
         )
     paragraphs = [
