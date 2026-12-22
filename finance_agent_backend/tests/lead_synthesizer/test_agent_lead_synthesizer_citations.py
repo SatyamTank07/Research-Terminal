@@ -54,6 +54,36 @@ class TestSynthesizerCitations(unittest.TestCase):
         self.assertEqual([s.n for s in report.sources], list(range(1, len(report.sources) + 1)))
         self.assertEqual({s.kind for s in report.sources}, {"verbatim", "derived", "market"})
 
+    def test_only_cells_with_a_value_are_cited(self):
+        def label(md, text):
+            """The label cell of the first table row that starts with `text`."""
+            return next(line for line in md.splitlines() if line.startswith(f"| {text}")).split(" | ")[0]
+
+        rows = ("**Base-Case DCF Fair Value / Share**", "Current Share Price", "Net Debt", "Total debt", "Net debt (",
+                "Net debt / EBITDA")
+        known = self._report().full_markdown_report
+        for text in rows:
+            self.assertRegex(label(known, text), MARKER, text)
+
+        audit = audit_with_provenance()
+        audit.balance_sheet = audit.balance_sheet.model_copy(update={"total_debt": None, "net_debt": None})
+        audit.solvency_and_liquidity_ratios = audit.solvency_and_liquidity_ratios.model_copy(
+            update={"net_debt_to_ebitda": None})
+        dcf = mock_dcf().model_copy(update={
+            "net_debt": None, "implied_fair_value_per_share": None, "current_share_price": None})
+        unknown = self._report(financial_audit=audit, dcf_valuation=dcf).full_markdown_report
+        for text in rows:
+            self.assertNotRegex(label(unknown, text), MARKER, text)
+        self.assertRegex(label(unknown, "Cash & equivalents"), MARKER)
+        self.assertIn("_Debt, cash and share count from the audited balance sheet_", known)
+        self.assertNotIn("_Debt, cash and share count from the audited balance sheet_", unknown)
+
+    def test_a_reported_zero_keeps_its_marker(self):
+        audit = audit_with_provenance()
+        audit.balance_sheet = audit.balance_sheet.model_copy(update={"total_debt": 0.0})
+        md = self._report(financial_audit=audit).full_markdown_report
+        self.assertRegex(next(line for line in md.splitlines() if line.startswith("| Total debt")), MARKER)
+
     def test_prose_figures_are_attributed(self):
         md = self._report().full_markdown_report
         self.assertRegex(md, r"free cash flow was \$98\.8B(\[\[\d+\]\]\(#cite-\d+\))+\.")
