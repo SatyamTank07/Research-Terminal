@@ -10,8 +10,11 @@ Values: a duration of about a year (350-380 days, so 52/53-week years count) is 
 date; quarters and other durations are left out. A fact with dimensions (a segment, a share class) is never a line's
 value, only a member of the line. The same concept and period tagged twice collapses into the most precise fact when
 the values agree within the less precise one's rounding (a rounded copy in the text); otherwise the line is conflicted.
+
+Footnotes: the marked notes printed right under a table ("(2) Included in ...") are kept by the table's chunk and mark.
 """
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
@@ -20,6 +23,9 @@ from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 ANNUAL_DAYS = (350, 380)
 STATEMENT_KINDS = ("income_statement", "balance_sheet", "cash_flow")
 NEGATED = "negated"
+# "(2) Included in interest expense": a footnote's mark and its text; a rule of underscores may come before the first.
+FOOTNOTE = re.compile(r"^[(\[](\w{1,2})[)\]]\s*(\S.*)$")
+FOOTNOTE_RULE = re.compile(r"^[\s_\\]*$")
 
 
 @dataclass(frozen=True)
@@ -127,10 +133,29 @@ class FilingTree:
     facts_by_concept: Dict[str, List[TreeFact]]
     ticker: str = ""
     fiscal_year: int = 0
+    footnotes: Dict[str, Dict[str, str]] = field(default_factory=dict)  # table chunk -> mark -> text
 
     def statement_role(self, kind: str) -> Optional[Role]:
         uri = self.statement_roles.get(kind)
         return self.roles.get(uri) if uri else None
+
+
+def read_footnotes(chunks: Sequence[Tuple[str, str]]) -> Dict[str, Dict[str, str]]:
+    """The footnotes under each chunk's table, from the filing's chunks (id, text) in reading order: ingestion cuts a
+    table from the text after it, so they open the next chunk. Reading stops at the first line that is not one."""
+    found: Dict[str, Dict[str, str]] = {}
+    for (chunk_id, _), (_, following) in zip(chunks, chunks[1:]):
+        notes: Dict[str, str] = {}
+        for text in following.splitlines():
+            if FOOTNOTE_RULE.match(text):
+                continue
+            match = FOOTNOTE.match(text.strip())
+            if match is None:
+                break
+            notes.setdefault(match.group(1), match.group(2))
+        if notes:
+            found[chunk_id] = notes
+    return found
 
 
 def _days(start: str, end: str) -> int:
@@ -272,7 +297,8 @@ def _best_role(concepts: Set[str], roles: Dict[str, Role], exclude: Sequence[str
 
 
 def build_tree(facts: Iterable[TreeFact], arcs: Iterable[TreeArc], statement_chunks: Iterable[StatementChunk],
-               period_end: str, ticker: str = "", fiscal_year: int = 0) -> FilingTree:
+               period_end: str, ticker: str = "", fiscal_year: int = 0,
+               footnotes: Optional[Dict[str, Dict[str, str]]] = None) -> FilingTree:
     facts, arcs, chunks = list(facts), list(arcs), list(statement_chunks)
     by_concept: Dict[str, List[TreeFact]] = defaultdict(list)
     for fact in facts:
@@ -308,7 +334,7 @@ def build_tree(facts: Iterable[TreeFact], arcs: Iterable[TreeArc], statement_chu
                       if not f.is_instant and not f.dimensions and _period_key(f) and f.period_end <= period_end},
                      reverse=True)
     return FilingTree(period_end, tuple(periods), roles, statement_roles, parenthetical, dict(tables), dict(by_concept),
-                      ticker, fiscal_year)
+                      ticker, fiscal_year, footnotes or {})
 
 
 def load_tree(ticker: str, fiscal_year: int) -> Optional[FilingTree]:
@@ -335,6 +361,9 @@ def load_tree(ticker: str, fiscal_year: int) -> Optional[FilingTree]:
             meta = c.metadata_ or {}
             if meta.get("statement") in STATEMENT_KINDS:
                 chunks.append(StatementChunk(c.id, meta["statement"], c.content, float(meta.get("statement_score") or 0)))
-        return build_tree(facts, arcs, chunks, doc.period_end_date, ticker, fiscal_year)
+        texts = (db.query(DocumentChunk.id, DocumentChunk.content).filter(DocumentChunk.document_id == doc.id)
+                 .order_by(DocumentChunk.chunk_index).all())
+        footnotes = read_footnotes([(chunk_id, content or "") for chunk_id, content in texts])
+        return build_tree(facts, arcs, chunks, doc.period_end_date, ticker, fiscal_year, footnotes)
     finally:
         db.close()
