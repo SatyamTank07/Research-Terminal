@@ -11,7 +11,7 @@ This module only shapes and formats facts; each agent decides which facts it off
 import math
 import re
 from dataclasses import dataclass
-from typing import Dict, Hashable, Iterable, List, Literal, Optional, Sequence
+from typing import Callable, Dict, Hashable, Iterable, List, Literal, Optional, Sequence
 
 from app.agents.shared.figures import contains_figure
 from app.agents.shared.quotes import match_quote
@@ -34,7 +34,7 @@ class Fact:
     value: float
     unit: Unit
     period: Optional[int] = None
-    source: Optional[Hashable] = None
+    source: Optional[Hashable] = None  # where the figure comes from, for its citation; None = computed, no source
 
 
 def period_id(line: str, fiscal_year: int) -> str:
@@ -171,8 +171,9 @@ def screen_and_fill(text: Optional[str], facts: FactList, quote_sources: Sequenc
     return SlotResult("\n".join(filled_lines).strip(), "\n".join(template_lines).strip(), dropped)
 
 
-def fill_slots(text: str, facts: FactList) -> str:
-    """Replaces every known slot with its formatted value; a "$" before or "%" after a slot is not doubled."""
+def fill_slots(text: str, facts: FactList, after: Optional[Callable[[Fact], str]] = None) -> str:
+    """Replaces every known slot with its formatted value; a "$" before or "%" after a slot is not doubled.
+    `after(fact)`, when given, is appended to each value (a citation marker for the fact's own source)."""
 
     def _fill(match: re.Match) -> str:
         dollar, fact_id, percent = match.groups()
@@ -184,7 +185,7 @@ def fill_slots(text: str, facts: FactList) -> str:
             value = "$" + value
         if percent and "%" not in value:
             value += "%"
-        return value
+        return value + (after(fact) if after is not None else "")
 
     return SLOT.sub(_fill, text)
 

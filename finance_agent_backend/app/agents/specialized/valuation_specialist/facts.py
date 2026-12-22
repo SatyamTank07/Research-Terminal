@@ -4,13 +4,21 @@ Valuation figures are stated at the valuation date, so their ids carry no fiscal
 `fair_value_per_share`); ids the audit or forecast also use a concept for (terminal growth, net debt) take a `dcf_`
 prefix so a merged list never holds one id with two meanings. A figure the build left empty is never offered: in
 the enterprise-value-only case (net debt unknown) there is no equity, per-share, scenario or market fact.
-The sensitivity grids are not facts: the commentary describes them in words.
+The sensitivity grids are not facts: the commentary describes them in words. Each fact carries the source the
+report already cites for that figure.
 """
 
 from typing import Any, Optional
 
 from app.agents.shared.facts import FactList
 from app.agents.specialized.valuation_specialist.state_valuation_specialist import ValuationBuild
+
+
+# Source keys the report citer maps: the valuation is derived from all audited statements of the anchor year;
+# net debt and the share count from their balance-sheet rows; market inputs from their provider. Other valuation
+# figures are computed (WACC, multiples, reverse DCF) and carry no source.
+STATEMENTS = ("statements", None)
+NET_DEBT = ("field", "net_debt", None)
 
 
 def _times_100(value: Optional[float]) -> Optional[float]:
@@ -25,8 +33,9 @@ def valuation_facts(v: ValuationBuild) -> FactList:
     facts.add("pv_explicit_fcf", f"PV of explicit unlevered FCF ({len(v.projected_fcfs)} years)", v.pv_explicit_fcfs,
               "usd_m")
     facts.add("pv_terminal_value", "PV of terminal value", v.pv_terminal_value, "usd_m")
-    facts.add("terminal_value_share", "Terminal value share of enterprise value", v.terminal_value_pct_of_ev, "pct")
-    facts.add("enterprise_value", "Enterprise value (base case)", v.enterprise_value, "usd_m")
+    facts.add("terminal_value_share", "Terminal value share of enterprise value", v.terminal_value_pct_of_ev, "pct",
+              source=STATEMENTS)
+    facts.add("enterprise_value", "Enterprise value (base case)", v.enterprise_value, "usd_m", source=STATEMENTS)
     facts.add("dcf_terminal_growth", "Terminal (perpetual) growth rate", _times_100(v.terminal_growth_rate), "pct")
     facts.add("terminal_ronic", "Return on new invested capital in the terminal value", v.ronic_used_pct, "pct")
     facts.add("terminal_tax_rate", "Marginal tax rate on terminal NOPAT", v.terminal_tax_rate_pct, "pct")
@@ -38,24 +47,26 @@ def valuation_facts(v: ValuationBuild) -> FactList:
 
     if v.net_debt is not None:
         if v.net_debt > 0:
-            facts.add("dcf_net_debt", "Net debt in the equity bridge", v.net_debt, "usd_m")
+            facts.add("dcf_net_debt", "Net debt in the equity bridge", v.net_debt, "usd_m", source=NET_DEBT)
         else:
-            facts.add("dcf_net_cash", "Net cash in the equity bridge", -v.net_debt, "usd_m")
+            facts.add("dcf_net_cash", "Net cash in the equity bridge", -v.net_debt, "usd_m", source=NET_DEBT)
         facts.add("noncontrolling_interests", "Noncontrolling interests in the equity bridge",
                   v.noncontrolling_interests, "usd_m")
-    facts.add("equity_value", "Equity value", v.equity_value, "usd_m")
+    facts.add("equity_value", "Equity value", v.equity_value, "usd_m", source=STATEMENTS)
     if v.implied_fair_value_per_share is not None:
-        facts.add("dcf_diluted_shares", "Diluted shares used for the per-share value", v.diluted_shares, "shares_m")
+        facts.add("dcf_diluted_shares", "Diluted shares used for the per-share value", v.diluted_shares, "shares_m",
+                  source=("field", "valuation_shares_outstanding", None))
     facts.add("fair_value_per_share", "Base-case DCF fair value per share", v.implied_fair_value_per_share,
-              "usd_per_share")
+              "usd_per_share", source=STATEMENTS)
 
     facts.add("wacc", f"Discount rate applied ({w.wacc_source.replace('_', ' ')})", w.wacc_pct, "pct")
     facts.add("capm_wacc", "CAPM WACC", w.capm_wacc_pct, "pct")
     facts.add("cost_of_equity", "Cost of equity (CAPM)", w.cost_of_equity_pct, "pct")
-    facts.add("risk_free_rate", f"Risk-free rate ({w.risk_free_rate_source})", w.risk_free_rate_pct, "pct")
+    facts.add("risk_free_rate", f"Risk-free rate ({w.risk_free_rate_source})", w.risk_free_rate_pct, "pct",
+              source=("market", "rf"))
     facts.add("equity_risk_premium", f"Equity risk premium ({w.equity_risk_premium_source})",
-              w.equity_risk_premium_pct, "pct")
-    facts.add("beta", f"Beta used ({w.beta_source})", w.beta, "number")
+              w.equity_risk_premium_pct, "pct", source=("market", "erp"))
+    facts.add("beta", f"Beta used ({w.beta_source})", w.beta, "number", source=("market", "beta"))
     facts.add("beta_raw", "Raw beta as supplied", w.beta_raw, "number")
     facts.add("cost_of_debt_pre_tax", f"Pre-tax cost of debt ({w.cost_of_debt_source.replace('_', ' ')})",
               w.cost_of_debt_pre_tax_pct, "pct")
@@ -66,13 +77,14 @@ def valuation_facts(v: ValuationBuild) -> FactList:
     if v.implied_fair_value_per_share is not None:
         for s in v.scenario_valuations:
             facts.add(f"{s.name}_fair_value", f"{s.name.capitalize()}-case fair value per share",
-                      s.fair_value_per_share, "usd_per_share")
+                      s.fair_value_per_share, "usd_per_share", source=STATEMENTS)
             facts.add(f"{s.name}_probability", f"{s.name.capitalize()}-case probability", _times_100(s.probability),
                       "pct")
             facts.add(f"{s.name}_revenue_cagr", f"{s.name.capitalize()}-case revenue CAGR", s.revenue_cagr_pct, "pct")
         facts.add("probability_weighted_fair_value", "Probability-weighted fair value per share",
-                  v.probability_weighted_fair_value, "usd_per_share")
-        facts.add("share_price", "Current share price", v.current_share_price, "usd_per_share")
+                  v.probability_weighted_fair_value, "usd_per_share", source=STATEMENTS)
+        facts.add("share_price", "Current share price", v.current_share_price, "usd_per_share",
+                  source=("market", "price"))
         facts.add("upside", "Base-case upside (negative = downside) to the share price", v.upside_downside_pct, "pct")
 
     facts.add("market_implied_growth", "Market-implied revenue CAGR (reverse DCF)", v.market_implied_growth_pct, "pct")

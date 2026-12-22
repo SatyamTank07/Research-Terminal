@@ -104,7 +104,7 @@ class LeadSynthesizerAgent:
         removed = screened.removed
         prose = fill_empty_prose(screened.prose, write_fallback_prose(ticker, company_name, fiscal_year, **artifacts))
 
-        citer, cited_prose = cite_prose(prose, fiscal_year, artifacts, notes)
+        citer, cited_prose = cite_prose(prose, fiscal_year, artifacts, notes, screened.slots, facts)
         markdown = render_report(
             layout=coverage.layout, ticker=ticker, company_name=company_name, fiscal_year=fiscal_year,
             year_substituted=year_substituted, prose=cited_prose, notes=notes, provenance=provenance,

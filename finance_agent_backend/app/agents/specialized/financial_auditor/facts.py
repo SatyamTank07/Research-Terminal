@@ -2,7 +2,8 @@
 
 Every id is `<line>_FY<year>` (`period_id`), so a sentence can only name a figure on the row and year it belongs to.
 A field the audit left empty (unknown debt, no operating line) is never offered, so prose cannot cite it. Changes
-against the prior year are computed here: bps for margins and rates, % for money lines.
+against the prior year are computed here: bps for margins and rates, % for money lines. Each line's source is its
+audit field and year; a computed change has none.
 
 Takes the audit as a dict (the write step's audit, or `FinancialAuditOutput.model_dump()`), so the Auditor and the
 Synthesizer build the same ids.
@@ -150,19 +151,25 @@ def audit_facts(audit: Mapping[str, Any]) -> FactList:
     return facts
 
 
+def field_source(field: str, year: int) -> Tuple[str, str, int]:
+    """The source key of an audit field's value for one year (the report citer maps it to its statement rows)."""
+    return ("field", field, year)
+
+
 def _add_lines(facts: FactList, row: Mapping[str, Any], year: int, lines: Iterable[Line]) -> None:
     for field, line, label, unit in lines:
-        facts.add_period(line, label, year, row.get(field), unit)
+        facts.add_period(line, label, year, row.get(field), unit, source=field_source(field, year))
 
 
 def _add_net_debt(facts: FactList, net_debt: Optional[float], year: int) -> None:
     """Net debt as a positive net-debt or net-cash fact, so the slot's name says which side it is on."""
     if net_debt is None:
         return
+    source = field_source("net_debt", year)
     if net_debt > 0:
-        facts.add_period("net_debt", "Net debt (total debt minus liquid cash)", year, net_debt, "usd_m")
+        facts.add_period("net_debt", "Net debt (total debt minus liquid cash)", year, net_debt, "usd_m", source)
     else:
-        facts.add_period("net_cash", "Net cash (liquid cash minus total debt)", year, -net_debt, "usd_m")
+        facts.add_period("net_cash", "Net cash (liquid cash minus total debt)", year, -net_debt, "usd_m", source)
 
 
 def _add_adjustments(facts: FactList, year: int, adjustments: List[Mapping[str, Any]]) -> None:
@@ -171,7 +178,10 @@ def _add_adjustments(facts: FactList, year: int, adjustments: List[Mapping[str, 
         direction = "inflated" if adjustment.get("direction") == "inflated_reported_earnings" else "depressed"
         affects = str(adjustment.get("affects") or "operating_income").replace("_", " ")
         label = f"One-off: {adjustment.get('label')} ({direction} reported {affects})"
-        facts.add(period_id(f"one_off_{n}", year), f"{label}, FY{year}", adjustment.get("amount"), "usd_m", year)
+        chunk = adjustment.get("source_chunk_id")
+        source = ("chunks", (chunk,), "Statement table the auditor cited for the one-off") if chunk else None
+        facts.add(period_id(f"one_off_{n}", year), f"{label}, FY{year}", adjustment.get("amount"), "usd_m", year,
+                  source)
 
 
 def describe_audit(audit: Mapping[str, Any]) -> Dict[str, Any]:
@@ -195,4 +205,4 @@ def describe_audit(audit: Mapping[str, Any]) -> Dict[str, Any]:
     }
 
 
-__all__ = ["audit_facts", "describe_audit"]
+__all__ = ["audit_facts", "describe_audit", "field_source"]

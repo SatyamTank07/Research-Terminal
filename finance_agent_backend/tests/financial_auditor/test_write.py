@@ -85,6 +85,15 @@ class TestWriteAuditorSummary(unittest.TestCase):
         self.assertIsNone(write_auditor_summary(_prompt(), self.facts, fail))
 
 
+class TestAuditFactSources(unittest.TestCase):
+    def test_each_line_cites_its_own_audit_field_and_year_and_a_change_cites_nothing(self):
+        facts = audit_facts(_tsla_audit())
+        self.assertEqual(facts.get("revenue_FY2024").source, ("field", "revenue", 2024))
+        self.assertEqual(facts.get("liquid_cash_FY2025").source, ("field", "total_liquid_cash", 2025))
+        self.assertEqual(facts.get("net_cash_FY2025").source, ("field", "net_debt", 2025))
+        self.assertIsNone(facts.get("revenue_change_FY2025").source)
+
+
 class TestCodeSummary(unittest.TestCase):
     def test_five_labelled_paragraphs_from_the_final_figures(self):
         summary = code_summary(_tsla_audit())

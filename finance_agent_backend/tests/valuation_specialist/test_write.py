@@ -29,6 +29,12 @@ class TestValuationFacts(unittest.TestCase):
                         "upside", "market_implied_growth"):
             self.assertIn(fact_id, facts)
 
+    def test_figures_carry_the_sources_the_report_cites_and_computed_ones_none(self):
+        facts = valuation_facts(make_valuation_output())
+        self.assertEqual(facts.get("share_price").source, ("market", "price"))
+        self.assertEqual(facts.get("fair_value_per_share").source, ("statements", None))
+        self.assertIsNone(facts.get("wacc").source)
+
     def test_enterprise_value_only_offers_no_equity_per_share_or_market_fact(self):
         v = _debt_unknown()
         self.assertIsNone(v.implied_fair_value_per_share)
