@@ -1,15 +1,19 @@
 """Prose figures as slots: facts are formatted by code, a figure outside a slot (or a verified quote) drops its
 sentence, and the kept text is returned filled and in slot form."""
 
+import json
 import unittest
 
 from app.agents.shared.facts import (
     Fact,
     FactList,
     format_fact,
+    format_value,
     merge_facts,
     render_fact_block,
+    render_repair_prompt,
     screen_and_fill,
+    screen_fields,
 )
 
 GUIDANCE = "We expect revenue growth of 10% to 12% in fiscal 2026, driven by data center demand and new products."
@@ -28,6 +32,10 @@ def _facts() -> FactList:
 
 
 class TestFormatting(unittest.TestCase):
+    def test_code_written_prose_uses_the_slot_format(self):
+        self.assertEqual((format_value(716_924.0, "usd_m"), format_value(-54_178.0, "usd_m"), format_value(11.16, "pct")),
+                         ("$716.9B", "-$54.2B", "11.2%"))
+
     def test_each_unit_has_one_format(self):
         cases = [
             ("usd_m", 68_593.0, "$68.6B"), ("usd_m", 512.4, "$512M"), ("usd_m", 4.46, "$4.5M"),
@@ -81,6 +89,16 @@ class TestFactList(unittest.TestCase):
 
 
 class TestScreenAndFill(unittest.TestCase):
+    def test_a_connector_after_a_removed_sentence_is_dropped(self):
+        text = "Operating income was $21.4B. However, revenue reached {revenue_FY2025}. Also, margins held."
+        result = screen_and_fill(text, _facts())
+        self.assertEqual(result.text, "Revenue reached $68.6B. Also, margins held.")
+        self.assertEqual(result.dropped_sentences, ("Operating income was $21.4B.",))
+
+    def test_a_bold_label_on_a_removed_sentence_moves_to_the_next_kept_one(self):
+        text = "**Earnings Quality** Operating income was $21.4B. Additionally, revenue reached {revenue_FY2025}."
+        self.assertEqual(screen_and_fill(text, _facts()).text, "**Earnings Quality** Revenue reached $68.6B.")
+
     def test_slots_are_filled_and_the_template_is_kept(self):
         text = "Revenue reached {revenue_FY2025}, up {revenue_change_FY2025}. Operating margin moved {operating_margin_pct_change_FY2025}."
         result = screen_and_fill(text, _facts())
@@ -121,3 +139,54 @@ class TestScreenAndFill(unittest.TestCase):
 
     def test_empty_text(self):
         self.assertEqual(screen_and_fill(None, _facts()), screen_and_fill("  ", _facts()))
+
+
+class TestRepair(unittest.TestCase):
+    TEXTS = {
+        "a": "Revenue reached $68.6B. Margins held.",
+        "b": "Operating margin was 31.2% and rose 120 bps.",
+    }
+
+    def _repair(self, rewrites):
+        calls = []
+
+        def repair(prompt):
+            calls.append(prompt)
+            return json.dumps({"rewrites": rewrites})
+        return screen_fields(self.TEXTS, _facts(), repair=repair), calls
+
+    def test_one_call_rewrites_the_removed_sentences_and_they_pass_the_same_screen(self):
+        results, calls = self._repair([
+            "Revenue reached {revenue_FY2025}.",
+            "Operating margin was {operating_margin_pct_FY2025} and moved {operating_margin_pct_change_FY2025}.",
+        ])
+        self.assertEqual(len(calls), 1)
+        self.assertIn("1. Revenue reached $68.6B.", calls[0])
+        self.assertIn("{revenue_FY2025}: Revenue, FY2025 = $68.6B", calls[0])
+        self.assertEqual(results["a"].text, "Revenue reached $68.6B. Margins held.")
+        self.assertEqual(results["a"].template, "Revenue reached {revenue_FY2025}. Margins held.")
+        self.assertEqual(results["b"].text, "Operating margin was 31.2% and moved +120 bps.")
+
+    def test_a_rewrite_that_still_types_a_figure_is_removed_again(self):
+        results, _ = self._repair(["Revenue reached $68.6B.", ""])
+        self.assertEqual(results["a"].text, "Margins held.")
+        self.assertEqual(results["b"].text, "")
+
+    def test_an_unusable_reply_keeps_the_first_screen(self):
+        results, _ = self._repair(["only one"])
+        self.assertEqual(results["a"].text, "Margins held.")
+
+    def test_no_call_when_nothing_was_removed(self):
+        calls = []
+        screen_fields({"a": "Revenue reached {revenue_FY2025}."}, _facts(), repair=lambda p: calls.append(p) or "{}")
+        self.assertEqual(calls, [])
+
+    def test_a_failed_call_keeps_the_first_screen(self):
+        def fail(prompt):
+            raise RuntimeError("timeout")
+        self.assertEqual(screen_fields(self.TEXTS, _facts(), repair=fail)["a"].text, "Margins held.")
+
+    def test_the_prompt_numbers_the_sentences(self):
+        prompt = render_repair_prompt(["One $1B.", "Two 5%."], _facts())
+        self.assertIn("exactly 2 strings", prompt)
+        self.assertIn("2. Two 5%.", prompt)

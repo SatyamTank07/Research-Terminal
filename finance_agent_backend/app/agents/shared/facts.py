@@ -8,13 +8,17 @@ the report from the row and period it belongs to.
 This module only shapes and formats facts; each agent decides which facts it offers (its own `facts.py`).
 """
 
+import logging
 import math
 import re
 from dataclasses import dataclass
-from typing import Callable, Dict, Hashable, Iterable, List, Literal, Optional, Sequence
+from typing import Callable, Dict, Hashable, Iterable, List, Literal, Mapping, Optional, Sequence, Tuple
 
 from app.agents.shared.figures import contains_figure
+from app.agents.shared.llm_call import parse_json_content
 from app.agents.shared.quotes import match_quote
+
+logger = logging.getLogger("finance_agent.agents.shared.facts")
 
 Unit = Literal["usd_m", "pct", "bps", "x", "usd_per_share", "shares_m", "days", "number"]
 
@@ -132,6 +136,11 @@ def _money(v: float) -> str:
     return f"{sign}${a:,.1f}M" if a < 100 else f"{sign}${a:,.0f}M"
 
 
+def format_value(value: float, unit: Unit) -> str:
+    """One value in the prose format of its unit (the same as a filled slot), for code-written prose."""
+    return format_fact(Fact("value", "", float(value), unit))
+
+
 def render_fact_block(facts: FactList) -> str:
     """The facts as prompt lines `{id}: label = value`, so the model sees each value and the exact slot to write."""
     return "\n".join(f"{{{f.id}}}: {f.label} = {format_fact(f)}" for f in facts)
@@ -142,25 +151,49 @@ class SlotResult:
     text: str  # slots filled with formatted values
     template: str  # the kept sentences in slot form (for a later writer's context)
     dropped: int  # sentences removed for an unknown slot or a figure outside a slot
+    dropped_sentences: Tuple[str, ...] = ()  # the removed sentences, word for word (what a repair call rewrites)
+
+
+# A sentence that opens with one of these leans on the sentence before it; when that one is removed, the connector
+# goes too so the paragraph does not open on "However, ...".
+_CONNECTOR = re.compile(
+    r"^(?:however|additionally|moreover|furthermore|in addition|also|as a result|consequently|therefore|thus|"
+    r"meanwhile|similarly|nevertheless|still|in contrast|by contrast|conversely|that said|in turn|accordingly)"
+    r"\s*,\s*",
+    re.IGNORECASE,
+)
+_BOLD_LABEL = re.compile(r"^(\*\*[^*]+\*\*\s*)")
 
 
 def screen_and_fill(text: Optional[str], facts: FactList, quote_sources: Sequence[str] = ()) -> SlotResult:
     """Keeps a sentence only if every slot names a known fact and every figure outside a slot sits inside a quoted
-    phrase matching one of `quote_sources`; then fills the slots. Bullets and line structure are kept."""
+    phrase matching one of `quote_sources`; then fills the slots. Bullets and line structure are kept. A bold label
+    opening a removed sentence moves to the next kept one, and a connector ("However,") opening the sentence right
+    after a removed one is dropped."""
     if not text or not text.strip():
         return SlotResult("", "", 0)
     filled_lines: List[str] = []
     template_lines: List[str] = []
-    dropped = 0
+    removed: List[str] = []
     for line in text.strip().split("\n"):
         prefix = _LINE_PREFIX.match(line).group(1)
         body = line[len(prefix):]
-        kept = []
+        kept: List[str] = []
+        label, after_removed = "", False
         for sentence in _SENTENCE_BOUNDARY.split(body):
-            if _sentence_passes(sentence, facts, quote_sources):
-                kept.append(sentence)
-            else:
-                dropped += 1
+            if not _sentence_passes(sentence, facts, quote_sources):
+                removed.append(sentence)
+                lead = _BOLD_LABEL.match(sentence)
+                if lead and not kept:
+                    label = lead.group(1)
+                after_removed = True
+                continue
+            if after_removed:
+                sentence = _drop_connector(sentence)
+            if label and not _BOLD_LABEL.match(sentence):
+                sentence = label + sentence
+            label, after_removed = "", False
+            kept.append(sentence)
         if kept:
             template = prefix + " ".join(kept)
             template_lines.append(template)
@@ -168,7 +201,72 @@ def screen_and_fill(text: Optional[str], facts: FactList, quote_sources: Sequenc
         elif not body.strip():
             template_lines.append(line)
             filled_lines.append(line)
-    return SlotResult("\n".join(filled_lines).strip(), "\n".join(template_lines).strip(), dropped)
+    return SlotResult(
+        "\n".join(filled_lines).strip(), "\n".join(template_lines).strip(), len(removed), tuple(removed)
+    )
+
+
+def _drop_connector(sentence: str) -> str:
+    lead = _BOLD_LABEL.match(sentence)
+    head, rest = (lead.group(1), sentence[lead.end():]) if lead else ("", sentence)
+    stripped, count = _CONNECTOR.subn("", rest, count=1)
+    if not count or not stripped:
+        return sentence
+    return head + stripped[0].upper() + stripped[1:]
+
+
+REPAIR_INSTRUCTION = (
+    "These sentences were removed from your text because they typed a number instead of a fact slot, or named a "
+    "slot that is not listed. Rewrite each one with the same meaning, writing every figure ONLY as its slot from "
+    "FACTS, exactly as listed, e.g. {example}. Never type a number. If a figure has no listed slot, leave that "
+    "figure out; if nothing is left to say, return an empty string for that sentence.\n"
+    'Reply with ONLY this JSON object: {{"rewrites": ["sentence 1 rewritten", "sentence 2 rewritten", ...]}} with '
+    "exactly {count} strings, in the same order."
+)
+
+
+def render_repair_prompt(sentences: Sequence[str], facts: FactList) -> str:
+    """The repair call's prompt: the removed sentences, numbered, and the facts they may cite."""
+    example = next((f"{{{f.id}}}" for f in facts), "{fact_id}")
+    lines = [REPAIR_INSTRUCTION.format(example=example, count=len(sentences)), "", "SENTENCES"]
+    lines += [f"{n}. {sentence}" for n, sentence in enumerate(sentences, start=1)]
+    lines += ["", "FACTS", render_fact_block(facts)]
+    return "\n".join(lines)
+
+
+def screen_fields(
+    texts: Mapping[str, Optional[str]],
+    facts: FactList,
+    quote_sources: Sequence[str] = (),
+    repair: Optional[Callable[[str], str]] = None,
+    clean: Optional[Callable[[str, str], str]] = None,
+) -> Dict[str, SlotResult]:
+    """Screens and fills several fields. When sentences are removed and `repair` is given, ONE repair call gets them
+    back to rewrite with slots; each rewrite replaces its sentence and the field is screened again, so a rewrite
+    passes the same check (and `clean(key, text)`, e.g. date screens) as the first reply. Never raises."""
+    results = {key: screen_and_fill(text, facts, quote_sources) for key, text in texts.items()}
+    removed = [(key, sentence) for key, result in results.items() for sentence in result.dropped_sentences]
+    if not removed or repair is None:
+        return results
+    try:
+        reply = parse_json_content(repair(render_repair_prompt([s for _, s in removed], facts)))
+        rewrites = reply.get("rewrites") if isinstance(reply, dict) else None
+        if not isinstance(rewrites, list) or len(rewrites) != len(removed):
+            logger.warning(f"Slot repair: expected {len(removed)} rewrites, got an unusable reply; first screen kept.")
+            return results
+    except Exception as e:
+        logger.warning(f"Slot repair call failed ({e!r}); first screen kept.")
+        return results
+    repaired: Dict[str, str] = {key: texts[key] or "" for key, _ in removed}
+    for (key, sentence), rewrite in zip(removed, rewrites):
+        new = rewrite.strip() if isinstance(rewrite, str) else ""
+        repaired[key] = repaired[key].replace(sentence, new, 1)
+    for key, text in repaired.items():
+        text = clean(key, text) if clean is not None else text
+        second = screen_and_fill(text, facts, quote_sources)
+        if second.text:
+            results[key] = second
+    return results
 
 
 def fill_slots(text: str, facts: FactList, after: Optional[Callable[[Fact], str]] = None) -> str:
@@ -214,6 +312,9 @@ __all__ = [
     "change_id",
     "fill_slots",
     "format_fact",
+    "format_value",
+    "render_repair_prompt",
+    "screen_fields",
     "merge_facts",
     "period_id",
     "render_fact_block",
