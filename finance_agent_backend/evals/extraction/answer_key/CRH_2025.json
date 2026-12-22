@@ -190,11 +190,11 @@
   },
   {
    "field": "interest_expense",
-   "value": null,
-   "status": "unclear",
-   "source": "",
-   "basis": "Interest expense line (InterestExpenseNonoperating); lease note tags FinanceLeaseInterestExpense separately",
-   "reason": "Finance-lease interest must be left out, and the lease note gives its amount, but the filing never says whether that amount sits inside the income-statement interest expense line or in another line; the two readings differ by more than rounding."
+   "value": 788.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Interest expense 810 - finance-lease interest 22 (lease note)",
+   "reason": "Finance-lease interest is left out (leases are not debt). The filing does not say which line holds it, so it is taken as presented with other interest expense and removed. The lease policy calls it interest expense without naming the line. If the lease interest sat elsewhere, the value would be 810."
   }
  ]
 }

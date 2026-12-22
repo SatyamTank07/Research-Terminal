@@ -59,6 +59,18 @@ OPERATING_INCOME = ("OperatingIncomeLoss",)
 OPERATING_INCOME_WORDS = ("OperatingIncome",)
 INTEREST_EXPENSE = ("InterestExpense", "InterestExpenseNonoperating", "InterestExpenseDebt", "InterestAndDebtExpense",
                     "InterestExpenseOperating")
+# Interest on finance leases: leases are not debt, so it is taken out of a printed interest expense that holds it.
+LEASE_INTEREST = "FinanceLeaseInterestExpense"
+NOT_LEASE_INTEREST_WORDS = ("Income", "Payment", "Paid", "Rate")
+LEASE_CASH_WORDS = ("OperatingActivit", "OperatingCash")
+LEASE_CASH = "FinanceLeaseInterestPaymentOnLiability"
+# Lease interest paid in operating cash flow below this share of the lease interest cost: part of the cost went
+# elsewhere (capitalized into assets). The two are normally equal but for rounding and payment dates.
+LEASE_CASH_FLOOR = 0.5
+FOOTNOTE_MARK = re.compile(r"[(\[](\w{1,2})[)\]]")
+# Where a footnote says an amount is charged ("included in interest expense and merchandise costs").
+CHARGED_TO = re.compile(r"\b(?:included|reported|recorded|recognized|classified|presented)\b[\w\s]*?\b(?:in|within)\b(.*)", re.I)
+OTHER_CHARGE_WORDS = ("cost", "expense", "capitalized", "inventor", "property")
 INTEREST_INCOME = ("InvestmentIncomeInterest", "InvestmentIncomeInterestAndDividend", "InterestIncomeOther")
 PRETAX_WORDS = ("BeforeIncomeTax", "BeforeTax", "BeforeProvisionForIncomeTax", "Pretax", "PreTax")
 INCOME_TAX = ("IncomeTaxExpenseBenefit", "IncomeTaxExpenseBenefitContinuingOperations")
@@ -247,9 +259,90 @@ def operating_income(tree: FilingTree, period: str) -> List[Candidate]:
     return distinct(from_line("operating_income", line, period) for line in hits)
 
 
+def _finance_lease_only(dimensions: Dict[str, str]) -> bool:
+    """No dimension, or one that says no more than "finance leases" or "in interest expense"."""
+    return all(has_words(member, LEASE_WORDS + ("InterestExpense",)) for member in dimensions.values())
+
+
+def _finance_lease_facts(tree: FilingTree, concept: str, period: str) -> List[TreeFact]:
+    """The filer's own amounts of a finance-lease concept for the year, one per distinct value (rounded copies of a
+    more precise one dropped)."""
+    out: List[TreeFact] = []
+    for role in tree.roles.values():
+        line = role.line(concept)
+        if line is None:
+            continue
+        by_member = [by_period.get(period) for by_period in line.members.values()]
+        facts = [line_fact(line, period)] + [f for f in by_member if f is not None and has_unit(f, "USD")]
+        for fact in facts:
+            if (fact is not None and fact.value is not None and _finance_lease_only(fact.dimensions)
+                    and not any(abs(fact.value - o.value) <= tolerance([fact.decimals, o.decimals]) for o in out)):
+                out.append(fact)
+    return out
+
+
+def _has_own_line(tree: FilingTree, candidate: Candidate, period: str) -> bool:
+    """The table that prints the interest expense prints lease interest too, on a line that is not a part of it."""
+    picked = candidate.facts[0]
+    if picked.chunk_id is None:
+        return False
+    parts = {child for role in tree.roles.values() for _, child in calc_children(role, picked.concept)}
+    return any(has_words(concept, LEASE_WORDS) and has_words(concept, ("Interest",))
+               and not has_words(concept, NOT_LEASE_INTEREST_WORDS) and concept not in parts
+               and any(f.chunk_id == picked.chunk_id and f.period_end == period and f.value for f in facts)
+               for concept, facts in tree.facts_by_concept.items())
+
+
+def _charged_elsewhere(tree: FilingTree, period: str) -> Optional[str]:
+    """The footnote on the lease-interest row, when it names another line than interest expense."""
+    for fact in tree.facts_by_concept.get(f"us-gaap:{LEASE_INTEREST}", []):
+        if fact.period_end != period:
+            continue
+        for mark in FOOTNOTE_MARK.findall(fact.row_label or ""):
+            text = tree.footnotes.get(fact.chunk_id, {}).get(mark, "")
+            charged = CHARGED_TO.search(text)
+            if charged and any(w in charged.group(1).lower().replace("interest expense", "") for w in OTHER_CHARGE_WORDS):
+                return text
+    return None
+
+
+def _lease_cash(tree: FilingTree, period: str) -> Optional[float]:
+    """Finance-lease interest paid in operating cash flow, when tagged (a filer may use its own tag)."""
+    concepts = [c for c in tree.facts_by_concept if local(c) == LEASE_CASH
+                or (has_words(c, LEASE_WORDS) and has_words(c, LEASE_CASH_WORDS))]
+    amounts = [sum(f.value for f in facts) for c in concepts if (facts := _finance_lease_facts(tree, c, period))]
+    return max(amounts) if amounts else None
+
+
+def _without_lease_interest(tree: FilingTree, candidate: Candidate, period: str) -> Candidate:
+    """The printed interest expense less the finance-lease interest in it. A filing that does not say where its lease
+    interest sits is read as presenting it with other interest expense; one that shows only part of it is there gives
+    no value."""
+    leases = [f for f in _finance_lease_facts(tree, f"us-gaap:{LEASE_INTEREST}", period) if f.value]
+    if not leases or _has_own_line(tree, candidate, period):
+        return candidate
+    if len(leases) > 1:
+        raise Unresolved("finance-lease interest is tagged with different amounts for the year")
+    lease = leases[0]
+    footnote = _charged_elsewhere(tree, period)
+    if footnote:
+        raise Unresolved(f"only part of the finance-lease interest is in interest expense, with no split: \"{footnote}\"")
+    cash = _lease_cash(tree, period)
+    if cash is not None and cash < LEASE_CASH_FLOOR * lease.value:
+        raise Unresolved("the finance-lease interest paid in operating cash flow is far below its cost, so part of the "
+                         "cost may not be in interest expense")
+    if lease.value >= candidate.value:
+        raise Unresolved("the finance-lease interest is not smaller than the printed interest expense")
+    note = f"{local(candidate.facts[0].concept)} less finance-lease interest ({LEASE_INTEREST})"
+    return from_facts(candidate.field, [*candidate.facts, lease], candidate.value - lease.value, Source.DERIVED,
+                      f"{candidate.reason}; {note}" if candidate.reason else note, candidate.conflict)
+
+
 def interest_expense(tree: FilingTree, period: str) -> List[Candidate]:
-    found = _outermost_family("interest_expense", IS, INTEREST_EXPENSE)(tree, period)
-    return found or _note_candidates("interest_expense", tree, INTEREST_EXPENSE, period)
+    """Interest on debt: the printed interest expense, less the finance-lease interest in it."""
+    found = (_outermost_family("interest_expense", IS, INTEREST_EXPENSE)(tree, period)
+             or _note_candidates("interest_expense", tree, INTEREST_EXPENSE, period))
+    return [_without_lease_interest(tree, candidate, period) for candidate in found]
 
 
 def weighted_diluted_shares(tree: FilingTree, period: str) -> List[Candidate]:

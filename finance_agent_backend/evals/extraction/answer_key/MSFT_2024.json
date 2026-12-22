@@ -191,11 +191,11 @@
   },
   {
    "field": "interest_expense",
-   "value": 2935.0,
-   "status": "agreed",
-   "source": "tag",
-   "basis": "InterestExpense",
-   "reason": ""
+   "value": 2201.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Interest expense 2,935 - finance-lease interest 734 (lease note)",
+   "reason": "Finance-lease interest is left out (leases are not debt). The filing does not say which line holds it, so it is taken as presented with other interest expense and removed. The FY2025 filing's MD&A names finance lease interest as a driver of the same line."
   }
  ]
 }

@@ -189,11 +189,11 @@
   },
   {
    "field": "interest_expense",
-   "value": 603.0,
-   "status": "agreed",
-   "source": "tag",
-   "basis": "InterestExpense",
-   "reason": ""
+   "value": null,
+   "status": "unclear",
+   "source": "",
+   "basis": "Interest expense 603; Interest on lease liabilities 167 (lease note)",
+   "reason": "The filing does not say where the 167 sits. Only 20 of finance-lease payments run through operating cash flow and 1,534 of the 1,752 cash interest paid is capitalized, so part of it may never have reached the 603. The value lies between 436 and 603."
   }
  ]
 }

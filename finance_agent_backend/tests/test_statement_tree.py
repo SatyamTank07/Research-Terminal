@@ -2,7 +2,7 @@
 
 import unittest
 
-from app.services.statement_tree import StatementChunk, TreeArc, TreeFact, build_tree
+from app.services.statement_tree import StatementChunk, TreeArc, TreeFact, build_tree, read_footnotes
 
 PERIOD_END = "2031-12-31"
 YEAR = ("2031-01-01", "2031-12-31")
@@ -170,6 +170,16 @@ class ValueTests(unittest.TestCase):
 
     def test_facts_by_concept_holds_every_fact_of_the_filing(self):
         self.assertEqual(len(tree().facts_by_concept["us-gaap:Revenues"]), 4)
+
+
+class FootnoteTests(unittest.TestCase):
+    def test_the_notes_opening_the_next_chunk_belong_to_the_table_before_it(self):
+        chunks = [("table", "| Interest on lease liabilities (2) | 64 |"),
+                  ("text", "_______________\n\n(1) Included in cost of sales.\n\n(2)Included in interest expense.\n\nOther text.\n\n(3) No note."),
+                  ("next", "[a] Net of amortization.\n\n| Row | 1 |"), ("last", "Plain text (1).")]
+        self.assertEqual(read_footnotes(chunks), {
+            "table": {"1": "Included in cost of sales.", "2": "Included in interest expense."},
+            "text": {"a": "Net of amortization."}})
 
 
 if __name__ == "__main__":

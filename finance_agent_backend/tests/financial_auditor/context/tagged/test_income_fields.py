@@ -5,7 +5,7 @@ import unittest
 from app.agents.specialized.financial_auditor.context.tagged.fields import FIELD_ROLES
 from app.agents.specialized.financial_auditor.context.tagged.resolve import resolve_filing
 from app.agents.specialized.financial_auditor.context.tagged.roles import Source, candidates
-from tests.financial_auditor.context.tagged.trees import PERIOD_END, SHARES, M, make_tree
+from tests.financial_auditor.context.tagged.trees import PERIOD_END, PRIOR_END, SHARES, M, make_tree
 
 IS = "income_statement"
 
@@ -198,6 +198,96 @@ class OtherIncomeStatementLineTests(unittest.TestCase):
     def test_no_income_statement_gives_no_candidates(self):
         tree = make_tree({"balance_sheet": [("Assets", 10)]})
         self.assertEqual(values(tree, "revenue"), [])
+
+
+LEASE = "FinanceLeaseInterestExpense"
+LEASE_CASH = "FinanceLeaseInterestPaymentOnLiability"
+LEASE_TYPE = ("exco:LeaseTypeAxis", "exco:FinanceLeaseMember")
+LOCATION_AXIS = "us-gaap:IncomeStatementLocationAxis"
+
+
+def leases(*rows, printed=100, footnotes=None, statement=(), calcs=()):
+    """A filing that prints interest expense and, in a lease note, the given rows."""
+    return make_tree({IS: [("Revenues", 1000), ("InterestExpense", printed), *statement]}, calcs=calcs,
+                     notes={"LeaseNote": [(c, v, {"chunk_id": "lease note", **(o[0] if o else {})}) for c, v, *o in rows]},
+                     footnotes={"lease note": footnotes} if footnotes else None)
+
+
+class LeaseInterestTests(unittest.TestCase):
+    """Leases are not debt: finance-lease interest is taken out of the interest expense that holds it."""
+
+    def resolved(self, tree):
+        return resolve_filing(tree, [PERIOD_END])[("interest_expense", PERIOD_END)]
+
+    def assert_gap(self, tree, words):
+        result = self.resolved(tree)
+        self.assertIsNone(result.value)
+        self.assertIn(words, result.reason)
+
+    def test_lease_interest_is_taken_out_of_the_printed_line(self):
+        (candidate,) = candidates(leases((LEASE, 30), (LEASE_CASH, 29)), "interest_expense", PERIOD_END)
+        self.assertEqual((candidate.value / M, candidate.source), (70, Source.DERIVED))
+        self.assertIn("less finance-lease interest", candidate.reason)
+        self.assertEqual(candidate.concepts, ("us-gaap:InterestExpense", f"us-gaap:{LEASE}"))
+
+    def test_it_is_taken_out_of_a_line_read_from_a_note(self):
+        tree = make_tree({IS: [("Revenues", 1000)]}, notes={
+            "OtherIncome": [("InterestExpense", 100, {"chunk_id": "other income"})],
+            "LeaseNote": [(LEASE, 30, {"chunk_id": "lease note"})]})
+        (candidate,) = candidates(tree, "interest_expense", PERIOD_END)
+        self.assertEqual(candidate.value / M, 70)
+        self.assertIn("from a note", candidate.reason)
+
+    def test_each_year_loses_its_own_lease_interest(self):
+        tree = leases((LEASE, {PERIOD_END: 30, PRIOR_END: 10}), printed={PERIOD_END: 100, PRIOR_END: 80})
+        self.assertEqual([c.value / M for c in candidates(tree, "interest_expense", PRIOR_END)], [70])
+
+    def test_a_filing_without_lease_interest_keeps_its_line(self):
+        for tree in (leases(), leases((LEASE, 0)), leases((LEASE, {PRIOR_END: 10})), leases((LEASE_CASH, 30))):
+            (candidate,) = candidates(tree, "interest_expense", PERIOD_END)
+            self.assertEqual((candidate.value / M, candidate.source), (100, Source.TAG))
+
+    def test_lease_interest_on_a_line_of_its_own_is_not_taken_out(self):
+        tree = leases((LEASE, 25), statement=[("exco:FinanceLeaseAndOtherInterestExpense", 30)])
+        self.assertEqual(values(tree, "interest_expense"), [100])
+
+    def test_a_lease_line_that_is_a_part_of_the_printed_total_is_taken_out(self):
+        tree = leases((LEASE, 30), statement=[(LEASE, 30), ("InterestExpenseDebt", 70)],
+                      calcs=[("InterestExpense", LEASE, 1.0), ("InterestExpense", "InterestExpenseDebt", 1.0)])
+        self.assertEqual(values(tree, "interest_expense"), [70])
+
+    def test_lease_interest_tagged_under_a_lease_type_or_its_statement_line_counts(self):
+        for member in (LEASE_TYPE, (LOCATION_AXIS, "us-gaap:InterestExpenseMember")):
+            self.assertEqual(values(leases((LEASE, None, {"members": {member: 30}})), "interest_expense"), [70])
+
+    def test_lease_interest_of_one_segment_or_another_statement_line_does_not(self):
+        for member in (("us-gaap:StatementBusinessSegmentsAxis", "exco:RetailMember"),
+                       (LOCATION_AXIS, "us-gaap:CostOfSalesMember")):
+            self.assertEqual(values(leases((LEASE, None, {"members": {member: 30}})), "interest_expense"), [100])
+
+    def test_a_footnote_that_names_another_line_too_gives_no_value(self):
+        row = (LEASE, 30, {"row_label": "Interest on lease liabilities (2)"})
+        self.assert_gap(leases(row, footnotes={"2": "Included in interest expense and merchandise costs in the "
+                                                    "consolidated statements of income."}), "merchandise costs")
+
+    def test_a_footnote_that_names_interest_expense_only_changes_nothing(self):
+        row = (LEASE, 30, {"row_label": "Interest on lease liabilities [c]"})
+        text = "Interest on lease liabilities is reported in interest expense in our Consolidated Statements of Income."
+        self.assertEqual(values(leases(row, footnotes={"c": text, "a": "Included in cost of sales."}),
+                                "interest_expense"), [70])
+
+    def test_lease_cash_far_below_the_cost_gives_no_value(self):
+        own_tag = ("exco:FinanceLeasePaymentsForOperatingActivities", None, {"members": {LEASE_TYPE: 4}})
+        for cash in ((LEASE_CASH, 4), own_tag):
+            self.assert_gap(leases((LEASE, 30), cash), "operating cash flow")
+
+    def test_different_amounts_for_the_year_give_no_value_but_a_rounded_copy_does(self):
+        copy = lambda value: (LEASE, 30, {"members": {LEASE_TYPE: value}})
+        self.assert_gap(leases(copy(20)), "different amounts")
+        self.assertEqual(values(leases(copy(30.4)), "interest_expense"), [70])
+
+    def test_lease_interest_not_below_the_printed_line_gives_no_value(self):
+        self.assert_gap(leases((LEASE, 100)), "not smaller")
 
 
 if __name__ == "__main__":

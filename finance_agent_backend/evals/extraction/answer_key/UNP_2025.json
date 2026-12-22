@@ -191,11 +191,11 @@
   },
   {
    "field": "interest_expense",
-   "value": 1309.0,
-   "status": "agreed",
-   "source": "tag",
-   "basis": "InterestExpenseNonoperating",
-   "reason": ""
+   "value": 1304.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Interest expense 1,309 - finance-lease interest 5 (lease note)",
+   "reason": "Finance-lease interest is left out (leases are not debt). The lease note's footnote says interest on lease liabilities is reported in interest expense."
   }
  ]
 }

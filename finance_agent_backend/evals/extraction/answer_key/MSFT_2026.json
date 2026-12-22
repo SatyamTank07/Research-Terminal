@@ -191,11 +191,11 @@
   },
   {
    "field": "interest_expense",
-   "value": 3051.0,
-   "status": "agreed",
-   "source": "tag",
-   "basis": "InterestExpenseNonoperating",
-   "reason": ""
+   "value": 504.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Interest expense 3,051 - finance-lease interest 2,547 (lease note)",
+   "reason": "Finance-lease interest is left out (leases are not debt). MD&A names higher finance lease interest expense as a driver of this interest expense line. The rest is small because much of the debt interest is capitalized (MD&A; amount not printed)."
   }
  ]
 }
