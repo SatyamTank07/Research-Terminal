@@ -1,0 +1,200 @@
+{
+ "ticker": "STX",
+ "fiscal_year": 2026,
+ "period_end": "2026-07-03",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 3565.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LongTermDebtCurrent + LongTermDebtNoncurrent: Current portion of long-term debt 185 + Long-term debt, less current portion 3,380 (Note 4: Debt, net of debt issuance costs 3,565); no commercial paper or revolver borrowings outstanding; finance leases not material",
+   "reason": ""
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 1704.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue: Cash and cash equivalents (restricted cash 1 sits in other current assets)",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": null,
+   "status": "unclear",
+   "source": "",
+   "basis": "",
+   "reason": "No marketable securities or short-term investments line; the recurring fair-value table lists only cash equivalents and a derivative, yet the fair-value note says available-for-sale investments are held with fair value only described as immaterial (and investment purchases/sales appear in investing cash flow), so the amount is not printed anywhere."
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 0.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "no noncontrolling-interest line or tag; Total Shareholders' Equity (StockholdersEquity) is the whole equity",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 229.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding: Number of shares used in per share calculations, Diluted",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 226.791724,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CommonStockSharesOutstanding: Note 8 Share Capital, 226,791,724 ordinary shares outstanding as of the fiscal year-end (equity statement balance prints 227)",
+   "reason": ""
+  },
+  {
+   "field": "revenue",
+   "value": 12195.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "RevenueFromContractWithCustomerExcludingAssessedTax: Revenue",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": 4094.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "OperatingIncomeLoss: Income from operations",
+   "reason": ""
+  },
+  {
+   "field": "pretax_income",
+   "value": 3690.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest: Income before income taxes",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 506.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit: Provision for income taxes (current 543 + deferred (37))",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 276.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization: cash-flow add-back Depreciation and amortization",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 569.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquirePropertyPlantAndEquipment: Acquisition of property, equipment and leasehold improvements",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 3674.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities: Net cash provided by operating activities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 213.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation: cash-flow add-back Share-based compensation",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 3184.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss: Net income (no noncontrolling interests)",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 3184.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss: Net income, the cash-flow statement's starting line (no noncontrolling interests)",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 1534.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsReceivableNetCurrent: Accounts receivable, net (vendor receivables sit in other current assets)",
+   "reason": ""
+  },
+  {
+   "field": "inventories",
+   "value": 1571.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet: Inventories, net",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": 1748.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent: Accounts payable (printed apart from accrued expenses)",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 5221.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent: Total current assets",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 3127.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent: Total current liabilities",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 9972.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets: Total Assets",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 2167.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity: Total Shareholders' Equity (Deficit)",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 284.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InterestExpenseNonoperating: Interest expense on the income statement; finance leases not material",
+   "reason": ""
+  }
+ ]
+}

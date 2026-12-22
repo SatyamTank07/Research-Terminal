@@ -1,0 +1,32 @@
+{
+ "ticker": "ALGN",
+ "fiscal_year": 2025,
+ "period_end": "2025-12-31",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {"field": "total_debt", "value": 0.0, "status": "decided", "source": "printed", "basis": "Note 7 Credit Facility: no outstanding borrowings under the revolving line of credit at year-end; balance sheet prints no debt line", "reason": "The balance sheet carries no commercial paper, short-term borrowing or long-term debt line and Note 7 states the only facility was undrawn at year-end, so borrowings are zero; no finance leases are reported."},
+  {"field": "cash_and_equivalents", "value": 1094.908, "status": "agreed", "source": "tag", "basis": "CashAndCashEquivalentsAtCarryingValue (Cash and cash equivalents 1,094,908 thousand)", "reason": ""},
+  {"field": "marketable_securities", "value": 0.0, "status": "decided", "source": "printed", "basis": "Note 2: no short-term or long-term marketable securities at year-end; fair-value table holds only cash equivalents (money market funds, certificates of deposit)", "reason": "The notes state there were no marketable securities at the year-end; the equity investments in Other assets are privately held stakes (no level 1-3 fair-value assets besides cash equivalents), which the rule leaves out."},
+  {"field": "noncontrolling_interests", "value": 0.0, "status": "decided", "source": "printed", "basis": "Balance sheet and equity statement print no noncontrolling interest; Total stockholders' equity is the whole equity", "reason": "Field rule: a filer with no outside owners has 0; no noncontrolling or redeemable noncontrolling interest appears anywhere in the filing."},
+  {"field": "weighted_diluted_shares", "value": 72.588, "status": "agreed", "source": "tag", "basis": "WeightedAverageNumberOfDilutedSharesOutstanding (Diluted 72,588 thousand)", "reason": ""},
+  {"field": "period_end_shares_outstanding", "value": 71.364, "status": "agreed", "source": "tag", "basis": "CommonStockSharesOutstanding (balance sheet common stock caption: 71,364 thousand issued and outstanding)", "reason": ""},
+  {"field": "revenue", "value": 4034.964, "status": "agreed", "source": "tag", "basis": "RevenueFromContractWithCustomerExcludingAssessedTax (Net revenues)", "reason": ""},
+  {"field": "operating_income", "value": 545.755, "status": "agreed", "source": "tag", "basis": "OperatingIncomeLoss (Income from operations)", "reason": ""},
+  {"field": "pretax_income", "value": 585.287, "status": "agreed", "source": "tag", "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest (Net income before provision for income taxes)", "reason": ""},
+  {"field": "income_tax_expense", "value": 174.936, "status": "agreed", "source": "tag", "basis": "IncomeTaxExpenseBenefit (Provision for income taxes)", "reason": ""},
+  {"field": "depreciation_amortization", "value": 237.436, "status": "agreed", "source": "tag", "basis": "DepreciationDepletionAndAmortization (cash-flow Depreciation and amortization)", "reason": ""},
+  {"field": "capital_expenditures", "value": 102.445, "status": "agreed", "source": "tag", "basis": "PaymentsToAcquirePropertyPlantAndEquipment (Purchase of property, plant and equipment)", "reason": ""},
+  {"field": "operating_cash_flow", "value": 593.223, "status": "agreed", "source": "tag", "basis": "NetCashProvidedByUsedInOperatingActivities", "reason": ""},
+  {"field": "stock_based_compensation", "value": 185.87, "status": "agreed", "source": "tag", "basis": "ShareBasedCompensation (cash-flow Stock-based compensation add-back)", "reason": ""},
+  {"field": "net_income", "value": 410.351, "status": "agreed", "source": "tag", "basis": "NetIncomeLoss (Net income)", "reason": ""},
+  {"field": "net_income_total", "value": 410.351, "status": "agreed", "source": "tag", "basis": "NetIncomeLoss (cash-flow Net income; no noncontrolling interests)", "reason": ""},
+  {"field": "accounts_receivable", "value": 1101.757, "status": "agreed", "source": "tag", "basis": "AccountsReceivableNetCurrent (Accounts receivable, net of allowance)", "reason": ""},
+  {"field": "inventories", "value": 226.343, "status": "agreed", "source": "tag", "basis": "InventoryNet (Inventories)", "reason": ""},
+  {"field": "accounts_payable", "value": 121.45, "status": "agreed", "source": "tag", "basis": "AccountsPayableCurrent (Accounts payable, printed apart from Accrued liabilities)", "reason": ""},
+  {"field": "current_assets", "value": 2616.562, "status": "agreed", "source": "tag", "basis": "AssetsCurrent (Total current assets)", "reason": ""},
+  {"field": "current_liabilities", "value": 1920.015, "status": "agreed", "source": "tag", "basis": "LiabilitiesCurrent (Total current liabilities)", "reason": ""},
+  {"field": "total_assets", "value": 6233.693, "status": "agreed", "source": "tag", "basis": "Assets (Total assets)", "reason": ""},
+  {"field": "stockholders_equity", "value": 4049.147, "status": "agreed", "source": "tag", "basis": "StockholdersEquity (Total stockholders' equity)", "reason": ""},
+  {"field": "interest_expense", "value": null, "status": "not_in_filing", "source": "", "basis": "", "reason": "Interest expense is only named as a component of Other income (expense), net; no amount is printed or tagged anywhere in the filing, and the company had no borrowings."}
+ ]
+}

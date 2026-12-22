@@ -1,0 +1,200 @@
+{
+ "ticker": "EXE",
+ "fiscal_year": 2025,
+ "period_end": "2025-12-31",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 5009.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LongTermDebt (Note 4 Total debt, net 5,009; balance sheet: Current maturities of long-term debt, net — + Long-term debt, net 5,009; credit facilities undrawn)",
+   "reason": ""
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 616.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue (Cash and cash equivalents 616; restricted cash 80 printed apart)",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": null,
+   "status": "not_in_filing",
+   "source": "",
+   "basis": "",
+   "reason": "No marketable securities or short-term investments line; the only investment (Note 15, Momentum / NG3 pipeline) is an equity-method stake inside other long-term assets, which the rule leaves out."
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 0.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "no noncontrolling-interest tag; StockholdersEquity is total equity (balance sheet and equity statement print no noncontrolling interest)",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 240.37,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding (Diluted 240,370 thousand)",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 239.249874,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Statement of stockholders' equity: Balance as of December 31, 2025 shares 239,249,874 (= balance sheet shares issued 239,249,874)",
+   "reason": "No outstanding count is printed or tagged; the balance sheet prints shares issued and the filer retires repurchased shares (no treasury stock line), so issued equals outstanding at the year-end. Cover-page count is a later date and not used."
+  },
+  {
+   "field": "revenue",
+   "value": 11639.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Natural gas, oil and NGL 8,476 + Marketing 3,163 (both tagged RevenueFromContractWithCustomerExcludingAssessedTax by product)",
+   "reason": "S-X 5-03 caption 1: the tagged Revenues total (Total revenues and other) adds gain (loss) on derivatives and gains (losses) on sales of assets, which are other income, not revenue."
+  },
+  {
+   "field": "operating_income",
+   "value": 2471.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "OperatingIncomeLoss (Income (loss) from operations 2,471)",
+   "reason": ""
+  },
+  {
+   "field": "pretax_income",
+   "value": 2282.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest (Income (loss) before income taxes 2,282)",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 463.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit (Income tax expense (benefit) 463; current 15 + deferred 448)",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 2980.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization (cash-flow add-back Depreciation, depletion and amortization 2,980; contract amortization on its own line is not D&A)",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 2736.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Investing cash flow: Capital expenditures 2,736 (tagged PaymentsToAcquirePropertyPlantAndEquipment)",
+   "reason": "The printed capital expenditures line is the capex; the separate Property acquisitions line (undeveloped leasehold purchases, tagged apart) is an acquisition outflow like business combinations and is not added, as with license acquisitions printed apart."
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 4575.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities (Net cash provided by operating activities 4,575; no discontinued operations)",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 46.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation (cash-flow add-back Share-based compensation 46)",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 1819.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss (Net income (loss) 1,819; no noncontrolling interests)",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 1819.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss (cash-flow statement starts from Net income (loss) 1,819; no noncontrolling interests, no ProfitLoss tag)",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 1349.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Revenue note, Accounts Receivable: Natural gas, oil and NGL sales 1,363 - Allowance for doubtful accounts 14",
+   "reason": "Combined-line rule: the balance-sheet Accounts receivable, net (tagged AccountsReceivableNetCurrent) also holds joint interest billings to working-interest partners and other receivables, which are not amounts customers owe for sales; the note prints the sales receivables, less the (unallocated) allowance."
+  },
+  {
+   "field": "inventories",
+   "value": null,
+   "status": "not_in_filing",
+   "source": "",
+   "basis": "",
+   "reason": "No inventories line on the balance sheet and no inventory amount in the notes (searched the filing)."
+  },
+  {
+   "field": "accounts_payable",
+   "value": 753.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsPayableCurrent (Accounts payable 753; accrued items in other current liabilities)",
+   "reason": ""
+  },
+  {
+   "field": "current_assets",
+   "value": 2916.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent (Total current assets 2,916)",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 2901.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent (Total current liabilities 2,901)",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 28287.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets (Total assets 28,287)",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 18578.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity (Total stockholders' equity 18,578)",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 235.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InterestExpenseNonoperating (income statement Interest expense 235, after capitalized interest; no finance leases)",
+   "reason": ""
+  }
+ ]
+}

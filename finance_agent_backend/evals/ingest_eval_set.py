@@ -55,8 +55,9 @@ EVAL_SET = {
 }
 YEARS = 3
 
-# Both former holdouts: the first shaped some ingestion rules, the second (from COST on) had its extraction details
-# read in a review, so neither measures generalization any more. Seen, still scored on request (`--dev`) and reported
+# The former holdouts: the first shaped some ingestion rules, the second (from COST on) had its extraction details read in
+# a review, the third (from FOXA on, seed 20261213) was opened on 2026-12-22 to study its wrong values after three
+# scored runs. None measures generalization any more. Seen, still scored on request (`--dev`) and reported
 # on its own, never part of a baseline. Latest 10-K each.
 DEV_SET = {
     "GE": "GE Aerospace (integrated report with a Form 10-K cross-reference index)",
@@ -71,12 +72,6 @@ DEV_SET = {
     "VZ": "Verizon (telecom; heavy debt and spectrum licenses)",
     "UNP": "Union Pacific (railroad; capital-heavy)",
     "MCD": "McDonald's (franchised restaurants; negative shareholders' equity)",
-}
-
-# Companies never looked at while fixing ingestion or extraction: they show whether the fixes generalize. Drawn by
-# evals/holdout_draw.py (seed 20261213, S&P 500 snapshot of 2026-12-13): one per sector plus 3 extras. Scored only on
-# request (`--holdout`), aggregate scores only, never part of a baseline. Latest 10-K each.
-HOLDOUT = {
     # Drawn as FOX (Class B, one ticker per company); the filing stores the company under its Class A ticker.
     "FOXA": "Fox Corporation (news, sports and broadcast TV; two share classes; fiscal year ends June 30)",
     "RL": "Ralph Lauren (apparel and luxury brands; 52/53-week year ending about March 31)",
@@ -92,10 +87,12 @@ HOLDOUT = {
     "TRGP": "Targa Resources (natural gas pipelines and processing)",
 }
 
-# The holdout after this one, drawn by evals/holdout_draw.py (seed 20261222, same snapshot and rules) on 2026-12-22,
-# before the details of `HOLDOUT` were read. Sealed: not ingested, no answer key yet, nothing in these filings read.
-# Tickers as the index lists them (a filing may be stored under the company's other share class).
-NEXT_HOLDOUT = {
+# Companies never looked at while fixing ingestion or extraction: they show whether the fixes generalize. Drawn by
+# evals/holdout_draw.py (seed 20261222, S&P 500 snapshot of 2026-12-13) on 2026-12-22, before the details of the
+# holdout before it were read: one per sector plus 3 extras. Not ingested and no answer key yet. Scored only on request
+# (`--holdout`), aggregate scores only, never part of a baseline. Latest 10-K each. Tickers as the index lists them (a
+# filing may be stored under the company's other share class).
+HOLDOUT = {
     "NWS": "News Corp", "ORLY": "O'Reilly Automotive", "MDLZ": "Mondelez International", "EQT": "EQT Corporation",
     "BDX": "Becton Dickinson", "ALLE": "Allegion", "OKTA": "Okta", "PKG": "Packaging Corporation of America",
     "D": "Dominion Energy", "KEYS": "Keysight Technologies", "HSY": "Hershey", "VRTX": "Vertex Pharmaceuticals",

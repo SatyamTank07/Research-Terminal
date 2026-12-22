@@ -1,7 +1,7 @@
 """Layers 5-6 for one filing: options for every pick, one confidence call, then one decision call for the flagged
 picks. Gaps and "not reported" fields pass through untouched; a pick carries a `Review` saying what happened to it.
 
-A failed confidence call keeps every pick as part D left it (`ran=False`); a failed decision call makes the flagged
+A failed confidence call keeps every pick as layers 1-4 left it (`ran=False`); a failed decision call makes the flagged
 picks gaps (see `decide.py`).
 """
 

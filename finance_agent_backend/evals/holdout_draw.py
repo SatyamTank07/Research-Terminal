@@ -74,10 +74,11 @@ def eligible(companies: Iterable[Listed], used_tickers: Set[str]) -> List[Listed
 
 
 def used_tickers() -> Set[str]:
-    """Every company of any set or check so far: none can be drawn as unseen again."""
-    from evals.ingest_eval_set import DEV_SET, EVAL_SET, HOLDOUT, NO_DEBT_LINE_CHECK, NO_OPERATING_LINE_CHECK
+    """Every company of any set or check but the current holdout, which is this draw's result: an opened holdout moves to
+    the dev set before the next one is drawn."""
+    from evals.ingest_eval_set import DEV_SET, EVAL_SET, NO_DEBT_LINE_CHECK, NO_OPERATING_LINE_CHECK
 
-    return {*EVAL_SET, *DEV_SET, *HOLDOUT, *NO_OPERATING_LINE_CHECK, *NO_DEBT_LINE_CHECK, *SEEN_BEFORE}
+    return {*EVAL_SET, *DEV_SET, *NO_OPERATING_LINE_CHECK, *NO_DEBT_LINE_CHECK, *SEEN_BEFORE}
 
 
 def _first_with_10k(candidates: Sequence[Listed], has_10k: Callable[[str], bool], taken: Set[str]) -> Tuple[Listed, Tuple[str, ...]]:

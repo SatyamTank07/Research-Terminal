@@ -118,7 +118,7 @@ class HoldoutScopeTests(unittest.TestCase):
         self.assertEqual(set(HOLDOUT) & set(EVAL_SET), set())
         self.assertEqual(set(DEV_SET) & set(EVAL_SET), set())
         self.assertEqual(set(HOLDOUT) & set(DEV_SET), set())
-        self.assertEqual((len(DEV_SET), len(HOLDOUT)), (12, 12))
+        self.assertEqual((len(DEV_SET), len(HOLDOUT)), (24, 12))
 
     def test_scorecards_score_the_eval_set_by_default_and_the_dev_set_or_holdout_on_request(self):
         holdout_company = next(iter(HOLDOUT))

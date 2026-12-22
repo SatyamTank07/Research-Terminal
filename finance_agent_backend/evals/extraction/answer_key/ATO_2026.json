@@ -1,0 +1,200 @@
+{
+ "ticker": "ATO",
+ "fiscal_year": 2026,
+ "period_end": "2026-09-30",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 10439.278,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Short-term debt 219,930 + Current maturities of long-term debt 502,690 + Current maturities of securitized long-term debt 9,086 + Long-term debt 9,748,981 + Securitized long-term debt 59,150 - finance lease obligations 100,559 (Note 7: current 2,690 in current maturities, noncurrent 97,869 in long-term debt); thousands to millions",
+   "reason": "Debt rule: short-term borrowings plus current and noncurrent long-term debt as on the balance sheet, with the consolidated securitization subsidiary's (AEK) bonds included (consolidated, like a finance arm). Finance leases sit inside the long-term debt lines; the lease note prints and tags their amounts, so they are removed."
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 28.187,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashAndCashEquivalentsAtCarryingValue (balance sheet: Cash and cash equivalents; restricted cash printed apart)",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": 117.233,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Note: Deferred charges and other assets - Marketable securities 117,233 (tag MarketableSecurities); fair value note: debt and equity securities 117,233",
+   "reason": "Marketable-securities rule: the only securities are held at fair value inside the non-current 'deferred charges and other assets' line; the supplemental note prints them as one marketable-securities line, matching the fair-value table total. No current marketable securities or short-term investments are printed."
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 0.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "no noncontrolling-interest tag or line; StockholdersEquity equals total shareholders' equity",
+   "reason": ""
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 168.002,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding (income statement: Diluted weighted average shares, thousands)",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 169.980621,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CommonStockSharesOutstanding (balance sheet common stock caption: issued and outstanding shares; equity statement balance agrees)",
+   "reason": ""
+  },
+  {
+   "field": "revenue",
+   "value": 4980.252,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Revenues (Total operating revenues)",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": 1859.259,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "OperatingIncomeLoss (Operating income)",
+   "reason": ""
+  },
+  {
+   "field": "pretax_income",
+   "value": 1777.357,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest (Income before income taxes)",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 350.827,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit (Income tax expense)",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 799.813,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationDepletionAndAmortization (cash flow: Depreciation and amortization)",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 4173.805,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquireProductiveAssets (investing: Capital expenditures)",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 2075.57,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 14.936,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation (cash flow add-back: Stock-based compensation)",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 1426.53,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss (Net income; no noncontrolling interests)",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 1426.53,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLoss (cash flow statement starts from Net income; no noncontrolling interests)",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 314.494,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Supplemental note, accounts receivable: Billed accounts receivable 215,275 + Unbilled revenue 145,577 - allowance for uncollectible accounts 46,358; thousands to millions",
+   "reason": "Combined-line rule: the balance-sheet receivables line also holds an insurance receivable and unspecified other receivables; the note prints the customer (billed and unbilled gas sales) amounts, and the allowance is for customer receivables, so trade receivables are those less the allowance."
+  },
+  {
+   "field": "inventories",
+   "value": 172.429,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Balance sheet: Gas stored underground 172,429 (tag EnergyRelatedInventoryGasStoredUnderground; its change is tagged IncreaseDecreaseInInventories)",
+   "reason": "The filer's only balance-sheet inventory line is gas stored underground (its inventory of gas held for sale); materials and supplies sit inside other current assets and are not a balance-sheet inventory line."
+  },
+  {
+   "field": "accounts_payable",
+   "value": 413.191,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Supplemental note, accounts payable and accrued liabilities: Trade accounts payable 413,191 (tag AccountsPayableCurrentAndNoncurrent)",
+   "reason": "Combined-line rule: the balance sheet prints accounts payable and accrued liabilities together; the note splits out trade accounts payable."
+  },
+  {
+   "field": "current_assets",
+   "value": 1167.096,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent (Total current assets)",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 2398.513,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent (Total current liabilities)",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 32438.263,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets (balance sheet total)",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 15431.436,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity (Shareholders' equity)",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 153.333,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Income statement: Interest charges 153,333 (tag InterestExpenseNonoperating)",
+   "reason": "The only printed interest line; interest income sits in other non-operating income and is not netted. It is after capitalized AFUDC debt (left out by the rule). Finance-lease interest is not split out anywhere (the lease note gives only a total finance lease cost that includes amortization and capitalized amounts), so the printed line is kept."
+  }
+ ]
+}

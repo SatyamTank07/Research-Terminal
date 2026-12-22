@@ -1,0 +1,200 @@
+{
+ "ticker": "FOXA",
+ "fiscal_year": 2026,
+ "period_end": "2026-06-30",
+ "reviewed_on": "2026-12-15",
+ "cells": [
+  {
+   "field": "total_debt",
+   "value": 6606.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LongTermDebtNoncurrent (balance sheet: Borrowings, non-current 6,606; no current borrowings, commercial paper or short-term borrowings printed)",
+   "reason": ""
+  },
+  {
+   "field": "cash_and_equivalents",
+   "value": 4205.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents tagged on the balance-sheet line Cash and cash equivalents 4,205 (no restricted cash reported)",
+   "reason": ""
+  },
+  {
+   "field": "marketable_securities",
+   "value": 467.0,
+   "status": "decided",
+   "source": "printed",
+   "basis": "Note 6 fair-value table: Investments in equity securities 467 (all Level 1, mainly the listed Flutter stake), held inside Investments in Other non-current assets; tag EquitySecuritiesFVNINoncurrent",
+   "reason": "No current marketable securities or short-term investments line; the Level 1 listed equity securities the fair-value note places in non-current Investments count. The rest of the Investments line (965) is equity-method and measurement-alternative stakes, left out."
+  },
+  {
+   "field": "noncontrolling_interests",
+   "value": 186.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Noncontrolling interests (equity) 100 + Redeemable noncontrolling interests 86; tags MinorityInterest + RedeemableNoncontrollingInterestEquityCarryingAmount",
+   "reason": "Field rule: equity NCI plus redeemable (mezzanine) NCI, each counted once."
+  },
+  {
+   "field": "weighted_diluted_shares",
+   "value": 439.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "WeightedAverageNumberOfDilutedSharesOutstanding (Note 18: Weighted average shares - diluted 439)",
+   "reason": ""
+  },
+  {
+   "field": "period_end_shares_outstanding",
+   "value": 419.586946,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Balance sheet footnotes: Class A 199,338,182 + Class B 220,248,764 shares issued and outstanding",
+   "reason": "Field rule: all classes summed; the two printed class counts are added and converted to millions."
+  },
+  {
+   "field": "revenue",
+   "value": 17126.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "RevenueFromContractWithCustomerExcludingAssessedTax (Revenues 17,126)",
+   "reason": ""
+  },
+  {
+   "field": "operating_income",
+   "value": null,
+   "status": "not_in_filing",
+   "source": "",
+   "basis": "",
+   "reason": "The statement of operations prints no operating income subtotal (expenses, equity losses, interest and non-operating items run straight to income before tax); per the rule it is not derived."
+  },
+  {
+   "field": "pretax_income",
+   "value": 2278.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest (Income before income tax expense 2,278)",
+   "reason": ""
+  },
+  {
+   "field": "income_tax_expense",
+   "value": 551.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "IncomeTaxExpenseBenefit (Income tax expense 551)",
+   "reason": ""
+  },
+  {
+   "field": "depreciation_amortization",
+   "value": 410.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "DepreciationAndAmortization (cash-flow add-back Depreciation and amortization 410)",
+   "reason": ""
+  },
+  {
+   "field": "capital_expenditures",
+   "value": 502.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "PaymentsToAcquirePropertyPlantAndEquipment (investing: Property and equipment 502)",
+   "reason": ""
+  },
+  {
+   "field": "operating_cash_flow",
+   "value": 1970.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetCashProvidedByUsedInOperatingActivities (Net cash provided by operating activities 1,970)",
+   "reason": ""
+  },
+  {
+   "field": "stock_based_compensation",
+   "value": 132.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ShareBasedCompensation (cash-flow add-back Equity-based compensation 132)",
+   "reason": ""
+  },
+  {
+   "field": "net_income",
+   "value": 1685.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "NetIncomeLossAvailableToCommonStockholdersBasic tagged on Net income attributable to Fox Corporation stockholders 1,685",
+   "reason": ""
+  },
+  {
+   "field": "net_income_total",
+   "value": 1727.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "ProfitLoss (Net income 1,727, the cash-flow statement's start)",
+   "reason": ""
+  },
+  {
+   "field": "accounts_receivable",
+   "value": 3455.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AccountsReceivableNetCurrent (Receivables, net 3,455 = total receivables 3,516 less allowance 61)",
+   "reason": ""
+  },
+  {
+   "field": "inventories",
+   "value": 487.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InventoryNet (balance sheet current assets: Inventories, net 487; the non-current programming inventories 845 sit in Other non-current assets)",
+   "reason": ""
+  },
+  {
+   "field": "accounts_payable",
+   "value": null,
+   "status": "unclear",
+   "source": "",
+   "basis": "",
+   "reason": "The balance sheet prints accounts payable, accrued expenses and other current liabilities in one line, and the note splits it into accrued expenses, programming payable, deferred revenue, operating lease liabilities and other current liabilities, with no trade accounts payable line: programming payable is only part of trade payables and the combined line includes accruals, deferred revenue and lease liabilities the note separates."
+  },
+  {
+   "field": "current_assets",
+   "value": 8453.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "AssetsCurrent (Total current assets 8,453)",
+   "reason": ""
+  },
+  {
+   "field": "current_liabilities",
+   "value": 2667.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "LiabilitiesCurrent (Total current liabilities 2,667)",
+   "reason": ""
+  },
+  {
+   "field": "total_assets",
+   "value": 22482.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "Assets (Total assets 22,482)",
+   "reason": ""
+  },
+  {
+   "field": "stockholders_equity",
+   "value": 11628.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "StockholdersEquity (Total Fox Corporation stockholders' equity 11,628)",
+   "reason": ""
+  },
+  {
+   "field": "interest_expense",
+   "value": 401.0,
+   "status": "agreed",
+   "source": "tag",
+   "basis": "InterestExpenseNonoperating (Note 20 Interest expense, net components: Interest expense 401, before interest income 127)",
+   "reason": ""
+  }
+ ]
+}
