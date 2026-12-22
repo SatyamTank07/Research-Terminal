@@ -64,6 +64,12 @@ def _matches(known: List[float], value: float, decimals: int, unit: str) -> bool
     return i < len(known) and known[i] <= hi
 
 
+def contains_figure(text: str) -> bool:
+    """True if `text` holds a figure: a number with a unit, "$" or decimals, or a bare number that is neither a
+    calendar year nor a small count."""
+    return any(_is_figure(*_parse(match)) for match in _FIGURE.finditer(text or ""))
+
+
 def sentence_is_verified(sentence: str, known: List[float]) -> bool:
     for match in _FIGURE.finditer(sentence):
         value, decimals, unit, dollar = _parse(match)
