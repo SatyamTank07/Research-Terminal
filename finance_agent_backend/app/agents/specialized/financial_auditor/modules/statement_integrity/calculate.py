@@ -19,10 +19,11 @@ from app.agents.specialized.financial_auditor.modules.statement_integrity.thresh
 )
 
 
-def _identity(name: str, lhs: float, rhs: float, critical: bool, detail: str) -> Dict[str, Any]:
+def _identity(name: str, covers: str, lhs: float, rhs: float, critical: bool, detail: str) -> Dict[str, Any]:
     diff = percent_difference(lhs, rhs)
     return {
         "name": name,
+        "covers": covers,
         "status": "passed" if diff <= IDENTITY_TOLERANCE_PCT else "failed",
         "critical": critical,
         "lhs": round(lhs, 2),
@@ -44,14 +45,14 @@ def check_accounting_identities(
     if ta is not None and bs.get("total_liabilities_and_equity") is not None:
         checks.append(_identity(
             f"FY{fiscal_year} balance sheet: total assets = total liabilities and equity",
-            ta, bs["total_liabilities_and_equity"], True,
+            "balance sheet", ta, bs["total_liabilities_and_equity"], True,
             "Validates that the balance sheet grid was parsed with correct period alignment.",
         ))
     if ta is not None and bs.get("total_liabilities") is not None and bs.get("stockholders_equity") is not None:
         rhs = bs["total_liabilities"] + bs["stockholders_equity"] + (bs.get("noncontrolling_interests") or 0.0)
         checks.append(_identity(
             f"FY{fiscal_year} balance sheet: assets = liabilities + mezzanine + equity (incl. NCI)",
-            ta, rhs, False,
+            "balance sheet", ta, rhs, False,
             "Validates the stockholders' equity and liabilities rows used for ROE / invested capital.",
         ))
     for yr in years:
@@ -59,13 +60,13 @@ def check_accounting_identities(
         if None not in (vals.get("revenue"), vals.get("cost_of_revenue"), vals.get("gross_profit")):
             checks.append(_identity(
                 f"FY{yr} gross profit = revenue - cost of revenue",
-                vals["gross_profit"], vals["revenue"] - vals["cost_of_revenue"], False,
+                "gross profit", vals["gross_profit"], vals["revenue"] - vals["cost_of_revenue"], False,
                 "Validates revenue and cost of revenue row selection.",
             ))
         if vals.get("net_income_total") is not None and vals.get("net_income_cf") is not None:
             checks.append(_identity(
                 f"FY{yr} net income: income statement = cash flow statement",
-                vals["net_income_total"], vals["net_income_cf"], False,
+                "net income", vals["net_income_total"], vals["net_income_cf"], False,
                 "Validates that the income statement and cash flow statement describe the same periods.",
             ))
     return checks
@@ -99,8 +100,12 @@ def _is_usable(extraction: ExtractionResult, identity_checks: List[Dict[str, Any
 
 
 def assess_statement_integrity(extraction: ExtractionResult) -> StatementIntegrity:
-    """Identity checks, completeness and whether the parsed statements can carry a deterministic audit."""
-    checks = check_accounting_identities(extraction.annual, extraction.balance, extraction.years, extraction.fiscal_year)
+    """Identity checks, completeness and whether the parsed statements can carry a deterministic audit. A tagged
+    extraction brings the checks it ran on the filing's own totals; for the others they are run here."""
+    checks = extraction.identity_checks
+    if checks is None:
+        checks = check_accounting_identities(
+            extraction.annual, extraction.balance, extraction.years, extraction.fiscal_year)
     return StatementIntegrity(
         identity_checks=checks,
         completeness_score=score_completeness(extraction),
@@ -170,6 +175,10 @@ def record_data_quality(
     )
 
 
+def _words(fields: List[str]) -> str:
+    return ", ".join(name.replace("_", " ") for name in fields)
+
+
 def flag_data_quality(dq: AuditDataQuality) -> List[ForensicFinding]:
     """DATA_QUALITY findings: each failed identity check, and LLM-transcribed inputs."""
     findings: List[ForensicFinding] = []
@@ -179,7 +188,8 @@ def flag_data_quality(dq: AuditDataQuality) -> List[ForensicFinding]:
                 code="DATA_QUALITY", severity="high" if check.get("critical") else "medium",
                 metric="identity_check_difference_pct", value=check.get("difference_pct"),
                 threshold=None, message=f"DATA QUALITY: Identity check failed — {check['name']} "
-                f"({check['lhs']:,.1f} vs {check['rhs']:,.1f}, {check['difference_pct']:.2f}% apart).",
+                f"({check['lhs']:,.1f} vs {check['rhs']:,.1f}, {check['difference_pct']:.2f}% apart)."
+                + (f" Tagged value not used: {_words(check['removed_fields'])}." if check.get("removed_fields") else ""),
             ))
     if dq.extraction_mode == "llm_fallback":
         findings.append(ForensicFinding(

@@ -48,4 +48,7 @@
 No forensic findings triggered by the deterministic screens.
 {% endif %}{% endmacro %}
 
-{% macro data_quality_line(fa) %}{% set dq = fa.data_quality %}{{ dq.identity_checks | selectattr("status", "equalto", "passed") | list | length }}/{{ dq.identity_checks | length }} accounting identity checks passed{% if dq.missing_fields %}; missing: {{ dq.missing_fields | join(', ') }}{% endif %}{% if dq.derived_notes("operating_income") %}; operating income not printed, {{ dq.derived_notes("operating_income") | join('; ') }}{% endif %}{% if dq.reconciliation_log %}; reconciliation: {{ dq.reconciliation_log | join(' ') }}{% endif %}{% endmacro %}
+{# How many identities held and what they tested; each failed one with the values it removed. #}
+{% macro identity_checks_line(checks) %}{% if not checks %}no accounting identity check could be run{% else %}{{ checks | selectattr("status", "equalto", "passed") | list | length }}/{{ checks | length }} accounting identity checks passed ({{ checks | map(attribute="covers") | unique | join(", ") }}){% for c in checks if c.status == "failed" %}; failed: {{ c.name }}{% if c.removed_fields %} (tagged value not used: {{ c.removed_fields | join(", ") | replace("_", " ") }}){% endif %}{% endfor %}{% endif %}{% endmacro %}
+
+{% macro data_quality_line(fa) %}{% set dq = fa.data_quality %}{{ identity_checks_line(dq.identity_checks) }}{% if dq.missing_fields %}; missing: {{ dq.missing_fields | join(', ') }}{% endif %}{% if dq.derived_notes("operating_income") %}; operating income not printed, {{ dq.derived_notes("operating_income") | join('; ') }}{% endif %}{% if dq.reconciliation_log %}; reconciliation: {{ dq.reconciliation_log | join(' ') }}{% endif %}{% endmacro %}

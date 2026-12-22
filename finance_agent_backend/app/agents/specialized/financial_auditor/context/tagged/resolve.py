@@ -72,6 +72,7 @@ class FieldResult:
     rejected: Tuple[Candidate, ...] = ()
     checks: List[Check] = field(default_factory=list)
     review: Optional[Review] = None  # set by layers 5-6 only
+    from_backup: bool = False  # the value tried was a backup guess (layer 4), not a value at the field's position
 
     @property
     def source(self) -> Optional[str]:
@@ -186,6 +187,7 @@ def resolve_period(tree: FilingTree, period: str, backup: Optional[Backup] = Non
 
     broken = [c for c in checks if c.result is CheckResult.BROKEN]
     for name, result in results.items():
+        result.from_backup = name in backed_up
         candidate = chosen.get(name)
         result.checks = [c for c in checks if _touches(c, name, candidate)]
         if result.status is not Status.PICKED:

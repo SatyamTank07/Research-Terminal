@@ -320,6 +320,8 @@ class ExtractionResult:
     warnings: List[str] = field(default_factory=list)
     clean_tables: Dict[str, str] = field(default_factory=dict)
     citations: List[Dict[str, Any]] = field(default_factory=list)
+    # The identities the tagged extraction ran (tagged/audit_checks.py); None: statement_integrity runs its own.
+    identity_checks: Optional[List[Dict[str, Any]]] = None
 
     # ------------------------------------------------------------------
     def to_annual_inputs(self) -> List[Dict[str, Any]]:

@@ -42,6 +42,25 @@ def _tsla_audit_output() -> FinancialAuditOutput:
 
 class TestFinancialAuditRendering(unittest.TestCase):
 
+    def test_00_identity_checks_line_says_what_was_tested(self):
+        def line(checks):
+            audit = _tsla_audit_output()
+            audit.data_quality.identity_checks = checks
+            prompt = render_prompt("lead_synthesizer", "financial_audit_context.j2", financial_audit=audit)
+            return next(text for text in prompt.splitlines() if text.startswith("- Data Quality:"))
+
+        def check(covers, status="passed", **extra):
+            return {"name": f"FY2025 {covers}: a = b", "covers": covers, "status": status, **extra}
+
+        passed = [check("balance sheet"), check("balance sheet"), check("cash flow")]
+        self.assertIn("3/3 accounting identity checks passed (balance sheet, cash flow)", line(passed))
+        failed = check("cash flow", "failed", removed_fields=["operating_cash_flow"])
+        self.assertIn("1/2 accounting identity checks passed (balance sheet, cash flow); failed: FY2025 cash flow: "
+                      "a = b (tagged value not used: operating cash flow)", line([passed[0], failed]))
+        none = line([])
+        self.assertIn("no accounting identity check could be run", none)
+        self.assertNotIn("0/0", none)
+
     def test_01_synthesizer_context_tables(self):
         prompt = render_prompt(
             "lead_synthesizer", "prompt_lead_synthesizer.j2",
