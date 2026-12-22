@@ -70,7 +70,9 @@ class TestAgentLeadSynthesizer(unittest.TestCase):
         self.assertEqual(report.implied_fair_value_per_share, dcf.implied_fair_value_per_share)
         self.assertEqual(report.valuation_stance, dcf.valuation_stance)
         self.assertIsInstance(report.three_pillar_thesis, ThreePillarThesis)
-        self.assertIn("2.2B+ active devices", report.three_pillar_thesis.pillar_1_business_moat)
+        self.assertIn("installed base of active devices", report.three_pillar_thesis.pillar_1_business_moat)
+        self.assertEqual(report.three_pillar_thesis.pillar_2_financial_durability,
+                         "Operating margin reached 32.0% in FY2025 while free cash flow was $98.8B.")
 
         for heading in (
             "# Institutional Equity Research Report: Apple Inc. (AAPL)",
@@ -113,19 +115,22 @@ class TestAgentLeadSynthesizer(unittest.TestCase):
     def test_04_untraceable_figures_and_layout_are_removed_from_prose(self):
         payload = FULL_PROSE.model_copy(update={
             "executive_summary": (
-                "Revenue reached $416.2 billion in FY2025. Management will hit $999,999M of revenue by 2030. "
-                "The Analysis Date is October 2023."
+                "Revenue reached {revenue_FY2025} in FY2025. Management will hit $999,999M of revenue by 2030. "
+                "Revenue was $416.2 billion. Margin hit {invented_margin_FY2025}. The Analysis Date is October 2023."
             ),
-            "valuation_commentary": f"## Heading the model should not write\n| a | b |\nTerminal value is {TV_SHARE} of enterprise value.",
+            "valuation_commentary": "## Heading the model should not write\n| a | b |\nTerminal value is "
+                                    "{terminal_value_share} of enterprise value.",
         })
         report = self._full(mock_llm(payload))
         md = report.full_markdown_report
-        self.assertIn("Revenue reached $416.2 billion in FY2025.", md)
+        self.assertIn("Revenue reached $416.2B in FY2025.", md)
         self.assertNotIn("999,999", md)
+        self.assertNotIn("$416.2 billion", md)  # a typed figure is dropped even when it is right
+        self.assertNotIn("invented_margin", md)
         self.assertNotIn("October 2023", md)
         self.assertNotIn("Heading the model should not write", md)
         self.assertIn(f"Terminal value is {TV_SHARE} of enterprise value.", md)
-        self.assertIn("1 sentence(s) of commentary were removed", md)
+        self.assertIn("3 sentence(s) of commentary were removed", md)
 
     def test_06_risk_prompt_embeds_verified_context(self):
         risk = mock_risk()

@@ -95,6 +95,7 @@ from app.agents.specialized.financial_auditor.modules.tax_quality import (
 )
 from app.agents.specialized.financial_auditor.modules.working_capital import measure_working_capital, screen_working_capital
 from app.agents.specialized.financial_auditor.state_financial_auditor import FinancialAuditOutput, FinancialAuditResult
+from app.agents.specialized.financial_auditor.facts import audit_facts
 from app.agents.specialized.financial_auditor.write import code_summary, render_write_prompt, write_auditor_summary
 from app.services.ai_gateway import DEFAULT_CHAT_MODEL
 
@@ -322,19 +323,22 @@ class FinancialAuditorAgent:
         )
 
         # write: the summary is written over the final audit, after every screen.
+        facts = audit_facts(audit)
         write_prompt = render_write_prompt(
             ticker=ticker,
             fiscal_year=fiscal_year,
             extraction_mode=mode,
             audit=audit,
+            facts=facts,
             reconciliation_log=log,
             restatement_notes=restatement_notes,
         )
-        summary = write_auditor_summary(write_prompt, lambda p: self._run_write_llm(p, callbacks))
+        summary = write_auditor_summary(write_prompt, facts, lambda p: self._run_write_llm(p, callbacks))
         data = {
             "ticker": ticker,
             "fiscal_year": fiscal_year,
-            "auditor_summary": summary or code_summary(audit),
+            "auditor_summary": summary.text if summary else code_summary(audit),
+            "auditor_summary_slots": summary.template if summary else "",
             "restatement_notes": restatement_notes,
             "citations": [c for c in proposal.citations if c["chunk_id"] in pool],
         }

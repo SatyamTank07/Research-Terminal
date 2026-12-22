@@ -31,7 +31,9 @@ from app.agents.specialized.lead_synthesizer.write import (
     SynthesisProvenance,
     fill_empty_prose,
     render_write_prompts,
+    run_facts,
     screen_prose,
+    verified_quotes,
     write_fallback_prose,
 )
 from app.agents.specialized.risk_analyst import RiskAuditOutput
@@ -91,16 +93,19 @@ class LeadSynthesizerAgent:
         coverage = assess_report_coverage(query_type, artifacts, pipeline_notes or [])
         query_type, notes = coverage.route, list(coverage.notes)
 
+        facts = run_facts(financial_audit, forecast, dcf_valuation)
         context, instruction = render_write_prompts(
             ticker=ticker, company_name=company_name, fiscal_year=fiscal_year,
             available_fiscal_years=available_fiscal_years, query_type=query_type, user_query=user_query,
-            year_substituted=year_substituted, pipeline_notes=notes, artifacts=artifacts,
+            year_substituted=year_substituted, pipeline_notes=notes, artifacts=artifacts, facts=facts,
         )
         raw, provenance = self._invoke_llm(context, instruction, callbacks)
-        prose, removed = screen_prose(raw, context, risk_audit)
-        prose = fill_empty_prose(prose, write_fallback_prose(ticker, company_name, fiscal_year, **artifacts))
+        screened = screen_prose(raw, facts, verified_quotes(business_moat, risk_audit), risk_audit,
+                                repair=lambda prompt: self._run_repair_llm(prompt, callbacks))
+        removed = screened.removed
+        prose = fill_empty_prose(screened.prose, write_fallback_prose(ticker, company_name, fiscal_year, **artifacts))
 
-        citer, cited_prose = cite_prose(prose, fiscal_year, artifacts, notes)
+        citer, cited_prose = cite_prose(prose, fiscal_year, artifacts, notes, screened.slots, facts)
         markdown = render_report(
             layout=coverage.layout, ticker=ticker, company_name=company_name, fiscal_year=fiscal_year,
             year_substituted=year_substituted, prose=cited_prose, notes=notes, provenance=provenance,
@@ -138,6 +143,12 @@ class LeadSynthesizerAgent:
         except Exception as e:
             logger.error(f"Synthesis LLM fallback failed ({e!r}); using deterministic commentary.")
         return {}, "template_default"
+
+
+    def _run_repair_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
+        """The slot repair call: rewrites the sentences the screen removed, as JSON text."""
+        config = {"callbacks": callbacks} if callbacks else {}
+        return self._get_llm().invoke([HumanMessage(content=prompt)], config=config).content
 
 
 def write_research_report(run: RunContext, upstream: Upstream) -> Final10KResearchReport:

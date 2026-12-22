@@ -11,10 +11,12 @@ from datetime import date
 from unittest.mock import patch
 
 from app.agents.specialized.supervisor import parse_valuation_overrides
+from app.agents.shared.facts import render_fact_block
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.valuation_specialist import DCFValuationOutput, ValuationSpecialistAgent
 from app.agents.specialized.valuation_specialist.agent_valuation_specialist import build_valuation
 from app.agents.specialized.valuation_specialist.context import MarketInputs
+from app.agents.specialized.valuation_specialist.facts import valuation_facts
 from app.agents.specialized.valuation_specialist.modules.cost_of_capital import blume_adjust
 from app.agents.specialized.valuation_specialist.modules.intrinsic_value.calculate import (
     calculate_dcf,
@@ -58,13 +60,15 @@ class TestValuationSpecialistAgent(unittest.TestCase):
     def test_01_prompts(self):
         system = render_prompt("valuation_specialist", "prompt_valuation_specialist.j2")
         self.assertEqual(ValuationSpecialistAgent().get_system_prompt(), system)
-        self.assertIn("Use ONLY numbers that appear in the facts block", system)
+        self.assertIn("Write every figure ONLY as its slot from the facts block", system)
         self.assertIn("four short paragraphs", system)
 
         v = make_valuation_output()
-        query = render_prompt("valuation_specialist", "write.j2", v=v)
-        self.assertIn(f"${v.implied_fair_value_per_share:.2f}/share", query)
-        self.assertIn("probability-weighted", query)
+        facts = valuation_facts(v)
+        query = render_prompt("valuation_specialist", "write.j2", v=v, facts_block=render_fact_block(facts))
+        self.assertIn(f"{{fair_value_per_share}}: Base-case DCF fair value per share = "
+                      f"${v.implied_fair_value_per_share:.2f}", query)
+        self.assertIn("{probability_weighted_fair_value}: Probability-weighted", query)
         self.assertIn(v.wacc_audit.risk_free_rate_source, query)
         self.assertIn("*(Base)*", query)
 
@@ -451,10 +455,12 @@ class TestReverseDcfInBuildValuation(unittest.TestCase):
     def test_template_and_prompt_carry_reverse_dcf(self):
         out = make_valuation_output()
         self.assertIn("Reverse DCF:", out.valuation_summary)
-        query = render_prompt("valuation_specialist", "write.j2", v=out)
-        self.assertIn("- Reverse DCF:", query)
+        query = render_prompt("valuation_specialist", "write.j2", v=out,
+                              facts_block=render_fact_block(valuation_facts(out)))
+        self.assertIn("- Reverse DCF status:", query)
+        self.assertIn("{market_implied_growth}: Market-implied revenue CAGR (reverse DCF)", query)
         self.assertIn("WACC rows x terminal RONIC columns", query)
-        self.assertIn("EV/NOPAT", query)
+        self.assertIn("{implied_terminal_ev_nopat}: Implied terminal EV / NOPAT", query)
         self.assertIn("WACC x RONIC", summarize_from_template(out))
 
 

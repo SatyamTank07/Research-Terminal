@@ -1,18 +1,24 @@
 """Write-step rules: what the prose screen removes and how every prose field is backed up."""
 
+import json
 import re
 import unittest
 
+from app.agents.shared.facts import FactList
 from app.agents.specialized.lead_synthesizer.write import (
     PROSE_FIELDS,
     drop_sentences,
     fill_empty_prose,
+    render_write_prompts,
+    run_facts,
     screen_prose,
+    verified_quotes,
     strip_layout,
     write_fallback_prose,
 )
 from tests.lead_synthesizer.report_fixtures import mock_audit, mock_dcf, mock_forecast, mock_moat, mock_risk
 
+QUOTE = "The Company recorded net sales of $15.2 billion in Greater China during the year."
 YOY_TEXT = "Supply risk rose year-over-year. Demand stays strong."
 
 
@@ -27,19 +33,99 @@ class TestProseScreen(unittest.TestCase):
 
     def test_year_over_year_risk_claims_are_removed_only_without_a_baseline(self):
         raw = {"risk_commentary": YOY_TEXT}
-        with_baseline, _ = screen_prose(raw, "", mock_risk())
-        no_baseline, _ = screen_prose(raw, "", mock_risk().model_copy(update={"disclosure_changes": None}))
+        with_baseline = screen_prose(raw, FactList(), (), mock_risk()).prose
+        no_baseline = screen_prose(raw, FactList(), (), mock_risk().model_copy(update={"disclosure_changes": None})).prose
         self.assertEqual(with_baseline["risk_commentary"], YOY_TEXT)
         self.assertEqual(no_baseline["risk_commentary"], "Demand stays strong.")
 
-    def test_sentences_with_figures_absent_from_the_context_are_removed_and_counted(self):
+    def test_typed_figures_are_removed_and_counted(self):
         raw = {"valuation_commentary": "Fair value is $123.45 per share. The moat is wide."}
-        prose, removed = screen_prose(raw, "context with no such figure", None)
-        self.assertEqual((prose["valuation_commentary"], removed), ("The moat is wide.", 1))
+        screened = screen_prose(raw, FactList(), (), None)
+        self.assertEqual((screened.prose["valuation_commentary"], screened.removed), ("The moat is wide.", 1))
 
     def test_an_invented_report_date_is_removed(self):
-        prose, _ = screen_prose({"executive_summary": "The report date is today. The moat is wide."}, "", None)
+        prose = screen_prose({"executive_summary": "The report date is today. The moat is wide."}, FactList(), (), None).prose
         self.assertEqual(prose["executive_summary"], "The moat is wide.")
+
+
+class TestRunFacts(unittest.TestCase):
+    def setUp(self):
+        self.facts = run_facts(mock_audit(), mock_forecast(), mock_dcf())
+
+    def test_a_slot_from_each_agent_fills_in_one_field(self):
+        raw = {"executive_summary": "Free cash flow was {free_cash_flow_FY2025}; revenue compounds at "
+                                    "{forecast_revenue_cagr}; the discount rate is {wacc}."}
+        screened = screen_prose(raw, self.facts, (), None)
+        self.assertNotIn("{", screened.prose["executive_summary"])
+        self.assertEqual(screened.slots["executive_summary"], raw["executive_summary"])
+
+    def test_a_slot_from_an_agent_that_did_not_run_drops_its_sentence(self):
+        audit_only = run_facts(mock_audit(), None, None)
+        raw = {"executive_summary": "Free cash flow was {free_cash_flow_FY2025}. The discount rate is {wacc}."}
+        prose = screen_prose(raw, audit_only, (), None).prose
+        self.assertEqual(prose["executive_summary"], "Free cash flow was $98.8B.")
+
+    def test_a_figure_copied_from_a_table_drops_its_sentence(self):
+        raw = {"earnings_quality_commentary": "Free cash flow was $98,767M. Earnings are core earnings."}
+        self.assertEqual(screen_prose(raw, self.facts, (), None).prose["earnings_quality_commentary"],
+                         "Earnings are core earnings.")
+
+    def test_a_figure_inside_a_verified_quote_is_kept_and_an_unverified_one_is_not(self):
+        risk = mock_risk()
+        first = risk.identified_risks[0]
+        evidence = first.evidence[0].model_copy(update={"quote": QUOTE})
+        risk = risk.model_copy(update={"identified_risks": [
+            first.model_copy(update={"evidence": [evidence]}), *risk.identified_risks[1:]]})
+        quotes = verified_quotes(None, risk)
+        self.assertIn(QUOTE, quotes)
+        raw = {"risk_commentary": 'The filing warns of "net sales of $15.2 billion in Greater China". '
+                                  'The filing warns of "net sales of $19.9 billion in Greater China".'}
+        self.assertEqual(screen_prose(raw, self.facts, quotes, None).prose["risk_commentary"],
+                         'The filing warns of "net sales of $15.2 billion in Greater China".')
+
+
+class TestSynthesisRepair(unittest.TestCase):
+    def test_one_repair_call_across_fields_and_the_date_screen_applies_to_rewrites(self):
+        facts = run_facts(mock_audit(), mock_forecast(), mock_dcf())
+        raw = {"executive_summary": "Free cash flow was $98.8B. The moat holds.",
+               "valuation_commentary": "The discount rate is 9.1%."}
+        prompts = []
+
+        def repair(prompt):
+            prompts.append(prompt)
+            return json.dumps({"rewrites": ["Free cash flow was {free_cash_flow_FY2025}.",
+                                            "The report date is today. The discount rate is {wacc}."]})
+        screened = screen_prose(raw, facts, (), None, repair=repair)
+        self.assertEqual(len(prompts), 1)
+        self.assertEqual(screened.prose["executive_summary"], "Free cash flow was $98.8B. The moat holds.")
+        self.assertTrue(screened.prose["valuation_commentary"].startswith("The discount rate is "))
+        self.assertNotIn("report date", screened.prose["valuation_commentary"])
+        self.assertEqual(screened.removed, 0)
+
+    def test_fallback_prose_uses_the_slot_format(self):
+        fallback = write_fallback_prose("AAPL", "Apple Inc.", 2025, None, mock_audit(), None, None, None)
+        self.assertIn("free cash flow of $98.8B", fallback["pillar_2_financial_durability"])
+        self.assertIn("net cash is $33.8B", fallback["pillar_2_financial_durability"])
+
+
+class TestSynthesisContext(unittest.TestCase):
+    def test_the_context_shows_the_facts_and_the_upstream_prose_in_slot_form(self):
+        audit = mock_audit().model_copy(update={
+            "auditor_summary": "**Earnings Quality** Net income was $112.0B.",
+            "auditor_summary_slots": "**Earnings Quality** Net income was {net_income_FY2025}.",
+        })
+        facts = run_facts(audit, mock_forecast(), mock_dcf())
+        context, _ = render_write_prompts(
+            ticker="AAPL", company_name="Apple Inc.", fiscal_year=2025, available_fiscal_years=[2025],
+            query_type="full_10k_report", user_query="q", year_substituted=False, pipeline_notes=[],
+            artifacts=dict(business_moat=None, financial_audit=audit, forecast=mock_forecast(),
+                           dcf_valuation=mock_dcf(), risk_audit=None),
+            facts=facts,
+        )
+        self.assertIn("Net income was {net_income_FY2025}.", context)
+        self.assertNotIn("Net income was $112.0B.", context)
+        self.assertIn("{free_cash_flow_FY2025}: Free cash flow, FY2025 = $98.8B", context)
+        self.assertIn("{wacc}: Discount rate applied", context)
 
 
 class TestProseFallback(unittest.TestCase):

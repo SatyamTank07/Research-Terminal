@@ -23,7 +23,7 @@ VERIFIED TABLE F — Forensic Findings (severity-ranked):
 - Data Quality: {{ t.data_quality_line(fa) }}
 
 - Auditor Summary:
-{{ fa.auditor_summary }}
+{{ fa.auditor_summary_slots or fa.auditor_summary }}
 {% if fa.income_statement_markdown_table %}
 
 Income Statement Table:

@@ -5,6 +5,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.agents.shared.citations import CitationRegistry, SourceRef, strip_markers
+from app.agents.shared.facts import SLOT, FactList, fill_slots
 from app.agents.shared.figures import annotate_sentences, build_figure_index
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.lead_synthesizer.report_citations import (
@@ -22,16 +23,28 @@ logger = logging.getLogger("finance_agent.agents.lead_synthesizer")
 
 
 def cite_prose(
-    prose: Dict[str, Optional[str]], fiscal_year: int, artifacts: Dict[str, Any], notes: List[str]
+    prose: Dict[str, Optional[str]],
+    fiscal_year: int,
+    artifacts: Dict[str, Any],
+    notes: List[str],
+    slots: Optional[Dict[str, str]] = None,
+    facts: Optional[FactList] = None,
 ) -> Tuple[Any, Dict[str, Optional[str]]]:
-    """Builds the report citer and appends source markers to verified prose; never raises."""
+    """Builds the report citer and appends source markers to verified prose; never raises.
+
+    A field the model wrote with fact slots is filled again from its slot form, each value followed by the marker of
+    its own fact's source. Prose without slots (code-written fallback, or a reply with none) keeps the attribution
+    by value."""
     try:
         citer = ReportCiter(CitationRegistry(), fiscal_year, **artifacts)
         index = build_figure_index(citer.figure_entries())
-        cited = {
-            key: annotate_sentences(text, index, citer.registry.cite_all) if text else text
-            for key, text in prose.items()
-        }
+        cited: Dict[str, Optional[str]] = {}
+        for key, text in prose.items():
+            template = (slots or {}).get(key)
+            if text and facts is not None and template and SLOT.search(template):
+                cited[key] = fill_slots(template, facts, after=lambda fact: citer.fact(fact.source))
+            else:
+                cited[key] = annotate_sentences(text, index, citer.registry.cite_all) if text else text
         return citer, cited
     except Exception as e:
         logger.exception(f"Citation build failed ({e!r}); publishing without filing markers.")

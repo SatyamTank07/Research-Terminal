@@ -5,8 +5,10 @@ import unittest
 from unittest.mock import patch
 
 from app.agents.shared.citations import SourceChunk
+from app.agents.shared.facts import FactList, fill_slots
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.lead_synthesizer.agent_lead_synthesizer import LeadSynthesizerAgent
+from app.agents.specialized.lead_synthesizer.assemble import cite_prose
 from tests.lead_synthesizer.report_fixtures import (
     FULL_PROSE,
     audit_with_provenance,
@@ -54,7 +56,7 @@ class TestSynthesizerCitations(unittest.TestCase):
 
     def test_prose_figures_are_attributed(self):
         md = self._report().full_markdown_report
-        self.assertRegex(md, r"free cash flow was \$98,767M(\[\[\d+\]\]\(#cite-\d+\))+\.")
+        self.assertRegex(md, r"free cash flow was \$98\.8B(\[\[\d+\]\]\(#cite-\d+\))+\.")
 
     def test_verbatim_quotes_become_sources(self):
         report = self._report()
@@ -99,9 +101,11 @@ class TestSynthesizerCitations(unittest.TestCase):
     def test_computed_valuation_figures_get_no_misattributed_marker(self):
         # Rounded computed figures that, before unit-aware attribution, collided with unrelated statement rows.
         dcf, forecast = mock_dcf(), mock_forecast()
-        sentence = (f"Terminal growth is about {dcf.terminal_growth_rate * 100:.0f}% while revenue compounds "
-                    f"at roughly {forecast.revenue_cagr_pct:.0f}%.")
-        prose = FULL_PROSE.model_copy(update={"valuation_commentary": sentence})
+        sentence = (f"Terminal growth is {dcf.terminal_growth_rate * 100:.1f}% while revenue compounds "
+                    f"at {forecast.revenue_cagr_pct:.1f}%.")
+        prose = FULL_PROSE.model_copy(update={
+            "valuation_commentary": "Terminal growth is {dcf_terminal_growth} while revenue compounds at "
+                                    "{forecast_revenue_cagr}."})
         with patch.object(self.synth, "_get_llm", return_value=mock_llm(prose)):
             md = self.synth.synthesize(
                 ticker="AAPL", company_name="Apple Inc.", fiscal_year=2025, business_moat=moat_with_evidence(),
@@ -132,3 +136,44 @@ class TestSynthesizerCitations(unittest.TestCase):
         self.assertRegex(md, r"- Android OEMs\[\[\d+\]\]\(#cite-\d+\)")
         self.assertRegex(md, r"\*\*Disclosure\*\*: Global regulatory enforcement[^\n]*\[\[\d+\]\]\(#cite-\d+\)")
         self.assertRegex(md, r"\| Current Share Price\[\[\d+\]\]\(#cite-\d+\) \|")
+
+
+class TestFactSlotCitations(unittest.TestCase):
+    """A filled slot is cited from its own fact's source, never from a row that happens to share its value."""
+
+    def setUp(self):
+        self.facts = FactList()
+        # Two balance-sheet rows with the same value, in different filings' tables.
+        self.facts.add("cash_FY2024", "Cash, FY2024", 1000.0, "usd_m", 2024, ("field", "cash_and_equivalents", 2024))
+        self.facts.add("cash_FY2025", "Cash, FY2025", 1000.0, "usd_m", 2025, ("field", "cash_and_equivalents", 2025))
+        self.facts.add("wacc", "Discount rate", 9.06, "pct")  # computed: no source
+
+    def _cite(self, template):
+        prose = {"executive_summary": fill_slots(template, self.facts)}
+        return cite_prose(prose, 2025, {"financial_audit": audit_with_provenance()}, [],
+                          slots={"executive_summary": template}, facts=self.facts)
+
+    def test_a_filled_slot_takes_the_marker_of_its_own_row_and_year(self):
+        citer, cited = self._cite("Cash was {cash_FY2024} a year earlier and {cash_FY2025} now.")
+        fy24, fy25 = citer.field("cash_and_equivalents", 2024), citer.field("cash_and_equivalents", 2025)
+        self.assertTrue(fy24 and fy25)
+        self.assertNotEqual(fy24, fy25)
+        self.assertEqual(cited["executive_summary"], f"Cash was $1.0B{fy24} a year earlier and $1.0B{fy25} now.")
+
+    def test_a_computed_fact_gets_no_marker(self):
+        _, cited = self._cite("The discount rate is {wacc}.")
+        self.assertEqual(cited["executive_summary"], "The discount rate is 9.1%.")
+
+    def test_prose_without_slots_keeps_the_attribution_by_value(self):
+        citer = cite_prose({"executive_summary": "Cash is ample."}, 2025, {"financial_audit": audit_with_provenance()},
+                           [], slots={}, facts=self.facts)[1]
+        self.assertEqual(citer["executive_summary"], "Cash is ample.")
+
+class TestEveryAuditFactIsMapped(unittest.TestCase):
+    def test_every_audit_fact_field_has_its_statements(self):
+        from app.agents.specialized.financial_auditor import facts as audit
+        from app.agents.specialized.lead_synthesizer.report_citations import ROW_STATEMENTS
+        fields = {line[0] for name in dir(audit) if name.endswith("_LINES") and name != "CHANGE_LINES"
+                  for line in getattr(audit, name)}
+        self.assertEqual(sorted(fields - set(ROW_STATEMENTS)), [])
+

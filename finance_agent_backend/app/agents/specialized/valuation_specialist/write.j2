@@ -1,32 +1,29 @@
-{% set w = v.wacc_audit %}
 Write the valuation commentary for {{ v.ticker }} (FY{{ v.fiscal_year }} 10-K, valued as of {{ v.valuation_date }}).
 
-FACTS ($ millions unless stated)
-- Bridge: PV explicit UFCF {{ "{:,.0f}".format(v.pv_explicit_fcfs) }} ({{ v.projected_fcfs | length }} yrs, {{ v.discounting_convention }}); PV terminal value {{ "{:,.0f}".format(v.pv_terminal_value) }} = {{ v.terminal_value_pct_of_ev }}% of EV; EV {{ "{:,.0f}".format(v.enterprise_value) }}
-- Terminal: {{ v.terminal_method }}, growth {{ "%.2f" | format(v.terminal_growth_rate * 100) }}%{% if v.ronic_used_pct is not none %}, RONIC {{ v.ronic_used_pct }}%{% endif %}{% if v.implied_terminal_ev_ebitda is not none %}, implied terminal EV/EBITDA {{ v.implied_terminal_ev_ebitda }}x{% endif %}{% if v.implied_terminal_ev_nopat is not none %}, EV/NOPAT {{ v.implied_terminal_ev_nopat }}x{% endif %}
-
-- Equity: net debt {{ "{:,.0f}".format(v.net_debt) }} (negative = net cash); NCI {{ "{:,.0f}".format(v.noncontrolling_interests) }}; roll-forward {{ "%.2f" | format(v.roll_forward_years) }} yrs from {{ v.balance_sheet_date or "fiscal year-end (date unknown)" }}; equity value {{ "{:,.0f}".format(v.equity_value) }}; diluted shares {{ "{:,.1f}".format(v.diluted_shares) }}M
-- Base-case fair value: ${{ "%.2f" | format(v.implied_fair_value_per_share) }}/share{% if v.implied_ev_ebitda is not none %}; EV / base-year EBITDA {{ v.implied_ev_ebitda }}x{% endif %}
-
-- Discount rate: {{ w.wacc_pct }}% ({{ w.wacc_source }}); CAPM WACC {{ w.capm_wacc_pct }}%; Ke {{ w.cost_of_equity_pct }}% = Rf {{ w.risk_free_rate_pct }}% ({{ w.risk_free_rate_source }}) + beta {{ w.beta }} ({{ w.beta_source }}) x ERP {{ w.equity_risk_premium_pct }}% ({{ w.equity_risk_premium_source }}); Kd pre-tax {{ w.cost_of_debt_pre_tax_pct }}% ({{ w.cost_of_debt_source }}), after-tax {{ w.cost_of_debt_after_tax_pct }}%; weights E {{ w.equity_weight_pct }}% / D {{ w.debt_weight_pct }}% ({{ w.capital_structure_source }})
-{% if v.scenario_valuations %}
-- Scenarios (per share): {% for s in v.scenario_valuations %}{{ s.name }} ${{ "%.2f" | format(s.fair_value_per_share) }} (p={{ s.probability }}){% if not loop.last %}, {% endif %}{% endfor %}; probability-weighted ${{ "%.2f" | format(v.probability_weighted_fair_value) if v.probability_weighted_fair_value is not none else "n/a" }}
+CONTEXT
+- Terminal method {{ v.terminal_method }}; {{ v.discounting_convention }} discounting; rolled forward from {{ v.balance_sheet_date or "fiscal year-end (date unknown)" }}
+- Discount rate source {{ v.wacc_audit.wacc_source }}; cost of debt source {{ v.wacc_audit.cost_of_debt_source }}; capital weights from {{ v.wacc_audit.capital_structure_source }}
+{% if v.current_share_price is not none %}
+- Stance: {{ v.valuation_stance }}
+{% else %}
+- No share price available; no stance
 {% endif %}
-- Sensitivity grid (fair value per share, WACC rows x growth columns):
+- Reverse DCF status: {{ v.reverse_dcf_status }}
+
+FACTS (write each figure ONLY as its slot)
+{{ facts_block }}
+
+Sensitivity grid (fair value per share, WACC rows x growth columns; describe it in words, its cells are not slots):
 {{ v.sensitivity_matrix_markdown }}
 {% if v.ronic_sensitivity_matrix_markdown %}
-- Sensitivity grid (fair value per share, WACC rows x terminal RONIC columns):
+
+Sensitivity grid (fair value per share, WACC rows x terminal RONIC columns; describe it in words):
 {{ v.ronic_sensitivity_matrix_markdown }}
 {% endif %}
-- Reverse DCF: {{ v.reverse_dcf_summary }}
-{% if v.current_share_price is not none %}
-- Market: share price ${{ "%.2f" | format(v.current_share_price) }}; base-case upside {{ "%+.1f" | format(v.upside_downside_pct) }}%; stance {{ v.valuation_stance }}
-{% else %}
-- Market: no share price available; no stance
-{% endif %}
 {% if v.data_quality.warnings %}
-- Data-quality warnings:
+
+Data-quality warnings:
 {% for warning in v.data_quality.warnings %}
-  * {{ warning }}
+- {{ warning }}
 {% endfor %}
 {% endif %}

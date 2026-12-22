@@ -181,16 +181,17 @@ _DCF = mock_dcf()
 FAIR = f"${_DCF.implied_fair_value_per_share:,.2f}"
 TV_SHARE = f"{_DCF.terminal_value_pct_of_ev:.1f}%"
 
+# The model's reply, in fact-slot form as the model writes it; code fills the slots.
 FULL_PROSE = ResearchSynthesisPayload(
-    executive_summary="Apple pairs a wide switching-cost moat with net cash of $33.8 billion, but the base case sits below the market price.",
+    executive_summary="Apple pairs a wide switching-cost moat with net cash of {net_cash_FY2025}, but the base case sits below the market price.",
     bottom_line="Overvalued on the base case; a sustained services mix shift would change the view.",
-    pillar_1_business_moat="An installed base of 2.2B+ active devices anchors switching costs across the ecosystem.",
-    pillar_2_financial_durability="Operating margin reached 31.97% in FY2025 while free cash flow was $98,767M.",
-    pillar_3_valuation_asymmetry=f"The base-case value of {FAIR} per share trails the $235.00 price.",
+    pillar_1_business_moat="A large installed base of active devices anchors switching costs across the ecosystem.",
+    pillar_2_financial_durability="Operating margin reached {operating_margin_FY2025} in FY2025 while free cash flow was {free_cash_flow_FY2025}.",
+    pillar_3_valuation_asymmetry="The base-case value of {fair_value_per_share} per share trails the {share_price} price.",
     business_commentary="Services deepen the lock-in that hardware creates.",
     earnings_quality_commentary="Net income rose while operating cash flow declined, the one high-severity finding.",
     forecast_commentary="Growth fades toward terminal growth with a stable margin.",
-    valuation_commentary=f"Terminal value is {TV_SHARE} of enterprise value and the RONIC clamp is the key caveat.",
+    valuation_commentary="Terminal value is {terminal_value_share} of enterprise value and the RONIC clamp is the key caveat.",
     risk_commentary="Antitrust action on the App Store is the primary existential threat.",
     bear_case_commentary="A bear case should stress services revenue and gross margin.",
 )

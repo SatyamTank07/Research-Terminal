@@ -16,8 +16,27 @@ from typing import Callable, Generic, Hashable, Iterable, List, Optional, Tuple,
 
 _FIGURE = re.compile(
     r"(?<![\w.])\$?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*"
-    r"(%|x\b|bps\b|pp\b|trillion\b|billion\b|million\b|thousand\b|[TBMK]\b)?",
+    r"(%|x\b|bps\b|basis\s+points?\b|pp\b|percent(?:age\s+points?)?\b|per\s+cent\b|times\b|"
+    r"trillion\b|billion\b|million\b|thousand\b|[TBMK]\b)?",
     re.IGNORECASE,
+)
+# A figure spelled in words ("eight percent", "twenty-five basis points", "three times").
+_WORD_FIGURE = re.compile(
+    r"\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|"
+    r"seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)(?:[- ][a-z]+)?\s+"
+    r"(?:percent(?:age\s+points?)?|per\s+cent|basis\s+points?|times\s+(?:earnings|sales|revenue|ebitda|book))\b",
+    re.IGNORECASE,
+)
+# A bare number that is part of a name, not a figure: "S&P 500", "ASC 606", "Section 382", "Microsoft 365",
+# "F-150", "Nasdaq-100", "401(k)". The word before it is capitalized (and is not an ordinary sentence opener), or
+# a hyphen joins it to letters, or "(letter)" follows it.
+_NAME_BEFORE = re.compile(r"(?:\b([A-Z][A-Za-z&.]*)\s|[A-Za-z]-)$")
+_NAME_AFTER = re.compile(r"^\([a-z]\)")
+_ORDINARY_OPENERS = frozenset(
+    "A An The In On At Of By For From To With About Over Under Nearly Approximately Around Roughly Some Only Its "
+    "Our We It This That These Those All Each Every Up Down Almost Just Since Until After Before During And But Or "
+    "Was Were Is Are Of FY Q Revenue Revenues Sales Income Earnings Margin Margins Cash Debt Capex CapEx EBITDA EBIT "
+    "EPS FCF NOPAT ROIC Assets Liabilities Equity Shares Employees Stores Customers Units".split()
 )
 _SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?])\s+(?=[A-Z*\"(\[])")
 _LINE_PREFIX = re.compile(r"^(\s*(?:[-*+]|\d+\.)\s+|\s*)")
@@ -26,8 +45,20 @@ RELATIVE_TOLERANCE = 0.002
 SMALL_INTEGER_MAX = 31
 
 
+def _unit(raw: Optional[str]) -> str:
+    """The unit in one spelling: "percent" / "per cent" -> "%", "basis points" -> "bps", "times" -> "x"."""
+    unit = " ".join((raw or "").lower().split())
+    if unit.startswith("percentage point"):
+        return "pp"
+    if unit in ("percent", "per cent"):
+        return "%"
+    if unit.startswith("basis point"):
+        return "bps"
+    return "x" if unit == "times" else unit
+
+
 def _parse(match: re.Match) -> Tuple[float, int, str, bool]:
-    whole, frac, unit = match.group(1), match.group(2) or "", (match.group(3) or "").lower()
+    whole, frac, unit = match.group(1), match.group(2) or "", _unit(match.group(3))
     value = float(whole.replace(",", "") + frac)
     decimals = len(frac) - 1 if frac else 0
     return value, decimals, unit, match.group(0).startswith("$")
@@ -42,12 +73,29 @@ def collect_known_figures(context: str) -> List[float]:
     return sorted(known)
 
 
-def _is_figure(value: float, decimals: int, unit: str, dollar: bool) -> bool:
+def _is_figure(value: float, decimals: int, unit: str, dollar: bool, grouped: bool = False) -> bool:
     if unit or dollar or decimals:
         return True
-    if 1900 <= value <= 2100:
+    if 1900 <= value <= 2100 and not grouped:  # "2,050 stores" is a count, not a year
         return False
     return value > SMALL_INTEGER_MAX
+
+
+def _is_name_part(text: str, match: re.Match) -> bool:
+    """A bare whole number (no "$", unit, decimals or thousands comma) that belongs to a name."""
+    if match.group(0).startswith("$") or match.group(2) or match.group(3) or "," in match.group(1):
+        return False
+    before = _NAME_BEFORE.search(text[max(0, match.start() - 40):match.start()])
+    if before is not None and (before.group(1) is None or before.group(1) not in _ORDINARY_OPENERS):
+        return True
+    return bool(_NAME_AFTER.match(text[match.end(1):match.end(1) + 3]))
+
+
+def _figure_match(text: str, match: re.Match) -> bool:
+    value, decimals, unit, dollar = _parse(match)
+    if not _is_figure(value, decimals, unit, dollar, "," in match.group(1)):
+        return False
+    return not _is_name_part(text, match)
 
 
 def _window(value: float, decimals: int, unit: str) -> Tuple[float, float]:
@@ -64,10 +112,17 @@ def _matches(known: List[float], value: float, decimals: int, unit: str) -> bool
     return i < len(known) and known[i] <= hi
 
 
+def contains_figure(text: str) -> bool:
+    """True if `text` holds a figure: a number with a unit, "$" or decimals, or a bare number that is neither a
+    calendar year nor a small count."""
+    text = text or ""
+    return bool(_WORD_FIGURE.search(text)) or any(_figure_match(text, match) for match in _FIGURE.finditer(text))
+
+
 def sentence_is_verified(sentence: str, known: List[float]) -> bool:
     for match in _FIGURE.finditer(sentence):
-        value, decimals, unit, dollar = _parse(match)
-        if _is_figure(value, decimals, unit, dollar) and not _matches(known, value, decimals, unit):
+        value, decimals, unit, _ = _parse(match)
+        if _figure_match(sentence, match) and not _matches(known, value, decimals, unit):
             return False
     return True
 

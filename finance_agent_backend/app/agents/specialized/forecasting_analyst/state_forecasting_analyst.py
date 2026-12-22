@@ -49,6 +49,10 @@ class ForecastOutput(BaseModel):
     growth_rationale: str
     margin_rationale: str
     reinvestment_rationale: str
+    rationale_slots: Dict[str, str] = Field(
+        default_factory=dict,
+        description="Model-written rationale fields in fact-slot form, for a later writer; a code-written field is absent",
+    )
     citations: List[Dict[str, Any]] = Field(default_factory=list)
 
 

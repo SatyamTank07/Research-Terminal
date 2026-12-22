@@ -3,8 +3,9 @@
 Maps specialist artifacts to `SourceSpec`s. Verified strategist and risk quotes are verbatim sources. Audit,
 forecast and valuation figures are derived from the statement-table chunks the auditor recorded in
 `field_provenance`. Market inputs carry their provider tag. The report templates call the marker methods
-(each returns an inline marker or "", and never raises), and `figure_entries` seeds the index that
-attributes LLM prose figures.
+(each returns an inline marker or "", and never raises). A filled fact slot is cited from the fact's own source
+(`fact`); `figure_entries` seeds the index that attributes figures in prose without slots (the code-written
+fallback).
 """
 
 import logging
@@ -43,6 +44,12 @@ ROW_STATEMENTS: Dict[str, Tuple[str, ...]] = {
     "net_debt": (BS,), "stockholders_equity": (BS,), "valuation_shares_outstanding": (BS,), "current_ratio": (BS,),
     "ebitda": (IS, CF), "net_debt_to_ebitda": (BS, IS, CF), "total_debt_to_equity": (BS,),
     "roic_pct": (IS, BS), "roic_on_gross_capital_pct": (IS, BS), "roe_pct": (IS, BS),
+    # Fact-slot lines with no table row of their own
+    "gross_profit": (IS,), "depreciation_amortization": (CF,), "interest_expense": (IS,),
+    "sbc_to_ocf_pct": (CF,), "sbc_to_operating_income_pct": (CF, IS), "normalized_net_margin_pct": (IS,),
+    "diluted_share_growth_pct": (IS,), "short_term_debt": (BS,), "long_term_debt": (BS,),
+    "noncontrolling_interests": (BS,), "current_assets": (BS,), "current_liabilities": (BS,), "total_assets": (BS,),
+    "tax_rate_used_pct": (IS,), "nopat": (IS,), "invested_capital": (BS,),
 }
 
 VALUATION_FIGURES = (
@@ -216,6 +223,22 @@ class ReportCiter:
             return None
         return SourceSpec(kind="market", label=label, provider=provider)
 
+    def _fact_spec(self, source: Any) -> Optional[SourceSpec]:
+        """A fact's source key (see each agent's `facts.py`) as a source: ("field", audit attr, year),
+        ("statements", year), ("market", name) or ("chunks", chunk ids, label). Anything else has no source."""
+        if not isinstance(source, tuple) or not source:
+            return None
+        kind = source[0]
+        if kind == "field" and len(source) == 3:
+            return self._field_spec(source[1], source[2])
+        if kind == "statements" and len(source) == 2:
+            return self._all_statements_spec(source[1])
+        if kind == "market" and len(source) == 2:
+            return self._market_spec(source[1])
+        if kind == "chunks" and len(source) == 3:
+            return self._chunks_spec(source[1], source[2])
+        return None
+
     # --- template markers -------------------------------------------------
     @_safe
     def row(self, attr: str, items: Any) -> str:
@@ -262,6 +285,11 @@ class ReportCiter:
     @_safe
     def market(self, name: str) -> str:
         return self.registry.cite(self._market_spec(name))
+
+    @_safe
+    def fact(self, source: Any) -> str:
+        """The marker of a filled fact slot: its own source, never one guessed by value."""
+        return self.registry.cite(self._fact_spec(source))
 
     @staticmethod
     def evidence_note() -> str:

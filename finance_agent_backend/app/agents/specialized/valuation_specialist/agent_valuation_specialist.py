@@ -26,7 +26,7 @@ from app.agents.specialized.valuation_specialist.modules import (
     valuation_stance,
 )
 from app.agents.specialized.valuation_specialist.state_valuation_specialist import DCFValuationOutput, ValuationBuild
-from app.agents.specialized.valuation_specialist.write import summarize_from_template, write_valuation_summary
+from app.agents.specialized.valuation_specialist.write import template_commentary, write_valuation_summary
 from app.services.ai_gateway import DEFAULT_CHAT_MODEL
 
 
@@ -123,10 +123,13 @@ class ValuationSpecialistAgent:
         )
 
         if build.implied_fair_value_per_share is None:  # enterprise value only: nothing for the commentary call
-            summary, source = summarize_from_template(build), "template"
+            commentary = template_commentary(build)
         else:
-            summary, source = write_valuation_summary(build, lambda prompt: self._run_commentary_llm(prompt, callbacks))
-        return DCFValuationOutput(**build.model_dump(), valuation_summary=summary, commentary_source=source)
+            commentary = write_valuation_summary(build, lambda prompt: self._run_commentary_llm(prompt, callbacks))
+        return DCFValuationOutput(
+            **build.model_dump(), valuation_summary=commentary.text, valuation_summary_slots=commentary.slots,
+            commentary_source=commentary.source,
+        )
 
     def _run_commentary_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
         """Single tool-free completion that turns the code-built valuation into commentary."""

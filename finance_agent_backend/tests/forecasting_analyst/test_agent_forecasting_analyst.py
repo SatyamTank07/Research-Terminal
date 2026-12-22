@@ -49,8 +49,9 @@ GOOD_PROPOSAL: Dict[str, Any] = {
 }
 SHORT_PROPOSAL = {**GOOD_PROPOSAL, "revenue_growth_pct": [7.0, 6.0, 5.0, 4.0]}
 RATIONALES: Dict[str, Any] = {
-    "growth_rationale": "Management expects Services to outgrow Products; growth fades from 7.00% to 4.00%.",
-    "margin_rationale": "Margin rises to 33.00% on Services mix.",
+    "growth_rationale": "Management expects Services to outgrow Products; growth fades from "
+                        "{forecast_revenue_growth_FY2026} to {forecast_revenue_growth_FY2030}.",
+    "margin_rationale": "Margin rises to {forecast_operating_margin_FY2028} on Services mix.",
     "citations": [{"chunk_id": "c2"}, {"chunk_id": "bogus"}, {"chunk_id": "c1"}],
 }
 
@@ -132,9 +133,11 @@ class TestForecastingAnalystAgent(unittest.TestCase):
     def test_write_step_rationale_and_citations_describe_the_screened_drivers(self):
         out = self._run(GOOD_PROPOSAL, write=RATIONALES)
         self.assertEqual(len(self.write_prompts), 1)
-        self.assertIn("Y1 7.00%", self.write_prompts[0])
-        self.assertEqual(out.growth_rationale, RATIONALES["growth_rationale"])
-        self.assertEqual(out.margin_rationale, RATIONALES["margin_rationale"])
+        self.assertIn("{forecast_revenue_growth_FY2026}: Forecast revenue growth, FY2026 = 7.0%", self.write_prompts[0])
+        self.assertEqual(out.growth_rationale,
+                         "Management expects Services to outgrow Products; growth fades from 7.0% to 4.0%.")
+        self.assertEqual(out.margin_rationale, "Margin rises to 33.0% on Services mix.")
+        self.assertEqual(out.rationale_slots, {k: RATIONALES[k] for k in ("growth_rationale", "margin_rationale")})
         self.assertTrue(out.reinvestment_rationale.startswith("CapEx starts at"))
         # c2 is an Item 7 chunk the write prompt never showed, so the rationale may not cite it.
         self.assertEqual([c["chunk_id"] for c in out.citations], ["c1"])
@@ -144,6 +147,7 @@ class TestForecastingAnalystAgent(unittest.TestCase):
         self.assertEqual(out.guidance_source, "mdna_informed")
         self.assertTrue(out.growth_rationale.startswith("Revenue growth runs from 7.00%"))
         self.assertTrue(out.margin_rationale.startswith("Operating margin moves from"))
+        self.assertEqual(out.rationale_slots, {})
 
     def test_fade_paths_make_no_write_call(self):
         self._run(SHORT_PROPOSAL, SHORT_PROPOSAL)

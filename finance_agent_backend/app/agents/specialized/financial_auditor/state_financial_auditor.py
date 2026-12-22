@@ -106,4 +106,7 @@ class FinancialAuditOutput(BaseModel):
     auditor_summary: str = Field(
         ..., description="Five labelled paragraphs, every claim quantified from the tool output"
     )
+    auditor_summary_slots: str = Field(
+        "", description="The written summary in fact-slot form, for a later writer; empty when code wrote it"
+    )
     citations: List[Dict[str, Any]] = Field(default_factory=list)
