@@ -38,7 +38,7 @@ def forecast_facts(
     for i, margin in enumerate(drivers.operating_margin, start=1):
         facts.add_period("forecast_operating_margin", "Forecast operating margin", base + i, _pct(margin), "pct")
     last = base + horizon_years
-    facts.add("forecast_revenue_cagr", f"Forecast revenue CAGR, FY{base + 1} to FY{last}", revenue_cagr_pct, "pct")
+    facts.add("forecast_revenue_cagr", f"Forecast revenue CAGR, FY{base} to FY{last}", revenue_cagr_pct, "pct")
     facts.add("terminal_growth", "Terminal growth rate (after the explicit forecast)", _pct(terminal_growth), "pct")
 
     facts.add("baseline_revenue", f"Base-year revenue, FY{base}", baseline.base_revenue, "usd_m", base)

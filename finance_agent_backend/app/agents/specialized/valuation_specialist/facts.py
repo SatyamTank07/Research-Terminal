@@ -66,8 +66,8 @@ def valuation_facts(v: ValuationBuild) -> FactList:
               source=("market", "rf"))
     facts.add("equity_risk_premium", f"Equity risk premium ({w.equity_risk_premium_source})",
               w.equity_risk_premium_pct, "pct", source=("market", "erp"))
-    facts.add("beta", f"Beta used ({w.beta_source})", w.beta, "number", source=("market", "beta"))
-    facts.add("beta_raw", "Raw beta as supplied", w.beta_raw, "number")
+    facts.add("beta", f"Beta used ({w.beta_source})", w.beta, "number")  # adjusted or overridden: computed here
+    facts.add("beta_raw", "Raw beta as supplied", w.beta_raw, "number", source=("market", "beta"))
     facts.add("cost_of_debt_pre_tax", f"Pre-tax cost of debt ({w.cost_of_debt_source.replace('_', ' ')})",
               w.cost_of_debt_pre_tax_pct, "pct")
     facts.add("cost_of_debt_after_tax", "After-tax cost of debt", w.cost_of_debt_after_tax_pct, "pct")

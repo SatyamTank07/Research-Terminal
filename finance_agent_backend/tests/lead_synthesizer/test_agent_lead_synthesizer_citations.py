@@ -168,3 +168,12 @@ class TestFactSlotCitations(unittest.TestCase):
         citer = cite_prose({"executive_summary": "Cash is ample."}, 2025, {"financial_audit": audit_with_provenance()},
                            [], slots={}, facts=self.facts)[1]
         self.assertEqual(citer["executive_summary"], "Cash is ample.")
+
+class TestEveryAuditFactIsMapped(unittest.TestCase):
+    def test_every_audit_fact_field_has_its_statements(self):
+        from app.agents.specialized.financial_auditor import facts as audit
+        from app.agents.specialized.lead_synthesizer.report_citations import ROW_STATEMENTS
+        fields = {line[0] for name in dir(audit) if name.endswith("_LINES") and name != "CHANGE_LINES"
+                  for line in getattr(audit, name)}
+        self.assertEqual(sorted(fields - set(ROW_STATEMENTS)), [])
+

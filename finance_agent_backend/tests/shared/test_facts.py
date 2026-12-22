@@ -32,6 +32,14 @@ def _facts() -> FactList:
 
 
 class TestFormatting(unittest.TestCase):
+    def test_small_large_and_boundary_values_keep_their_meaning(self):
+        cases = [(0.04, "x", "0.04x"), (0.03, "pct", "0.03%"), (1234.5, "pct", "1,234.5%"), (2.6, "shares_m", "2.6M"),
+                 (0.004, "usd_per_share", "$0.0040"), (-0.004, "usd_per_share", "-$0.0040"), (99.96, "usd_m", "$100M"),
+                 (999.97, "usd_m", "$1.0B"), (999_960.0, "usd_m", "$1.0T"), (15_634.0, "shares_m", "15,634M")]
+        for value, unit, text in cases:
+            with self.subTest(value=value, unit=unit):
+                self.assertEqual(format_value(value, unit), text)
+
     def test_code_written_prose_uses_the_slot_format(self):
         self.assertEqual((format_value(716_924.0, "usd_m"), format_value(-54_178.0, "usd_m"), format_value(11.16, "pct")),
                          ("$716.9B", "-$54.2B", "11.2%"))
@@ -72,15 +80,26 @@ class TestFactList(unittest.TestCase):
         self.assertNotIn("net_debt", facts)
         self.assertNotIn("nan_line", facts)
 
-    def test_merging_rejects_one_id_with_two_values(self):
+    def test_one_id_with_two_values_keeps_the_first_and_never_raises(self):
         a, b = FactList(), FactList()
         a.add("wacc_pct", "WACC", 9.1, "pct")
         b.add("wacc_pct", "WACC", 9.1, "pct")
         self.assertEqual(len(merge_facts(a, b, None)), 1)
         b2 = FactList()
         b2.add("wacc_pct", "WACC", 8.7, "pct")
-        with self.assertRaises(ValueError):
-            merge_facts(a, b2)
+        with self.assertLogs("finance_agent.agents.shared.facts", "ERROR"):
+            merged = merge_facts(a, b2)
+        self.assertEqual(merged.get("wacc_pct").value, 9.1)
+
+    def test_no_percent_change_on_a_loss_base_or_beyond_ten_fold(self):
+        facts = FactList()
+        for line, before, now in (("loss", -50.0, 20.0), ("jump", 1.0, 500.0), ("steady", 100.0, 120.0)):
+            facts.add_period(line, line, 2024, before, "usd_m")
+            facts.add_period(line, line, 2025, now, "usd_m")
+            facts.add_change(line, line, 2025, 2024)
+        self.assertNotIn("loss_change_FY2025", facts)
+        self.assertNotIn("jump_change_FY2025", facts)
+        self.assertAlmostEqual(facts.get("steady_change_FY2025").value, 20.0)
 
     def test_the_prompt_block_shows_each_slot_and_value(self):
         block = render_fact_block(_facts())

@@ -48,6 +48,7 @@ class TestRenderWritePrompt(unittest.TestCase):
         self.assertIn("{forecast_revenue_growth_FY2026}: Forecast revenue growth, FY2026 = 7.0%", prompt.text)
         self.assertIn("{forecast_operating_margin_FY2028}: Forecast operating margin, FY2028 = 33.0%", prompt.text)
         self.assertIn("{baseline_revenue_growth}: Latest audited revenue growth, FY2025", prompt.text)
+        self.assertIn("{forecast_revenue_cagr}: Forecast revenue CAGR, FY2025 to FY", prompt.text)  # from base-year revenue
         self.assertEqual(prompt.text.count("\n[c1] "), 1)
         self.assertNotIn("[c2]", prompt.text)
         self.assertEqual(prompt.shown_chunk_ids, {"c1"})

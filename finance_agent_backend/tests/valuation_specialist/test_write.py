@@ -34,6 +34,8 @@ class TestValuationFacts(unittest.TestCase):
         self.assertEqual(facts.get("share_price").source, ("market", "price"))
         self.assertEqual(facts.get("fair_value_per_share").source, ("statements", None))
         self.assertIsNone(facts.get("wacc").source)
+        self.assertIsNone(facts.get("beta").source)  # adjusted or overridden here, not the provider's figure
+        self.assertEqual(facts.get("beta_raw").source, ("market", "beta"))
 
     def test_enterprise_value_only_offers_no_equity_per_share_or_market_fact(self):
         v = _debt_unknown()

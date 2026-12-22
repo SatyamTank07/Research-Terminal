@@ -44,6 +44,12 @@ ROW_STATEMENTS: Dict[str, Tuple[str, ...]] = {
     "net_debt": (BS,), "stockholders_equity": (BS,), "valuation_shares_outstanding": (BS,), "current_ratio": (BS,),
     "ebitda": (IS, CF), "net_debt_to_ebitda": (BS, IS, CF), "total_debt_to_equity": (BS,),
     "roic_pct": (IS, BS), "roic_on_gross_capital_pct": (IS, BS), "roe_pct": (IS, BS),
+    # Fact-slot lines with no table row of their own
+    "gross_profit": (IS,), "depreciation_amortization": (CF,), "interest_expense": (IS,),
+    "sbc_to_ocf_pct": (CF,), "sbc_to_operating_income_pct": (CF, IS), "normalized_net_margin_pct": (IS,),
+    "diluted_share_growth_pct": (IS,), "short_term_debt": (BS,), "long_term_debt": (BS,),
+    "noncontrolling_interests": (BS,), "current_assets": (BS,), "current_liabilities": (BS,), "total_assets": (BS,),
+    "tax_rate_used_pct": (IS,), "nopat": (IS,), "invested_capital": (BS,),
 }
 
 VALUATION_FIGURES = (

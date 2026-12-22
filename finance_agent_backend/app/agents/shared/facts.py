@@ -27,6 +27,7 @@ _QUOTED = re.compile(r"\"([^\"]+)\"|“([^”]+)”")
 _SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?])\s+(?=[A-Z*\"“(\[{])")
 _LINE_PREFIX = re.compile(r"^(\s*(?:[-*+]|\d+\.)\s+|\s*)")
 _SAME_VALUE = 1e-9
+MAX_PERCENT_CHANGE = 1_000.0  # beyond a ten-fold move a % change misleads; prose names the two values instead
 
 
 @dataclass(frozen=True)
@@ -85,26 +86,30 @@ class FactList:
 
     def add_change(self, line: str, label: str, fiscal_year: int, prior_year: int) -> None:
         """The change of `line` from `prior_year` to `fiscal_year`: bps for a percent line, % for any other line.
-        Nothing is added when either year is missing or a non-percent base is zero."""
+        Nothing is added when either year is missing, a non-percent base is zero or negative (a loss or deficit
+        has no meaningful % change), or the move is more than ten-fold: the two values say it better."""
         now, before = self.get(period_id(line, fiscal_year)), self.get(period_id(line, prior_year))
         if now is None or before is None:
             return
         if now.unit == "pct":
             self.add(change_id(line, fiscal_year), f"{label}, change FY{prior_year} to FY{fiscal_year}",
                      (now.value - before.value) * 100, "bps", fiscal_year)
-        elif before.value != 0:
-            self.add(change_id(line, fiscal_year), f"{label}, % change FY{prior_year} to FY{fiscal_year}",
-                     (now.value - before.value) / abs(before.value) * 100, "pct", fiscal_year)
+        elif before.value > 0:
+            change = (now.value - before.value) / before.value * 100
+            if abs(change) <= MAX_PERCENT_CHANGE:
+                self.add(change_id(line, fiscal_year), f"{label}, % change FY{prior_year} to FY{fiscal_year}",
+                         change, "pct", fiscal_year)
 
     def _put(self, fact: Fact) -> None:
         held = self._facts.get(fact.id)
         if held is not None and (held.unit != fact.unit or abs(held.value - fact.value) > _SAME_VALUE * max(1.0, abs(held.value))):
-            raise ValueError(f"Fact {fact.id!r} has two values: {held.value} {held.unit} and {fact.value} {fact.unit}")
+            logger.error(f"Fact {fact.id!r} has two values: {held.value} {held.unit} and {fact.value} {fact.unit}; "
+                         "the first is kept.")
         self._facts.setdefault(fact.id, fact)
 
 
 def merge_facts(*lists: Optional[FactList]) -> FactList:
-    """One list from several agents' lists; an id with two different values raises."""
+    """One list from several agents' lists; an id with two different values keeps the first (and logs)."""
     return FactList(fact for facts in lists if facts is not None for fact in facts)
 
 
@@ -113,15 +118,17 @@ def format_fact(fact: Fact) -> str:
     if unit == "usd_m":
         return _money(v)
     if unit == "pct":
-        return f"{v:.1f}%"
+        return f"{v:,.2f}%" if 0 < abs(v) < 1 else f"{v:,.1f}%"
     if unit == "bps":
         return f"{v:+,.0f} bps"
     if unit == "x":
-        return f"{v:.1f}x"
+        return f"{v:.2f}x" if abs(v) < 1 else f"{v:,.1f}x"
     if unit == "usd_per_share":
-        return f"-${-v:,.2f}" if v < 0 else f"${v:,.2f}"
+        a = abs(v)
+        text = f"${a:,.4f}" if 0 < a < 0.01 else f"${a:,.2f}"
+        return "-" + text if v < 0 else text
     if unit == "shares_m":
-        return f"{v:,.0f}M"
+        return f"{v:,.1f}M" if abs(v) < 100 else f"{v:,.0f}M"
     if unit == "days":
         return f"{v:,.1f}"
     return f"{v:,.2f}"
@@ -131,11 +138,12 @@ def _money(v: float) -> str:
     sign, a = ("-" if v < 0 else ""), abs(v)
     if a == 0:
         return "$0"
-    if a >= 1_000_000:
-        return f"{sign}${a / 1_000_000:.1f}T"
-    if a >= 1_000:
+    # The scale is chosen after rounding, so 999.96 reads "$1.0B", not "$1,000M".
+    if round(a / 1_000, 1) >= 1_000:
+        return f"{sign}${a / 1_000_000:,.1f}T"
+    if round(a) >= 1_000:
         return f"{sign}${a / 1_000:.1f}B"
-    return f"{sign}${a:,.1f}M" if a < 100 else f"{sign}${a:,.0f}M"
+    return f"{sign}${a:,.1f}M" if round(a, 1) < 100 else f"{sign}${a:,.0f}M"
 
 
 def format_value(value: float, unit: Unit) -> str:
