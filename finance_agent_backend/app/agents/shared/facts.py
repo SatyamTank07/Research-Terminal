@@ -290,8 +290,21 @@ def fill_slots(text: str, facts: FactList, after: Optional[Callable[[Fact], str]
     return SLOT.sub(_fill, text)
 
 
+_DOLLAR_UNITS = frozenset({"usd_m", "usd_per_share"})
+_TRAILING_SYMBOL = re.compile(r"\}\s?(?:x\b|bps\b|[$%])")
+
+
+def _symbol_fits(dollar: str, fact: Fact, percent: str) -> bool:
+    """A "$" before a slot only on money, a "%" after it only on a percent fact; anything else reads wrong."""
+    return (not dollar or fact.unit in _DOLLAR_UNITS) and (not percent or fact.unit == "pct")
+
+
 def _sentence_passes(sentence: str, facts: FactList, quote_sources: Sequence[str]) -> bool:
-    if any(fact_id not in facts for _, fact_id, _ in SLOT.findall(sentence)):
+    for dollar, fact_id, percent in SLOT.findall(sentence):
+        fact = facts.get(fact_id)
+        if fact is None or not _symbol_fits(dollar, fact, percent):
+            return False
+    if _TRAILING_SYMBOL.search(SLOT.sub("{}", sentence)):  # "{ratio}x", "{change} bps": the unit is already in
         return False
     residual = SLOT.sub(" ", sentence)
     for match in _QUOTED.finditer(residual):

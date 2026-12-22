@@ -131,6 +131,12 @@ class TestScreenAndFill(unittest.TestCase):
         self.assertEqual(screen_and_fill("Revenue was ${revenue_FY2025}; margin {operating_margin_pct_FY2025}%.", _facts()).text,
                          "Revenue was $68.6B; margin 31.2%.")
 
+    def test_a_symbol_that_does_not_fit_the_slot_unit_drops_the_sentence(self):
+        for text in ("Margin was ${operating_margin_pct_FY2025}.", "Revenue was {revenue_FY2025}%.",
+                     "Margin moved {operating_margin_pct_change_FY2025} bps.", "Revenue was {revenue_FY2025}x."):
+            with self.subTest(text=text):
+                self.assertEqual(screen_and_fill(text, _facts()).dropped, 1)
+
     def test_bullets_and_bold_labels_keep_their_shape(self):
         text = "**Earnings Quality** Revenue was {revenue_FY2025}. It grew 9.9%.\n\n- Margin {operating_margin_pct_FY2025}.\n- Up 4.2%."
         result = screen_and_fill(text, _facts())

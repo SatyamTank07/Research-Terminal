@@ -7,6 +7,7 @@ from app.agents.shared.figures import (
     attribute_sentence,
     build_figure_index,
     collect_known_figures,
+    contains_figure,
     sentence_is_verified,
     strip_unverified_sentences,
 )
@@ -72,6 +73,22 @@ class TestFigureVerification(unittest.TestCase):
         self.assertEqual(collect_known_figures(""), [])
         self.assertFalse(sentence_is_verified("Fair value is $10.50.", []))
 
+
+
+class TestWhatCountsAsAFigure(unittest.TestCase):
+    def test_numbers_inside_names_are_not_figures(self):
+        for text in ("Microsoft 365 subscriptions grew", "outperformed the S&P 500", "revenue under ASC 606",
+                     "the Section 382 limit", "the Boeing 737 program", "Ford F-150 demand", "the Nasdaq-100 index",
+                     "401(k) matching", "Item 7A of the Form 10-K", "COVID-19", "FY2025 and Q4"):
+            with self.subTest(text=text):
+                self.assertFalse(contains_figure(text))
+
+    def test_counts_multiples_and_spelled_percentages_are_figures(self):
+        for text in ("operates 2,050 stores", "trades at 25 times earnings", "grew 12 percent",
+                     "margin fell eight percent", "up twenty-five basis points", "In 500 stores",
+                     "Revenue 500 units", "rose 8.5%", "$4.2B"):
+            with self.subTest(text=text):
+                self.assertTrue(contains_figure(text))
 
 if __name__ == "__main__":
     unittest.main()
