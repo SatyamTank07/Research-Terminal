@@ -149,11 +149,11 @@
   },
   {
    "field": "accounts_payable",
-   "value": 10078.0,
-   "status": "agreed",
-   "source": "tag",
-   "basis": "AccountsPayableCurrent",
-   "reason": ""
+   "value": 6981.0,
+   "status": "decided",
+   "source": "derived",
+   "basis": "Note 11: Trade payables 5,734 + Supply chain finance programs 1,247",
+   "reason": "The balance-sheet line (10,078) also holds revenue sharing and other partner payables 2,553 and sundry payables 544. Supply chain finance settles supplier invoices, so it is owed for supplies; the partner payables are shares of engine-program revenue and costs, printed apart from trade payables (part may pay for components; the note gives no split)."
   },
   {
    "field": "current_assets",

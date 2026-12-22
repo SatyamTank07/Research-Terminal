@@ -314,6 +314,61 @@ class ReceivablesSplitByANoteTests(unittest.TestCase):
         self.assertTrue(resolved(tree, "accounts_receivable").status.is_gap)
 
 
+class PayablesSplitByANoteTests(unittest.TestCase):
+    """The balance-sheet line holds more than suppliers are owed, and a note prints its parts."""
+
+    PLAIN = ("AccountsPayableCurrent", 500.0, {"row_label": "Accounts payable"})
+    MIXED = ("AccountsPayableAndAccruedLiabilitiesCurrent", 500.0, {"row_label": "Accounts payable and accrued liabilities"})
+    PLAIN_TOTAL = ("AccountsPayableCurrent", 500.0, "Accounts payable")
+    MIXED_TOTAL = ("AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent", 500.0, "Total")
+
+    def tree(self, line, *rows):
+        return balance_sheet(current_liabilities=[line], notes={"PayablesNote": note_table(*rows)})
+
+    def test_trade_and_supplier_finance_are_both_supplier_bills(self):
+        tree = self.tree(self.PLAIN, self.PLAIN_TOTAL, ("AccountsPayableTradeCurrent", 280.0, "Trade payables"),
+                         ("SupplierFinanceProgramObligationCurrent", 70.0, "Supply chain finance programs"),
+                         ("exco:PartnerPayables", 120.0, "Revenue sharing and other partner payables(a)"),
+                         ("OtherSundryLiabilitiesCurrent", 30.0, "Sundry payables"))
+        (candidate,) = candidates(tree, "accounts_payable", PERIOD_END)
+        self.assertEqual((candidate.value / M, candidate.source), (350.0, Source.DERIVED))
+        self.assertIn("partner payables", candidate.reason)
+
+    def test_a_mixed_line_takes_the_trade_row_tagged_with_an_unclassified_concept(self):
+        tree = self.tree(self.MIXED, self.MIXED_TOTAL,
+                         ("AccountsPayableCurrentAndNoncurrent", 350.0, "Trade accounts payable"),
+                         ("exco:AccruedGasPayable", 50.0, "Accrued gas payable"),
+                         ("AccruedLiabilitiesCurrentAndNoncurrent", 100.0, "Accrued liabilities"))
+        self.assertEqual(values(tree, "accounts_payable"), [350.0])
+
+    def test_two_other_rows_and_a_trade_row_tagged_by_party(self):
+        party = "us-gaap:RelatedPartyTransactionsByRelatedPartyAxis"
+        trade = "AccountsPayableTradeCurrentAndNoncurrent"
+        tree = self.tree(self.MIXED, self.MIXED_TOTAL,
+                         (trade, 300.0, "Trade payables", (party, "us-gaap:NonrelatedPartyMember")),
+                         (trade, 10.0, "Payables to unconsolidated affiliates", (party, "us-gaap:RelatedPartyMember")),
+                         ("AccountsPayableOtherCurrentAndNoncurrent", 40.0, "Other"),
+                         ("AccruedEmployeeBenefitsCurrentAndNoncurrent", 90.0, "Employee benefits"),
+                         ("OtherAccruedLiabilitiesCurrentAndNoncurrent", 60.0, "Other"))
+        self.assertEqual(values(tree, "accounts_payable"), [300.0])
+
+    def test_a_part_we_cannot_name_is_a_gap_that_names_it(self):
+        tree = self.tree(self.PLAIN, self.PLAIN_TOTAL, ("AccountsPayableTradeCurrent", 280.0, "Trade payables"),
+                         ("exco:ZebraBalances", 220.0, "Zebra balances"))
+        result = resolved(tree, "accounts_payable")
+        self.assertTrue(result.status.is_gap)
+        self.assertIn("Zebra balances", result.reason)
+
+    def test_parts_that_do_not_add_up_leave_the_line_as_it_is(self):
+        tree = self.tree(self.PLAIN, self.PLAIN_TOTAL, ("AccountsPayableTradeCurrent", 280.0, "Trade payables"),
+                         ("AccruedLiabilitiesCurrent", 100.0, "Accrued liabilities"))
+        self.assertEqual(values(tree, "accounts_payable"), [500.0])
+
+    def test_a_supplier_finance_balance_alone_in_a_note_changes_nothing(self):
+        tree = self.tree(self.PLAIN, ("SupplierFinanceProgramObligationCurrent", 70.0, "Outstanding obligations"))
+        self.assertEqual(values(tree, "accounts_payable"), [500.0])
+
+
 class InventoryTests(unittest.TestCase):
     def test_no_inventories_in_a_complete_balance_sheet_is_not_reported(self):
         self.assertIs(resolved(balance_sheet(), "inventories").status, Status.NOT_REPORTED)
