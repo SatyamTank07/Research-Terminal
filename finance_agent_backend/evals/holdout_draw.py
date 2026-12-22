@@ -1,15 +1,17 @@
 """Draws the holdout: 12 companies nobody has looked at, picked by a fixed seed from a pinned S&P 500 snapshot.
 
 Who is eligible, in order: no Financials or Real Estate (a free-cash-flow DCF does not fit banks, insurers or REITs),
-no company already in the eval or dev set, one ticker per company (share classes share a CIK), and no captive-finance
+no company already used in any set or check, one ticker per company (share classes share a CIK), and no captive-finance
 filer (`CAPTIVE_FINANCE`). The draw takes the sectors alphabetically, shuffles each sector's sorted tickers with one
 seeded generator and takes the first with a 10-K on EDGAR, then shuffles the sorted leftover pool with the same
 generator and takes the first 3 with a 10-K. A company without a 10-K is the only one ever passed over.
 
-The script prints only tickers and names: never anything read from a filing.
+The script prints only tickers and names: never anything read from a filing. Without SEC_USER_AGENT the draw makes no
+request and takes every pick as having a 10-K; run it again with one before the filings are downloaded.
 
-Usage (inside the backend container; SEC_USER_AGENT is needed to check each pick has a 10-K):
+Usage (inside the backend container):
     docker exec finance_agent python -m evals.holdout_draw --fetch-snapshot     # once: pins the constituents list
+    docker exec finance_agent python -m evals.holdout_draw                      # no request made
     docker exec -e SEC_USER_AGENT="Name email@example.com" finance_agent python -m evals.holdout_draw
 """
 
@@ -22,7 +24,7 @@ from datetime import date
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Sequence, Set, Tuple
 
-SEED = 20261213
+SEED = 20261222  # the holdout before this one: 20261213
 EXCLUDED_SECTORS = {"Financials", "Real Estate"}
 # A finance arm funds its customers with debt of its own; whether that debt belongs in total debt is an open
 # definition question, so these filers would blur the holdout's score until it is settled.
@@ -31,6 +33,7 @@ CAPTIVE_FINANCE: Dict[str, str] = {
     "GM": "GM Financial funds vehicle loans and leases with its own debt",
     "PCAR": "PACCAR Financial Services funds truck loans and leases with its own debt",
 }
+SEEN_BEFORE = {"CRM"}  # once in the eval set and read while fixing ingestion; in no set today
 SECTOR_PICKS = 1
 EXTRA_PICKS = 3
 SNAPSHOT_DATE = "2026-12-13"
@@ -68,6 +71,13 @@ def eligible(companies: Iterable[Listed], used_tickers: Set[str]) -> List[Listed
         first_by_cik.setdefault(company.cik, company)
     kept = set(first_by_cik.values())
     return [c for c in companies if c in kept and c.ticker not in CAPTIVE_FINANCE]
+
+
+def used_tickers() -> Set[str]:
+    """Every company of any set or check so far: none can be drawn as unseen again."""
+    from evals.ingest_eval_set import DEV_SET, EVAL_SET, HOLDOUT, NO_DEBT_LINE_CHECK, NO_OPERATING_LINE_CHECK
+
+    return {*EVAL_SET, *DEV_SET, *HOLDOUT, *NO_OPERATING_LINE_CHECK, *NO_DEBT_LINE_CHECK, *SEEN_BEFORE}
 
 
 def _first_with_10k(candidates: Sequence[Listed], has_10k: Callable[[str], bool], taken: Set[str]) -> Tuple[Listed, Tuple[str, ...]]:
@@ -148,13 +158,13 @@ def main() -> int:
         print(f"Wrote {fetch_snapshot()} companies to {SNAPSHOT_PATH.name}.")
         return 0
 
-    from evals.ingest_eval_set import DEV_SET, EVAL_SET, latest_10ks
+    from evals.ingest_eval_set import latest_10ks
 
     user_agent = os.environ.get("SEC_USER_AGENT")
     if not user_agent:
-        raise SystemExit('Set SEC_USER_AGENT, e.g. "Your Name you@example.com" (the SEC rejects anonymous calls).')
-    companies = eligible(load_snapshot(), set(EVAL_SET) | set(DEV_SET))
-    picks = draw(companies, SEED, lambda ticker: bool(latest_10ks(ticker, user_agent, 1)))
+        print("SEC_USER_AGENT is not set: no pick is checked for a 10-K.")
+    companies = eligible(load_snapshot(), used_tickers())
+    picks = draw(companies, SEED, lambda ticker: not user_agent or bool(latest_10ks(ticker, user_agent, 1)))
     print(f"Holdout drawn with seed {SEED} from {SNAPSHOT_PATH.name} ({len(companies)} eligible):")
     for pick in picks:
         skipped = f" (passed over, no 10-K: {', '.join(pick.skipped)})" if pick.skipped else ""

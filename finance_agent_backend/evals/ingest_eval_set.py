@@ -92,6 +92,15 @@ HOLDOUT = {
     "TRGP": "Targa Resources (natural gas pipelines and processing)",
 }
 
+# The holdout after this one, drawn by evals/holdout_draw.py (seed 20261222, same snapshot and rules) on 2026-12-22,
+# before the details of `HOLDOUT` were read. Sealed: not ingested, no answer key yet, nothing in these filings read.
+# Tickers as the index lists them (a filing may be stored under the company's other share class).
+NEXT_HOLDOUT = {
+    "NWS": "News Corp", "ORLY": "O'Reilly Automotive", "MDLZ": "Mondelez International", "EQT": "EQT Corporation",
+    "BDX": "Becton Dickinson", "ALLE": "Allegion", "OKTA": "Okta", "PKG": "Packaging Corporation of America",
+    "D": "Dominion Energy", "KEYS": "Keysight Technologies", "HSY": "Hershey", "VRTX": "Vertex Pharmaceuticals",
+}
+
 # Drawn by `no_operating_line_draw` (latest 10-K with no operating income tag) to check the operating-income
 # derivation on unseen filers; scored once, aggregate only. Latest 10-K each; never a source for a fix.
 NO_OPERATING_LINE_CHECK = {

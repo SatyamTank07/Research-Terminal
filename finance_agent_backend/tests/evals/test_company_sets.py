@@ -2,8 +2,8 @@
 
 import unittest
 
-from evals.holdout_draw import CAPTIVE_FINANCE
-from evals.ingest_eval_set import DEV_SET, EVAL_SET, HOLDOUT, NO_OPERATING_LINE_CHECK
+from evals.holdout_draw import CAPTIVE_FINANCE, SEED, draw, eligible, load_snapshot, used_tickers
+from evals.ingest_eval_set import DEV_SET, EVAL_SET, HOLDOUT, NEXT_HOLDOUT, NO_OPERATING_LINE_CHECK
 from evals.ingestion.sample import scope_tickers
 
 OLD_HOLDOUT = {"COST", "NKE", "CSCO", "VZ", "UNP", "MCD"}
@@ -29,6 +29,11 @@ class CompanySetTests(unittest.TestCase):
 
     def test_a_holdout_run_covers_exactly_the_holdout(self):
         self.assertEqual(scope_tickers("holdout"), set(HOLDOUT))
+
+    def test_the_next_holdout_is_the_seeded_draw_over_companies_never_used(self):
+        self.assertFalse(set(NEXT_HOLDOUT) & used_tickers())
+        picks = draw(eligible(load_snapshot(), used_tickers()), SEED, lambda ticker: True)
+        self.assertEqual([pick.listed.ticker for pick in picks], list(NEXT_HOLDOUT))
 
 
 if __name__ == "__main__":
