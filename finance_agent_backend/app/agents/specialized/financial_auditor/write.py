@@ -10,7 +10,7 @@ import json
 import logging
 from typing import Any, Callable, Dict, List, Optional
 
-from app.agents.shared.facts import FactList, SlotResult, render_fact_block, screen_and_fill
+from app.agents.shared.facts import FactList, SlotResult, format_value, render_fact_block, screen_fields
 from app.agents.shared.llm_call import parse_json_content
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.financial_auditor.facts import describe_audit
@@ -50,9 +50,11 @@ def render_write_prompt(
     )
 
 
-def write_auditor_summary(prompt: str, facts: FactList, complete: Callable[[str], str]) -> Optional[SlotResult]:
+def write_auditor_summary(
+    prompt: str, facts: FactList, complete: Callable[[str], str], repair: Optional[Callable[[str], str]] = None,
+) -> Optional[SlotResult]:
     """The screened summary (filled text and slot form), or None when the reply is empty, fails or loses every
-    sentence. Never raises."""
+    sentence. Sentences removed by the screen get one repair call (`repair`, else `complete`). Never raises."""
     try:
         raw = parse_json_content(complete(prompt))
     except Exception as e:
@@ -61,20 +63,19 @@ def write_auditor_summary(prompt: str, facts: FactList, complete: Callable[[str]
     text = raw.get("auditor_summary")
     if not isinstance(text, str) or not text.strip():
         return None
-    result = screen_and_fill(text, facts)
+    result = screen_fields({"auditor_summary": text}, facts, repair=repair or complete)["auditor_summary"]
     if result.dropped:
-        logger.warning(f"Auditor summary: removed {result.dropped} sentence(s) with a typed figure or unknown slot.")
+        logger.warning(f"Auditor summary: removed {result.dropped} sentence(s) with a typed figure or unknown slot "
+                       "after the repair call.")
     return result if result.text else None
 
 
 def _money(value: Optional[float]) -> str:
-    if value is None:
-        return "n/a"
-    return f"-${-value:,.0f}M" if value < 0 else f"${value:,.0f}M"
+    return "n/a" if value is None else format_value(value, "usd_m")
 
 
 def _pct(value: Optional[float]) -> str:
-    return "n/a" if value is None else f"{value:.2f}%"
+    return "n/a" if value is None else format_value(value, "pct")
 
 
 def code_summary(audit: Dict[str, Any]) -> str:
@@ -123,7 +124,7 @@ def code_summary(audit: Dict[str, Any]) -> str:
                 f"debt of {_money(bs['total_debt'])}, a {position} position of {_money(abs(bs['net_debt']))}.")
     balance = (
         f"{debt} The current ratio is "
-        f"{'n/a' if current_ratio is None else f'{current_ratio:.2f}x'}; ROIC is "
+        f"{'n/a' if current_ratio is None else format_value(current_ratio, 'x')}; ROIC is "
         f"{_pct(returns.get('roic_pct'))} on {returns.get('capital_basis')} capital and ROE "
         f"{_pct(returns.get('roe_pct'))}."
     )

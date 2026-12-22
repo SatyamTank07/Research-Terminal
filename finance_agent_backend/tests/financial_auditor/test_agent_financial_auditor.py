@@ -233,7 +233,7 @@ class TestWriteStep(unittest.TestCase):
     def test_an_empty_write_reply_takes_the_code_summary(self):
         result, _, _, _ = _run(write="{}")
         self.assertEqual([p.split("**")[1] for p in result.auditor_summary.split("\n\n")], list(SUMMARY_LABELS))
-        self.assertIn("net cash position of $35,683M", result.auditor_summary)
+        self.assertIn("net cash position of $35.7B", result.auditor_summary)
         self.assertEqual(result.auditor_summary_slots, "")
 
 

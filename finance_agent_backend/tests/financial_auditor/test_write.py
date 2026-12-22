@@ -74,6 +74,26 @@ class TestWriteAuditorSummary(unittest.TestCase):
         result = write_auditor_summary(_prompt(), facts, lambda p: reply)
         self.assertEqual(result.text, "**Balance Sheet & Returns** Liquid cash was $44.1B.")
 
+    def test_sentences_with_copied_values_get_one_repair_call(self):
+        replies = iter([
+            json.dumps({"auditor_summary": "**Earnings Quality** Net income was $3.8B. Accruals were negative."}),
+            json.dumps({"rewrites": ["**Earnings Quality** Net income was {net_income_FY2025}."]}),
+        ])
+        prompts = []
+
+        def complete(prompt):
+            prompts.append(prompt)
+            return next(replies)
+        result = write_auditor_summary(_prompt(), self.facts, complete)
+        self.assertEqual(len(prompts), 2)
+        self.assertIn("1. **Earnings Quality** Net income was $3.8B.", prompts[1])
+        self.assertEqual(result.text, "**Earnings Quality** Net income was $3.8B. Accruals were negative.")
+        self.assertEqual(result.template, "**Earnings Quality** Net income was {net_income_FY2025}. Accruals were negative.")
+
+    def test_the_prompt_shows_a_worked_slot_example(self):
+        self.assertIn("NEVER copy them into the text", _prompt())
+        self.assertIn("{operating_income_FY2025}", _prompt())
+
     def test_a_reply_that_loses_every_sentence_gives_none(self):
         self.assertIsNone(self._write("Margins hit 61.7%."))
 
@@ -99,8 +119,8 @@ class TestCodeSummary(unittest.TestCase):
         summary = code_summary(_tsla_audit())
         paragraphs = summary.split("\n\n")
         self.assertEqual([p.split("**")[1] for p in paragraphs], list(SUMMARY_LABELS))
-        self.assertIn("net income $3,794M", summary)
-        self.assertIn("net cash position of $35,683M", summary)
+        self.assertIn("net income $3.8B", summary)
+        self.assertIn("net cash position of $35.7B", summary)
         self.assertIn("SHARE_DILUTION", paragraphs[-1])
 
 
