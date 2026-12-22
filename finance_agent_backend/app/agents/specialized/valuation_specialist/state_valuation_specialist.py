@@ -119,3 +119,6 @@ class DCFValuationOutput(ValuationBuild):
     commentary_source: Literal["llm", "template"] = Field(
         ..., description="'llm' = tool-free commentary call; 'template' = deterministic fallback"
     )
+    valuation_summary_slots: str = Field(
+        "", description="The written commentary in fact-slot form, for a later writer; empty when the template wrote it"
+    )

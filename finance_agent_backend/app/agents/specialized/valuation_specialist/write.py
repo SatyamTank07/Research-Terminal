@@ -1,10 +1,18 @@
-"""The agent's write step: one LLM call turns the code-built valuation into commentary; a template backs it up."""
+"""The agent's write step: one LLM call turns the code-built valuation into commentary; a template backs it up.
+
+The prompt shows the valuation as fact slots; the model writes slots, never numbers, and code fills them, dropping
+a sentence with a typed figure or an unknown slot. The screened commentary must still reach the minimum length, else
+the template is used.
+"""
 
 import logging
 import re
-from typing import Callable, Literal, Tuple
+from dataclasses import dataclass
+from typing import Callable, Literal
 
+from app.agents.shared.facts import render_fact_block, screen_and_fill
 from app.agents.shared.prompts import render_prompt
+from app.agents.specialized.valuation_specialist.facts import valuation_facts
 from app.agents.specialized.valuation_specialist.state_valuation_specialist import ValuationBuild
 
 logger = logging.getLogger("finance_agent.agents.valuation_specialist")
@@ -23,21 +31,36 @@ def trim_to_complete_sentence(text: str) -> str:
     return text[: ends[-1].end()].rstrip()
 
 
-def write_valuation_summary(build: ValuationBuild, complete: Callable[[str], str]) -> Tuple[str, CommentarySource]:
-    """Commentary over the final figures. A failed, empty or too-short completion falls back to the template."""
-    summary, source = None, "template"
+@dataclass(frozen=True)
+class Commentary:
+    """The commentary, its slot form (empty when the template wrote it) and who wrote it."""
+
+    text: str
+    slots: str
+    source: CommentarySource
+
+
+def write_valuation_summary(build: ValuationBuild, complete: Callable[[str], str]) -> Commentary:
+    """Commentary over the final figures. A failed, empty or too-short (after the screen) completion falls back to
+    the template."""
+    facts = valuation_facts(build)
     try:
-        summary = complete(render_prompt("valuation_specialist", "write.j2", v=build))
-        summary = trim_to_complete_sentence(summary or "")
-        if len(summary) >= MIN_COMMENTARY_CHARS:
-            source = "llm"
-        else:
-            logger.warning(f"Valuation commentary for {build.ticker} too short ({len(summary)} chars); using template.")
+        reply = complete(render_prompt("valuation_specialist", "write.j2", v=build,
+                                       facts_block=render_fact_block(facts)))
+        result = screen_and_fill(trim_to_complete_sentence(reply or ""), facts)
+        if result.dropped:
+            logger.warning(f"Valuation commentary for {build.ticker}: removed {result.dropped} sentence(s) with a "
+                           "typed figure or unknown slot.")
+        if len(result.text) >= MIN_COMMENTARY_CHARS:
+            return Commentary(result.text, result.template, "llm")
+        logger.warning(f"Valuation commentary for {build.ticker} too short ({len(result.text)} chars); using template.")
     except Exception as e:
         logger.warning(f"Valuation commentary LLM failed for {build.ticker}: {e}; using template.")
-    if source == "template":
-        summary = summarize_from_template(build)
-    return summary, source
+    return template_commentary(build)
+
+
+def template_commentary(build: ValuationBuild) -> Commentary:
+    return Commentary(summarize_from_template(build), "", "template")
 
 
 def summarize_from_template(v: ValuationBuild) -> str:

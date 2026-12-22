@@ -264,6 +264,7 @@
    "valuation_date": "2026-10-28",
    "valuation_stance": "Overvalued",
    "valuation_summary": "Valuation bridge: the base-case DCF implies an enterprise value of $1,734,245M, of which 72.0% comes from the terminal value (value driver, 3.0% perpetual growth). After net debt of $-33,763M and noncontrolling interests of $0M, equity value is $1,939,431M, or $129.25 per share.\n\nHurdle rate: the applied discount rate is 9.00% (user override); CAPM cost of equity is 9.29% (beta 1.13, Rf 4.30%, ERP 4.40%) and after-tax cost of debt is 4.16% at a 2.8% debt weight.\n\nRange: bear $117.33, base $129.25, bull $139.91; probability-weighted $128.94. The WACC x growth and WACC x RONIC grids bracket the base case.\n\nMargin of safety: against a $230.00 share price the base case implies -43.8% (Overvalued). Reverse DCF: At $230.00 the market implies 18.0% constant revenue growth for 5 years (then 3.0% terminal), holding modeled margins, reinvestment, WACC and terminal RONIC, versus a 3.6% modeled revenue CAGR. At modeled growth the price instead needs a +25.4 pp operating-margin shift in every year (final-year margin 57.4% versus 32.0% modeled). Holding the modeled cash flows, the price corresponds to a 6.14% discount rate versus the 9.00% applied.\n\nCaveats: Reverse DCF: the share price implies 18.0% annual revenue growth for 5 years versus 3.6% modeled (+14.4 pp); the market is pricing materially more growth, or different margins and returns, than the base case.",
+   "valuation_summary_slots": "",
    "wacc_audit": {
     "beta": 1.134,
     "beta_raw": 1.2,
