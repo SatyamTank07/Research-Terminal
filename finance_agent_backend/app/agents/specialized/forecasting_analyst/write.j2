@@ -1,18 +1,10 @@
-{% macro pct(value) %}{{ "n/a" if value is none else "{:.2f}%".format(value * 100) }}{% endmacro %}
-Write the growth and margin rationale for the {{ ticker }} FY{{ fiscal_year }} forecast. Code already screened and applied every driver below; describe these applied numbers only.
-
-FACTS (applied by code)
-- Revenue growth by year: {% for g in drivers.revenue_growth %}Y{{ loop.index }} {{ pct(g) }}{% if not loop.last %}, {% endif %}{% endfor %}
-
-- Operating margin by year: {% for m in drivers.operating_margin %}Y{{ loop.index }} {{ pct(m) }}{% if not loop.last %}, {% endif %}{% endfor %}
-
-- Revenue CAGR over {{ horizon_years }} years: {{ "{:.2f}%".format(revenue_cagr_pct) }} | terminal growth {{ pct(terminal_growth) }}
-- Latest audited growth {{ pct(baseline.latest_revenue_growth) }}; {{ baseline.history_years }}-year CAGR {{ pct(baseline.historical_cagr) }}
-- Base operating margin ({{ baseline.margin_source }}) {{ pct(baseline.base_operating_margin) }}; audited margin trend {{ baseline.margin_trend }}
+Write the growth and margin rationale for the {{ ticker }} FY{{ fiscal_year }} forecast. Code already screened and applied every driver below; describe these applied numbers only. The explicit forecast runs {{ horizon_years }} years; the audited margin trend is {{ margin_trend }}.
 {% if adjustments %}
-- The screen changed the proposal: {% for a in adjustments %}{{ a.driver }}{% if a.year %} year {{ a.year }}{% endif %} {{ a.action }} to {{ pct(a.applied) }}{% if not loop.last %}; {% endif %}{% endfor %}
-
+The screen changed the proposal: {% for a in adjustments %}{{ a.driver }}{% if a.year %} year {{ a.year }}{% endif %} was {{ a.action }} ({{ a.reason }}){% if not loop.last %}; {% endif %}{% endfor %}.
 {% endif %}
+
+FACTS (applied by code; write each figure ONLY as its slot)
+{{ facts_block }}
 {% if guidance %}
 
 Quantified MD&A guidance:
@@ -35,4 +27,4 @@ Reply with ONLY this JSON object:
   "margin_rationale": "2-3 sentences: the margin path versus the base margin and what drives it",
   "citations": [{"chunk_id": "a chunk_id shown above"}]
 }
-Use only figures from FACTS, the guidance or the excerpts; a sentence with any other number is deleted. State forecast values only from FACTS; a figure from the guidance or the excerpts must be attributed to management (for example "management expects ..."), never presented as the forecast. Do not mention drivers that were screened out.
+Write every forecast and audited figure ONLY as its slot from FACTS, exactly as listed (e.g. "growth starts at {forecast_revenue_growth_FY{{ fiscal_year + 1 }}}"): code fills in the value. Never type a number yourself and never derive one. A figure from the guidance or the excerpts may appear only inside a double-quoted phrase copied word for word from them and attributed to management (for example: management expects "capital expenditures of more than $20 billion"); it is never the forecast. A sentence with any other typed number or an unlisted slot is deleted. Fiscal years written as FY{{ fiscal_year + 1 }} are fine. Do not mention drivers that were screened out.

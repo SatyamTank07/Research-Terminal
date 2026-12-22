@@ -112,6 +112,7 @@ def assemble_forecast(
     mdna: MdnaAssessment,
     terminal_growth: float,
     rationales: Optional[Dict[str, str]] = None,
+    rationale_slots: Optional[Dict[str, str]] = None,
     adjustments: Sequence[DriverAdjustment] = (),
     citations: Sequence[Dict[str, Any]] = (),
     extra_warnings: Sequence[str] = (),
@@ -148,5 +149,6 @@ def assemble_forecast(
         growth_rationale=texts["growth_rationale"],
         margin_rationale=texts["margin_rationale"],
         reinvestment_rationale=texts["reinvestment_rationale"],
+        rationale_slots=dict(rationale_slots or {}),
         citations=list(citations),
     )

@@ -4148,6 +4148,10 @@
     2767.77,
     3645.71
    ],
+   "rationale_slots": {
+    "growth_rationale": "Growth recovers from the latest audited decline as the AI and compute investments management plans for 2026 come online, then fades toward terminal growth.",
+    "margin_rationale": "Item 7 gives no forward-looking margin driver, so the margin path stays inside the contracting audited trend rather than recovering."
+   },
    "reinvestment_rationale": "CapEx starts at 9.90% of revenue from the recency-weighted 3-year audited level (latest year 8.99%, simple average 9.93%) and fades to a 7.64% steady state by year 5, where net reinvestment equals 2.50% terminal growth / 8.0% return on new capital (base roic floored) = 31.2% of NOPAT; D&A is held at 6.48% (reported); working capital at 3.79% of incremental revenue (working_capital_days); SBC at 2.98% of revenue is already expensed in EBIT, so UFCF treats it as a cash cost.",
    "revenue_cagr_pct": 5.6,
    "scenarios": [

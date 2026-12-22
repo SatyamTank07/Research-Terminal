@@ -31,11 +31,13 @@ FORECAST_REPLIES: Dict[Tuple[str, int], Dict[str, Any]] = {
 FORECAST_WRITE_REPLIES: Dict[Tuple[str, int], Dict[str, Any]] = {
     ("AMZN", 2025): {
         "growth_rationale": (
-            "Revenue growth starts at 11.50% in year 1, just below the latest audited 12.38%, and fades to 7.50% by "
-            "year 5 as the technology infrastructure build-out for AWS matures."
+            "Revenue growth starts at {forecast_revenue_growth_FY2026} in FY2026, just below the latest audited "
+            "{baseline_revenue_growth}, and fades to {forecast_revenue_growth_FY2030} by FY2030 as the technology "
+            "infrastructure build-out for AWS matures."
         ),
         "margin_rationale": (
-            "Operating margin rises from the 11.16% base to 13.50% by year 5, continuing the expanding audited trend."
+            "Operating margin rises from the {baseline_operating_margin} base to {forecast_operating_margin_FY2030} "
+            "by FY2030, continuing the expanding audited trend."
         ),
         "citations": [{"chunk_id": AMZN_CAPEX_CHUNK}],
     },

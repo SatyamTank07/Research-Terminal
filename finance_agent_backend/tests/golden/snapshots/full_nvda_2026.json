@@ -4384,6 +4384,7 @@
     653075.34,
     677786.7
    ],
+   "rationale_slots": {},
    "reinvestment_rationale": "CapEx starts at 2.52% of revenue from the recency-weighted 3-year audited level (latest year 2.80%, simple average 2.34%) and fades to a 5.12% steady state by year 10, where net reinvestment equals 2.50% terminal growth / 30.0% return on new capital (base roic capped) = 8.3% of NOPAT; D&A is held at 1.32% (reported); working capital at 23.17% of incremental revenue (working_capital_days); SBC at 2.96% of revenue is already expensed in EBIT, so UFCF treats it as a cash cost.",
    "revenue_cagr_pct": 20.66,
    "scenarios": [

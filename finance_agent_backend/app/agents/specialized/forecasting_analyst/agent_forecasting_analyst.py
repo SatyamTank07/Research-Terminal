@@ -206,17 +206,15 @@ class ForecastingAnalystAgent:
             return fade(NO_DRIVERS_REASON, [*coverage_warnings, NO_ACCEPTED_DRIVERS_WARNING])
 
         screen, build = screened
-        write_prompt, shown_ids = render_write_prompt(
+        write_prompt = render_write_prompt(
             ticker=ticker, fiscal_year=fiscal_year, baseline=baseline, build=build, screen=screen, mdna=mdna,
             chunks=chunks, terminal_growth=terminal_growth,
         )
-        rationales, cited = write_driver_rationales(
-            write_prompt, shown_ids, lambda prompt: self._run_write_llm(prompt, callbacks),
-        )
+        written = write_driver_rationales(write_prompt, lambda prompt: self._run_write_llm(prompt, callbacks))
         return assemble_forecast(
-            **common, build=build, guidance_source="mdna_informed", rationales=rationales,
-            adjustments=screen.adjustments,
-            citations=resolve_forecast_citations(cited, chunks, screen.evidence_chunk_ids),
+            **common, build=build, guidance_source="mdna_informed", rationales=written.texts,
+            rationale_slots=written.slots, adjustments=screen.adjustments,
+            citations=resolve_forecast_citations(written.citations, chunks, screen.evidence_chunk_ids),
             extra_warnings=coverage_warnings,
         )
 
