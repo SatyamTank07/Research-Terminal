@@ -585,6 +585,7 @@ LIABILITY_TOTALS = ("Liabilities", "LiabilitiesAndStockholdersEquity")
 # Words of credit-line amounts that are available, not borrowed.
 UNDRAWN_WORDS = ("Capacity", "Maximum", "Remaining", "Unused", "Available", "Undrawn")
 LEASE_WORDS = ("CapitalLease", "FinanceLease")
+LEASE_PARTS = ("FinanceLeaseLiabilityCurrent", "FinanceLeaseLiabilityNoncurrent")
 # Largest disagreement, as a share of the debt read, between the removed finance leases and the leases the filing's
 # own debt totals imply that is written down as a note instead of a gap (leases are a small part of most debt).
 LEASE_MISMATCH_LIMIT = 0.02
@@ -1019,10 +1020,31 @@ def _segment_sums(tree: FilingTree, role: Role, segment_only: List[Line], period
     return out
 
 
+def _named_lease_lines(tree: FilingTree, debt_lines: List[Line], period: str) -> Dict[str, str]:
+    """Lease part -> the balance-sheet line the filing says holds it, for the current and the non-current finance
+    leases. Empty unless both parts are tagged and each is given one line: a debt line read here, or another single
+    line of the balance sheet (a total such as current liabilities does not say where the part is)."""
+    role = _role(tree, BS)
+    debt = {local(line.concept) for line in debt_lines}
+    out = {}
+    for part in LEASE_PARTS:
+        lines = tree.named_lines.get((part, period), ())
+        if len(lines) != 1 or _single(tree, part, period) is None:
+            return {}
+        if lines[0] not in debt:
+            line = role.line(lines[0])
+            if line is None or line_fact(line, period) is None or line.calculation:
+                return {}
+        out[part] = lines[0]
+    return out
+
+
 def _lease_free(tree: FilingTree, lines: List[Line], all_lease_lines: int, current: bool, period: str,
-                name: str, segment_facts: Optional[Dict[str, List[TreeFact]]] = None) -> Optional[Candidate]:
+                name: str, segment_facts: Optional[Dict[str, List[TreeFact]]] = None,
+                named: Optional[Dict[str, str]] = None) -> Optional[Candidate]:
     """The lines added up, less the finance-lease liability a line includes when the filing tags it apart; a line
-    printed only by segment counts as the sum of its segments."""
+    printed only by segment counts as the sum of its segments. `named`: the line the filing gives for each lease part
+    (`_named_lease_lines`); empty, the leases are taken out of the lines whose tag says that they include them."""
     role = _role(tree, BS)
     lines = outermost(role, lines)
     if not lines:
@@ -1033,7 +1055,14 @@ def _lease_free(tree: FilingTree, lines: List[Line], all_lease_lines: int, curre
     value = sum(f.value for f in facts)
     notes = [f"{local(line.concept)} printed only by segment: the segments added up" for line in lines
              if line.concept in segment_facts]
-    for line in lines:
+    for line in lines if named else ():
+        for lease in (_single(tree, part, period) for part, at in named.items() if at == local(line.concept)):
+            value -= lease.value
+            facts.append(lease)
+            signs.append(-1.0)
+            notes.append(f"{local(line.concept)} less the finance leases the filing says are in it "
+                         f"({local(lease.concept)})")
+    for line in lines if not named else ():
         if not has_words(line.concept, LEASE_WORDS):
             continue
         whole = all_lease_lines == 1 or has_words(line.concept, ("IncludingCurrentMaturities",))
@@ -1072,8 +1101,7 @@ def _check_leases(tree: FilingTree, found: List[Candidate], period: str) -> str:
     removed = [f for c in found for f in c.facts if has_words(f.concept, ("FinanceLeaseLiability",))]
     if not removed:
         return ""
-    parts = [_single(tree, concept, period) for concept in ("FinanceLeaseLiabilityCurrent",
-                                                            "FinanceLeaseLiabilityNoncurrent")]
+    parts = [_single(tree, concept, period) for concept in LEASE_PARTS]
     whole = _single(tree, "FinanceLeaseLiability", period)
     if whole is not None and all(p is not None for p in parts):
         if abs(whole.value - sum(p.value for p in parts)) > tolerance([whole.decimals] + [p.decimals for p in parts]):
@@ -1114,8 +1142,9 @@ def _debt(tree: FilingTree, period: str) -> Tuple[Optional[Candidate], Optional[
     current = [line for line in printed if _is_current(role, line, has_current)]
     noncurrent = [line for line in printed if line not in current]
     lease_lines = sum(has_words(line.concept, LEASE_WORDS) for line in outermost(role, printed))
-    short = _lease_free(tree, current, lease_lines, True, period, "short_term_debt", segment_facts)
-    long = _lease_free(tree, noncurrent, lease_lines, False, period, "long_term_debt", segment_facts)
+    named = _named_lease_lines(tree, outermost(role, current) + outermost(role, noncurrent), period)
+    short = _lease_free(tree, current, lease_lines, True, period, "short_term_debt", segment_facts, named)
+    long = _lease_free(tree, noncurrent, lease_lines, False, period, "long_term_debt", segment_facts, named)
     lease_note = _check_leases(tree, [c for c in (short, long) if c is not None], period)
     if lease_note:
         short, long = (_with_note(c, lease_note) for c in (short, long))

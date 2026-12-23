@@ -38,7 +38,8 @@ Row = Tuple  # (concept, value[, options dict]); options: parent, unit, decimals
 def make_tree(statements: Dict[str, Sequence[Row]], calcs: Iterable[Tuple[str, str, float]] = (),
               notes: Dict[str, Sequence[Row]] = None, extra_facts: Iterable[TreeFact] = (),
               chunk_markdown: Dict[str, str] = None, period_end: str = PERIOD_END,
-              footnotes: Dict[str, Dict[str, str]] = None) -> FilingTree:
+              footnotes: Dict[str, Dict[str, str]] = None,
+              named_lines: Dict[Tuple[str, str], Tuple[str, ...]] = None) -> FilingTree:
     """`statements`: kind -> rows printed in order under one abstract root (an option `parent` nests a row).
     `calcs`: (parent, child, weight) for the statement roles (matched to the role by shared concepts).
     `notes`: role name -> rows (facts outside the statement chunks). Values are in millions."""
@@ -68,7 +69,7 @@ def make_tree(statements: Dict[str, Sequence[Row]], calcs: Iterable[Tuple[str, s
     calc_role = "http://exco.com/role/calculation"
     for order, (parent, child, weight) in enumerate(calcs, start=1):
         arcs.append(TreeArc("calculation", calc_role, _concept(parent), _concept(child), float(order), weight, None))
-    return build_tree(facts, arcs, chunks, period_end, footnotes=footnotes)
+    return build_tree(facts, arcs, chunks, period_end, footnotes=footnotes, named_lines=named_lines)
 
 
 SHARES = {"unit": "xbrli:shares"}

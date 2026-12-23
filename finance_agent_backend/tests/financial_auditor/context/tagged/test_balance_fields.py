@@ -5,7 +5,7 @@ import unittest
 
 from app.agents.specialized.financial_auditor.context.tagged.resolve import Status, resolve_filing
 from app.agents.specialized.financial_auditor.context.tagged.roles import Source, candidates
-from tests.financial_auditor.context.tagged.trees import M, PERIOD_END, make_tree
+from tests.financial_auditor.context.tagged.trees import M, PERIOD_END, PRIOR_END, make_tree
 
 BS = "balance_sheet"
 INSTANT = {"duration": False}
@@ -29,7 +29,7 @@ def balance_sheet(current_assets=(("CashAndCashEquivalentsAtCarryingValue", 200.
                   current_liabilities=(("AccountsPayableCurrent", 150.0),), other_liabilities=(),
                   equity=(("CommonStockValue", 100.0), ("RetainedEarningsAccumulatedDeficit", 400.0)),
                   minority=None, redeemable=None, parent_line=True, notes=None, extra_calcs=(), classified=True,
-                  members=None):
+                  members=None, named_lines=None):
     """A balance sheet whose totals add up (a balancing other-assets line closes it)."""
     current_assets, other_assets = list(current_assets), list(other_assets)
     current_liabilities, other_liabilities = list(current_liabilities), list(other_liabilities)
@@ -79,7 +79,7 @@ def balance_sheet(current_assets=(("CashAndCashEquivalentsAtCarryingValue", 200.
         calcs.append(("LiabilitiesAndStockholdersEquity", "RedeemableNoncontrollingInterestEquityCarryingAmount", 1.0))
     if members:
         rows += [(concept, None, {"members": by_member}) for concept, by_member in members.items()]
-    return make_tree({BS: rows}, calcs + list(extra_calcs), notes=notes)
+    return make_tree({BS: rows}, calcs + list(extra_calcs), notes=notes, named_lines=named_lines)
 
 
 def values(tree, field):
@@ -572,6 +572,61 @@ class DebtTests(unittest.TestCase):
                              equity=[("CommonStockValue", 100.0), ("exco:ReserveForEsopDebtRetirement", -40.0),
                                      ("RetainedEarningsAccumulatedDeficit", 440.0)])
         self.assertEqual(values(tree, "long_term_debt"), [800.0])
+
+
+class NamedLeaseLineTests(unittest.TestCase):
+    """The filing says which balance-sheet line holds each part of its finance leases. Printed: short-term debt 100,
+    long-term debt with leases 900; leases 30 within a year and 40 after it."""
+
+    CURRENT, REST = "FinanceLeaseLiabilityCurrent", "FinanceLeaseLiabilityNoncurrent"
+    LONG = "LongTermDebtAndCapitalLeaseObligations"
+
+    def debt(self, current=None, rest=None, parts=((CURRENT, 30.0), (REST, 40.0)), short="ShortTermBorrowings"):
+        named = {(part, PERIOD_END): lines for part, lines in ((self.CURRENT, current), (self.REST, rest)) if lines}
+        tree = balance_sheet(current_liabilities=[(short, 100.0), ("AccruedLiabilitiesCurrent", 150.0)],
+                             other_liabilities=[(self.LONG, 900.0)], named_lines=named,
+                             notes={"LeaseNote": note(*parts, ("FinanceLeaseLiability", 70.0))})
+        return tree, values(tree, "short_term_debt") + values(tree, "long_term_debt")
+
+    def test_each_part_leaves_the_line_that_holds_it(self):
+        tree, debt = self.debt(("ShortTermBorrowings",), (self.LONG,))
+        self.assertEqual(debt, [70.0, 860.0])
+        (short,) = candidates(tree, "short_term_debt", PERIOD_END)
+        self.assertEqual([(sign, fact.value / M) for sign, fact in short.parts], [(1, 100.0), (-1, 30.0)])
+        self.assertIn("the filing says", short.reason)
+
+    def test_a_part_in_a_line_that_is_not_debt_is_not_taken_out(self):
+        self.assertEqual(self.debt(("AccruedLiabilitiesCurrent",), (self.LONG,))[1], [100.0, 860.0])
+
+    def test_both_parts_in_one_line_leave_it(self):
+        self.assertEqual(self.debt((self.LONG,), (self.LONG,))[1], [100.0, 830.0])
+
+    def test_a_company_made_line_is_found_by_its_name(self):
+        self.assertEqual(self.debt(("ShortTermDebtAndLoans",), (self.LONG,), short="exco:ShortTermDebtAndLoans")[1],
+                         [70.0, 860.0])
+
+    def test_an_unclear_name_keeps_the_whole_lease_in_the_line_whose_tag_includes_leases(self):
+        for current, rest in ((None, None), (None, (self.LONG,)), (("ShortTermBorrowings",), None),
+                              (("ShortTermBorrowings", "AccruedLiabilitiesCurrent"), (self.LONG,)),  # two lines
+                              (("LiabilitiesCurrent",), (self.LONG,)),  # a total
+                              (("OtherLiabilitiesCurrent",), (self.LONG,))):  # a line the balance sheet does not print
+            self.assertEqual(self.debt(current, rest)[1], [100.0, 830.0], (current, rest))
+
+    def test_a_part_with_no_amount_keeps_todays_reading(self):
+        self.assertEqual(self.debt(("ShortTermBorrowings",), (self.LONG,), parts=((self.REST, 40.0),))[1],
+                         [100.0, 830.0])
+
+    def test_each_year_uses_its_own_name_and_amounts(self):
+        now, before = PERIOD_END, PRIOR_END
+        both = lambda a, b: {now: a, before: b}
+        tree = make_tree({BS: [("ShortTermBorrowings", both(100, 80)), ("AccountsPayableCurrent", both(150, 150)),
+                               ("LiabilitiesCurrent", both(250, 230)), (self.LONG, both(900, 700))]},
+                         notes={"LeaseNote": [(self.CURRENT, both(30, 20), INSTANT), (self.REST, both(40, 10), INSTANT),
+                                              ("FinanceLeaseLiability", both(70, 30), INSTANT)]},
+                         named_lines={(self.CURRENT, now): ("ShortTermBorrowings",), (self.REST, now): (self.LONG,)})
+        read = lambda period: [candidates(tree, field, period)[0].value / M
+                               for field in ("short_term_debt", "long_term_debt")]
+        self.assertEqual((read(now), read(before)), ([70, 860], [80, 670]))
 
 
 class MarketableSecuritiesTests(unittest.TestCase):
