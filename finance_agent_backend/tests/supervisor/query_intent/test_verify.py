@@ -11,6 +11,7 @@ from app.agents.specialized.supervisor.modules.query_intent import (
     QueryType,
     ReportType,
     SupervisorExtraction,
+    resume_pending_request,
     verify_query_intent,
 )
 
@@ -40,6 +41,18 @@ class TestVerifyQueryIntent(unittest.TestCase):
     def test_a_question_with_the_users_own_input_is_a_new_valuation(self):
         self.assertEqual(_intent(kind="company_question", sets_valuation_input=True),
                          ("new_analysis", "dcf_valuation_only", True))
+
+    def test_a_bare_company_reply_resumes_the_report_asked_for_before(self):
+        whole = verify_query_intent(SupervisorExtraction(kind="new_analysis", topic="whole_company"))
+        for message, pending, expected in (
+            ("Apple", "dcf_valuation_only", "dcf_valuation_only"),
+            ("Apple", None, "full_10k_report"),
+            ("full report Apple", "dcf_valuation_only", "full_10k_report"),
+            ("tell me about Apple and its rivals", "dcf_valuation_only", "full_10k_report"),
+        ):
+            self.assertEqual(resume_pending_request(whole, message, pending).report_type, expected, message)
+        risks = verify_query_intent(SupervisorExtraction(kind="new_analysis", topic="risks"))
+        self.assertEqual(resume_pending_request(risks, "Apple risks", "dcf_valuation_only"), risks)
 
     def test_setting_an_input_without_a_topic_is_a_valuation(self):
         self.assertEqual(_intent(kind="new_analysis", sets_valuation_input=True)[1], "dcf_valuation_only")

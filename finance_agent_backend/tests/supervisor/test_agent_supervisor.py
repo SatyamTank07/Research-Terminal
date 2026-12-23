@@ -275,6 +275,12 @@ class TestSupervisorSessionContinuity(unittest.TestCase):
         self.assertEqual(plan.query_type, "conversational")
         self.assertEqual(plan.conversational_response, CLARIFY_ENTITY_MESSAGE)
 
+        self.assertEqual(plan.updated_session_state["pending_report_type"], "dcf_valuation_only")
+        resumed = self._route("Apple", SupervisorExtraction(kind="new_analysis", topic="whole_company",
+                                                            extracted_ticker="AAPL"), plan.updated_session_state)
+        self.assertEqual(resumed.query_type, "dcf_valuation_only")
+        self.assertNotIn("pending_report_type", resumed.updated_session_state)
+
     def test_unknown_ticker_reply_lists_ingested_catalog(self):
         plan = self._route("Analyze ZZZZ", SupervisorExtraction(kind="new_analysis", topic="whole_company", extracted_ticker="ZZZZ"))
         self.assertEqual(plan.query_type, "conversational")

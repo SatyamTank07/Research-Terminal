@@ -36,6 +36,21 @@ COMPARISON_REPLY = (
 )
 
 
+MAX_COMPANY_REPLY_WORDS = 3
+_REPORT_WORDS = frozenset({"report", "full", "analyze", "analyse", "analysis", "everything"})
+
+
+def resume_pending_request(intent: QueryIntent, message: str, pending: Optional[str]) -> QueryIntent:
+    """The report asked for before we asked "which company?", when this message only supplies the company.
+
+    "Apple" on its own reads as a request for everything about Apple, although the user already said "run a DCF"."""
+    words = message.lower().split()
+    if (pending not in TOPIC_REPORT.values() or intent.report_type != BROAD_REPORT or len(words) > MAX_COMPANY_REPLY_WORDS
+            or _REPORT_WORDS & {word.strip(".,!?") for word in words}):
+        return intent
+    return QueryIntent(kind="new_analysis", report_type=pending, provenance="deterministic_rule", sets_inputs=True)
+
+
 def verify_query_intent(extraction: Optional[SupervisorExtraction], names_company: bool = False) -> QueryIntent:
     """Keeps a known kind and turns its topic into a report type.
 

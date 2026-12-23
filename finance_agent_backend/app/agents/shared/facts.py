@@ -11,10 +11,11 @@ This module only shapes and formats facts; each agent decides which facts it off
 import logging
 import math
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Callable, Dict, Hashable, Iterable, List, Literal, Mapping, Optional, Sequence, Tuple, Union
 
-from app.agents.shared.figures import contains_figure
+from app.agents.shared.figures import contains_figure, states_figure, without_figures_of
 from app.agents.shared.llm_call import parse_json_content
 from app.agents.shared.quotes import MIN_QUOTE_WORDS, match_quote
 
@@ -41,6 +42,8 @@ class Fact:
     unit: Unit
     period: Optional[int] = None
     source: Optional[Hashable] = None  # where the figure comes from, for its citation; None = computed, no source
+    subject: Optional[str] = None  # the segment or product the figure belongs to; None = the whole company
+    since: Optional[int] = None  # a change: the year it is measured from
 
 
 @dataclass(frozen=True)
@@ -90,11 +93,12 @@ class FactList:
 
     def add(
         self, fact_id: str, label: str, value: Optional[float], unit: Unit,
-        period: Optional[int] = None, source: Optional[Hashable] = None,
+        period: Optional[int] = None, source: Optional[Hashable] = None, subject: Optional[str] = None,
+        since: Optional[int] = None,
     ) -> None:
         if value is None or isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
             return
-        self._put(Fact(fact_id, label, float(value), unit, period, source))
+        self._put(Fact(fact_id, label, float(value), unit, period, source, subject, since))
 
     def add_words(
         self, fact_id: str, label: str, text: Optional[str], source: Optional[Hashable] = None, marker_only: bool = False,
@@ -104,9 +108,9 @@ class FactList:
 
     def add_period(
         self, line: str, label: str, fiscal_year: int, value: Optional[float], unit: Unit,
-        source: Optional[Hashable] = None,
+        source: Optional[Hashable] = None, subject: Optional[str] = None,
     ) -> None:
-        self.add(period_id(line, fiscal_year), f"{label}, FY{fiscal_year}", value, unit, fiscal_year, source)
+        self.add(period_id(line, fiscal_year), f"{label}, FY{fiscal_year}", value, unit, fiscal_year, source, subject)
 
     def add_change(self, line: str, label: str, fiscal_year: int, prior_year: int) -> None:
         """The change of `line` from `prior_year` to `fiscal_year`: bps for a percent line, % for any other line.
@@ -117,12 +121,12 @@ class FactList:
             return
         if now.unit == "pct":
             self.add(change_id(line, fiscal_year), f"{label}, change FY{prior_year} to FY{fiscal_year}",
-                     (now.value - before.value) * 100, "bps", fiscal_year)
+                     (now.value - before.value) * 100, "bps", fiscal_year, subject=now.subject, since=prior_year)
         elif before.value > 0:
             change = (now.value - before.value) / before.value * 100
             if abs(change) <= MAX_PERCENT_CHANGE:
                 self.add(change_id(line, fiscal_year), f"{label}, % change FY{prior_year} to FY{fiscal_year}",
-                         change, "pct", fiscal_year)
+                         change, "pct", fiscal_year, subject=now.subject, since=prior_year)
 
     def _put(self, fact: AnyFact) -> None:
         held = self._facts.get(fact.id)
@@ -221,8 +225,9 @@ def screen_and_fill(
     phrase matching one of `quote_sources`; then fills the slots. Bullets and line structure are kept. A bold label
     opening a removed sentence moves to the next kept one, and a connector ("However,") opening the sentence right
     after a removed one is dropped. With `grounded`, every sentence must also rest on a slot or on a matching
-    quoted phrase, and a quoted phrase of a few words must match a source even when it holds no figure: nothing the
-    model merely knows, and no invented quote, gets through."""
+    quoted phrase, a quoted phrase of a few words must match a source even when it holds no figure, and no figure may
+    stand under another line's name or year (`mislabelled`): nothing the model merely knows, no invented quote and no
+    real figure with a wrong label gets through. A number may be typed only when a quote cited in the sentence holds it."""
     if not text or not text.strip():
         return SlotResult("", "", 0)
     filled_lines: List[str] = []
@@ -279,10 +284,12 @@ REPAIR_INSTRUCTION = (
 
 GROUNDED_REPAIR_INSTRUCTION = (
     "These sentences were removed from your answer because nothing checked stands behind them: they typed a number or "
-    "a rating instead of its slot, named a slot that is not listed, quoted words the filing does not contain, or "
-    "carried no slot at all. Rewrite each one so that it contains the slot from FACTS it rests on, exactly as listed, "
+    "a rating instead of its slot, named a slot that is not listed, quoted words the filing does not contain, gave a "
+    "figure the name or year of another line, or carried no slot at all. Rewrite each one so that it contains the slot from FACTS it rests on, exactly as listed, "
     "e.g. {example}: a figure or a rating is replaced by its slot, and a statement about what the filing says is "
-    "followed by the slot of the quote that says it. Never type a number. If nothing in FACTS supports a sentence, "
+    "followed by the slot of the quote that says it. Replace a typed number only by the slot whose value is that same "
+    "number, never by another figure. A number copied from a quote may stay typed when that quote's slot follows it. "
+    "Name the segment or product a figure belongs to in the same sentence. If nothing in FACTS supports a sentence, "
     "return an empty string for it.\n"
     'Reply with ONLY this JSON object: {{"rewrites": ["sentence 1 rewritten", "sentence 2 rewritten", ...]}} with '
     "exactly {count} strings, in the same order."
@@ -327,6 +334,9 @@ def screen_fields(
     repaired: Dict[str, str] = {key: texts[key] or "" for key, _ in removed}
     for (key, sentence), rewrite in zip(removed, rewrites):
         new = rewrite.strip() if isinstance(rewrite, str) else ""
+        if _swaps_figure(sentence, new, facts):
+            logger.warning("Slot repair: a rewrite put another figure in place of the typed one; the sentence is dropped.")
+            continue
         repaired[key] = repaired[key].replace(sentence, new, 1)
     for key, text in repaired.items():
         text = clean(key, text) if clean is not None else text
@@ -334,6 +344,17 @@ def screen_fields(
         if second.text:
             results[key] = second
     return results
+
+
+def _swaps_figure(sentence: str, rewrite: str, facts: FactList) -> bool:
+    """True when the sentence typed a figure and its rewrite cites a new slot with a different value. A sentence that
+    named an unknown slot is not judged: its figure was never typed."""
+    before = {fact_id for _, fact_id, _ in SLOT.findall(sentence)}
+    typed = SLOT.sub(" ", sentence)
+    if not contains_figure(typed) or any(fact_id not in facts for fact_id in before):
+        return False
+    added = (facts.get(fact_id) for _, fact_id, _ in SLOT.findall(rewrite) if fact_id not in before)
+    return any(isinstance(fact, Fact) and not states_figure(typed, format_fact(fact)) for fact in added)
 
 
 def fill_slots(text: str, facts: FactList, after: Optional[Callable[[AnyFact], str]] = None) -> str:
@@ -388,7 +409,67 @@ def _sentence_passes(
             residual = residual.replace(match.group(0), " ")
         elif must_match:
             return False
-    return not contains_figure(residual) and (not grounded or has_support(sentence, facts, quote_sources))
+    if not grounded:
+        return not contains_figure(residual)
+    cited = [facts.get(fact_id) for _, fact_id, _ in SLOT.findall(sentence)]
+    printed = " ".join(fact.text for fact in cited if isinstance(fact, WordFact) and fact.marker_only)
+    return (not contains_figure(without_figures_of(residual, printed)) and not mislabelled(sentence, facts)
+            and has_support(sentence, facts, quote_sources))
+
+
+_YEAR = r"(?:FY\s?|fiscal\s+(?:year\s+)?)?((?:19|20)\d{2})\b"
+_FEW_WORDS = r"\s*(?:(?!(?:and|but|while|from|to|compared|versus|with)\b)[A-Za-z']+\s+){0,5}?"
+_YEAR_AFTER = re.compile(_FEW_WORDS + r"(?:in|for|during)\s+" + _YEAR, re.IGNORECASE)
+_SPAN_AFTER = re.compile(_FEW_WORDS + r"from\s+" + _YEAR + r"\s+to\s+" + _YEAR, re.IGNORECASE)
+_IN_YEAR = re.compile(r"\b(?:in|for|during)\s+" + _YEAR, re.IGNORECASE)
+_SPAN = re.compile(r"\bfrom\s+" + _YEAR + r"\s+to\s+" + _YEAR, re.IGNORECASE)
+_FILLER_WORDS = frozenset({"and", "the", "of", "other"})
+
+
+def mislabelled(sentence: str, facts: FactList) -> bool:
+    """True when a figure's slot sits in a sentence that says it is something else.
+
+    A segment's or product's figure needs that segment or product named in the same sentence. A year or a span of years
+    written right after a figure, or the only one written in a sentence with one figure, must be the figure's own.
+    Two lines that are both named can still be swapped; only a reader can see that."""
+    matches = [(m, facts.get(m.group(2))) for m in SLOT.finditer(sentence)]
+    figures = [(m, fact) for m, fact in matches if isinstance(fact, Fact)]
+    plain = SLOT.sub(" ", sentence)
+    named = name_words(plain)
+    if any(fact.subject and not _telling(fact.subject) <= named for _, fact in figures):
+        return True
+    dated = [(m, fact) for m, fact in figures if fact.period is not None]
+    for m, fact in dated:
+        after = sentence[m.end():]
+        span, year = _SPAN_AFTER.match(after), _YEAR_AFTER.match(after)
+        if span is not None and not _is_span(fact, span):
+            return True
+        if span is None and year is not None and int(year.group(1)) != fact.period:
+            return True
+    if len(dated) == 1:
+        fact, spans, years = dated[0][1], list(_SPAN.finditer(plain)), {int(y) for y in _IN_YEAR.findall(plain)}
+        if len(spans) == 1 and not _is_span(fact, spans[0]):
+            return True
+        if not spans and len(years) == 1 and years != {fact.period}:
+            return True
+    return False
+
+
+def _is_span(fact: Fact, span: re.Match) -> bool:
+    return int(span.group(2)) == fact.period and fact.since in (None, int(span.group(1)))
+
+
+def name_words(text: str) -> frozenset:
+    """Lower-case words without accents, a plural read as its singular, and no bare numbers (footnote marks)."""
+    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+    words = re.findall(r"[a-z0-9]+", plain)
+    return frozenset(w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w
+                     for w in words if not w.isdigit())
+
+
+def _telling(subject: str) -> frozenset:
+    words = name_words(subject)
+    return words - _FILLER_WORDS or words
 
 
 def quote_matches(phrase: str, sources: Sequence[str]) -> bool:
@@ -415,6 +496,8 @@ __all__ = [
     "format_fact",
     "format_value",
     "has_support",
+    "mislabelled",
+    "name_words",
     "render_repair_prompt",
     "screen_fields",
     "merge_facts",

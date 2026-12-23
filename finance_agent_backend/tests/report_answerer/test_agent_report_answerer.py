@@ -6,6 +6,7 @@ from datetime import date
 from unittest.mock import patch
 
 from app.agents.shared.citations import SourceChunk
+from app.agents.shared.facts import format_fact
 from app.agents.specialized.report_answerer import ReportAnswererAgent, ReportRecord
 from app.agents.specialized.report_answerer.context import build_context, likely_figures
 from tests.lead_synthesizer.report_fixtures import (
@@ -128,6 +129,25 @@ class TestScreened(AnswerCase):
         reply = self.ask({"answer": "The overall risk is severe."}, {"rewrites": ["The overall risk is {risk_profile}."]})
         self.assertEqual(reply.status, "answered")
         self.assertIn("The overall risk is High.", reply.content)
+
+    def test_a_listed_slot_replaces_its_typed_value(self):
+        shown = format_fact(build_context(_record()).figures.get("free_cash_flow_FY2024"))
+        reply = self.ask({"slots": ["free_cash_flow_FY2024"], "answer": f"Free cash flow was {shown}."})
+        self.assertEqual((reply.status, len(self.prompts)), ("answered", 1))
+        self.assertIn(shown, reply.content)
+        self.assertEqual(self.ask({"slots": [], "answer": f"Free cash flow was {shown}."}, {"rewrites": [""]}).status,
+                         "not_in_report")
+
+    def test_a_product_question_shows_the_lines_by_size(self):
+        record = _record()
+        likely = list(likely_figures("What is its best-selling product?", record, build_context(record).figures))
+        self.assertEqual((likely[0].id, likely[0].subject), ("segment_americas_revenue_FY2025", "Americas"))
+
+    def test_a_segment_figure_under_another_name_is_dropped(self):
+        wrong = "The best seller is the iPhone, which made {segment_americas_revenue_FY2025}."
+        self.assertEqual(self.ask({"answer": wrong}, {"rewrites": [wrong]}).status, "not_in_report")
+        right = "The Americas made {segment_americas_revenue_FY2025}."
+        self.assertEqual(self.ask({"answer": right}).status, "answered")
 
     def test_an_invented_quote_is_refused(self):
         reply = self.ask({"answer": 'The filing says "customers will never leave the ecosystem".'})

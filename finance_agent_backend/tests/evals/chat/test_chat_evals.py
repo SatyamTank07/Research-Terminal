@@ -56,6 +56,13 @@ class TestQuestionsAndGrades(unittest.TestCase):
         graded = self._grade("figure", "It was {free_cash_flow_FY2024}. Everyone loves the brand.")
         self.assertEqual(graded.bare_sentences, ("Everyone loves the brand.",))
 
+    def test_the_right_slot_under_a_wrong_name_or_year_is_wrong(self):
+        self.assertEqual(self._grade("figure", "In FY2025 free cash flow was {free_cash_flow_FY2024}.").verdict, "wrong")
+        slot = next(iter(self.questions["segment"].needs[0]))
+        self.assertEqual(self._grade("segment", f"The retail unit made {{{slot}}}.").verdict, "wrong")
+        self.assertEqual(self._grade("segment", f"International made {{{slot}}}.").verdict, "right")
+        self.assertEqual(len(self._grade("figure", "Debt was {free_cash_flow_FY2024}.").odd_labels), 1)
+
     def test_verdicts_are_counted(self):
         grades = [self._grade("ceo_pay", status="failed"), self._grade("figure", "It was {free_cash_flow_FY2024}.")]
         self.assertEqual(count_verdicts(grades), {"right": 1, "partial": 0, "missed": 0, "wrong": 0, "failed": 1})

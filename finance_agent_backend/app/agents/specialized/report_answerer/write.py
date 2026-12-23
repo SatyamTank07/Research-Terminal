@@ -1,14 +1,15 @@
 """The answer's write step: one model call answers in fact slots, code screens it, and one repair call at most.
 
-Every sentence must rest on a slot or a filing quote. One that does not, or that types a figure, goes back once to be
-rewritten and is then dropped. When nothing is left, the report does not hold the answer.
+Every sentence must rest on a slot or a filing quote. One that does not, that types a figure, or that gives a figure
+another line's name or year, goes back once to be rewritten and is then dropped. When nothing is left, the report does not hold the answer.
 """
 
 import logging
+import re
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Optional, Sequence
 
-from app.agents.shared.facts import render_fact_block, screen_fields
+from app.agents.shared.facts import Fact, FactList, format_fact, render_fact_block, screen_fields
 from app.agents.shared.figures import contains_figure
 from app.agents.shared.llm_call import parse_json_content
 from app.agents.shared.prompts import render_prompt
@@ -60,6 +61,7 @@ def write_answer(
     raw, missing = strip_layout(reply["answer"]), _short_phrase(reply.get("missing"))
     if not raw:
         return DraftAnswer("not_in_report", missing=missing)
+    raw = _use_declared_slots(raw, reply.get("slots"), context.figures)
     result = screen_fields(
         {"answer": raw}, context.facts, context.quote_texts, repair=complete,
         clean=lambda _, text: strip_layout(text), grounded=True,
@@ -69,6 +71,22 @@ def write_answer(
     if not result.template:
         return DraftAnswer("not_in_report", missing=missing, unsupported=not missing)
     return DraftAnswer("answered", template=result.template, missing=missing, dropped=result.dropped)
+
+
+def _use_declared_slots(text: str, declared: Any, figures: FactList) -> str:
+    """Puts the slot back where the model listed it in "slots" but then typed its value ("$3.6B"). Only an exact copy
+    of the value counts, and only when no other listed slot shows the same one. Quoted phrases are left alone."""
+    by_value: Dict[str, set] = {}
+    for fact_id in declared if isinstance(declared, list) else []:
+        fact = figures.get(str(fact_id).strip("{}"))
+        if isinstance(fact, Fact):
+            by_value.setdefault(format_fact(fact), set()).add(fact.id)
+    slots = {value: f"{{{next(iter(ids))}}}" for value, ids in by_value.items() if len(ids) == 1}
+    if not slots:
+        return text
+    values = "|".join(re.escape(value) for value in sorted(slots, key=len, reverse=True))
+    pattern = re.compile(r"\"[^\"]*\"|“[^”]*”|(?<![\w.,$+-])(" + values + r")(?![\w%]|[.,]\d)")
+    return pattern.sub(lambda m: slots[m.group(1)] if m.group(1) else m.group(0), text)
 
 
 def _short_phrase(value: Any) -> str:

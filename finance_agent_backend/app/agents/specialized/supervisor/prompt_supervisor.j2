@@ -16,8 +16,8 @@ A question is not a request to run a report, even when a report would hold the a
 <topics>
 Choose `topic` from what the message is about, for every message that is about a company:
 
-- `financials`: revenue, profit, margins, cash flow, balance sheet, debt, returns, tax, share count, buybacks, dividends, accounting red flags.
-- `business`: what the company sells, its products and segments and what each earns, customers, competition, pricing power, moat.
+- `financials`: figures of the company as a whole: revenue, profit, margins, cash flow, balance sheet, debt, returns, tax, share count, buybacks, dividends, accounting red flags.
+- `business`: what the company sells, customers, competition, pricing power, moat, and every figure of one product, service, region or segment ("How much of its revenue comes from advertising?", "Is the cloud unit profitable?").
 - `risks`: risks, threats, lawsuits, regulation, what changed in the risk disclosures.
 - `valuation`: fair value, whether the stock is over- or undervalued, WACC, beta, terminal growth, the forecast, scenarios, what the market price implies. Setting one of these inputs is `valuation` too.
 - `whole_company`: the company in general ("Analyze Apple", "Is it a good company?").
@@ -26,7 +26,7 @@ Choose `topic` from what the message is about, for every message that is about a
 A follow-up that only supplies a company or an input keeps the topic of the request it completes.
 </topics>
 
-{% if active_session %}
+{% if active_session and active_session.active_ticker %}
 <active_session_state>
 The conversation is currently about:
 - Active Ticker: {{ active_session.active_ticker }}
@@ -36,7 +36,7 @@ The conversation is currently about:
 {% if active_session.active_fiscal_year %}
 - Active Fiscal Year: {{ active_session.active_fiscal_year }}
 {% endif %}
-"It", "its" and "the company" mean this company unless the message names another one.
+"It", "its", "the company", "the stock" and "the shares" mean this company unless the message names another one, so a question about them is a `company_question`, also when no report could answer it ("How has the stock done this year?").
 </active_session_state>
 {% endif %}
 

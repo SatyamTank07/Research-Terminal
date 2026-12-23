@@ -47,10 +47,11 @@ from app.agents.specialized.supervisor.modules.query_intent import (
     UNCLEAR_REPLY,
     QueryIntent,
     SupervisorExtraction,
+    resume_pending_request,
     verify_query_intent,
 )
 from app.agents.specialized.supervisor.modules.saved_report import holds_year, rank_saved_runs
-from app.agents.specialized.supervisor.modules.session_continuity import SessionFiling, remember_turn
+from app.agents.specialized.supervisor.modules.session_continuity import PENDING_REPORT, SessionFiling, remember_turn
 from app.agents.specialized.supervisor.modules.valuation_parameters import (
     SESSION_KEY,
     ValuationOverrides,
@@ -144,6 +145,7 @@ class SupervisorAgent:
             logger.warning(f"LLM supervisor extraction failed ({e})")
         extracted_ticker = extraction.extracted_ticker if extraction else None
         intent = verify_query_intent(extraction, message_names_company(user_query, extracted_ticker, session))
+        intent = resume_pending_request(intent, user_query, session.get(PENDING_REPORT))
         if not intent.sets_inputs:
             overrides = ValuationOverrides()  # "why is the WACC 9%?" asks about a value; it does not set one
 
@@ -162,7 +164,8 @@ class SupervisorAgent:
         session_ticker = (session.get("active_ticker") or "").upper() or None
         company = resolve_company(ticker, extracted_ticker, session_ticker)
         if company is None:
-            return _reply_in_chat(session, overrides, CLARIFY_ENTITY_MESSAGE, "deterministic_rule")
+            return _reply_in_chat(session, overrides, CLARIFY_ENTITY_MESSAGE, "deterministic_rule",
+                                  pending_report=intent.report_type if intent.kind == "new_analysis" else None)
 
         requested = resolve_requested_year(
             fiscal_year, extraction.extracted_year, user_query, company.ticker, session,
@@ -209,6 +212,7 @@ class SupervisorAgent:
 
 def _reply_in_chat(
     session: Dict[str, Any], overrides: ValuationOverrides, reply: str, provenance: str,
+    pending_report: Optional[str] = None,
 ) -> RoutingPlan:
     """A direct reply keeps the research context; inputs the user set now are remembered for the next run.
 
@@ -216,7 +220,7 @@ def _reply_in_chat(
     """
     parameters = resolve_valuation_parameters(overrides, session.get(SESSION_KEY), session.get("active_ticker"))
     return assemble_conversational_plan(
-        remember_turn(session, parameters.overrides), reply, provenance, overrides.notes,
+        remember_turn(session, parameters.overrides, pending_report=pending_report), reply, provenance, overrides.notes,
     )
 
 

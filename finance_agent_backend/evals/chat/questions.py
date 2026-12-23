@@ -1,20 +1,21 @@
 """The question templates, asked about every report, and how an answer is graded.
 
 The answer is written in slots, so code can see which row and year it used: a right-looking figure from the wrong year
-is wrong. What code cannot judge is a sentence that carries no slot and no quote; those are listed to be read.
+is wrong, and so is a figure in a sentence that names another line or year. What code cannot judge is a sentence that carries no slot and no quote; those are listed to be read,
+and so is every figure whose sentence shares no word with the figure's own label.
 """
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Dict, FrozenSet, Iterable, List, Literal, Optional, Sequence, Tuple
 
-from app.agents.shared.facts import SLOT, Fact, FactList, has_support
+from app.agents.shared.facts import SLOT, Fact, FactList, has_support, mislabelled, name_words
 from app.agents.specialized.report_answerer import ReportRecord
 from app.agents.specialized.report_answerer.context import AnswerContext
 from app.agents.specialized.report_answerer.write import DraftAnswer
 
 Verdict = Literal["right", "partial", "missed", "wrong", "failed"]
-SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
+SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z*\"“(\[{])|\n+")
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,7 @@ class Grade:
     verdict: Verdict
     detail: str = ""
     bare_sentences: Tuple[str, ...] = field(default=())  # no slot and no filing quote behind them
+    odd_labels: Tuple[str, ...] = field(default=())  # "label | sentence": the figure may stand under a wrong name
 
 
 def _group(facts: FactList, *ids: str, prefix: Optional[str] = None) -> FrozenSet[str]:
@@ -97,6 +99,28 @@ def questions_for(record: ReportRecord, context: AnswerContext) -> List[Question
 
 
 def grade(question: Question, draft: DraftAnswer, context: AnswerContext) -> Grade:
+    """The verdict by slot; a figure under another line's name or year makes any answer wrong."""
+    graded = _grade_slots(question, draft, context)
+    if draft.status != "answered":
+        return graded
+    sentences = [s.strip() for s in SENTENCE.split(draft.template) if s.strip()]
+    odd = tuple(f"{fact.label} | {s}" for s in sentences for fact in _figures_in(s, context.facts)
+                if not (name_words(fact.label) - _LABEL_FILLER) & name_words(SLOT.sub(" ", s)))
+    wrong = [s for s in sentences if mislabelled(s, context.facts)]
+    if wrong:
+        return replace(graded, verdict="wrong", detail=f"a figure under a wrong name or year: {wrong[0]}", odd_labels=odd)
+    return replace(graded, odd_labels=odd)
+
+
+_LABEL_FILLER = frozenset({"change", "to", "of", "share", "total", "in", "the", "and", "per", "line", "segment"})
+
+
+def _figures_in(sentence: str, facts: FactList) -> List[Fact]:
+    found = (facts.get(fact_id) for _, fact_id, _ in SLOT.findall(sentence))
+    return [fact for fact in found if isinstance(fact, Fact)]
+
+
+def _grade_slots(question: Question, draft: DraftAnswer, context: AnswerContext) -> Grade:
     if draft.status == "failed":
         return Grade(question, "failed", "the model call failed")
     used = {fact_id for _, fact_id, _ in SLOT.findall(draft.template)}

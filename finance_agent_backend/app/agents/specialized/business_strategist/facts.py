@@ -48,12 +48,13 @@ def _add_segments(facts: FactList, figures: List[SegmentFigure]) -> None:
         measure = measure[:1].lower() + measure[1:]
         source = ("chunks", (f.source_chunk_id,), SEGMENT_SOURCE)
         if f.reportable or f.revenue:  # an unallocated line with no revenue has only a cost to state
-            _add_revenue(facts, line, name, f, source)
-        facts.add_period(f"{line}_profit", f"{name} {measure}", year, f.segment_profit, "usd_m", source)
+            _add_revenue(facts, line, name, f, source, f.segment_name)
+        facts.add_period(f"{line}_profit", f"{name} {measure}", year, f.segment_profit, "usd_m", source,
+                         f.segment_name)
         facts.add_period(f"{line}_margin", f"{name} margin ({measure} / segment revenue)", year,
-                         f.profit_margin_pct, "pct", source)
+                         f.profit_margin_pct, "pct", source, f.segment_name)
         facts.add_period(f"{line}_profit_share", f"{name} share of the segments' total {measure}", year,
-                         f.profit_share_pct, "pct", source)
+                         f.profit_share_pct, "pct", source, f.segment_name)
     for f in figures:
         line = f"segment_{names[(f.segment_name, None)]}"
         facts.add_change(f"{line}_profit", f"{f.segment_name} segment profit", f.fiscal_year, f.fiscal_year - 1)
@@ -65,15 +66,18 @@ def _add_revenue_lines(facts: FactList, figures: List[RevenueLineFigure]) -> Non
     for f in figures:
         name = f"{f.name} revenue line" + (f" (part of {f.parent})" if f.parent else "")
         _add_revenue(facts, f"revenue_line_{names[(f.name, f.parent)]}", name, f,
-                     ("chunks", (f.source_chunk_id,), REVENUE_LINE_SOURCE))
+                     ("chunks", (f.source_chunk_id,), REVENUE_LINE_SOURCE), f.name)
 
 
-def _add_revenue(facts: FactList, line: str, name: str, f: SegmentFigure | RevenueLineFigure, source: Tuple) -> None:
+def _add_revenue(
+    facts: FactList, line: str, name: str, f: SegmentFigure | RevenueLineFigure, source: Tuple, subject: str,
+) -> None:
     year = f.fiscal_year
-    facts.add_period(f"{line}_revenue", f"{name}, revenue", year, f.revenue, "usd_m", source)
-    facts.add_period(f"{line}_revenue_share", f"{name}, share of total revenue", year, f.revenue_share_pct, "pct", source)
+    facts.add_period(f"{line}_revenue", f"{name}, revenue", year, f.revenue, "usd_m", source, subject)
+    facts.add_period(f"{line}_revenue_share", f"{name}, share of total revenue", year, f.revenue_share_pct, "pct", source,
+                     subject)
     facts.add(change_id(f"{line}_revenue", year), f"{name}, revenue % change FY{year - 1} to FY{year}",
-              f.revenue_growth_pct, "pct", year, source)
+              f.revenue_growth_pct, "pct", year, source, subject, year - 1)
 
 
 def _name_ids(rows: Iterable[Row]) -> Dict[Row, str]:

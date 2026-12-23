@@ -66,6 +66,8 @@ def _prose(record: ReportRecord) -> Dict[str, str]:
 
 
 MAX_LIKELY_FIGURES = 25
+MAX_LINES_SHOWN = 10
+_LINE_WORDS = frozenset({"product", "service", "segment", "division", "brand", "business"})
 _WORD = re.compile(r"[a-z]+|\d{4}")
 _COMMON_WORDS = frozenset(
     "a an and are as at be by did do does for from had has have how in is it its many much of on or s so than that the "
@@ -78,7 +80,8 @@ def likely_figures(question: str, record: ReportRecord, figures: FactList) -> Fa
 
     A full report offers hundreds of lines and a model overlooks the one asked for; these are repeated beside the
     question. A word few labels use counts more than a common one. The years the question names, else the report's own,
-    break ties between the years of one line. Every other figure stays in the full list.
+    break ties between the years of one line. A question about products or segments, which rarely names one, gets the
+    largest revenue lines and segments of the report's year first. Every other figure stays in the full list.
     """
     asked = _words(question) - _words(f"{record.company_name} {record.ticker}")
     years = {word for word in asked if word.isdigit()} or {str(record.fiscal_year)}
@@ -91,7 +94,10 @@ def likely_figures(question: str, record: ReportRecord, figures: FactList) -> Fa
             extra_words = len([word for word in words - asked if not word.isdigit()])
             scored.append((-score, not years & words, extra_words, fact))
     scored.sort(key=lambda row: row[:3])
-    return FactList(fact for *_, fact in scored[:MAX_LIKELY_FIGURES])
+    lines = [fact for fact in figures if fact.subject and fact.unit == "usd_m" and fact.period == record.fiscal_year
+             and fact.id.endswith(f"_revenue_FY{record.fiscal_year}")] if asked & _LINE_WORDS else []
+    lines = sorted(lines, key=lambda fact: -fact.value)[:MAX_LINES_SHOWN]
+    return FactList([*lines, *(fact for *_, fact in scored)][:MAX_LIKELY_FIGURES])
 
 
 def _words(text: str) -> set:

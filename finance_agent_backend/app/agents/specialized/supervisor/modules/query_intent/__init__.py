@@ -15,6 +15,7 @@ from app.agents.specialized.supervisor.modules.query_intent.verify import (
     NOT_COVERED_REPLY,
     TOPIC_REPORT,
     UNCLEAR_REPLY,
+    resume_pending_request,
     verify_query_intent,
 )
 
@@ -31,5 +32,6 @@ __all__ = [
     "TOPIC_REPORT",
     "Topic",
     "UNCLEAR_REPLY",
+    "resume_pending_request",
     "verify_query_intent",
 ]

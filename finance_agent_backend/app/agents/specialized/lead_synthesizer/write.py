@@ -105,7 +105,7 @@ def run_facts(
     facts = FactList()
     for fact in (f for facts_of_agent in lists for f in facts_of_agent):
         try:
-            facts.add(fact.id, fact.label, fact.value, fact.unit, fact.period, fact.source)
+            facts.add(fact.id, fact.label, fact.value, fact.unit, fact.period, fact.source, fact.subject, fact.since)
         except ValueError as e:
             logger.error(f"Synthesis facts: {e}; the first value is kept.")
     return facts

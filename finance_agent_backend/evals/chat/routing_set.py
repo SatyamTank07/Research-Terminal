@@ -5,7 +5,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from app.agents.specialized.supervisor import SupervisorExtraction
 from app.agents.specialized.supervisor.modules.company_resolution import message_names_company, resolve_company
-from app.agents.specialized.supervisor.modules.query_intent import verify_query_intent
+from app.agents.specialized.supervisor.modules.query_intent import resume_pending_request, verify_query_intent
+from app.agents.specialized.supervisor.modules.session_continuity import PENDING_REPORT
 
 AAPL_CHAT: Dict[str, Any] = {
     "active_ticker": "AAPL", "active_company": "Apple Inc.", "active_fiscal_year": 2025,
@@ -43,11 +44,12 @@ ROUTING_CASES: Tuple[RoutingCase, ...] = (
     RoutingCase("Is Microsoft a good company?", "company_question", (FULL,), "MSFT"),
     RoutingCase("How much does Walmart's CEO earn?", "company_question", (), "WMT"),
     RoutingCase("What did the stock do last week?", "company_question", (), "AAPL", session=AAPL_CHAT),
+    RoutingCase("How did Nvidia's stock react to its latest earnings?", "company_question", (), "NVDA"),
     RoutingCase("Analyze Coca-Cola", "new_analysis", (FULL,), "KO", True),
     RoutingCase("Run a DCF on Tesla", "new_analysis", (DCF,), "TSLA", True, session=AAPL_CHAT),
     RoutingCase("Audit Pfizer's financial statements", "new_analysis", (AUDIT,), "PFE", True),
     RoutingCase("Now show me the risk factors", "new_analysis", (RISK,), "AAPL", True, session=AAPL_CHAT),
-    RoutingCase("Apple", "new_analysis", (DCF,), "AAPL", True, earlier=WACC_FIRST),
+    RoutingCase("Apple", "new_analysis", (DCF,), "AAPL", True, session={PENDING_REPORT: DCF}, earlier=WACC_FIRST),
     RoutingCase("What is a discounted cash flow valuation?", "general_question", session=AAPL_CHAT),
     RoutingCase("How is WACC calculated?", "general_question"),
     RoutingCase("Explain that more simply", "general_question", earlier=("What is free cash flow?", "Cash left after capex.")),
@@ -65,6 +67,7 @@ def routing_errors(case: RoutingCase, extraction: SupervisorExtraction) -> List[
     """What differs after the code's own checks, which is what the user would get."""
     session = case.session or {}
     intent = verify_query_intent(extraction, message_names_company(case.text, extraction.extracted_ticker, session))
+    intent = resume_pending_request(intent, case.text, session.get(PENDING_REPORT))
     errors = []
     if intent.kind != case.kind:
         errors.append(f"kind {intent.kind}, expected {case.kind}")

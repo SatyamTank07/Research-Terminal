@@ -67,12 +67,15 @@ def route(case: RoutingCase, calls: KeptCalls) -> Optional[SupervisorExtraction]
 
 def _print_answers(record: ReportRecord, answered: List[Tuple[Grade, DraftAnswer]], context: AnswerContext, show_all: bool) -> None:
     for result, draft in answered:
-        if not show_all and result.verdict == "right" and not result.question.read and not result.bare_sentences:
+        if not show_all and result.verdict == "right" and not result.question.read and not result.bare_sentences \
+                and not result.odd_labels:
             continue
         print(f"\n[{record.ticker} {result.question.id}] {result.verdict.upper()}: {result.question.text}\n  {result.detail}")
         print("  " + strip_markers(assemble_answer(draft, record, context).content).replace("\n", "\n  "))
         for sentence in result.bare_sentences:
             print(f"  NOTHING BEHIND: {sentence}")
+        for label in result.odd_labels:
+            print(f"  CHECK THE LABEL: {label}")
 
 
 def main() -> int:

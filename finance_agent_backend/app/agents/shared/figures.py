@@ -119,6 +119,32 @@ def contains_figure(text: str) -> bool:
     return bool(_WORD_FIGURE.search(text)) or any(_figure_match(text, match) for match in _FIGURE.finditer(text))
 
 
+def without_figures_of(text: str, printed: str) -> str:
+    """`text` without the figures that `printed` holds too, with the same value and unit."""
+    known = {_parse(m)[::2] + _parse(m)[3:] for m in _FIGURE.finditer(printed or "")}
+    return _FIGURE.sub(lambda m: " " if _parse(m)[::2] + _parse(m)[3:] in known else m.group(0), text)
+
+
+def states_figure(text: str, shown: str) -> bool:
+    """True when a figure typed in `text` is the figure `shown`, within the typed figure's own rounding. A percentage
+    never stands for an amount or a multiple."""
+    target = _FIGURE.search(shown or "")
+    if target is None:
+        return False
+    value, _, unit, _ = _parse(target)
+    amount = value * _SCALE_TO_MILLIONS.get(unit, 1.0)
+    for match in _FIGURE.finditer(text or ""):
+        typed, decimals, typed_unit, _ = _parse(match)
+        lo, hi = _window(typed, decimals, typed_unit)
+        if _figure_match(text, match) and _kind(typed_unit) == _kind(unit) and lo <= amount <= hi:
+            return True
+    return False
+
+
+def _kind(unit: str) -> str:
+    return "amount" if not unit or unit in _SCALE_TO_MILLIONS else unit
+
+
 def sentence_is_verified(sentence: str, known: List[float]) -> bool:
     for match in _FIGURE.finditer(sentence):
         value, decimals, unit, _ = _parse(match)
