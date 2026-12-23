@@ -302,6 +302,19 @@ class TestWordFacts(unittest.TestCase):
             self.assertEqual(mislabelled(sentence, facts), wrong, sentence)
         self.assertEqual(screen_and_fill("Pay was {pay_FY2024} in FY2025.", facts, grounded=True).text, "")
 
+    def test_a_change_needs_a_quote_to_have_a_cause(self):
+        facts = self._lines()
+        facts.add_words("quote_1", "Quote", "Pay rose because we hired more engineers.", marker_only=True)
+        for sentence, kept in (
+            ("Pay moved {pay_change_FY2025}, driven by a {services_and_other_change_FY2025} change in services.", False),
+            ("Pay moved {pay_change_FY2025} due to hiring {quote_1}.", True),
+            ('Pay moved {pay_change_FY2025} due to hiring: "Pay rose because we hired more engineers."', True),
+            ("Pay moved {pay_change_FY2025} while services moved {services_and_other_change_FY2025}.", True),
+            ("Pay is high because it was {pay_FY2025}.", True),
+        ):
+            result = screen_and_fill(sentence, facts, ["Pay rose because we hired more engineers."], grounded=True)
+            self.assertEqual(bool(result.text), kept, sentence)
+
     def test_a_number_may_be_typed_only_beside_the_quote_that_holds_it(self):
         facts = FactList()
         facts.add_words("quote_1", "Quote", "Exports were approximately 88% of our total net sales.", marker_only=True)

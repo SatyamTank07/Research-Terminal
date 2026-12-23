@@ -225,8 +225,8 @@ def screen_and_fill(
     phrase matching one of `quote_sources`; then fills the slots. Bullets and line structure are kept. A bold label
     opening a removed sentence moves to the next kept one, and a connector ("However,") opening the sentence right
     after a removed one is dropped. With `grounded`, every sentence must also rest on a slot or on a matching
-    quoted phrase, a quoted phrase of a few words must match a source even when it holds no figure, and no figure may
-    stand under another line's name or year (`mislabelled`): nothing the model merely knows, no invented quote and no
+    quoted phrase, a quoted phrase of a few words must match a source even when it holds no figure, no figure may stand
+    under another line's name or year (`mislabelled`), and a change needs a quote to have a cause: nothing the model merely knows, no invented quote and no
     real figure with a wrong label gets through. A number may be typed only when a quote cited in the sentence holds it."""
     if not text or not text.strip():
         return SlotResult("", "", 0)
@@ -285,7 +285,7 @@ REPAIR_INSTRUCTION = (
 GROUNDED_REPAIR_INSTRUCTION = (
     "These sentences were removed from your answer because nothing checked stands behind them: they typed a number or "
     "a rating instead of its slot, named a slot that is not listed, quoted words the filing does not contain, gave a "
-    "figure the name or year of another line, or carried no slot at all. Rewrite each one so that it contains the slot from FACTS it rests on, exactly as listed, "
+    "figure the name or year of another line, gave a change a cause without the slot of the quote that states it, or carried no slot at all. Rewrite each one so that it contains the slot from FACTS it rests on, exactly as listed, "
     "e.g. {example}: a figure or a rating is replaced by its slot, and a statement about what the filing says is "
     "followed by the slot of the quote that says it. Replace a typed number only by the slot whose value is that same "
     "number, never by another figure. A number copied from a quote may stay typed when that quote's slot follows it. "
@@ -414,7 +414,22 @@ def _sentence_passes(
     cited = [facts.get(fact_id) for _, fact_id, _ in SLOT.findall(sentence)]
     printed = " ".join(fact.text for fact in cited if isinstance(fact, WordFact) and fact.marker_only)
     return (not contains_figure(without_figures_of(residual, printed)) and not mislabelled(sentence, facts)
-            and has_support(sentence, facts, quote_sources))
+            and not _invents_cause(sentence, facts, quote_sources) and has_support(sentence, facts, quote_sources))
+
+
+_CAUSE = re.compile(
+    r"\b(?:due to|because|owing to|thanks to|driven by|caused by|influenced by|led to|leading to|(?:as a )?result(?:ed|ing)?"
+    r" (?:of|from|in)|attribut(?:ed|able) to|reflect(?:s|ed|ing))\b", re.IGNORECASE)
+
+
+def _invents_cause(sentence: str, facts: FactList, quote_sources: Sequence[str]) -> bool:
+    """True when a sentence gives a reported change a cause and no filing quote stands beside it. Two lines that moved
+    in the same year do not explain each other; why a WACC is 9% is arithmetic, holds no change, and is not judged."""
+    cited = [facts.get(fact_id) for _, fact_id, _ in SLOT.findall(sentence)]
+    if not _CAUSE.search(SLOT.sub(" ", sentence)) or not any(isinstance(f, Fact) and f.since is not None for f in cited):
+        return False
+    quoted = any(quote_matches(m.group(1) or m.group(2), quote_sources) for m in _QUOTED.finditer(sentence))
+    return not quoted and not any(isinstance(f, WordFact) and f.marker_only for f in cited)
 
 
 _YEAR = r"(?:FY\s?|fiscal\s+(?:year\s+)?)?((?:19|20)\d{2})\b"
