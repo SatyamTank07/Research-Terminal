@@ -86,7 +86,8 @@ def _print_fails(results: List[Tuple[IngestedFiling, List[CheckedField]]]) -> No
 
 
 def print_scores(cells: List[Tuple[IngestedFiling, CheckedField]], hidden: bool) -> None:
-    """The overall score, then per field group; per company too unless `hidden` (a company's score points at its filing)."""
+    """The overall score, then per field group; per company too unless `hidden` (a company's score points at its filing).
+    A hidden run prints the totals per field instead: it has no grid to read them from."""
     print(f"Layer 1 extraction score: {score((c.result.band, c.ours) for _, c in cells)}")
     if not hidden:
         print("By company:")
@@ -95,6 +96,10 @@ def print_scores(cells: List[Tuple[IngestedFiling, CheckedField]], hidden: bool)
     print("By field group:")
     for group, s in scores_by((c.group, c.result.band, c.ours) for _, c in cells).items():
         print(f"  {group}: {s}")
+    if hidden:
+        print("By field (right / wrong / gap):")
+        for name, s in scores_by((c.field.name, c.result.band, c.ours) for _, c in cells).items():
+            print(f"  {name}: {s.passed} / {s.wrong} / {s.gap}")
 
 
 def print_gap_reasons(cells: List[Tuple[IngestedFiling, CheckedField]]) -> None:

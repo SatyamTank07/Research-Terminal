@@ -89,11 +89,12 @@ DEV_SET = {
 
 # Companies never looked at while fixing ingestion or extraction: they show whether the fixes generalize. Drawn by
 # evals/holdout_draw.py (seed 20261222, S&P 500 snapshot of 2026-12-13) on 2026-12-22, before the details of the
-# holdout before it were read: one per sector plus 3 extras. Not ingested and no answer key yet. Scored only on request
-# (`--holdout`), aggregate scores only, never part of a baseline. Latest 10-K each. Tickers as the index lists them (a
-# filing may be stored under the company's other share class).
+# holdout before it were read: one per sector plus 3 extras. Scored only on request
+# (`--holdout`), aggregate scores only, never part of a baseline. Latest 10-K each. Dominion Energy's 10-K could not be
+# ingested (its registrant name is not found); it stays listed, so a run says that a company is left out.
 HOLDOUT = {
-    "NWS": "News Corp", "ORLY": "O'Reilly Automotive", "MDLZ": "Mondelez International", "EQT": "EQT Corporation",
+    # Drawn as NWS (Class B); the filing stores the company under its Class A ticker.
+    "NWSA": "News Corp", "ORLY": "O'Reilly Automotive", "MDLZ": "Mondelez International", "EQT": "EQT Corporation",
     "BDX": "Becton Dickinson", "ALLE": "Allegion", "OKTA": "Okta", "PKG": "Packaging Corporation of America",
     "D": "Dominion Energy", "KEYS": "Keysight Technologies", "HSY": "Hershey", "VRTX": "Vertex Pharmaceuticals",
 }

@@ -1,7 +1,8 @@
 """One filing's slice of a reviewed answer key, shared by the eval and dev key (answer_key.py) and the holdout's
 sealed key (sealed_key.py).
 
-A slice holds `ticker`, `fiscal_year`, `period_end` and one cell per graded field: `field`, `value` (millions of $ or
+A slice holds `ticker`, `fiscal_year`, `period_end` and one cell per field its key grades (all of them, unless a sealed
+key was built for a few chosen ones): `field`, `value` (millions of $ or
 shares, like the SEC answer key) and `status`:
 - agreed: a reading of the printed statements matches the value the SEC tags give;
 - decided: they disagreed, or no tag holds the value, and the printed evidence decided it;
@@ -54,11 +55,13 @@ def _text(name: str, cell: dict, key: str, position: int) -> str:
 
 
 def checked_slice(name: str, data: object, tickers: Iterable[str], set_name: str,
-                  reasons_required: bool = False) -> Tuple[FilingKey, FilingCells]:
+                  reasons_required: bool = False, graded: Optional[Iterable[str]] = None
+                  ) -> Tuple[FilingKey, FilingCells]:
     """The slice's filing and cells; a ValueError naming the file and the broken rule (never a value) when unsound.
 
     `tickers`: the companies this key may hold (`set_name` names them in the error). `reasons_required`: a decided or
-    unclear cell must say why, and a value must name its source (the reviewed eval and dev key).
+    unclear cell must say why, and a value must name its source (the reviewed eval and dev key). `graded`: the fields the
+    key grades (default: all); a slice holds exactly these.
     """
     # Never echo what the slice holds: a misplaced value would print. Only file names, cell positions and known fields.
     if not isinstance(data, dict) or not isinstance(data.get("cells"), list):
@@ -68,14 +71,14 @@ def checked_slice(name: str, data: object, tickers: Iterable[str], set_name: str
         raise ValueError(f"{name}: its ticker is not a {set_name} company")
     if not isinstance(fiscal_year, int):
         raise ValueError(f"{name}: fiscal_year must be a year")
-    fields = field_names()
+    fields = field_names() if graded is None else tuple(graded)
     cells: FilingCells = {}
     for position, cell in enumerate(data["cells"]):
         if not isinstance(cell, dict):
             raise ValueError(f"{name}: cell {position} is not an object")
         field, status, value = cell.get("field"), cell.get("status"), cell.get("value")
         if field not in fields:
-            raise ValueError(f"{name}: cell {position} names an unknown field")
+            raise ValueError(f"{name}: cell {position} names an unknown field, or one this key does not grade")
         if field in cells:
             raise ValueError(f"{name}: {field} is given twice")
         if status not in STATUSES:

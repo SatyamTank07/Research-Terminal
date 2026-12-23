@@ -9,6 +9,9 @@ from evals.ingestion.sample import scope_tickers
 OLD_HOLDOUTS = {"COST", "NKE", "CSCO", "VZ", "UNP", "MCD",
                 "FOXA", "RL", "ADM", "EXE", "ALGN", "MMM", "STX", "CRH", "ATO", "WYNN", "ZBRA", "TRGP"}
 
+# Drawn under one share class, stored by its filing under the other.
+STORED_AS = {"NWS": "NWSA"}
+
 
 class CompanySetTests(unittest.TestCase):
     def test_the_three_sets_share_no_company(self):
@@ -34,7 +37,7 @@ class CompanySetTests(unittest.TestCase):
     def test_the_holdout_is_the_seeded_draw_over_companies_never_used(self):
         self.assertFalse(set(HOLDOUT) & used_tickers())
         picks = draw(eligible(load_snapshot(), used_tickers()), SEED, lambda ticker: True)
-        self.assertEqual([pick.listed.ticker for pick in picks], list(HOLDOUT))
+        self.assertEqual([STORED_AS.get(pick.listed.ticker, pick.listed.ticker) for pick in picks], list(HOLDOUT))
 
 
 if __name__ == "__main__":

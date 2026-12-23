@@ -3,6 +3,7 @@
 The extraction eval grades 24 fields per 10-K. This folder holds the reviewed key for the eval and dev filings, one
 slice per filing (`<TICKER>_<FY>.json`, format in `../key_slice.py`). The holdout's key is built the same way by sealed
 agents and kept out of git (`data/sealed/`). Both follow the rules below, so the two keys mean the same thing.
+A sealed key may grade a few chosen fields only; the eval and dev key always holds all 24.
 
 ## Why the key is reviewed, not computed
 
