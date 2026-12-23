@@ -32,7 +32,7 @@ from app.agents.shared.llm_call import complete_once
 from app.agents.specialized.financial_auditor.context.tagged.adapter import year_of_period
 from app.agents.specialized.financial_auditor.context.tagged.backup import backup_candidates
 from app.agents.specialized.financial_auditor.context.tagged.decide import (
-    apply_decisions, decision_prompt, read_decisions,
+    apply_decisions, decision_prompt, printed_on, read_decisions,
 )
 from app.agents.specialized.financial_auditor.context.tagged.maths import tolerance
 from app.agents.specialized.financial_auditor.context.tagged.options import build_options
@@ -78,12 +78,6 @@ def _built(candidate: Candidate, parts: Sequence[Part]) -> Candidate:
                    reason=f"the sum of {added}" + (f" less {less}" if less else ""))
 
 
-def shown_on_a_statement(tree: FilingTree, fact: TreeFact) -> bool:
-    shown = {chunks[0].chunk_id for chunks in tree.statement_tables.values() if chunks}
-    return any(other.chunk_id in shown and other.period_end == fact.period_end and other.value == fact.value
-               and other.dimensions == fact.dimensions for other in tree.facts_by_concept.get(fact.concept, []))
-
-
 def wrong_builds(tree: FilingTree, result: FieldResult) -> Dict[str, Candidate]:
     """kind -> a wrong build of the result's calculated value (the kinds its parts allow)."""
     ours = result.chosen
@@ -93,7 +87,7 @@ def wrong_builds(tree: FilingTree, result: FieldResult) -> Dict[str, Candidate]:
     out: Dict[str, Candidate] = {}
 
     def leave_out(at: int, kind: str) -> None:
-        kind = kind if shown_on_a_statement(tree, parts[at][1]) else UNSEEN
+        kind = kind if printed_on(tree, parts[at][1]) else UNSEEN
         out.setdefault(kind, _built(ours, parts[:at] + parts[at + 1:]))
 
     if taken:

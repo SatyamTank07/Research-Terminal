@@ -6,6 +6,15 @@ missing number is far less harmful than a wrong one.
 The options list amounts in units (dollars or shares); the statements print them in their own scale (for example
 millions), so match the digits, not the scale.
 
+{% if calculated %}
+Some options are calculated: under the option, every part it is made of is listed with its sign and the place it is
+printed, and the parts add up to its amount. A calculated option is a valid answer even though its total is printed
+nowhere, when the definition calls for that calculation. Judge it by its parts: each one belongs to the definition with
+the sign it has, none that the definition asks for is missing, and none is counted twice. A part from a note is printed
+in a note you are not shown; its amount is the filing's own. If a part is wrong or missing, or you are not sure, answer
+"gap".
+
+{% endif %}
 {{ statements }}
 
 ## Questions
@@ -15,6 +24,9 @@ millions), so match the digits, not the scale.
 {{ q.field }} for the fiscal year ending {{ q.period }}. {{ q.definition }}
 {% for option in q.options %}
 - [{{ option.id }}] {{ option.text }}
+{% for part in option.parts %}
+    {{ part }}
+{% endfor %}
 {% endfor %}
 {% endfor %}
 

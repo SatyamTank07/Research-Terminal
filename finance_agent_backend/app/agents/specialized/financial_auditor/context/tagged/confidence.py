@@ -61,14 +61,14 @@ def shared_text(tree: FilingTree, fields: Iterable[str]) -> str:
     return "\n\n".join(parts)
 
 
-def _amount(value: float) -> str:
+def amount_text(value: float) -> str:
     return f"{value:,.0f}" if abs(value - round(value)) < 1e-6 else f"{value:,}"
 
 
 def option_text(option: Option) -> str:
     if option.is_none:
         return option.labels[0]
-    return f"{' / '.join(option.labels)}: {_amount(option.value)}"
+    return f"{' / '.join(option.labels)}: {amount_text(option.value)}"
 
 
 def question_id(field: str, period: str) -> str:

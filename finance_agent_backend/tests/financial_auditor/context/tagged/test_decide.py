@@ -5,13 +5,13 @@ import json
 import unittest
 from dataclasses import replace
 
-from app.agents.specialized.financial_auditor.context.tagged.confidence import Confidence, question_id
+from app.agents.specialized.financial_auditor.context.tagged.confidence import Confidence, question_id, questions_for
 from app.agents.specialized.financial_auditor.context.tagged.decide import (
     DECISION_NOT_RUN, Decision, apply_decisions, decide_filing, decision_prompt, read_decisions,
 )
 from app.agents.specialized.financial_auditor.context.tagged.options import build_options
 from app.agents.specialized.financial_auditor.context.tagged.resolve import Status, resolve_filing
-from tests.financial_auditor.context.tagged.trees import PERIOD_END, make_tree
+from tests.financial_auditor.context.tagged.trees import M, PERIOD_END, make_tree
 
 IS = "income_statement"
 P = PERIOD_END
@@ -64,6 +64,60 @@ class PromptTests(unittest.TestCase):
         prompt = decision_prompt(tree, {REVENUE: options[REVENUE]})
         self.assertNotIn("our pick", prompt.lower())
         self.assertNotIn("current", prompt.lower())
+
+
+class CalculatedOptionTests(unittest.TestCase):
+    """A calculated amount is shown with every part it is made of."""
+
+    DEBT = ("short_term_debt", P)
+    CALCULATED = "Some options are calculated"
+
+    def setup(self):
+        current = {"parent": "LiabilitiesCurrentAbstract"}
+        return setup(make_tree({"balance_sheet": [
+            ("LiabilitiesCurrentAbstract", None), ("AccountsPayableCurrent", 150, current),
+            ("ShortTermBorrowings", 20, {**current, "row_label": "Short-term debt"}),
+            ("LongTermDebtAndCapitalLeaseObligationsCurrent", 60, {**current, "row_label": "Current maturities"}),
+            ("LiabilitiesCurrent", 230, current), ("LongTermDebtNoncurrent", 800)]},
+            notes={"LeaseNote": [("FinanceLeaseLiabilityCurrent", 10, {"duration": False, "chunk_id": "note",
+                                                                      "row_label": "Finance leases"})]}))
+
+    def test_every_part_with_its_sign_name_amount_and_place(self):
+        tree, _, options = self.setup()
+        prompt = decision_prompt(tree, {self.DEBT: options[self.DEBT]})
+        self.assertIn("(FinanceLeaseLiabilityCurrent): 70,000,000\n"
+                      "    + Short-term debt: 20,000,000 (Balance sheet)\n"
+                      "    + Current maturities: 60,000,000 (Balance sheet)\n"
+                      "    - Finance leases: 10,000,000 (a note, tagged FinanceLeaseLiabilityCurrent)\n- [", prompt)
+        self.assertIn(self.CALCULATED, prompt)
+
+    def test_a_printed_amount_has_no_parts_and_the_prompt_says_nothing_of_calculations(self):
+        tree, _, options = self.setup()
+        prompt = decision_prompt(tree, {("long_term_debt", P): options[("long_term_debt", P)]})
+        self.assertNotIn(self.CALCULATED, prompt)
+        self.assertNotIn("(Balance sheet)", prompt)
+
+    def test_parts_that_do_not_add_up_are_not_shown(self):
+        tree, results, _ = self.setup()
+        chosen = replace(results[self.DEBT].chosen, value=75 * M)
+        results[self.DEBT] = replace(results[self.DEBT], value=75 * M, chosen=chosen)
+        prompt = decision_prompt(tree, {self.DEBT: build_options(tree, results)[self.DEBT]})
+        self.assertIn("75,000,000", prompt)
+        self.assertNotIn(self.CALCULATED, prompt)
+        self.assertNotIn("(Balance sheet)", prompt)
+
+    def test_the_confidence_question_does_not_change(self):
+        tree, _, options = self.setup()
+        (question,) = questions_for({self.DEBT: options[self.DEBT]})
+        self.assertNotIn("Current maturities: 60,000,000 (", str(question))
+
+    def test_a_negative_part_shows_the_way_it_moves_the_total(self):
+        tree, results, _ = self.setup()
+        chosen = results[self.DEBT].chosen
+        facts = tuple(replace(f, value=-f.value) if "Finance" in f.concept else f for f in chosen.facts)
+        results[self.DEBT] = replace(results[self.DEBT], value=90 * M, chosen=replace(chosen, value=90 * M, facts=facts))
+        prompt = decision_prompt(tree, {self.DEBT: build_options(tree, results)[self.DEBT]})
+        self.assertIn("    + Finance leases: 10,000,000 (a note", prompt)
 
 
 class ReadTests(unittest.TestCase):
