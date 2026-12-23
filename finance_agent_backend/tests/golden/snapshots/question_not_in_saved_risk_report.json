@@ -20,7 +20,7 @@
    "type": "status"
   },
   {
-   "response": "This is not in the Tesla, Inc. FY2025 report of 28 October 2026: the outcome of the lawsuits. That report covers the risk factors. I only looked in the report; the 10-K itself may say more.",
+   "response": "This is not in the Tesla, Inc. FY2025 report of 28 October 2026: the outcome of the lawsuits. FY2025 is the year ended 31 December 2025. That report covers the risk factors. I only looked in the report; the 10-K itself may say more.",
    "sources": [],
    "type": "result",
    "updated_session_state": {
@@ -38,7 +38,7 @@
  ],
  "outputs": {
   "business_moat": null,
-  "conversational_response": "This is not in the Tesla, Inc. FY2025 report of 28 October 2026: the outcome of the lawsuits. That report covers the risk factors. I only looked in the report; the 10-K itself may say more.",
+  "conversational_response": "This is not in the Tesla, Inc. FY2025 report of 28 October 2026: the outcome of the lawsuits. FY2025 is the year ended 31 December 2025. That report covers the risk factors. I only looked in the report; the 10-K itself may say more.",
   "dcf_valuation": null,
   "error_message": null,
   "final_report": null,

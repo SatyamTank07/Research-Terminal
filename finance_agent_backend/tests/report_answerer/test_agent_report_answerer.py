@@ -63,9 +63,15 @@ class TestAnswered(AnswerCase):
         reply = self.ask({"answer": "Revenue was {revenue_FY2025}."})
         self.assertTrue(reply.content.endswith("_From the Apple Inc. FY2025 report of 22 December 2026._"))
 
+    def test_the_year_is_named_by_the_day_it_ended(self):
+        record = _record(year_end=date(2025, 9, 27))
+        said = "FY2025 is the year ended 27 September 2025."
+        self.assertIn(said, self.ask({"answer": "Revenue was {revenue_FY2025}."}, record=record).content)
+        self.assertIn(said, self.ask({"answer": "", "missing": "CEO pay"}, record=record).content)
+
     def test_a_price_dependent_answer_dates_the_price(self):
         for answer in ("Fair value is {fair_value_per_share}.", "The stock looks {valuation_stance}."):
-            self.assertIn("Share price and fair value are as of that date.", self.ask({"answer": answer}).content)
+            self.assertIn("Share price and fair value are as of the report date.", self.ask({"answer": answer}).content)
 
     def test_a_quote_slot_becomes_the_marker_of_that_quote(self):
         reply = self.ask({"answer": "Android makers compete hard {quote_moat_2}."})

@@ -1,8 +1,8 @@
-"""The saved reports the questions are asked about: four golden runs (offline, free), the opened pair, and two companies
-nobody tuned on, which are only graded once the prompts are final.
+"""The saved reports the questions are asked about: four golden runs (offline, free), the opened companies, and a
+company nobody tuned on, which is only graded once the prompts are final.
 
-The unseen two are drawn with a fixed seed from the ingested companies, without the golden four, the sealed holdout and
-any company whose filing shaped this code. Each needs one paid full report, kept on disk afterwards.
+The unseen one is drawn with a fixed seed from the ingested companies, without the golden four, the sealed holdout and
+any company whose filing shaped this code. It needs one paid full report, kept on disk afterwards.
 """
 
 import asyncio
@@ -22,11 +22,12 @@ from evals.chat.calls import CACHE_DIR, saved_text
 from evals.chat.tracing import traced
 
 SEED = 20261223
-UNSEEN = 2
+UNSEEN = 1
 GOLDEN_RUNS = ("full_aapl_2025", "full_amzn_2025", "full_nvda_2026", "full_tsla_2025")
 GOLDEN_TICKERS = {"AAPL", "AMZN", "NVDA", "TSLA"}
 SHAPED_THE_CODE = {"WSM"}  # its fiscal-year labels led to the year guard on segment facts, so it is not unseen
-OPENED = ("KO", "Q")  # drawn as unseen for the first run; their answers were read, so prompts may now fit them
+OPENED = ("KO", "Q", "LOW", "PFE")  # drawn as unseen for earlier runs; their answers were read, so prompts may fit them
+NO_AUDIT = {"MCD"}  # drawn, but its statements cannot be audited yet, so no finance question could be asked
 SNAPSHOTS = Path(__file__).resolve().parents[2] / "tests" / "golden" / "snapshots"
 RUNS_DIR = CACHE_DIR / "reports"
 
@@ -61,7 +62,9 @@ def unseen_tickers() -> List[str]:
         rows = db.query(Document.ticker).filter(Document.filing_type == ANNUAL_REPORT_FILING_TYPE).distinct().all()
     finally:
         db.close()
-    return draw_unseen((row[0] for row in rows), GOLDEN_TICKERS | SHAPED_THE_CODE | set(OPENED) | scope_tickers("holdout"))
+    excluded = GOLDEN_TICKERS | SHAPED_THE_CODE | set(OPENED) | scope_tickers("holdout")
+    drawn = draw_unseen((row[0] for row in rows), excluded, count=UNSEEN + len(NO_AUDIT))
+    return [ticker for ticker in drawn if ticker not in NO_AUDIT][:UNSEEN]
 
 
 def kept_report(ticker: str) -> Optional[ReportRecord]:

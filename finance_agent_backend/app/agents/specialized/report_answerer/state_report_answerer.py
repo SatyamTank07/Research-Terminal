@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any, Dict, List, Literal, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 from app.agents.shared.citations import SourceRef
 
@@ -20,6 +20,7 @@ class ReportRecord:
     outputs: Dict[str, Any]
     prose_slots: Dict[str, str] = field(default_factory=dict)
     notes: Tuple[str, ...] = ()
+    year_end: Optional[date] = None  # the last day of `fiscal_year`; None when the filing's date is not known
 
 
 @dataclass(frozen=True)

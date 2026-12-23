@@ -20,7 +20,7 @@
    "type": "status"
   },
   {
-   "response": "Revenue was $416.2B[[1]](#cite-1) against $391.0B[[1]](#cite-1), a change of 6.4%. The operating margin was 32.0%[[1]](#cite-1).\n\nNot in the report: unit sales.\n\nOne statement could not be checked against the report and was left out.\n\n_From the Apple Inc. FY2025 report of 28 October 2026._",
+   "response": "Revenue was $416.2B[[1]](#cite-1) against $391.0B[[1]](#cite-1), a change of 6.4%. The operating margin was 32.0%[[1]](#cite-1).\n\nNot in the report: unit sales.\n\nOne statement could not be checked against the report and was left out.\n\n_From the Apple Inc. FY2025 report of 28 October 2026. FY2025 is the year ended 27 September 2025._",
    "sources": [
     {
      "chunks": [
@@ -61,7 +61,7 @@
  ],
  "outputs": {
   "business_moat": null,
-  "conversational_response": "Revenue was $416.2B[[1]](#cite-1) against $391.0B[[1]](#cite-1), a change of 6.4%. The operating margin was 32.0%[[1]](#cite-1).\n\nNot in the report: unit sales.\n\nOne statement could not be checked against the report and was left out.\n\n_From the Apple Inc. FY2025 report of 28 October 2026._",
+  "conversational_response": "Revenue was $416.2B[[1]](#cite-1) against $391.0B[[1]](#cite-1), a change of 6.4%. The operating margin was 32.0%[[1]](#cite-1).\n\nNot in the report: unit sales.\n\nOne statement could not be checked against the report and was left out.\n\n_From the Apple Inc. FY2025 report of 28 October 2026. FY2025 is the year ended 27 September 2025._",
   "dcf_valuation": null,
   "error_message": null,
   "final_report": null,

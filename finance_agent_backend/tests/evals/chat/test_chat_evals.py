@@ -124,8 +124,8 @@ class TestTracing(unittest.TestCase):
 class TestDraw(unittest.TestCase):
     def test_the_draw_is_fixed_and_skips_the_excluded(self):
         tickers = [f"T{n}" for n in range(30)]
-        first = draw_unseen(tickers, {"T1", "T2"})
-        self.assertEqual(first, draw_unseen(reversed(tickers), {"T1", "T2"}))
+        first = draw_unseen(tickers, {"T1", "T2"}, count=2)
+        self.assertEqual(first, draw_unseen(reversed(tickers), {"T1", "T2"}, count=2))
         self.assertEqual(len(first), 2)
         self.assertFalse({"T1", "T2"} & set(draw_unseen(tickers, {"T1", "T2"}, count=30)))
 

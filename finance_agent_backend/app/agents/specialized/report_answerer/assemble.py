@@ -47,11 +47,17 @@ def _report_name(record: ReportRecord) -> str:
     return f"{record.company_name} FY{record.fiscal_year} report of {day.day} {day:%B %Y}"
 
 
+def _year_end(record: ReportRecord) -> str:
+    """Says which year "FY2026" is: a filer whose year ends in January may call the same year fiscal 2025."""
+    day = record.year_end
+    return f" FY{record.fiscal_year} is the year ended {day.day} {day:%B %Y}." if day is not None else ""
+
+
 def _origin(template: str, record: ReportRecord, context: AnswerContext) -> str:
     used = [context.facts.get(fact_id) for _, fact_id, _ in SLOT.findall(template)]
-    price = " Share price and fair value are as of that date." if any(
+    price = " Share price and fair value are as of the report date." if any(
         fact is not None and depends_on_price(fact) for fact in used) else ""
-    return f"_From the {_report_name(record)}.{price}_"
+    return f"_From the {_report_name(record)}.{_year_end(record)}{price}_"
 
 
 def _not_in_report(draft: DraftAnswer, record: ReportRecord) -> str:
@@ -64,7 +70,7 @@ def _not_in_report(draft: DraftAnswer, record: ReportRecord) -> str:
     topics = covered_topics(record)
     listed = topics[0] if len(topics) == 1 else ", ".join(topics[:-1]) + " and " + topics[-1] if topics else ""
     covers = f" That report covers {listed}." if listed else ""
-    return f"{opening}{covers} I only looked in the report; the 10-K itself may say more."
+    return f"{opening}{_year_end(record)}{covers} I only looked in the report; the 10-K itself may say more."
 
 
 __all__ = ["FAILED_MESSAGE", "assemble_answer"]

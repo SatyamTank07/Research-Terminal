@@ -2,6 +2,7 @@
 
 import logging
 from dataclasses import dataclass
+from datetime import date
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from app.agents.specialized.report_answerer import ReportRecord
@@ -129,6 +130,21 @@ def load_report_record(runs: Sequence[RunInfo], accepts: Callable[[RunInfo, Dict
             return ReportRecord(
                 ticker=info.ticker, company_name=info.company_name, fiscal_year=info.fiscal_year,
                 report_date=info.created_at.date(), outputs=dict(saved.outputs), prose_slots=saved.prose_slots,
-                notes=saved.notes,
+                notes=saved.notes, year_end=_fiscal_year_end(info.ticker, info.fiscal_year),
             )
     return None
+
+
+def _fiscal_year_end(ticker: str, fiscal_year: int) -> Optional[date]:
+    """The last day of the filing's fiscal year; None when it cannot be read, so an answer is never lost to it."""
+    db = SessionLocal()
+    try:
+        row = db.query(Document.period_end_date).filter(
+            Document.ticker == ticker, Document.fiscal_year == fiscal_year,
+            Document.filing_type == ANNUAL_REPORT_FILING_TYPE).first()
+        return date.fromisoformat(row[0][:10]) if row and row[0] else None
+    except Exception as e:
+        logger.warning(f"Year end of {ticker} FY{fiscal_year} could not be read ({e!r}).")
+        return None
+    finally:
+        db.close()
