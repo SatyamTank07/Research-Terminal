@@ -64,9 +64,9 @@ async def _collect(scenario: Scenario) -> Dict[str, Any]:
     orchestrator = MultiAgentOrchestrator()
     turn = dict(user_query=scenario.query, messages=_messages(scenario), session_state=scenario.session_state)
     state = await orchestrator.arun(**turn)
-    # The result event's final_report duplicates outputs.final_report, so it is left out.
+    # The result event's final_report and research_run duplicate the outputs above, so they are left out.
     events = [
-        {key: value for key, value in event.items() if key != "final_report"}
+        {key: value for key, value in event.items() if key not in ("final_report", "research_run")}
         async for event in orchestrator.astream_run(**turn)
     ]
     return {"scenario": scenario.name, "outputs": extract_outputs(state), "events": _order_parallel_events(events)}

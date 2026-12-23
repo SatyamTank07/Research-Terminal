@@ -115,6 +115,7 @@ class LeadSynthesizerAgent:
         return assemble_report(
             ticker=ticker, company_name=company_name, fiscal_year=fiscal_year, dcf_valuation=dcf_valuation,
             prose=prose, provenance=provenance, year_substituted=year_substituted, markdown=markdown, sources=sources,
+            prose_slots=screened.slots,
         )
 
     # ------------------------------------------------------------------

@@ -1,9 +1,10 @@
-"""The state one research run carries through the graph; it imports no agent schema."""
+"""The state one research run carries through the graph, and what a finished run leaves; no agent schema here."""
 
 import operator
-from typing import Annotated, Any, Dict, List, Optional, TypedDict
+from dataclasses import dataclass, field
+from typing import Annotated, Any, Dict, List, Optional, Tuple, TypedDict
 
-from app.agents.pipeline.contract import Conversation, RunNote
+from app.agents.pipeline.contract import Conversation, RunContext, RunNote
 
 
 def merge_outputs(current: Optional[Dict[str, Any]], update: Optional[Dict[str, Any]]) -> Dict[str, Any]:
@@ -17,3 +18,13 @@ class ResearchRunState(TypedDict, total=False):
     outputs: Annotated[Dict[str, Any], merge_outputs]
     notes: Annotated[List[RunNote], operator.add]
     final: Any  # Final10KResearchReport, or the conversational reply
+
+
+@dataclass(frozen=True)
+class FinishedRun:
+    """A run that published a report: what it was about and every output the report was built from."""
+
+    context: RunContext
+    outputs: Dict[str, Any]
+    prose_slots: Dict[str, str] = field(default_factory=dict)
+    notes: Tuple[str, ...] = ()

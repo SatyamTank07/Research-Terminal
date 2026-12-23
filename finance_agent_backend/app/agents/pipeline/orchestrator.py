@@ -12,7 +12,7 @@ from langgraph.graph.state import CompiledStateGraph
 from app.agents.pipeline.contract import Conversation, StatusLine
 from app.agents.pipeline.graph import build_graph
 from app.agents.pipeline.routes import ROUTES, all_specs
-from app.agents.pipeline.run_state import ResearchRunState
+from app.agents.pipeline.run_state import FinishedRun, ResearchRunState
 from app.agents.specialized.lead_synthesizer import Final10KResearchReport
 from app.agents.specialized.supervisor import supervisor_milestone
 
@@ -34,6 +34,7 @@ class TurnReply:
     content: str
     sources: List[Dict[str, Any]] = field(default_factory=list)
     updated_session_state: Optional[Dict[str, Any]] = None
+    research_run: Optional[FinishedRun] = None  # what the chat service saves; None when no report was published
 
 
 class MultiAgentOrchestrator:
@@ -132,6 +133,12 @@ class MultiAgentOrchestrator:
                 "sources": [s.model_dump() for s in final.sources],
                 "final_report": final.model_dump(),
                 "updated_session_state": session_update,
+                "research_run": FinishedRun(
+                    context=turn.run_context,
+                    outputs=dict(state.get("outputs") or {}),
+                    prose_slots=dict(final.prose_slots),
+                    notes=tuple(dict.fromkeys(note.message for note in state.get("notes") or [])),
+                ) if turn is not None and turn.run_context is not None else None,
             }
         if turn is not None and turn.run_context is not None and turn.route not in ROUTES:
             return {
@@ -160,4 +167,4 @@ class MultiAgentOrchestrator:
         if event["type"] == "error":
             raise RuntimeError(event["message"])
         return TurnReply(content=event["response"], sources=event["sources"],
-                         updated_session_state=event["updated_session_state"])
+                         updated_session_state=event["updated_session_state"], research_run=event.get("research_run"))
