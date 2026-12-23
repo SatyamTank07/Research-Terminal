@@ -5,17 +5,15 @@ is wrong, and so is a figure in a sentence that names another line or year. What
 and so is every figure whose sentence shares no word with the figure's own label.
 """
 
-import re
 from dataclasses import dataclass, field, replace
 from typing import Dict, FrozenSet, Iterable, List, Literal, Optional, Sequence, Tuple
 
-from app.agents.shared.facts import SLOT, Fact, FactList, has_support, mislabelled, name_words
+from app.agents.shared.facts import SLOT, Fact, FactList, has_support, mislabelled, name_words, split_sentences
 from app.agents.specialized.report_answerer import ReportRecord
 from app.agents.specialized.report_answerer.context import AnswerContext
 from app.agents.specialized.report_answerer.write import DraftAnswer
 
 Verdict = Literal["right", "partial", "missed", "wrong", "failed"]
-SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z*\"“(\[{])|\n+")
 
 
 @dataclass(frozen=True)
@@ -103,7 +101,7 @@ def grade(question: Question, draft: DraftAnswer, context: AnswerContext) -> Gra
     graded = _grade_slots(question, draft, context)
     if draft.status != "answered":
         return graded
-    sentences = [s.strip() for s in SENTENCE.split(draft.template) if s.strip()]
+    sentences = _sentences(draft.template)
     odd = tuple(f"{fact.label} | {s}" for s in sentences for fact in _figures_in(s, context.facts)
                 if not (name_words(fact.label) - _LABEL_FILLER) & name_words(SLOT.sub(" ", s)))
     wrong = [s for s in sentences if mislabelled(s, context.facts)]
@@ -115,6 +113,10 @@ def grade(question: Question, draft: DraftAnswer, context: AnswerContext) -> Gra
 _LABEL_FILLER = frozenset({"change", "to", "of", "share", "total", "in", "the", "and", "per", "line", "segment"})
 
 
+def _sentences(text: str) -> List[str]:
+    return [s.strip() for line in text.split("\n") for s in split_sentences(line) if s.strip()]
+
+
 def _figures_in(sentence: str, facts: FactList) -> List[Fact]:
     found = (facts.get(fact_id) for _, fact_id, _ in SLOT.findall(sentence))
     return [fact for fact in found if isinstance(fact, Fact)]
@@ -124,8 +126,7 @@ def _grade_slots(question: Question, draft: DraftAnswer, context: AnswerContext)
     if draft.status == "failed":
         return Grade(question, "failed", "the model call failed")
     used = {fact_id for _, fact_id, _ in SLOT.findall(draft.template)}
-    bare = tuple(s.strip() for s in SENTENCE.split(draft.template)
-                 if s.strip() and not has_support(s, context.facts, context.quote_texts))
+    bare = tuple(s for s in _sentences(draft.template) if not has_support(s, context.facts, context.quote_texts))
     if not question.needs:
         if draft.status == "not_in_report":
             return Grade(question, "right", f"not in the report ({draft.missing or 'no phrase'})")

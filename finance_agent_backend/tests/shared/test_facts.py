@@ -254,6 +254,16 @@ class TestWordFacts(unittest.TestCase):
         grounded = screen_and_fill(text, self.facts, [GUIDANCE], grounded=True)
         self.assertEqual(grounded.text, 'It cites "data center demand and new products". It is Overvalued.')
 
+    def test_a_quotation_of_two_sentences_is_kept_or_dropped_whole(self):
+        printed = "Our platform joins storage and data control. It replaces several separate tools."
+        text = f'It is {{stance}}. The filing says: "{printed}" It is {{stance}}.'
+        kept = screen_and_fill(text, self.facts, [printed], grounded=True)
+        self.assertEqual((kept.dropped, kept.text.count('"')), (0, 2))
+        dropped = screen_and_fill(text, self.facts, ["Another filing text entirely."], grounded=True)
+        self.assertEqual(dropped.text, "It is Overvalued.")
+        self.assertEqual(screen_and_fill('An open " mark. It is {stance}.', self.facts, grounded=True).text,
+                         "It is Overvalued.")
+
     def test_grounded_asks_the_repair_for_the_missing_slot(self):
         prompts = []
 

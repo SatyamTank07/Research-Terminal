@@ -238,7 +238,7 @@ def screen_and_fill(
         body = line[len(prefix):]
         kept: List[str] = []
         label, after_removed = "", False
-        for sentence in _SENTENCE_BOUNDARY.split(body):
+        for sentence in split_sentences(body):
             if not _sentence_passes(sentence, facts, quote_sources, grounded):
                 removed.append(sentence)
                 lead = _BOLD_LABEL.match(sentence)
@@ -262,6 +262,26 @@ def screen_and_fill(
     return SlotResult(
         "\n".join(filled_lines).strip(), "\n".join(template_lines).strip(), len(removed), tuple(removed)
     )
+
+
+def split_sentences(text: str) -> List[str]:
+    """Sentences, with a quotation of several sentences kept whole: half of one matches no filing text and would leave
+    a lone quotation mark behind. An unclosed quotation mark is ignored."""
+    parts = _SENTENCE_BOUNDARY.split(text)
+    out: List[str] = []
+    start = 0
+    while start < len(parts):
+        end = start + 1
+        if _open_quote(parts[start]):
+            closing = next((n for n in range(end, len(parts)) if not _open_quote(" ".join(parts[start:n + 1]))), None)
+            end = closing + 1 if closing is not None else end
+        out.append(" ".join(parts[start:end]))
+        start = end
+    return out
+
+
+def _open_quote(text: str) -> bool:
+    return text.count('"') % 2 == 1 or text.count("“") > text.count("”")
 
 
 def _drop_connector(sentence: str) -> str:
@@ -519,4 +539,5 @@ __all__ = [
     "period_id",
     "render_fact_block",
     "screen_and_fill",
+    "split_sentences",
 ]
