@@ -176,7 +176,8 @@ def _revenue_from_line(tree: FilingTree, line: Line, period: str) -> Candidate:
         if parts and all(f is not None for _, f in parts):
             value = sum(w * f.value for w, f in parts)
             return from_facts("revenue", [f for _, f in parts], value, Source.SUM,
-                              f"total {local(line.concept)} less {', '.join(local(c) for c in drop)}")
+                              f"total {local(line.concept)} less {', '.join(local(c) for c in drop)}",
+                              signs=[w for w, _ in parts])
     statement_chunks = {c.chunk_id for c in tree.statement_tables.get(IS, [])}
     members = {(axis, member): by_period[period] for (axis, member), by_period in line.members.items()
                if period in by_period and by_period[period].chunk_id in statement_chunks}
@@ -185,7 +186,8 @@ def _revenue_from_line(tree: FilingTree, line: Line, period: str) -> Candidate:
         removed = [f for (_, member), f in members.items() if member in dropped]
         value = fact.value - sum(f.value for f in removed)
         return from_facts("revenue", [fact] + removed, value, Source.SUM,
-                          f"total {local(line.concept)} less printed {', '.join(local(m) for m in dropped)}")
+                          f"total {local(line.concept)} less printed {', '.join(local(m) for m in dropped)}",
+                          signs=[1.0] + [-1.0] * len(removed))
     return from_line("revenue", line, period)
 
 
@@ -335,7 +337,8 @@ def _without_lease_interest(tree: FilingTree, candidate: Candidate, period: str)
         raise Unresolved("the finance-lease interest is not smaller than the printed interest expense")
     note = f"{local(candidate.facts[0].concept)} less finance-lease interest ({LEASE_INTEREST})"
     return from_facts(candidate.field, [*candidate.facts, lease], candidate.value - lease.value, Source.DERIVED,
-                      f"{candidate.reason}; {note}" if candidate.reason else note, candidate.conflict)
+                      f"{candidate.reason}; {note}" if candidate.reason else note, candidate.conflict,
+                      signs=[1.0] * len(candidate.facts) + [-1.0])
 
 
 def interest_expense(tree: FilingTree, period: str) -> List[Candidate]:
@@ -415,12 +418,14 @@ def _summed(name: str, role: Role, lines: List[Line], period: str, reason: str =
     if len(lines) == 1 and signs.get(lines[0].concept, 1.0) == 1.0:
         return from_line(name, lines[0], period, reason=reason)
     facts = [line_fact(line, period) for line in lines]
-    value = sum(signs.get(line.concept, 1.0) * fact.value for line, fact in zip(lines, facts))
+    weights = [signs.get(line.concept, 1.0) for line in lines]
+    value = sum(weight * fact.value for weight, fact in zip(weights, facts))
     if len(lines) == 1:
-        return from_facts(name, facts, value, Source.COMPANY_TAG, reason or "oriented by its calculation weight")
+        return from_facts(name, facts, value, Source.COMPANY_TAG, reason or "oriented by its calculation weight",
+                          signs=weights)
     return from_facts(name, facts, value, Source.SUM,
                       reason or "the sum of " + ", ".join(local(line.concept) for line in lines),
-                      conflict=any(period in line.conflicts for line in lines))
+                      conflict=any(period in line.conflicts for line in lines), signs=weights)
 
 
 def operating_cash_flow(tree: FilingTree, period: str) -> List[Candidate]:
@@ -650,7 +655,8 @@ def stockholders_equity(tree: FilingTree, period: str) -> List[Candidate]:
     if not minority:
         return [from_line("stockholders_equity", totals[0], period, reason="no minority line printed: the total")]
     return [from_facts("stockholders_equity", [total] + minority, total.value - sum(f.value for f in minority),
-                       Source.DERIVED, "total equity less the minority interests line")]
+                       Source.DERIVED, "total equity less the minority interests line",
+                       signs=[1.0] + [-1.0] * len(minority))]
 
 
 def cash_and_equivalents(tree: FilingTree, period: str) -> List[Candidate]:
@@ -718,7 +724,7 @@ def _gross_less_allowance(tree: FilingTree, period: str) -> List[Candidate]:
     if gross is None or allowance is None:
         return []
     return [from_facts("accounts_receivable", [gross, allowance], gross.value - allowance.value, Source.DERIVED,
-                       "trade receivables gross less the allowance")]
+                       "trade receivables gross less the allowance", signs=[1.0, -1.0])]
 
 
 def _words(text: str) -> str:
@@ -816,7 +822,8 @@ def _split_by_a_note(tree: FilingTree, line: Line, period: str, words: SplitWord
         less = ", less the allowance" if allowances else ""
         out.append(from_facts(words.field, of("wanted") + allowances, value, Source.DERIVED,
                               f"the {words.who} parts of a note's split{less}; left out: "
-                              f"{named(of('not wanted', 'other'))}"))
+                              f"{named(of('not wanted', 'other'))}",
+                              signs=[1.0] * len(of("wanted")) + [-1.0 if f.value > 0 else 1.0 for f in allowances]))
     return distinct(out)
 
 
@@ -1022,6 +1029,7 @@ def _lease_free(tree: FilingTree, lines: List[Line], all_lease_lines: int, curre
         return None
     segment_facts = segment_facts or {}
     facts = [f for line in lines for f in _facts_of(line, period, segment_facts)]
+    signs = [1.0] * len(facts)
     value = sum(f.value for f in facts)
     notes = [f"{local(line.concept)} printed only by segment: the segments added up" for line in lines
              if line.concept in segment_facts]
@@ -1039,13 +1047,14 @@ def _lease_free(tree: FilingTree, lines: List[Line], all_lease_lines: int, curre
             continue
         value -= lease.value
         facts.append(lease)
+        signs.append(-1.0)
         notes.append(f"{local(line.concept)} less finance leases ({local(lease.concept)})")
     source = Source.TAG if len(facts) == 1 else Source.SUM
     if len(facts) == 1 and is_company(lines[0].concept):
         source = Source.COMPANY_TAG
     reason = "; ".join(notes) or (", ".join(local(line.concept) for line in lines) if len(lines) > 1 else "")
     return from_facts(name, facts, value, source, reason,
-                      conflict=any(period in line.conflicts for line in lines))
+                      conflict=any(period in line.conflicts for line in lines), signs=signs)
 
 
 def _with_note(candidate: Optional[Candidate], note: str) -> Optional[Candidate]:

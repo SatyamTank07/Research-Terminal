@@ -95,7 +95,7 @@ def _issued_less_treasury(tree: FilingTree, period: str) -> List[Candidate]:
     if issued is None or treasury is None:
         return []
     return [from_facts("period_end_shares_outstanding", [issued, treasury], issued.value - treasury.value,
-                       Source.DERIVED, "shares issued less treasury shares")]
+                       Source.DERIVED, "shares issued less treasury shares", signs=[1.0, -1.0])]
 
 
 def _share_classes(tree: FilingTree, period: str) -> List[Candidate]:
@@ -236,7 +236,7 @@ def _operating_from_pretax(tree: FilingTree, period: str) -> List[Candidate]:
         reason += ("; the filing reports equity-method income that is not a line of its own here, so it may still be "
                    "inside operating income")
     return [from_facts("operating_income", [pretax_fact] + [fact for _, fact in removed], value, Source.DERIVED,
-                       reason)]
+                       reason, signs=[1.0] + [-sign for sign, _ in removed])]
 
 
 def _name(fact: TreeFact) -> str:
