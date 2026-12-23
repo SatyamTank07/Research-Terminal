@@ -1,10 +1,12 @@
 import asyncio
 import unittest
+from datetime import date
 from unittest.mock import patch
 
 from app.agents import MultiAgentOrchestrator
 from app.agents.pipeline.orchestrator import TurnReply
 from app.agents.specialized.financial_auditor import FinancialAuditorAgent
+from app.agents.specialized.report_answerer import ReportAnswer, ReportAnswererAgent, ReportRecord
 from app.agents.specialized.supervisor import RoutingPlan, TurnResolution
 from tests.pipeline.fixtures import make_run_context
 
@@ -31,6 +33,10 @@ class TestInitialState(unittest.TestCase):
         conversation = MultiAgentOrchestrator._initial_state("dcf", "aapl", 2024, None, None, None)["conversation"]
         self.assertEqual((conversation.ticker, conversation.fiscal_year), ("AAPL", 2024))
 
+    def test_the_user_and_the_chat_reach_the_supervisor(self):
+        state = MultiAgentOrchestrator._initial_state("dcf", None, None, None, None, None, 7, "chat")
+        self.assertEqual((state["conversation"].user_id, state["conversation"].conversation_id), (7, "chat"))
+
 
 class TestOrchestratorStreaming(unittest.TestCase):
     def test_every_research_agent_failing_ends_with_an_error_event(self):
@@ -54,6 +60,22 @@ class TestOrchestratorStreaming(unittest.TestCase):
         with patch("app.agents.pipeline.node.resolve_turn", return_value=turn):
             events = asyncio.run(_events())
         self.assertEqual(events[-1], {"type": "result", "response": "A DCF discounts cash flows.", "sources": [],
+                                      "updated_session_state": {"active_ticker": "AAPL"}})
+
+    def test_a_question_is_answered_from_the_saved_report_and_runs_no_research_agent(self):
+        record = ReportRecord("AAPL", "Apple Inc.", 2025, date(2026, 12, 22), {})
+        turn = TurnResolution(route="conversational", plan=None, run_context=None, conversational_response=None,
+                              session_update={"active_ticker": "AAPL"}, parameter_notes=(), saved_report=record)
+        messages = [{"role": "user", "content": "audit AAPL"}]
+        with patch("app.agents.pipeline.node.resolve_turn", return_value=turn), \
+                patch.object(ReportAnswererAgent, "answer", return_value=ReportAnswer("answered", "It was 32%.")) as answer:
+            events = asyncio.run(_events(messages=messages, user_id=7, conversation_id="chat"))
+        self.assertEqual(answer.call_args.args, ("audit AAPL", record))
+        self.assertEqual(answer.call_args.kwargs["messages"], messages)
+        self.assertEqual([event["message"] for event in events[:-1]], [
+            "Analyzing research inquiry & context...", "Found the AAPL FY2025 report of 2026-12-22",
+            "Answered from the saved report"])
+        self.assertEqual(events[-1], {"type": "result", "response": "It was 32%.", "sources": [],
                                       "updated_session_state": {"active_ticker": "AAPL"}})
 
     def test_unknown_route_replies_with_guidance_instead_of_an_error(self):

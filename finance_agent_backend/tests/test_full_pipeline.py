@@ -44,21 +44,21 @@ class TestMilestone6FullPipeline(unittest.TestCase):
         uq = user_query.lower()
         if "dcf" in uq:
             return SupervisorExtraction(
-                query_type="dcf_valuation_only",
+                kind="new_analysis", topic="valuation",
                 extracted_ticker="TSLA" if "tsla" in uq else "AAPL",
                 extracted_year=2025,
                 routing_reasoning="DCF valuation route requested",
             )
         elif "business model" in uq or "moat" in uq:
             return SupervisorExtraction(
-                query_type="business_moat_only",
+                kind="new_analysis", topic="business",
                 extracted_ticker="NVDA" if "nvda" in uq else "AAPL",
                 extracted_year=2026 if "nvda" in uq else 2025,
                 routing_reasoning="Business moat route requested",
             )
         else:
             return SupervisorExtraction(
-                query_type="full_10k_report",
+                kind="new_analysis", topic="whole_company",
                 extracted_ticker="AAPL" if "aapl" in uq or "apple" in uq else "TSLA",
                 extracted_year=2025,
                 routing_reasoning="Full 10-K report route requested",

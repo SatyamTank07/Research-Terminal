@@ -5,9 +5,11 @@ from typing import Callable, Dict, List
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
-from app.agents.pipeline.node import make_agent_node, supervisor_node
+from app.agents.pipeline.node import make_agent_node, report_answerer_node, supervisor_node
 from app.agents.pipeline.routes import ROUTES, Step, all_specs, step_specs
 from app.agents.pipeline.run_state import ResearchRunState
+
+REPORT_ANSWERER = "report_answerer"  # answers from a saved report; not a route, because no report is written
 
 
 def first_step(route: str, routes: Dict[str, List[Step]] = ROUTES) -> List[str]:
@@ -26,6 +28,8 @@ def next_step(agent_name: str, route: str, routes: Dict[str, List[Step]] = ROUTE
 def _after_supervisor(routes: Dict[str, List[Step]]) -> Callable[[ResearchRunState], List[str]]:
     def after_supervisor(state: ResearchRunState) -> List[str]:
         turn = state["run"]
+        if turn.saved_report is not None:
+            return [REPORT_ANSWERER]
         return first_step(turn.route, routes) if turn.run_context is not None else [END]
 
     return after_supervisor
@@ -42,12 +46,14 @@ def _after_agent(agent_name: str, routes: Dict[str, List[Step]]) -> Callable[[Re
 def build_graph(routes: Dict[str, List[Step]] = ROUTES) -> CompiledStateGraph:
     builder = StateGraph(ResearchRunState)
     builder.add_node("supervisor", supervisor_node)
+    builder.add_node(REPORT_ANSWERER, report_answerer_node)
+    builder.add_edge(REPORT_ANSWERER, END)
     specs = all_specs(routes)
     for spec in specs:
         builder.add_node(spec.name, make_agent_node(spec))
 
     builder.add_edge(START, "supervisor")
-    starts = {name for route in routes for name in first_step(route, routes)} | {END}
+    starts = {name for route in routes for name in first_step(route, routes)} | {END, REPORT_ANSWERER}
     builder.add_conditional_edges("supervisor", _after_supervisor(routes), sorted(starts))
     for spec in specs:
         successors = {name for route in routes for name in next_step(spec.name, route, routes)}

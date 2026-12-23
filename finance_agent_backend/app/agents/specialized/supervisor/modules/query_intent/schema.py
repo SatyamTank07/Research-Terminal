@@ -5,6 +5,13 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
+ReportType = Literal[
+    "full_10k_report",
+    "dcf_valuation_only",
+    "financial_audit_only",
+    "business_moat_only",
+    "risk_factors_only",
+]
 QueryType = Literal[
     "full_10k_report",
     "dcf_valuation_only",
@@ -13,37 +20,47 @@ QueryType = Literal[
     "risk_factors_only",
     "conversational",
 ]
+Topic = Literal["financials", "business", "risks", "valuation", "whole_company", "other"]
+RequestKind = Literal["new_analysis", "company_question", "general_question", "greeting_or_help"]
 
 
 class SupervisorExtraction(BaseModel):
-    """Pydantic schema for supervisor intent and entity extraction."""
+    """What the routing call returns: labels only, never a reply to the user."""
 
-    query_type: QueryType = Field(
-        default="conversational",
-        description="Selected routing path (full_10k_report, dcf_valuation_only, financial_audit_only, business_moat_only, risk_factors_only, conversational)",
+    kind: RequestKind = Field(
+        ...,
+        description="new_analysis: run a report or valuation. company_question: a question about one company. "
+        "general_question: finance knowledge about no company. greeting_or_help: greeting, thanks, or what can you do.",
+    )
+    topic: Topic = Field(
+        "other",
+        description="What the message is about. financials: figures from the statements. business: products, segments, "
+        "customers, competition, moat. risks: risks and lawsuits. valuation: fair value, discount rate, forecast. "
+        "whole_company: the company in general. other: anything else, such as executive pay, news or share price moves.",
     )
     extracted_ticker: Optional[str] = Field(
-        None, description="Extracted stock ticker if identifiable (e.g. AAPL, TSLA, NVDA)"
+        None, description="Exchange ticker of the company the message is about (e.g. AAPL, TSLA, NVDA)"
     )
     extracted_year: Optional[int] = Field(
         None, description="Extracted 4-digit fiscal year if explicitly requested by user (e.g. 2023)"
     )
-    conversational_response: Optional[str] = Field(
-        None,
-        description=(
-            "If query_type == 'conversational', provide the full, professional response "
-            "directly to the user as a Senior Equity Research Director. If query requires 10-K execution, leave null."
-        ),
+    sets_valuation_input: bool = Field(
+        False,
+        description="True only when the user tells us to use their own discount rate, terminal growth, beta or share "
+        "price, or to go back to the defaults. False when they ask about such a value.",
     )
-    routing_reasoning: str = Field(
-        default="", description="Brief explanation of the routing classification"
+    compares_companies: bool = Field(
+        False, description="True only when the message asks about two or more named companies side by side"
     )
+    routing_reasoning: str = Field(default="", description="Brief explanation of the routing classification")
 
 
 @dataclass(frozen=True)
 class QueryIntent:
-    """The report type to run, whether the LLM or the fallback rule chose it, and the reply for a chat turn."""
+    """What to do with the message. `unclear` means the routing call failed. `report_type` is None on a company
+    question that no report type covers, and on every kind that is not about a company."""
 
-    query_type: QueryType
+    kind: Literal["new_analysis", "company_question", "general_question", "greeting_or_help", "unclear"]
+    report_type: Optional[ReportType]
     provenance: Literal["deterministic_rule", "llm_inferred"]
-    reply: Optional[str]
+    sets_inputs: bool = False  # the message changes the remembered valuation inputs

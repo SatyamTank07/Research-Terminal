@@ -1,0 +1,1147 @@
+{
+ "events": [
+  {
+   "message": "Analyzing research inquiry & context...",
+   "node": "supervisor",
+   "type": "status"
+  },
+  {
+   "details": {
+    "fiscal_year": 2026,
+    "query_type": "business_moat_only",
+    "ticker": "NVDA",
+    "valuation_overrides": {},
+    "year_substituted": false
+   },
+   "message": "Resolved filing: NVDA FY2026 | Route: business_moat_only",
+   "node": "supervisor",
+   "type": "status"
+  },
+  {
+   "message": "Completed economic moat analysis (Moat: Network Effects)",
+   "node": "business_strategist",
+   "type": "status"
+  },
+  {
+   "message": "Synthesized 3-Pillar Thesis and compiled final publication report.",
+   "node": "lead_synthesizer",
+   "type": "status"
+  },
+  {
+   "response": "# Business Operations & Economic Moat Analysis: NVIDIA CORP (NVDA)\n> **Filing Source**: SEC Form 10-K (FY2026) | **Primary Moat**: **Network Effects** | **Durability**: **Narrow** | **Trajectory**: **Expanding**\n\n## 1. Executive Summary & Revenue Architecture\n\nThe filing supports a balanced view of the business.\n\n**Revenue architecture (filing-based)**: Hardware platform sales to OEMs, ODMs, CSPs and distributors, plus software licenses.\n\n## 2. Segments & Disaggregated Revenue Architecture\n\n- **Reportable segments (ASC 280)**: Compute & Networking, Graphics\n- **Revenue lines (ASC 606)**: Data Center, Gaming, Professional Visualization, Automotive, OEM and Other\n\n**Reportable segments (verified from the segment note)**[[1]](#cite-1)\n\n| Segment | FY2026 revenue ($M) | % of revenue | YoY growth | Operating income ($M) | Margin | % of segment profit |\n| :--- | ---: | ---: | ---: | ---: | ---: | ---: |\n| Compute & Networking | 193,479 | 89.6% | 66.5% | 130,141 | 67.3% | 93.4% |\n| Graphics | 22,459 | 10.4% | 57.0% | 9,156 | 40.8% | 6.6% |\n\n_Source: 10-K segment note (chunk `321986fc-3b9f-42d5-b507-b7cb25ddb4ba`); figures in USD millions as reported._\n\n**Revenue mix (verified from the disaggregation table)**[[2]](#cite-2)\n\n| Revenue line | FY2026 revenue ($M) | % of revenue | YoY growth |\n| :--- | ---: | ---: | ---: |\n| Data Center | 193,737 | 89.7% | 68.2% |\n| &nbsp;&nbsp;↳ Compute | 162,361 | 75.2% | 58.9% |\n| &nbsp;&nbsp;↳ Networking | 31,376 | 14.5% | 141.5% |\n| Gaming | 16,042 | 7.4% | 41.3% |\n| Professional Visualization | 3,191 | 1.5% | 69.9% |\n| Automotive | 2,349 | 1.1% | 38.7% |\n| OEM and Other | 619 | 0.3% | 59.1% |\n\n_Source: 10-K revenue disaggregation (chunk `a1aa0656-f5e1-42ce-8651-42d88854e90a`); figures in USD millions as reported._\n\n- **Data Center**: Rack-scale AI compute and networking platforms. _Drivers: Blackwell architecture, AI model makers._\n\n| Moat Dimension | Assessment |\n| :--- | :--- |\n| Primary moat[[3]](#cite-3) | **Network Effects** (verified) |\n| Secondary moats | None identified |\n| Durability / trajectory | Narrow / Expanding |\n| Compute & Networking[[4]](#cite-4) | Cost Advantage: Data-center-scale interconnect of compute nodes. |\n\n**Moat rationale (filing-based)**: A growing developer base and installed base make the platform more valuable to each customer.[[3]](#cite-3)\n\n**Business analysis data-quality notes**\n- Secondary moat 'High Switching Costs' dropped: no verified filing quote evidencing its mechanism.\n- Secondary moat 'Intangible Assets / Brand' dropped: no verified filing quote evidencing its mechanism.\n- Segment moat for 'Robotics' dropped: not a code-extracted segment or revenue line.\n- Durability capped at Narrow: 'Wide' needs at least 2 distinct verified moat quotes.\n- 1 model-proposed product line(s) not in the extracted revenue table were dropped (Networking).\n\n## 3. Economic Moat Deconstruction\n\nSegment disclosure frames the revenue mix.\n\n## 4. Competitive Threats & Counter-Evidence Stress Test\n\n- Existing competitors and new entrants may offer lower-priced or better-performing products.[[5]](#cite-5)\n- China-based competitors are favoured by the Chinese government.[[6]](#cite-6)\n\n## 5. Market Power & Customer Concentration\n\n- **Pricing power**: Cheaper competing products have lowered selling prices for some NVIDIA products.[[7]](#cite-7)\n- **Customer concentration**: Two direct customers represented 22% and 14% of fiscal year 2026 revenue.[[8]](#cite-8)\n\n## 6. Filing Evidence & Audit Trail\n\nEvery numbered marker in this report opens the cited passage of the 10-K; the numbered source list follows the report.\n\n_This report is generated from SEC Form 10-K disclosures and live market data for research purposes only. It is not investment advice. Every table is computed in code from the filing; narrative commentary is model-written and limited to figures present in those tables._ _2 sentence(s) of commentary were removed because they cited figures absent from the verified data._\n\n> *Synthesis Provenance: `llm_structured`*\n",
+   "sources": [
+    {
+     "chunks": [
+      {
+       "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART IV > Item 15: Exhibits and Financial Statement Schedules",
+       "chunk_id": "321986fc-3b9f-42d5-b507-b7cb25ddb4ba",
+       "chunk_index": 273,
+       "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+       "fiscal_year": 2026,
+       "item": "Item 15",
+       "ticker": "NVDA"
+      }
+     ],
+     "derived_from": "Reported in the segment note (ASC 280)",
+     "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+     "fiscal_year": 2026,
+     "kind": "derived",
+     "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART IV > Item 15: Exhibits and Financial Statement Schedules",
+     "n": 1,
+     "provider": null,
+     "quote": null,
+     "ticker": "NVDA"
+    },
+    {
+     "chunks": [
+      {
+       "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART IV > Item 15: Exhibits and Financial Statement Schedules",
+       "chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a",
+       "chunk_index": 279,
+       "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+       "fiscal_year": 2026,
+       "item": "Item 15",
+       "ticker": "NVDA"
+      }
+     ],
+     "derived_from": "Reported in the revenue disaggregation table (ASC 606)",
+     "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+     "fiscal_year": 2026,
+     "kind": "derived",
+     "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART IV > Item 15: Exhibits and Financial Statement Schedules",
+     "n": 2,
+     "provider": null,
+     "quote": null,
+     "ticker": "NVDA"
+    },
+    {
+     "chunks": [
+      {
+       "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+       "chunk_id": "de290d48-fc6e-4331-b41e-e8d0f8bc7fbc",
+       "chunk_index": 13,
+       "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+       "fiscal_year": 2026,
+       "item": "Item 1",
+       "ticker": "NVDA"
+      }
+     ],
+     "derived_from": null,
+     "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+     "fiscal_year": 2026,
+     "kind": "verbatim",
+     "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+     "n": 3,
+     "provider": null,
+     "quote": "The large and growing number of developers and installed base across our platforms strengthens our ecosystem and increases the value of our platform for our customers.",
+     "ticker": "NVDA"
+    },
+    {
+     "chunks": [
+      {
+       "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+       "chunk_id": "faf4af3d-ddb0-4b53-833e-f34fd4894a42",
+       "chunk_index": 18,
+       "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+       "fiscal_year": 2026,
+       "item": "Item 1",
+       "ticker": "NVDA"
+      }
+     ],
+     "derived_from": null,
+     "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+     "fiscal_year": 2026,
+     "kind": "verbatim",
+     "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+     "n": 4,
+     "provider": null,
+     "quote": "This has enabled us to architect data center-scale computing platforms that can interconnect up to hundreds of thousands of compute nodes with high-performance networking.",
+     "ticker": "NVDA"
+    },
+    {
+     "chunks": [
+      {
+       "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+       "chunk_id": "1fb4d69f-5c0a-4536-9618-ceacfb698743",
+       "chunk_index": 31,
+       "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+       "fiscal_year": 2026,
+       "item": "Item 1",
+       "ticker": "NVDA"
+      }
+     ],
+     "derived_from": null,
+     "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+     "fiscal_year": 2026,
+     "kind": "verbatim",
+     "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+     "n": 5,
+     "provider": null,
+     "quote": "We expect competition to increase from both existing competitors and new market entrants with products that may be lower priced than ours or may provide better performance or additional features not provided by our products.",
+     "ticker": "NVDA"
+    },
+    {
+     "chunks": [
+      {
+       "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+       "chunk_id": "381d3172-e346-47e1-9583-170aea67391c",
+       "chunk_index": 38,
+       "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+       "fiscal_year": 2026,
+       "item": "Item 1",
+       "ticker": "NVDA"
+      }
+     ],
+     "derived_from": null,
+     "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+     "fiscal_year": 2026,
+     "kind": "verbatim",
+     "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+     "n": 6,
+     "provider": null,
+     "quote": "The Chinese government has encouraged customers to purchase from our China-based competitors and discouraged customers from purchasing, importing, or using our data center products, including any China-specific product designed to comply with U.S. export controls.",
+     "ticker": "NVDA"
+    },
+    {
+     "chunks": [
+      {
+       "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1A: Risk Factors",
+       "chunk_id": "423ee885-1e6e-4201-b887-85bb498df305",
+       "chunk_index": 50,
+       "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+       "fiscal_year": 2026,
+       "item": "Item 1A",
+       "ticker": "NVDA"
+      }
+     ],
+     "derived_from": null,
+     "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+     "fiscal_year": 2026,
+     "kind": "verbatim",
+     "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1A: Risk Factors",
+     "n": 7,
+     "provider": null,
+     "quote": "Our competitors’ products, services and technologies, including those mentioned above in this Annual Report on Form 10-K, may be cheaper or provide better functionality or features than ours",
+     "ticker": "NVDA"
+    },
+    {
+     "chunks": [
+      {
+       "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART II > Item 7: Management's Discussion and Analysis of Financial Condition and Results of Operations",
+       "chunk_id": "b8d1bcfd-2a94-4d04-ae08-677092a78dd3",
+       "chunk_index": 151,
+       "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+       "fiscal_year": 2026,
+       "item": "Item 7",
+       "ticker": "NVDA"
+      }
+     ],
+     "derived_from": null,
+     "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+     "fiscal_year": 2026,
+     "kind": "verbatim",
+     "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART II > Item 7: Management's Discussion and Analysis of Financial Condition and Results of Operations",
+     "n": 8,
+     "provider": null,
+     "quote": "For fiscal year 2026, sales to one direct customer represented 22% of total revenue and sales to another direct customer represented 14% of total revenue",
+     "ticker": "NVDA"
+    }
+   ],
+   "type": "result",
+   "updated_session_state": {
+    "active_company": "NVIDIA CORP",
+    "active_fiscal_year": 2026,
+    "active_ticker": "NVDA",
+    "available_fiscal_years": [
+     2026,
+     2025,
+     2024
+    ],
+    "last_query_type": "business_moat_only"
+   }
+  }
+ ],
+ "outputs": {
+  "business_moat": {
+   "business_summary": "NVIDIA sells accelerated computing platforms: GPUs, CPUs, networking, systems and software for data centers, gaming, professional visualization and automotive. Data center AI infrastructure drives most revenue.",
+   "citations": [
+    {
+     "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+     "chunk_id": "de290d48-fc6e-4331-b41e-e8d0f8bc7fbc",
+     "fiscal_year": 2026,
+     "item": "Item 1",
+     "sub_section": "Business",
+     "ticker": "NVDA"
+    },
+    {
+     "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+     "chunk_id": "faf4af3d-ddb0-4b53-833e-f34fd4894a42",
+     "fiscal_year": 2026,
+     "item": "Item 1",
+     "sub_section": "Business",
+     "ticker": "NVDA"
+    },
+    {
+     "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+     "chunk_id": "1fb4d69f-5c0a-4536-9618-ceacfb698743",
+     "fiscal_year": 2026,
+     "item": "Item 1",
+     "sub_section": "Business",
+     "ticker": "NVDA"
+    },
+    {
+     "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+     "chunk_id": "381d3172-e346-47e1-9583-170aea67391c",
+     "fiscal_year": 2026,
+     "item": "Item 1",
+     "sub_section": "Business",
+     "ticker": "NVDA"
+    },
+    {
+     "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1A: Risk Factors",
+     "chunk_id": "423ee885-1e6e-4201-b887-85bb498df305",
+     "fiscal_year": 2026,
+     "item": "Item 1A",
+     "sub_section": "Risk Factors",
+     "ticker": "NVDA"
+    },
+    {
+     "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART II > Item 7: Management's Discussion and Analysis of Financial Condition and Results of Operations",
+     "chunk_id": "b8d1bcfd-2a94-4d04-ae08-677092a78dd3",
+     "fiscal_year": 2026,
+     "item": "Item 7",
+     "sub_section": "Management's Discussion and Analysis of Financial Condition and Results of Operations",
+     "ticker": "NVDA"
+    },
+    {
+     "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART IV > Item 15: Exhibits and Financial Statement Schedules",
+     "chunk_id": "321986fc-3b9f-42d5-b507-b7cb25ddb4ba",
+     "fiscal_year": 2026,
+     "item": "Item 15",
+     "sub_section": "Exhibits and Financial Statement Schedules",
+     "ticker": "NVDA"
+    },
+    {
+     "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART IV > Item 15: Exhibits and Financial Statement Schedules",
+     "chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a",
+     "fiscal_year": 2026,
+     "item": "Item 15",
+     "sub_section": "Year Ended",
+     "ticker": "NVDA"
+    }
+   ],
+   "competitive_threats": [
+    "Existing competitors and new entrants may offer lower-priced or better-performing products.",
+    "China-based competitors are favoured by the Chinese government."
+   ],
+   "customer_concentration": "Two direct customers represented 22% and 14% of fiscal year 2026 revenue.",
+   "data_quality": {
+    "chars_read": 49278,
+    "claims_dropped": 4,
+    "claims_proposed": 10,
+    "claims_verified": 6,
+    "consolidated_revenue": 215938.0,
+    "coverage_mode": "full_section",
+    "item1_chunks": 32,
+    "llm_status": "ok",
+    "notes": [
+     "Secondary moat 'High Switching Costs' dropped: no verified filing quote evidencing its mechanism.",
+     "Secondary moat 'Intangible Assets / Brand' dropped: no verified filing quote evidencing its mechanism.",
+     "Segment moat for 'Robotics' dropped: not a code-extracted segment or revenue line.",
+     "Durability capped at Narrow: 'Wide' needs at least 2 distinct verified moat quotes.",
+     "1 model-proposed product line(s) not in the extracted revenue table were dropped (Networking)."
+    ],
+    "quotes_off_topic": 1,
+    "quotes_rejected": 2,
+    "quotes_verified": 6,
+    "revenue_lines_reconciliation": "income_statement",
+    "revenue_tables_found": 1,
+    "section_located_by": "item_label",
+    "segment_basis": "business",
+    "segment_layout": "segments_as_columns",
+    "segment_reconciliation": "in_table_total",
+    "segment_tables_found": 1,
+    "supplementary_passages": 10,
+    "units": "USD millions"
+   },
+   "economic_moat_type": "Network Effects",
+   "evidence": [
+    {
+     "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+     "chunk_id": "de290d48-fc6e-4331-b41e-e8d0f8bc7fbc",
+     "claim": "primary_moat",
+     "item": "Item 1",
+     "quote": "The large and growing number of developers and installed base across our platforms strengthens our ecosystem and increases the value of our platform for our customers.",
+     "subject": "Network Effects"
+    },
+    {
+     "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+     "chunk_id": "faf4af3d-ddb0-4b53-833e-f34fd4894a42",
+     "claim": "segment_moat",
+     "item": "Item 1",
+     "quote": "This has enabled us to architect data center-scale computing platforms that can interconnect up to hundreds of thousands of compute nodes with high-performance networking.",
+     "subject": "Compute & Networking"
+    },
+    {
+     "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+     "chunk_id": "1fb4d69f-5c0a-4536-9618-ceacfb698743",
+     "claim": "competitive_threat",
+     "item": "Item 1",
+     "quote": "We expect competition to increase from both existing competitors and new market entrants with products that may be lower priced than ours or may provide better performance or additional features not provided by our products.",
+     "subject": "Existing competitors and new entrants may offer lower-priced or better-performing products."
+    },
+    {
+     "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+     "chunk_id": "381d3172-e346-47e1-9583-170aea67391c",
+     "claim": "competitive_threat",
+     "item": "Item 1",
+     "quote": "The Chinese government has encouraged customers to purchase from our China-based competitors and discouraged customers from purchasing, importing, or using our data center products, including any China-specific product designed to comply with U.S. export controls.",
+     "subject": "China-based competitors are favoured by the Chinese government."
+    },
+    {
+     "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1A: Risk Factors",
+     "chunk_id": "423ee885-1e6e-4201-b887-85bb498df305",
+     "claim": "pricing_power",
+     "item": "Item 1A",
+     "quote": "Our competitors’ products, services and technologies, including those mentioned above in this Annual Report on Form 10-K, may be cheaper or provide better functionality or features than ours",
+     "subject": null
+    },
+    {
+     "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART II > Item 7: Management's Discussion and Analysis of Financial Condition and Results of Operations",
+     "chunk_id": "b8d1bcfd-2a94-4d04-ae08-677092a78dd3",
+     "claim": "customer_concentration",
+     "item": "Item 7",
+     "quote": "For fiscal year 2026, sales to one direct customer represented 22% of total revenue and sales to another direct customer represented 14% of total revenue",
+     "subject": null
+    }
+   ],
+   "fiscal_year": 2026,
+   "moat_assessment": "verified",
+   "moat_durability": "Narrow",
+   "moat_rationale": "A growing developer base and installed base make the platform more valuable to each customer.",
+   "moat_trajectory": "Expanding",
+   "pricing_power_assessment": "Cheaper competing products have lowered selling prices for some NVIDIA products.",
+   "primary_product_segments": [
+    "Data Center",
+    "Gaming",
+    "Professional Visualization",
+    "Automotive",
+    "OEM and Other"
+   ],
+   "reportable_segments": [
+    "Compute & Networking",
+    "Graphics"
+   ],
+   "revenue_architecture": "Hardware platform sales to OEMs, ODMs, CSPs and distributors, plus software licenses.",
+   "revenue_lines": [
+    {
+     "fiscal_year": 2026,
+     "name": "Data Center",
+     "parent": null,
+     "revenue": 193737.0,
+     "revenue_growth_pct": 68.2,
+     "revenue_share_pct": 89.7,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2026,
+     "name": "Compute",
+     "parent": "Data Center",
+     "revenue": 162361.0,
+     "revenue_growth_pct": 58.9,
+     "revenue_share_pct": 75.2,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2026,
+     "name": "Networking",
+     "parent": "Data Center",
+     "revenue": 31376.0,
+     "revenue_growth_pct": 141.5,
+     "revenue_share_pct": 14.5,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2026,
+     "name": "Gaming",
+     "parent": null,
+     "revenue": 16042.0,
+     "revenue_growth_pct": 41.3,
+     "revenue_share_pct": 7.4,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2026,
+     "name": "Professional Visualization",
+     "parent": null,
+     "revenue": 3191.0,
+     "revenue_growth_pct": 69.9,
+     "revenue_share_pct": 1.5,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2026,
+     "name": "Automotive",
+     "parent": null,
+     "revenue": 2349.0,
+     "revenue_growth_pct": 38.7,
+     "revenue_share_pct": 1.1,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2026,
+     "name": "OEM and Other",
+     "parent": null,
+     "revenue": 619.0,
+     "revenue_growth_pct": 59.1,
+     "revenue_share_pct": 0.3,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2025,
+     "name": "Data Center",
+     "parent": null,
+     "revenue": 115186.0,
+     "revenue_growth_pct": 142.4,
+     "revenue_share_pct": 88.3,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2025,
+     "name": "Compute",
+     "parent": "Data Center",
+     "revenue": 102196.0,
+     "revenue_growth_pct": 162.4,
+     "revenue_share_pct": 78.3,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2025,
+     "name": "Networking",
+     "parent": "Data Center",
+     "revenue": 12990.0,
+     "revenue_growth_pct": 51.5,
+     "revenue_share_pct": 10.0,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2025,
+     "name": "Gaming",
+     "parent": null,
+     "revenue": 11350.0,
+     "revenue_growth_pct": 8.6,
+     "revenue_share_pct": 8.7,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2025,
+     "name": "Professional Visualization",
+     "parent": null,
+     "revenue": 1878.0,
+     "revenue_growth_pct": 20.9,
+     "revenue_share_pct": 1.4,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2025,
+     "name": "Automotive",
+     "parent": null,
+     "revenue": 1694.0,
+     "revenue_growth_pct": 55.3,
+     "revenue_share_pct": 1.3,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2025,
+     "name": "OEM and Other",
+     "parent": null,
+     "revenue": 389.0,
+     "revenue_growth_pct": 27.1,
+     "revenue_share_pct": 0.3,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2024,
+     "name": "Data Center",
+     "parent": null,
+     "revenue": 47525.0,
+     "revenue_growth_pct": null,
+     "revenue_share_pct": 78.0,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2024,
+     "name": "Compute",
+     "parent": "Data Center",
+     "revenue": 38950.0,
+     "revenue_growth_pct": null,
+     "revenue_share_pct": 63.9,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2024,
+     "name": "Networking",
+     "parent": "Data Center",
+     "revenue": 8575.0,
+     "revenue_growth_pct": null,
+     "revenue_share_pct": 14.1,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2024,
+     "name": "Gaming",
+     "parent": null,
+     "revenue": 10447.0,
+     "revenue_growth_pct": null,
+     "revenue_share_pct": 17.1,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2024,
+     "name": "Professional Visualization",
+     "parent": null,
+     "revenue": 1553.0,
+     "revenue_growth_pct": null,
+     "revenue_share_pct": 2.5,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2024,
+     "name": "Automotive",
+     "parent": null,
+     "revenue": 1091.0,
+     "revenue_growth_pct": null,
+     "revenue_share_pct": 1.8,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    },
+    {
+     "fiscal_year": 2024,
+     "name": "OEM and Other",
+     "parent": null,
+     "revenue": 306.0,
+     "revenue_growth_pct": null,
+     "revenue_share_pct": 0.5,
+     "source_chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a"
+    }
+   ],
+   "revenue_mix_markdown": "| Revenue line | FY2026 revenue ($M) | % of revenue | YoY growth |\n| :--- | ---: | ---: | ---: |\n| Data Center | 193,737 | 89.7% | 68.2% |\n| &nbsp;&nbsp;↳ Compute | 162,361 | 75.2% | 58.9% |\n| &nbsp;&nbsp;↳ Networking | 31,376 | 14.5% | 141.5% |\n| Gaming | 16,042 | 7.4% | 41.3% |\n| Professional Visualization | 3,191 | 1.5% | 69.9% |\n| Automotive | 2,349 | 1.1% | 38.7% |\n| OEM and Other | 619 | 0.3% | 59.1% |\n\n_Source: 10-K revenue disaggregation (chunk `a1aa0656-f5e1-42ce-8651-42d88854e90a`); figures in USD millions as reported._",
+   "secondary_moat_types": [],
+   "segment_details": [
+    {
+     "description": "Rack-scale AI compute and networking platforms.",
+     "growth_drivers": [
+      "Blackwell architecture",
+      "AI model makers"
+     ],
+     "name": "Data Center"
+    },
+    {
+     "description": "GeForce GPUs for gamers.",
+     "growth_drivers": [],
+     "name": "Gaming"
+    },
+    {
+     "description": "Professional Visualization: FY2026 revenue $3,191M, 1.5% of revenue (from the 10-K tables).",
+     "growth_drivers": [],
+     "name": "Professional Visualization"
+    },
+    {
+     "description": "Automotive: FY2026 revenue $2,349M, 1.1% of revenue (from the 10-K tables).",
+     "growth_drivers": [],
+     "name": "Automotive"
+    },
+    {
+     "description": "OEM and Other: FY2026 revenue $619M, 0.3% of revenue (from the 10-K tables).",
+     "growth_drivers": [],
+     "name": "OEM and Other"
+    }
+   ],
+   "segment_financials": [
+    {
+     "fiscal_year": 2026,
+     "profit_margin_pct": 67.3,
+     "profit_measure": "Operating income",
+     "profit_share_pct": 93.4,
+     "reportable": true,
+     "revenue": 193479.0,
+     "revenue_growth_pct": 66.5,
+     "revenue_share_pct": 89.6,
+     "segment_name": "Compute & Networking",
+     "segment_profit": 130141.0,
+     "source_chunk_id": "321986fc-3b9f-42d5-b507-b7cb25ddb4ba"
+    },
+    {
+     "fiscal_year": 2026,
+     "profit_margin_pct": 40.8,
+     "profit_measure": "Operating income",
+     "profit_share_pct": 6.6,
+     "reportable": true,
+     "revenue": 22459.0,
+     "revenue_growth_pct": 57.0,
+     "revenue_share_pct": 10.4,
+     "segment_name": "Graphics",
+     "segment_profit": 9156.0,
+     "source_chunk_id": "321986fc-3b9f-42d5-b507-b7cb25ddb4ba"
+    },
+    {
+     "fiscal_year": 2025,
+     "profit_margin_pct": 71.3,
+     "profit_measure": "Operating income",
+     "profit_share_pct": 94.2,
+     "reportable": true,
+     "revenue": 116193.0,
+     "revenue_growth_pct": 145.1,
+     "revenue_share_pct": 89.0,
+     "segment_name": "Compute & Networking",
+     "segment_profit": 82875.0,
+     "source_chunk_id": "321986fc-3b9f-42d5-b507-b7cb25ddb4ba"
+    },
+    {
+     "fiscal_year": 2025,
+     "profit_margin_pct": 35.5,
+     "profit_measure": "Operating income",
+     "profit_share_pct": 5.8,
+     "reportable": true,
+     "revenue": 14304.0,
+     "revenue_growth_pct": 5.8,
+     "revenue_share_pct": 11.0,
+     "segment_name": "Graphics",
+     "segment_profit": 5085.0,
+     "source_chunk_id": "321986fc-3b9f-42d5-b507-b7cb25ddb4ba"
+    },
+    {
+     "fiscal_year": 2024,
+     "profit_margin_pct": 67.5,
+     "profit_measure": "Operating income",
+     "profit_share_pct": 84.6,
+     "reportable": true,
+     "revenue": 47405.0,
+     "revenue_growth_pct": null,
+     "revenue_share_pct": 77.8,
+     "segment_name": "Compute & Networking",
+     "segment_profit": 32016.0,
+     "source_chunk_id": "321986fc-3b9f-42d5-b507-b7cb25ddb4ba"
+    },
+    {
+     "fiscal_year": 2024,
+     "profit_margin_pct": 43.2,
+     "profit_measure": "Operating income",
+     "profit_share_pct": 15.4,
+     "reportable": true,
+     "revenue": 13517.0,
+     "revenue_growth_pct": null,
+     "revenue_share_pct": 22.2,
+     "segment_name": "Graphics",
+     "segment_profit": 5846.0,
+     "source_chunk_id": "321986fc-3b9f-42d5-b507-b7cb25ddb4ba"
+    }
+   ],
+   "segment_specific_moats": [
+    {
+     "moat_rationale": "Data-center-scale interconnect of compute nodes.",
+     "moat_type": "Cost Advantage",
+     "segment_name": "Compute & Networking"
+    }
+   ],
+   "segment_table_markdown": "| Segment | FY2026 revenue ($M) | % of revenue | YoY growth | Operating income ($M) | Margin | % of segment profit |\n| :--- | ---: | ---: | ---: | ---: | ---: | ---: |\n| Compute & Networking | 193,479 | 89.6% | 66.5% | 130,141 | 67.3% | 93.4% |\n| Graphics | 22,459 | 10.4% | 57.0% | 9,156 | 40.8% | 6.6% |\n\n_Source: 10-K segment note (chunk `321986fc-3b9f-42d5-b507-b7cb25ddb4ba`); figures in USD millions as reported._",
+   "ticker": "NVDA"
+  },
+  "conversational_response": null,
+  "dcf_valuation": null,
+  "error_message": null,
+  "final_report": {
+   "company_name": "NVIDIA CORP",
+   "current_share_price": null,
+   "executive_summary": "The filing supports a balanced view of the business.",
+   "fiscal_year": 2026,
+   "full_markdown_report": "# Business Operations & Economic Moat Analysis: NVIDIA CORP (NVDA)\n> **Filing Source**: SEC Form 10-K (FY2026) | **Primary Moat**: **Network Effects** | **Durability**: **Narrow** | **Trajectory**: **Expanding**\n\n## 1. Executive Summary & Revenue Architecture\n\nThe filing supports a balanced view of the business.\n\n**Revenue architecture (filing-based)**: Hardware platform sales to OEMs, ODMs, CSPs and distributors, plus software licenses.\n\n## 2. Segments & Disaggregated Revenue Architecture\n\n- **Reportable segments (ASC 280)**: Compute & Networking, Graphics\n- **Revenue lines (ASC 606)**: Data Center, Gaming, Professional Visualization, Automotive, OEM and Other\n\n**Reportable segments (verified from the segment note)**[[1]](#cite-1)\n\n| Segment | FY2026 revenue ($M) | % of revenue | YoY growth | Operating income ($M) | Margin | % of segment profit |\n| :--- | ---: | ---: | ---: | ---: | ---: | ---: |\n| Compute & Networking | 193,479 | 89.6% | 66.5% | 130,141 | 67.3% | 93.4% |\n| Graphics | 22,459 | 10.4% | 57.0% | 9,156 | 40.8% | 6.6% |\n\n_Source: 10-K segment note (chunk `321986fc-3b9f-42d5-b507-b7cb25ddb4ba`); figures in USD millions as reported._\n\n**Revenue mix (verified from the disaggregation table)**[[2]](#cite-2)\n\n| Revenue line | FY2026 revenue ($M) | % of revenue | YoY growth |\n| :--- | ---: | ---: | ---: |\n| Data Center | 193,737 | 89.7% | 68.2% |\n| &nbsp;&nbsp;↳ Compute | 162,361 | 75.2% | 58.9% |\n| &nbsp;&nbsp;↳ Networking | 31,376 | 14.5% | 141.5% |\n| Gaming | 16,042 | 7.4% | 41.3% |\n| Professional Visualization | 3,191 | 1.5% | 69.9% |\n| Automotive | 2,349 | 1.1% | 38.7% |\n| OEM and Other | 619 | 0.3% | 59.1% |\n\n_Source: 10-K revenue disaggregation (chunk `a1aa0656-f5e1-42ce-8651-42d88854e90a`); figures in USD millions as reported._\n\n- **Data Center**: Rack-scale AI compute and networking platforms. _Drivers: Blackwell architecture, AI model makers._\n\n| Moat Dimension | Assessment |\n| :--- | :--- |\n| Primary moat[[3]](#cite-3) | **Network Effects** (verified) |\n| Secondary moats | None identified |\n| Durability / trajectory | Narrow / Expanding |\n| Compute & Networking[[4]](#cite-4) | Cost Advantage: Data-center-scale interconnect of compute nodes. |\n\n**Moat rationale (filing-based)**: A growing developer base and installed base make the platform more valuable to each customer.[[3]](#cite-3)\n\n**Business analysis data-quality notes**\n- Secondary moat 'High Switching Costs' dropped: no verified filing quote evidencing its mechanism.\n- Secondary moat 'Intangible Assets / Brand' dropped: no verified filing quote evidencing its mechanism.\n- Segment moat for 'Robotics' dropped: not a code-extracted segment or revenue line.\n- Durability capped at Narrow: 'Wide' needs at least 2 distinct verified moat quotes.\n- 1 model-proposed product line(s) not in the extracted revenue table were dropped (Networking).\n\n## 3. Economic Moat Deconstruction\n\nSegment disclosure frames the revenue mix.\n\n## 4. Competitive Threats & Counter-Evidence Stress Test\n\n- Existing competitors and new entrants may offer lower-priced or better-performing products.[[5]](#cite-5)\n- China-based competitors are favoured by the Chinese government.[[6]](#cite-6)\n\n## 5. Market Power & Customer Concentration\n\n- **Pricing power**: Cheaper competing products have lowered selling prices for some NVIDIA products.[[7]](#cite-7)\n- **Customer concentration**: Two direct customers represented 22% and 14% of fiscal year 2026 revenue.[[8]](#cite-8)\n\n## 6. Filing Evidence & Audit Trail\n\nEvery numbered marker in this report opens the cited passage of the 10-K; the numbered source list follows the report.\n\n_This report is generated from SEC Form 10-K disclosures and live market data for research purposes only. It is not investment advice. Every table is computed in code from the filing; narrative commentary is model-written and limited to figures present in those tables._ _2 sentence(s) of commentary were removed because they cited figures absent from the verified data._\n\n> *Synthesis Provenance: `llm_structured`*\n",
+   "implied_fair_value_per_share": null,
+   "prose_slots": {
+    "bear_case_commentary": "A demand slowdown is the main bear case.",
+    "bottom_line": "The stance depends on whether margins hold.",
+    "business_commentary": "Segment disclosure frames the revenue mix.",
+    "cash_flow_balance_sheet_commentary": "Free cash flow funds buybacks and dividends.",
+    "disclosure_change_commentary": "Year-over-year risk changes are limited.",
+    "earnings_quality_commentary": "Reported and normalized earnings are compared year by year.",
+    "executive_summary": "The filing supports a balanced view of the business.",
+    "forecast_commentary": "Growth fades toward the terminal rate.",
+    "pillar_1_business_moat": "The business relies on its installed base and its brand.",
+    "pillar_2_financial_durability": "Cash generation covers reinvestment needs.",
+    "pillar_3_valuation_asymmetry": "The valuation case rests on the base-case cash flows.",
+    "risk_commentary": "Risk disclosures focus on competition and regulation.",
+    "valuation_commentary": "The discount rate drives most of the value range."
+   },
+   "sources": [
+    {
+     "chunks": [
+      {
+       "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART IV > Item 15: Exhibits and Financial Statement Schedules",
+       "chunk_id": "321986fc-3b9f-42d5-b507-b7cb25ddb4ba",
+       "chunk_index": 273,
+       "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+       "fiscal_year": 2026,
+       "item": "Item 15",
+       "ticker": "NVDA"
+      }
+     ],
+     "derived_from": "Reported in the segment note (ASC 280)",
+     "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+     "fiscal_year": 2026,
+     "kind": "derived",
+     "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART IV > Item 15: Exhibits and Financial Statement Schedules",
+     "n": 1,
+     "provider": null,
+     "quote": null,
+     "ticker": "NVDA"
+    },
+    {
+     "chunks": [
+      {
+       "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART IV > Item 15: Exhibits and Financial Statement Schedules",
+       "chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a",
+       "chunk_index": 279,
+       "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+       "fiscal_year": 2026,
+       "item": "Item 15",
+       "ticker": "NVDA"
+      }
+     ],
+     "derived_from": "Reported in the revenue disaggregation table (ASC 606)",
+     "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+     "fiscal_year": 2026,
+     "kind": "derived",
+     "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART IV > Item 15: Exhibits and Financial Statement Schedules",
+     "n": 2,
+     "provider": null,
+     "quote": null,
+     "ticker": "NVDA"
+    },
+    {
+     "chunks": [
+      {
+       "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+       "chunk_id": "de290d48-fc6e-4331-b41e-e8d0f8bc7fbc",
+       "chunk_index": 13,
+       "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+       "fiscal_year": 2026,
+       "item": "Item 1",
+       "ticker": "NVDA"
+      }
+     ],
+     "derived_from": null,
+     "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+     "fiscal_year": 2026,
+     "kind": "verbatim",
+     "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+     "n": 3,
+     "provider": null,
+     "quote": "The large and growing number of developers and installed base across our platforms strengthens our ecosystem and increases the value of our platform for our customers.",
+     "ticker": "NVDA"
+    },
+    {
+     "chunks": [
+      {
+       "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+       "chunk_id": "faf4af3d-ddb0-4b53-833e-f34fd4894a42",
+       "chunk_index": 18,
+       "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+       "fiscal_year": 2026,
+       "item": "Item 1",
+       "ticker": "NVDA"
+      }
+     ],
+     "derived_from": null,
+     "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+     "fiscal_year": 2026,
+     "kind": "verbatim",
+     "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+     "n": 4,
+     "provider": null,
+     "quote": "This has enabled us to architect data center-scale computing platforms that can interconnect up to hundreds of thousands of compute nodes with high-performance networking.",
+     "ticker": "NVDA"
+    },
+    {
+     "chunks": [
+      {
+       "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+       "chunk_id": "1fb4d69f-5c0a-4536-9618-ceacfb698743",
+       "chunk_index": 31,
+       "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+       "fiscal_year": 2026,
+       "item": "Item 1",
+       "ticker": "NVDA"
+      }
+     ],
+     "derived_from": null,
+     "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+     "fiscal_year": 2026,
+     "kind": "verbatim",
+     "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+     "n": 5,
+     "provider": null,
+     "quote": "We expect competition to increase from both existing competitors and new market entrants with products that may be lower priced than ours or may provide better performance or additional features not provided by our products.",
+     "ticker": "NVDA"
+    },
+    {
+     "chunks": [
+      {
+       "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+       "chunk_id": "381d3172-e346-47e1-9583-170aea67391c",
+       "chunk_index": 38,
+       "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+       "fiscal_year": 2026,
+       "item": "Item 1",
+       "ticker": "NVDA"
+      }
+     ],
+     "derived_from": null,
+     "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+     "fiscal_year": 2026,
+     "kind": "verbatim",
+     "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+     "n": 6,
+     "provider": null,
+     "quote": "The Chinese government has encouraged customers to purchase from our China-based competitors and discouraged customers from purchasing, importing, or using our data center products, including any China-specific product designed to comply with U.S. export controls.",
+     "ticker": "NVDA"
+    },
+    {
+     "chunks": [
+      {
+       "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1A: Risk Factors",
+       "chunk_id": "423ee885-1e6e-4201-b887-85bb498df305",
+       "chunk_index": 50,
+       "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+       "fiscal_year": 2026,
+       "item": "Item 1A",
+       "ticker": "NVDA"
+      }
+     ],
+     "derived_from": null,
+     "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+     "fiscal_year": 2026,
+     "kind": "verbatim",
+     "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1A: Risk Factors",
+     "n": 7,
+     "provider": null,
+     "quote": "Our competitors’ products, services and technologies, including those mentioned above in this Annual Report on Form 10-K, may be cheaper or provide better functionality or features than ours",
+     "ticker": "NVDA"
+    },
+    {
+     "chunks": [
+      {
+       "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART II > Item 7: Management's Discussion and Analysis of Financial Condition and Results of Operations",
+       "chunk_id": "b8d1bcfd-2a94-4d04-ae08-677092a78dd3",
+       "chunk_index": 151,
+       "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+       "fiscal_year": 2026,
+       "item": "Item 7",
+       "ticker": "NVDA"
+      }
+     ],
+     "derived_from": null,
+     "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+     "fiscal_year": 2026,
+     "kind": "verbatim",
+     "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART II > Item 7: Management's Discussion and Analysis of Financial Condition and Results of Operations",
+     "n": 8,
+     "provider": null,
+     "quote": "For fiscal year 2026, sales to one direct customer represented 22% of total revenue and sales to another direct customer represented 14% of total revenue",
+     "ticker": "NVDA"
+    }
+   ],
+   "synthesis_provenance": "llm_structured",
+   "three_pillar_thesis": {
+    "pillar_1_business_moat": "The business relies on its installed base and its brand.",
+    "pillar_2_financial_durability": "Cash generation covers reinvestment needs.",
+    "pillar_3_valuation_asymmetry": "The valuation case rests on the base-case cash flows."
+   },
+   "ticker": "NVDA",
+   "upside_downside_pct": null,
+   "valuation_stance": null,
+   "year_substituted": false
+  },
+  "financial_audit": null,
+  "forecast": null,
+  "pipeline_notes": [],
+  "risk_audit": null,
+  "routing_plan": {
+   "available_fiscal_years": [
+    2026,
+    2025,
+    2024
+   ],
+   "company_name": "NVIDIA CORP",
+   "conversational_response": null,
+   "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+   "fiscal_year": 2026,
+   "parameter_notes": [],
+   "query_type": "business_moat_only",
+   "routing_provenance": "llm_inferred",
+   "ticker": "NVDA",
+   "updated_session_state": {
+    "active_company": "NVIDIA CORP",
+    "active_fiscal_year": 2026,
+    "active_ticker": "NVDA",
+    "available_fiscal_years": [
+     2026,
+     2025,
+     2024
+    ],
+    "last_query_type": "business_moat_only"
+   },
+   "valuation_overrides": {},
+   "year_requested": null,
+   "year_substituted": false
+  },
+  "sources": [
+   {
+    "chunks": [
+     {
+      "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART IV > Item 15: Exhibits and Financial Statement Schedules",
+      "chunk_id": "321986fc-3b9f-42d5-b507-b7cb25ddb4ba",
+      "chunk_index": 273,
+      "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+      "fiscal_year": 2026,
+      "item": "Item 15",
+      "ticker": "NVDA"
+     }
+    ],
+    "derived_from": "Reported in the segment note (ASC 280)",
+    "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+    "fiscal_year": 2026,
+    "kind": "derived",
+    "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART IV > Item 15: Exhibits and Financial Statement Schedules",
+    "n": 1,
+    "provider": null,
+    "quote": null,
+    "ticker": "NVDA"
+   },
+   {
+    "chunks": [
+     {
+      "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART IV > Item 15: Exhibits and Financial Statement Schedules",
+      "chunk_id": "a1aa0656-f5e1-42ce-8651-42d88854e90a",
+      "chunk_index": 279,
+      "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+      "fiscal_year": 2026,
+      "item": "Item 15",
+      "ticker": "NVDA"
+     }
+    ],
+    "derived_from": "Reported in the revenue disaggregation table (ASC 606)",
+    "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+    "fiscal_year": 2026,
+    "kind": "derived",
+    "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART IV > Item 15: Exhibits and Financial Statement Schedules",
+    "n": 2,
+    "provider": null,
+    "quote": null,
+    "ticker": "NVDA"
+   },
+   {
+    "chunks": [
+     {
+      "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+      "chunk_id": "de290d48-fc6e-4331-b41e-e8d0f8bc7fbc",
+      "chunk_index": 13,
+      "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+      "fiscal_year": 2026,
+      "item": "Item 1",
+      "ticker": "NVDA"
+     }
+    ],
+    "derived_from": null,
+    "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+    "fiscal_year": 2026,
+    "kind": "verbatim",
+    "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+    "n": 3,
+    "provider": null,
+    "quote": "The large and growing number of developers and installed base across our platforms strengthens our ecosystem and increases the value of our platform for our customers.",
+    "ticker": "NVDA"
+   },
+   {
+    "chunks": [
+     {
+      "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+      "chunk_id": "faf4af3d-ddb0-4b53-833e-f34fd4894a42",
+      "chunk_index": 18,
+      "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+      "fiscal_year": 2026,
+      "item": "Item 1",
+      "ticker": "NVDA"
+     }
+    ],
+    "derived_from": null,
+    "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+    "fiscal_year": 2026,
+    "kind": "verbatim",
+    "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+    "n": 4,
+    "provider": null,
+    "quote": "This has enabled us to architect data center-scale computing platforms that can interconnect up to hundreds of thousands of compute nodes with high-performance networking.",
+    "ticker": "NVDA"
+   },
+   {
+    "chunks": [
+     {
+      "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+      "chunk_id": "1fb4d69f-5c0a-4536-9618-ceacfb698743",
+      "chunk_index": 31,
+      "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+      "fiscal_year": 2026,
+      "item": "Item 1",
+      "ticker": "NVDA"
+     }
+    ],
+    "derived_from": null,
+    "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+    "fiscal_year": 2026,
+    "kind": "verbatim",
+    "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+    "n": 5,
+    "provider": null,
+    "quote": "We expect competition to increase from both existing competitors and new market entrants with products that may be lower priced than ours or may provide better performance or additional features not provided by our products.",
+    "ticker": "NVDA"
+   },
+   {
+    "chunks": [
+     {
+      "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+      "chunk_id": "381d3172-e346-47e1-9583-170aea67391c",
+      "chunk_index": 38,
+      "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+      "fiscal_year": 2026,
+      "item": "Item 1",
+      "ticker": "NVDA"
+     }
+    ],
+    "derived_from": null,
+    "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+    "fiscal_year": 2026,
+    "kind": "verbatim",
+    "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1: Business",
+    "n": 6,
+    "provider": null,
+    "quote": "The Chinese government has encouraged customers to purchase from our China-based competitors and discouraged customers from purchasing, importing, or using our data center products, including any China-specific product designed to comply with U.S. export controls.",
+    "ticker": "NVDA"
+   },
+   {
+    "chunks": [
+     {
+      "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1A: Risk Factors",
+      "chunk_id": "423ee885-1e6e-4201-b887-85bb498df305",
+      "chunk_index": 50,
+      "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+      "fiscal_year": 2026,
+      "item": "Item 1A",
+      "ticker": "NVDA"
+     }
+    ],
+    "derived_from": null,
+    "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+    "fiscal_year": 2026,
+    "kind": "verbatim",
+    "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART I > Item 1A: Risk Factors",
+    "n": 7,
+    "provider": null,
+    "quote": "Our competitors’ products, services and technologies, including those mentioned above in this Annual Report on Form 10-K, may be cheaper or provide better functionality or features than ours",
+    "ticker": "NVDA"
+   },
+   {
+    "chunks": [
+     {
+      "breadcrumb": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART II > Item 7: Management's Discussion and Analysis of Financial Condition and Results of Operations",
+      "chunk_id": "b8d1bcfd-2a94-4d04-ae08-677092a78dd3",
+      "chunk_index": 151,
+      "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+      "fiscal_year": 2026,
+      "item": "Item 7",
+      "ticker": "NVDA"
+     }
+    ],
+    "derived_from": null,
+    "document_id": "16aaff4c-c92d-4135-9059-ae61c3af6541",
+    "fiscal_year": 2026,
+    "kind": "verbatim",
+    "label": "NVIDIA CORP (NVDA) > 10-K FY2026 > PART II > Item 7: Management's Discussion and Analysis of Financial Condition and Results of Operations",
+    "n": 8,
+    "provider": null,
+    "quote": "For fiscal year 2026, sales to one direct customer represented 22% of total revenue and sales to another direct customer represented 14% of total revenue",
+    "ticker": "NVDA"
+   }
+  ],
+  "updated_session_state": {
+   "active_company": "NVIDIA CORP",
+   "active_fiscal_year": 2026,
+   "active_ticker": "NVDA",
+   "available_fiscal_years": [
+    2026,
+    2025,
+    2024
+   ],
+   "last_query_type": "business_moat_only"
+  }
+ },
+ "scenario": "question_without_saved_run"
+}

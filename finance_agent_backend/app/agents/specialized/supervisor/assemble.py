@@ -4,6 +4,7 @@ import logging
 from typing import Any, Dict, List, Optional, Sequence
 
 from app.agents.pipeline.contract import Conversation, RunContext
+from app.agents.specialized.report_answerer import ReportRecord
 from app.agents.specialized.supervisor.context import FilingRecord
 from app.agents.specialized.supervisor.modules.filing_resolution import FilingChoice
 from app.agents.specialized.supervisor.modules.query_intent import CONVERSATIONAL, QueryIntent
@@ -33,7 +34,7 @@ def assemble_research_plan(
         year_requested=choice.year_requested,
         year_substituted=choice.year_substituted,
         document_id=filing.document_id,
-        query_type=intent.query_type,
+        query_type=intent.report_type,
         routing_provenance=intent.provenance,
         conversational_response=None,
         valuation_overrides=parameters.overrides,
@@ -47,10 +48,9 @@ def assemble_conversational_plan(
     reply: str,
     provenance: str,
     parse_notes: Sequence[str],
-    ticker: Optional[str] = None,
 ) -> RoutingPlan:
-    """Plan for a direct reply; it keeps the remembered research context and runs no agent."""
-    active_ticker = ticker or session.get("active_ticker") or ""
+    """Plan for a reply without a report; it keeps the remembered research context and runs no agent."""
+    active_ticker = session.get("active_ticker") or ""
     return RoutingPlan(
         ticker=active_ticker,
         company_name=session.get("active_company") or active_ticker or None,
@@ -61,6 +61,22 @@ def assemble_conversational_plan(
         routing_provenance=provenance,
         conversational_response=reply,
         parameter_notes=list(parse_notes),
+        updated_session_state=session,
+    )
+
+
+def assemble_answer_plan(
+    record: ReportRecord, provenance: str, available_years: List[int], session: Dict[str, Any],
+) -> RoutingPlan:
+    """Plan for a question answered from a saved report; no research agent runs."""
+    return RoutingPlan(
+        ticker=record.ticker,
+        company_name=record.company_name,
+        fiscal_year=record.fiscal_year,
+        available_fiscal_years=available_years,
+        query_type=CONVERSATIONAL,
+        routing_provenance=provenance,
+        saved_report=record,
         updated_session_state=session,
     )
 
@@ -94,4 +110,5 @@ def assemble_turn(conversation: Conversation, plan: RoutingPlan) -> TurnResoluti
         conversational_response=plan.conversational_response,
         session_update=plan.updated_session_state,
         parameter_notes=tuple(plan.parameter_notes),
+        saved_report=plan.saved_report,
     )

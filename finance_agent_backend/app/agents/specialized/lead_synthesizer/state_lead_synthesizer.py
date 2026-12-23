@@ -1,6 +1,6 @@
 """State and Output Schemas for Lead Synthesizer Agent."""
 
-from typing import List, Literal, Optional
+from typing import Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 from app.agents.shared.citations import SourceRef
@@ -45,6 +45,11 @@ class Final10KResearchReport(BaseModel):
     )
     executive_summary: str = Field(
         ..., description="Executive briefing highlighting business model, growth, and risks"
+    )
+
+    prose_slots: Dict[str, str] = Field(
+        default_factory=dict,
+        description="The model-written prose fields in fact-slot form; a field the code fallback wrote is left out",
     )
 
     # Provenance & Audit Quality Tags

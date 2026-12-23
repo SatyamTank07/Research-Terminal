@@ -15,7 +15,7 @@ from app.agents.specialized.supervisor.modules.query_intent import QueryIntent
 from app.agents.specialized.supervisor.modules.valuation_parameters import ValuationParameters
 
 FILING = FilingRecord(ticker="AAPL", company_name="Apple Inc.", fiscal_year=2024, document_id="doc-aapl-2024")
-INTENT = QueryIntent(query_type="dcf_valuation_only", provenance="llm_inferred", reply=None)
+INTENT = QueryIntent(kind="new_analysis", report_type="dcf_valuation_only", provenance="llm_inferred")
 
 
 def _research_plan(parameters: ValuationParameters, filing_note=None):

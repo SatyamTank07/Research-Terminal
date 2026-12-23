@@ -13,6 +13,7 @@ from app.models import ChatMessage, Conversation, User
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.services.ai_gateway import API_KEY_ENV, gateway_api_key
 from app.services.langfuse_service import flush_langfuse, langfuse_trace_scope
+from app.services.research_run_store import save_run
 
 logger = logging.getLogger("finance_agent.services.chat")
 
@@ -152,6 +153,8 @@ def process_chat(request: ChatRequest, user: User, db: Session) -> ChatResponse:
                 history_payload,
                 session_state=conversation.session_state,
                 callbacks=callbacks,
+                user_id=user.id,
+                conversation_id=conversation.id,
             )
 
             assistant_msg = _finalize_assistant_turn(
@@ -162,6 +165,8 @@ def process_chat(request: ChatRequest, user: User, db: Session) -> ChatResponse:
                 updated_session_state=output.updated_session_state,
                 db=db,
             )
+            if output.research_run is not None:
+                save_run(output.research_run, user.id, conversation.id, assistant_msg.id)
 
             return ChatResponse(
                 response=output.content,
@@ -222,6 +227,8 @@ async def stream_chat_service(
                 messages=history_payload,
                 session_state=conversation.session_state,
                 callbacks=callbacks,
+                user_id=user.id,
+                conversation_id=conversation.id,
             ):
                 event_type = event.get("type")
                 if event_type == "result":
@@ -250,6 +257,11 @@ async def stream_chat_service(
                         updated_session_state=updated_state,
                         db=db,
                     )
+                    # Saved before the last event, because a client that has its answer may close the stream.
+                    if event.get("research_run") is not None:
+                        await asyncio.to_thread(
+                            save_run, event["research_run"], user.id, conversation.id, assistant_msg.id
+                        )
 
                     payload = {
                         "type": "result",

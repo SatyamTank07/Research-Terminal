@@ -5,13 +5,13 @@ import re
 from datetime import date
 from typing import Any, Dict, List, Optional
 
+from app.agents.specialized.supervisor.modules.company_resolution import names_entity
 from app.agents.specialized.supervisor.modules.filing_resolution.schema import FilingChoice, RequestedYear
 
 logger = logging.getLogger("finance_agent.agents.supervisor")
 
 _EXPLICIT_YEAR = re.compile(r"\b(?:fy|fiscal(?:\s+year)?)\s*'?(\d{4}|\d{2})\b", re.IGNORECASE)
 _BARE_YEAR = re.compile(r"\b((?:19|20)\d{2})\b")
-_COMPANY_STOPWORDS = {"inc", "corp", "corporation", "co", "company", "ltd", "plc", "holdings", "group", "the", "com"}
 
 
 def extract_fiscal_year(text: str) -> Optional[int]:
@@ -28,15 +28,6 @@ def extract_fiscal_year(text: str) -> Optional[int]:
         if year <= date.today().year:
             return year
     return None
-
-
-def names_entity(text: str, ticker: Optional[str], company_name: Optional[str]) -> bool:
-    """True when the message names the company (ticker or first distinctive word of its name)."""
-    words = set(re.findall(r"[a-z0-9]+", (text or "").lower()))
-    if ticker and ticker.lower() in words:
-        return True
-    name_words = [w for w in re.findall(r"[a-z0-9]+", (company_name or "").lower()) if w not in _COMPANY_STOPWORDS]
-    return bool(name_words) and name_words[0] in words
 
 
 def resolve_requested_year(

@@ -1,18 +1,25 @@
 """Runs a golden scenario through the orchestrator offline and turns the result into a JSON snapshot."""
 
 import asyncio
+import contextlib
 import json
+from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional
+from unittest.mock import patch
 
 from pydantic import BaseModel
 
 from app.agents import MultiAgentOrchestrator
-from tests.golden.offline import offline
-from tests.golden.scenarios import Scenario
+from app.agents.specialized.report_answerer import ReportAnswer
+from app.services import research_run_store
+from app.services.research_run_store import SavedRun, SavedRunInfo
+from tests.golden.offline import GOLDEN_DATE, offline
+from tests.golden.scenarios import SCENARIOS, Scenario
 
 SNAPSHOT_DIR = Path(__file__).resolve().parent / "snapshots"
 UPDATE_ENV = "UPDATE_GOLDEN"
+USER_ID, CHAT_ID = 1, "golden-chat"
 OUTPUT_KEYS = ("business_moat", "financial_audit", "risk_audit", "forecast", "dcf_valuation")
 # SSE node names of the agents that run in parallel; their events arrive in completion order.
 PARALLEL_NODES = ("business_strategist", "financial_auditor", "risk_analyst")
@@ -31,12 +38,14 @@ def extract_outputs(state: Dict[str, Any]) -> Dict[str, Any]:
     final = state.get("final")
     turn = state.get("run")
     report = final if isinstance(final, BaseModel) else None
+    answer = final if isinstance(final, ReportAnswer) else None
+    sources = report.sources if report is not None else answer.sources if answer is not None else []
     return {
         "routing_plan": _dump(turn.plan) if turn is not None else None,
         **{key: _dump(outputs.get(key)) for key in OUTPUT_KEYS},
         "final_report": _dump(report),
-        "conversational_response": final if isinstance(final, str) else None,
-        "sources": [source.model_dump() for source in report.sources] if report is not None else [],
+        "conversational_response": answer.content if answer is not None else final if isinstance(final, str) else None,
+        "sources": [source.model_dump() for source in sources],
         "updated_session_state": turn.session_update if turn is not None else None,
         "pipeline_notes": [note.message for note in state.get("notes") or []],
         "error_message": None,  # no run ever set one; kept so the snapshots stay byte-identical
@@ -62,18 +71,38 @@ def _messages(scenario: Scenario) -> List[Dict[str, str]]:
 
 async def _collect(scenario: Scenario) -> Dict[str, Any]:
     orchestrator = MultiAgentOrchestrator()
-    turn = dict(user_query=scenario.query, messages=_messages(scenario), session_state=scenario.session_state)
+    turn = dict(user_query=scenario.query, messages=_messages(scenario), session_state=scenario.session_state,
+                user_id=USER_ID, conversation_id=CHAT_ID)
     state = await orchestrator.arun(**turn)
-    # The result event's final_report duplicates outputs.final_report, so it is left out.
+    # The result event's final_report and research_run duplicate the outputs above, so they are left out.
     events = [
-        {key: value for key, value in event.items() if key != "final_report"}
+        {key: value for key, value in event.items() if key not in ("final_report", "research_run")}
         async for event in orchestrator.astream_run(**turn)
     ]
     return {"scenario": scenario.name, "outputs": extract_outputs(state), "events": _order_parallel_events(events)}
 
 
+@contextlib.contextmanager
+def saved_runs(scenario: Scenario) -> Iterator[None]:
+    """The saved runs this chat can see: the finished run of `scenario.saved_run`, or none. Never the real table."""
+    runs: List[SavedRun] = []
+    if scenario.saved_run:
+        earlier = SCENARIOS[scenario.saved_run]
+        with offline(earlier.structured_responses()):
+            run = MultiAgentOrchestrator().run([{"role": "user", "content": earlier.query}]).research_run
+        stored = research_run_store.dump_outputs(run.outputs)
+        ctx = run.context
+        info = SavedRunInfo(id="golden-run", conversation_id=CHAT_ID, ticker=ctx.ticker, company_name=ctx.company_name,
+                            fiscal_year=ctx.fiscal_year, route=ctx.route, output_keys=tuple(stored),
+                            created_at=datetime(GOLDEN_DATE.year, GOLDEN_DATE.month, GOLDEN_DATE.day))
+        runs.append(SavedRun(info, research_run_store.load_outputs(stored), run.prose_slots, run.notes))
+    with patch.object(research_run_store, "find_runs", lambda user_id, ticker: [r.info for r in runs]), \
+            patch.object(research_run_store, "load_run", lambda run_id: runs[0]):
+        yield
+
+
 def run_scenario(scenario: Scenario) -> Dict[str, Any]:
-    with offline(scenario.structured_responses()):
+    with saved_runs(scenario), offline(scenario.structured_responses()):
         snapshot = asyncio.run(_collect(scenario))
     return json.loads(json.dumps(snapshot, sort_keys=True, default=str))  # plain JSON types only
 

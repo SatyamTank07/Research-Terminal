@@ -6,6 +6,7 @@ from typing import Any, Awaitable, Callable, Dict, List
 
 from app.agents.pipeline.contract import AgentSkipped, AgentSpec, RunNote, Upstream
 from app.agents.pipeline.run_state import ResearchRunState
+from app.agents.specialized.report_answerer import ReportAnswererAgent
 from app.agents.specialized.supervisor import resolve_turn
 
 logger = logging.getLogger("finance_agent.agents.pipeline")
@@ -57,11 +58,21 @@ def make_agent_node(spec: AgentSpec) -> Callable[[ResearchRunState], Awaitable[D
 
 
 async def supervisor_node(state: ResearchRunState) -> Dict[str, Any]:
-    """Resolves the chat turn; a conversational turn writes its reply as the run's final answer."""
+    """Resolves the chat turn; a turn whose reply is already written stores it as the run's final answer."""
     turn = await asyncio.to_thread(resolve_turn, state["conversation"])
     update: Dict[str, Any] = {"run": turn}
     if turn.parameter_notes:
         update["notes"] = [RunNote(agent="supervisor", kind="parameter", message=m) for m in turn.parameter_notes]
-    if turn.run_context is None:
+    if turn.run_context is None and turn.saved_report is None:
         update["final"] = turn.conversational_response
     return update
+
+
+async def report_answerer_node(state: ResearchRunState) -> Dict[str, Any]:
+    """Answers a question about a company from the saved report the Supervisor found."""
+    conversation = state["conversation"]
+    answer = await asyncio.to_thread(
+        ReportAnswererAgent().answer, conversation.user_query, state["run"].saved_report,
+        messages=conversation.messages, callbacks=conversation.callbacks,
+    )
+    return {"final": answer}

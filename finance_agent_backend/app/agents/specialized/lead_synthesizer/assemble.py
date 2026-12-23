@@ -107,6 +107,7 @@ def assemble_report(
     year_substituted: bool,
     markdown: str,
     sources: List[SourceRef],
+    prose_slots: Optional[Dict[str, str]] = None,
 ) -> Final10KResearchReport:
     """The published output: the valuation headline (when the route valued), the thesis prose and the report."""
     val = dcf_valuation
@@ -124,6 +125,7 @@ def assemble_report(
             pillar_3_valuation_asymmetry=prose["pillar_3_valuation_asymmetry"],
         ),
         executive_summary=prose["executive_summary"],
+        prose_slots=dict(prose_slots or {}),
         synthesis_provenance=provenance,
         year_substituted=year_substituted,
         full_markdown_report=markdown,

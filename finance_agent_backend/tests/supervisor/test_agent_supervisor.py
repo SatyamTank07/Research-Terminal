@@ -6,17 +6,27 @@ Validates:
 3. Entity extraction without making actual external API calls.
 4. Intent classification (100% Mocked - No external API calls).
 5. Automatic graceful year substitution without halting (Zero-Halting, Issue 2.5).
-6. Single-turn conversational response generation (Single LLM Hop, Issue 2).
+6. Direct replies: labelled general answers, fixed help text, and questions that leave the inputs alone.
 7. LLM extraction using mocks (ZERO external API calls).
 """
 
 import unittest
+from typing import get_args
 from unittest.mock import MagicMock, patch
 
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.supervisor import SESSION_KEY
 from app.agents.specialized.supervisor import RoutingPlan, SupervisorAgent, SupervisorExtraction
 from app.agents.specialized.supervisor.modules.company_resolution import CLARIFY_ENTITY_MESSAGE
+from app.agents.specialized.supervisor.modules.query_intent import (
+    COMPARISON_REPLY,
+    HELP_REPLY,
+    NOT_COVERED_REPLY,
+    UNCLEAR_REPLY,
+    RequestKind,
+    Topic,
+)
+from app.agents.specialized.supervisor.write import GENERAL_FAILED_REPLY, GENERAL_LABEL
 
 
 class TestAgentSupervisor(unittest.TestCase):
@@ -25,18 +35,11 @@ class TestAgentSupervisor(unittest.TestCase):
     def setUp(self):
         self.supervisor = SupervisorAgent()
 
-    def test_01_system_prompt_renders(self):
-        """Verify the supervisor prompt template renders."""
-        prompt = render_prompt("supervisor", "prompt_supervisor.j2", catalog_summary="AAPL (2025), TSLA (2025)")
-        self.assertIn("Senior Equity Research Director", prompt)
-        self.assertIn("full_10k_report", prompt)
-        self.assertIn("dcf_valuation_only", prompt)
-
     @patch.object(SupervisorAgent, "_extract_with_llm")
     def test_06_year_not_present_auto_substitutes_latest_without_halting(self, mock_extract):
         """Verify that when requested year is missing, supervisor automatically substitutes latest year without halting."""
         mock_extract.return_value = SupervisorExtraction(
-            query_type="dcf_valuation_only",
+            kind="new_analysis", topic="valuation",
             extracted_ticker="TSLA",
             extracted_year=2022,
         )
@@ -53,30 +56,12 @@ class TestAgentSupervisor(unittest.TestCase):
         self.assertEqual(plan.year_requested, 2022)
         self.assertNotIn("pending_action", plan.updated_session_state)
 
-    @patch.object(SupervisorAgent, "_extract_with_llm")
-    def test_07_conversational_single_hop_response_generation(self, mock_extract):
-        """Verify conversational query generates response in a single LLM turn."""
-        mock_extract.return_value = SupervisorExtraction(
-            query_type="conversational",
-            conversational_response="Weighted Average Cost of Capital (WACC) represents a firm's blended hurdle rate.",
-            routing_reasoning="User asking general financial education question",
-        )
-
-        plan = self.supervisor.route(
-            user_query="What is WACC and how is it used?",
-        )
-
-        self.assertIsInstance(plan, RoutingPlan)
-        self.assertEqual(plan.query_type, "conversational")
-        self.assertIsNotNone(plan.conversational_response)
-        self.assertIn("Weighted Average Cost of Capital", plan.conversational_response)
-
     @patch.object(SupervisorAgent, "_get_llm")
     def test_09_mocked_llm_fallback_for_conversational_queries(self, mock_get_llm):
         """Verify conversational entity and intent extraction using a mocked LLM (ZERO API calls)."""
         mock_structured = MagicMock()
         mock_structured.invoke.return_value = SupervisorExtraction(
-            query_type="business_moat_only",
+            kind="new_analysis", topic="business",
             extracted_ticker="AAPL",
             extracted_year=2025,
             routing_reasoning="User asking about competitive moat of iPhone maker",
@@ -99,7 +84,7 @@ class TestAgentSupervisor(unittest.TestCase):
         """Verify _extract_with_llm constructs messages_payload with HumanMessage and AIMessage history."""
         mock_structured = MagicMock()
         mock_structured.invoke.return_value = SupervisorExtraction(
-            query_type="dcf_valuation_only",
+            kind="new_analysis", topic="valuation",
             extracted_ticker="AAPL",
             extracted_year=2025,
             routing_reasoning="Multi-turn entity resolution",
@@ -133,8 +118,7 @@ class TestAgentSupervisor(unittest.TestCase):
         """Verify prior long assistant reports (>1500 chars) are truncated with notice."""
         mock_structured = MagicMock()
         mock_structured.invoke.return_value = SupervisorExtraction(
-            query_type="conversational",
-            conversational_response="The operating margin was 30%.",
+            kind="company_question", topic="financials",
         )
         mock_llm = MagicMock()
         mock_llm.with_structured_output.return_value = mock_structured
@@ -164,8 +148,7 @@ class TestAgentSupervisor(unittest.TestCase):
         """Verify 2-turn clarification flow resolves entity across conversation turns."""
         # Turn 1: User asks for DCF with 8% discount rate, missing company
         mock_extract.return_value = SupervisorExtraction(
-            query_type="conversational",
-            conversational_response="Which company would you like me to value with an 8% discount rate?",
+            kind="new_analysis", topic="valuation", sets_valuation_input=True,
             routing_reasoning="Missing entity for valuation query",
         )
 
@@ -176,7 +159,7 @@ class TestAgentSupervisor(unittest.TestCase):
 
         # Turn 2: User responds "Apple", passing Turn 1 session state and history
         mock_extract.return_value = SupervisorExtraction(
-            query_type="dcf_valuation_only",
+            kind="new_analysis", topic="valuation",
             extracted_ticker="AAPL",
             extracted_year=2025,
             routing_reasoning="User provided target entity for pending DCF valuation",
@@ -198,20 +181,17 @@ class TestAgentSupervisor(unittest.TestCase):
         self.assertEqual(turn2_plan.ticker, "AAPL")
         self.assertEqual(turn2_plan.fiscal_year, 2025)
 
-    def test_14_o1_prompt_constant_size(self):
-        """Verify supervisor prompt has constant O(1) size and includes anti-interrogation guardrails."""
+    def test_14_routing_prompt_names_every_label_and_carries_no_catalog(self):
         prompt = render_prompt("supervisor", "prompt_supervisor.j2")
-        self.assertIn("MANDATORY CLARIFICATION RULES", prompt)
-        self.assertIn("MANDATORY ANTI-INTERROGATION RULES", prompt)
-        self.assertIn("Missing Target Entity", prompt)
-        self.assertIn("Missing Fiscal Year", prompt)
-        self.assertNotIn("Available Ingested 10-K Filings:", prompt)
+        for label in (*get_args(RequestKind), *get_args(Topic)):
+            self.assertIn(f"`{label}`", prompt)
+        self.assertNotIn("Ingested", prompt)
 
     @patch.object(SupervisorAgent, "_extract_with_llm")
     def test_15_explicit_year_in_catalog_respected_without_substitution(self, mock_extract):
         """Verify that when user explicitly requests a year present in the catalog, it is respected without substitution."""
         mock_extract.return_value = SupervisorExtraction(
-            query_type="full_10k_report",
+            kind="new_analysis", topic="whole_company",
             extracted_ticker="AAPL",
             extracted_year=2024,
             routing_reasoning="User requested Apple 2024 report",
@@ -250,33 +230,33 @@ class TestSupervisorSessionContinuity(unittest.TestCase):
             return self.supervisor.route(user_query=query, session_state=session, messages=messages)
 
     def test_research_route_falls_back_to_session_ticker(self):
-        plan = self._route("Now show me the risk factors", SupervisorExtraction(query_type="risk_factors_only"), self.SESSION)
+        plan = self._route("Now show me the risk factors", SupervisorExtraction(kind="new_analysis", topic="risks"), self.SESSION)
         self.assertEqual(plan.ticker, "AAPL")
         self.assertEqual(plan.query_type, "risk_factors_only")
 
     def test_follow_up_keeps_session_year_until_the_company_is_named_again(self):
         follow_up = self._route(
-            "Now run the DCF", SupervisorExtraction(query_type="dcf_valuation_only", extracted_ticker="AAPL"), self.SESSION,
+            "Now run the DCF", SupervisorExtraction(kind="new_analysis", topic="valuation", extracted_ticker="AAPL"), self.SESSION,
         )
         self.assertEqual(follow_up.fiscal_year, 2024)
         self.assertFalse(follow_up.year_substituted)
         self.assertIn("FY2024", " ".join(follow_up.parameter_notes))
 
         renamed = self._route(
-            "Run a DCF on Apple", SupervisorExtraction(query_type="dcf_valuation_only", extracted_ticker="AAPL"), self.SESSION,
+            "Run a DCF on Apple", SupervisorExtraction(kind="new_analysis", topic="valuation", extracted_ticker="AAPL"), self.SESSION,
         )
         self.assertEqual(renamed.fiscal_year, max(renamed.available_fiscal_years))
 
     def test_clarification_turn_parameters_carry_to_the_named_company(self):
         turn1 = self._route(
             "Run DCF with an 8% discount rate and terminal growth 3%",
-            SupervisorExtraction(query_type="conversational", conversational_response="Which company?"),
+            SupervisorExtraction(kind="new_analysis", topic="valuation", sets_valuation_input=True),
         )
         self.assertEqual(turn1.updated_session_state[SESSION_KEY], {"ticker": None, "wacc": 0.08, "terminal_growth": 0.03})
 
         turn2 = self._route(
             "Apple",
-            SupervisorExtraction(query_type="dcf_valuation_only", extracted_ticker="AAPL"),
+            SupervisorExtraction(kind="new_analysis", topic="valuation", extracted_ticker="AAPL"),
             turn1.updated_session_state,
         )
         self.assertEqual(turn2.valuation_overrides, {"ticker": "AAPL", "wacc": 0.08, "terminal_growth": 0.03})
@@ -285,27 +265,111 @@ class TestSupervisorSessionContinuity(unittest.TestCase):
 
     def test_overrides_are_dropped_when_switching_company(self):
         session = {**self.SESSION, SESSION_KEY: {"ticker": "AAPL", "wacc": 0.08}}
-        plan = self._route("Value Tesla", SupervisorExtraction(query_type="dcf_valuation_only", extracted_ticker="TSLA"), session)
+        plan = self._route("Value Tesla", SupervisorExtraction(kind="new_analysis", topic="valuation", extracted_ticker="TSLA"), session)
         self.assertEqual(plan.ticker, "TSLA")
         self.assertEqual(plan.valuation_overrides, {})
         self.assertNotIn(SESSION_KEY, plan.updated_session_state)
 
     def test_missing_entity_asks_without_hardcoded_examples(self):
-        plan = self._route("Run a DCF", SupervisorExtraction(query_type="dcf_valuation_only"))
+        plan = self._route("Run a DCF", SupervisorExtraction(kind="new_analysis", topic="valuation"))
         self.assertEqual(plan.query_type, "conversational")
         self.assertEqual(plan.conversational_response, CLARIFY_ENTITY_MESSAGE)
 
+        self.assertEqual(plan.updated_session_state["pending_report_type"], "dcf_valuation_only")
+        resumed = self._route("Apple", SupervisorExtraction(kind="new_analysis", topic="whole_company",
+                                                            extracted_ticker="AAPL"), plan.updated_session_state)
+        self.assertEqual(resumed.query_type, "dcf_valuation_only")
+        self.assertNotIn("pending_report_type", resumed.updated_session_state)
+
     def test_unknown_ticker_reply_lists_ingested_catalog(self):
-        plan = self._route("Analyze ZZZZ", SupervisorExtraction(query_type="full_10k_report", extracted_ticker="ZZZZ"))
+        plan = self._route("Analyze ZZZZ", SupervisorExtraction(kind="new_analysis", topic="whole_company", extracted_ticker="ZZZZ"))
         self.assertEqual(plan.query_type, "conversational")
         self.assertIn("Ingested 10-K tickers include:", plan.conversational_response)
 
     def test_ignored_parameters_are_reported(self):
         plan = self._route(
-            "Value Apple with WACC 60%", SupervisorExtraction(query_type="dcf_valuation_only", extracted_ticker="AAPL"),
+            "Value Apple with WACC 60%", SupervisorExtraction(kind="new_analysis", topic="valuation", extracted_ticker="AAPL"),
         )
         self.assertEqual(plan.valuation_overrides, {})
         self.assertIn("Ignored discount rate", plan.parameter_notes[0])
+
+
+class TestDirectReplies(unittest.TestCase):
+    """Turns that run no report: what is said, what is called, and what the session keeps."""
+
+    SESSION = {**TestSupervisorSessionContinuity.SESSION, SESSION_KEY: {"ticker": "AAPL", "wacc": 0.08}}
+
+    def _route(self, query, session=None, answer="A DCF discounts cash flows.", messages=None, **labels):
+        extraction = SupervisorExtraction(**labels) if labels else None
+        judge = {"return_value": extraction} if extraction else {"side_effect": RuntimeError("gateway down")}
+        reply = {"side_effect": answer} if isinstance(answer, Exception) else {"return_value": answer}
+        with patch.object(SupervisorAgent, "_extract_with_llm", **judge), \
+                patch.object(SupervisorAgent, "_run_general_llm", **reply) as self.general:
+            return SupervisorAgent().route(user_query=query, session_state=session, messages=messages)
+
+    def test_a_general_answer_always_carries_the_label(self):
+        plan = self._route("What is a DCF?", kind="general_question")
+        self.assertEqual(plan.query_type, "conversational")
+        self.assertEqual(plan.conversational_response, f"A DCF discounts cash flows.\n\n{GENERAL_LABEL}")
+
+    def test_a_failed_general_call_says_so_without_the_label(self):
+        for answer in (RuntimeError("timeout"), "  "):
+            self.assertEqual(self._route("What is a DCF?", answer=answer, kind="general_question").conversational_response,
+                             GENERAL_FAILED_REPLY)
+
+    def test_the_general_call_never_sees_an_earlier_report(self):
+        self._route("Explain that more simply", kind="general_question", messages=[
+            {"role": "user", "content": "What is WACC?"}, {"role": "assistant", "content": "Revenue was $416.2B"},
+            {"role": "user", "content": "Explain that more simply"}])
+        prompt = self.general.call_args[0][0]
+        self.assertIn("- What is WACC?", prompt)
+        self.assertNotIn("416.2", prompt)
+        self.assertTrue(prompt.endswith("QUESTION\nExplain that more simply"))
+
+    def test_a_general_question_that_names_a_company_needs_its_filing(self):
+        other = self._route("What is TSLA known for?", self.SESSION, kind="general_question", extracted_ticker="TSLA",
+                            topic="business")
+        self.assertEqual((other.ticker, other.query_type), ("TSLA", "business_moat_only"))
+        self.general.assert_not_called()
+
+    def test_the_active_company_alone_does_not_turn_a_general_question_into_a_company_one(self):
+        plan = self._route("What is a DCF?", self.SESSION, kind="general_question", extracted_ticker="AAPL")
+        self.assertIn(GENERAL_LABEL, plan.conversational_response)
+        self.assertEqual(plan.updated_session_state, self.SESSION)
+
+    def test_help_is_fixed_text_with_the_catalog_and_no_answer_call(self):
+        plan = self._route("What can you do?", kind="greeting_or_help")
+        self.assertTrue(plan.conversational_response.startswith(HELP_REPLY))
+        self.assertIn("Ingested 10-K tickers include:", plan.conversational_response)
+        self.general.assert_not_called()
+
+    def test_a_failed_routing_call_changes_nothing(self):
+        plan = self._route("Why is the WACC 9%?", self.SESSION)
+        self.assertEqual((plan.conversational_response, plan.routing_provenance), (UNCLEAR_REPLY, "deterministic_rule"))
+        self.assertEqual(plan.updated_session_state, self.SESSION)
+
+    def test_a_question_about_an_input_does_not_set_it(self):
+        for query in ("Why is the WACC 9%?", "Why did you use the default beta?"):
+            plan = self._route(query, self.SESSION, kind="company_question", topic="valuation")
+            self.assertEqual(plan.valuation_overrides, {"ticker": "AAPL", "wacc": 0.08}, query)
+
+    def test_a_question_with_the_users_own_input_runs_a_new_valuation(self):
+        plan = self._route("What is it worth at a 9% WACC?", self.SESSION, kind="company_question", sets_valuation_input=True)
+        self.assertEqual(plan.query_type, "dcf_valuation_only")
+        self.assertEqual(plan.valuation_overrides["wacc"], 0.09)
+
+    def test_a_question_no_report_covers_runs_nothing(self):
+        plan = self._route("What does the CEO earn?", self.SESSION, kind="company_question", extracted_ticker="AAPL")
+        self.assertEqual((plan.query_type, plan.conversational_response), ("conversational", NOT_COVERED_REPLY))
+
+    def test_a_missing_filing_is_named_before_a_missing_topic(self):
+        plan = self._route("What does the CEO earn?", kind="company_question", extracted_ticker="ZZZZ")
+        self.assertIn("No ingested 10-K filings found for ticker 'ZZZZ'", plan.conversational_response)
+
+    def test_two_companies_in_one_question_are_declined(self):
+        plan = self._route("Is Apple's margin above Tesla's?", kind="company_question", extracted_ticker="AAPL",
+                           topic="financials", compares_companies=True)
+        self.assertEqual(plan.conversational_response, COMPARISON_REPLY)
 
 
 from datetime import date as _date
@@ -370,14 +434,14 @@ class TestResolveTurn(unittest.TestCase):
                    "available_fiscal_years": [2025, 2024], "last_query_type": "full_10k_report"}
         conversation = Conversation(user_query="Now run the DCF", messages=None, session_state=session, ticker=None,
                                     fiscal_year=None, run_date=_date(2026, 10, 28))
-        extraction = SupervisorExtraction(query_type="dcf_valuation_only")
+        extraction = SupervisorExtraction(kind="new_analysis", topic="valuation")
         with _patch.object(SupervisorAgent, "_extract_with_llm", return_value=extraction):
             turn = resolve_turn(conversation)
         self.assertEqual((turn.run_context.ticker, turn.run_context.fiscal_year), ("AAPL", 2024))
         self.assertIn("FY2024", " ".join(turn.parameter_notes))
 
     def test_extracted_year_is_used_when_the_query_names_none(self):
-        extraction = SupervisorExtraction(query_type="dcf_valuation_only", extracted_ticker="AAPL", extracted_year=2024)
+        extraction = SupervisorExtraction(kind="new_analysis", topic="valuation", extracted_ticker="AAPL", extracted_year=2024)
         with _patch.object(SupervisorAgent, "_extract_with_llm", return_value=extraction):
             turn = resolve_turn(_conversation("Run a DCF on Apple"))
         self.assertEqual(turn.run_context.fiscal_year, 2024)

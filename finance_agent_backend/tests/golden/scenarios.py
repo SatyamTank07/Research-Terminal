@@ -32,14 +32,21 @@ class Scenario:
     query: str
     extraction: Dict[str, Any]
     session_state: Optional[Dict[str, Any]] = None
+    saved_run: Optional[str] = None  # the scenario whose finished run this chat already holds
 
     def structured_responses(self) -> Dict[str, Dict[str, Any]]:
         return {"SupervisorExtraction": self.extraction, "ResearchSynthesisPayload": SYNTHESIS_PROSE}
 
 
-def _research(query_type: str, ticker: Optional[str], year: Optional[int]) -> Dict[str, Any]:
+def _question(topic: str, ticker: str) -> Dict[str, Any]:
+    return {"kind": "company_question", "topic": topic, "extracted_ticker": ticker, "extracted_year": None,
+            "routing_reasoning": "golden scenario"}
+
+
+def _research(topic: str, ticker: Optional[str], year: Optional[int]) -> Dict[str, Any]:
     return {
-        "query_type": query_type,
+        "kind": "new_analysis",
+        "topic": topic,
         "extracted_ticker": ticker,
         "extracted_year": year,
         "routing_reasoning": "golden scenario",
@@ -61,28 +68,32 @@ SCENARIOS: Dict[str, Scenario] = {
     scenario.name: scenario
     for scenario in [
         Scenario("full_aapl_2025", "Write a full 10-K research report on Apple for FY2025",
-                 _research("full_10k_report", "AAPL", 2025)),
+                 _research("whole_company", "AAPL", 2025)),
         Scenario("full_amzn_2025", "Write a full 10-K research report on Amazon for FY2025",
-                 _research("full_10k_report", "AMZN", 2025)),
+                 _research("whole_company", "AMZN", 2025)),
         Scenario("full_nvda_2026", "Write a full 10-K research report on NVIDIA for FY2026",
-                 _research("full_10k_report", "NVDA", 2026)),
+                 _research("whole_company", "NVDA", 2026)),
         Scenario("full_tsla_2025", "Write a full 10-K research report on Tesla for FY2025",
-                 _research("full_10k_report", "TSLA", 2025)),
+                 _research("whole_company", "TSLA", 2025)),
         Scenario("dcf_aapl_2025_overrides", "Run a DCF on Apple with a WACC of 9% and terminal growth of 3%",
-                 _research("dcf_valuation_only", "AAPL", 2025)),
+                 _research("valuation", "AAPL", 2025)),
         Scenario("audit_aapl_2025", "Audit Apple's FY2025 financial statements",
-                 _research("financial_audit_only", "AAPL", 2025)),
+                 _research("financials", "AAPL", 2025)),
         Scenario("moat_nvda_2026", "What is NVIDIA's business model and economic moat?",
-                 _research("business_moat_only", "NVDA", 2026)),
+                 _research("business", "NVDA", 2026)),
         Scenario("risk_tsla_2025", "What are Tesla's main risk factors?",
-                 _research("risk_factors_only", "TSLA", 2025)),
+                 _research("risks", "TSLA", 2025)),
         Scenario("followup_dcf_aapl_session", "Now run the DCF again with a beta of 1.4",
-                 _research("dcf_valuation_only", None, None), session_state=_AAPL_SESSION),
+                 _research("valuation", None, None), session_state=_AAPL_SESSION),
+        Scenario("question_from_saved_audit", "How did Apple's revenue and operating margin move?",
+                 _question("financials", "AAPL"), saved_run="audit_aapl_2025"),
+        Scenario("question_not_in_saved_risk_report", "How did Tesla's lawsuits end?",
+                 _question("risks", "TSLA"), saved_run="risk_tsla_2025"),
+        Scenario("question_without_saved_run", "Does NVIDIA have a moat?", _question("business", "NVDA")),
         Scenario("chat_what_is_dcf", "What is a discounted cash flow valuation?", {
-            "query_type": "conversational",
+            "kind": "general_question",
             "extracted_ticker": None,
             "extracted_year": None,
-            "conversational_response": "A DCF values a business as the present value of its future free cash flows.",
             "routing_reasoning": "golden scenario",
         }),
     ]

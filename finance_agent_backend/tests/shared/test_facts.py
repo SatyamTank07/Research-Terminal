@@ -7,10 +7,13 @@ import unittest
 from app.agents.shared.facts import (
     Fact,
     FactList,
+    fill_slots,
     format_fact,
     format_value,
+    has_support,
     merge_facts,
     render_fact_block,
+    mislabelled,
     render_repair_prompt,
     screen_and_fill,
     screen_fields,
@@ -215,3 +218,136 @@ class TestRepair(unittest.TestCase):
         prompt = render_repair_prompt(["One $1B.", "Two 5%."], _facts())
         self.assertIn("exactly 2 strings", prompt)
         self.assertIn("2. Two 5%.", prompt)
+
+
+class TestWordFacts(unittest.TestCase):
+    """Ratings fill to their words; a quote's slot fills to its citation marker only."""
+
+    def setUp(self):
+        self.facts = _facts()
+        self.facts.add_words("stance", "Valuation stance", "Overvalued")
+        self.facts.add_words("quote_1", "Filing quote on demand", GUIDANCE, source=("quote", "c1", GUIDANCE), marker_only=True)
+
+    def test_a_rating_fills_and_a_quote_leaves_its_marker_on_the_word_before(self):
+        result = screen_and_fill("The stock is {stance}. Management expects growth {quote_1}.", self.facts)
+        self.assertEqual(result.text, "The stock is Overvalued. Management expects growth.")
+        cited = fill_slots(result.template, self.facts, after=lambda fact: "[1]" if fact.source else "")
+        self.assertEqual(cited, "The stock is Overvalued. Management expects growth[1].")
+
+    def test_the_prompt_shows_the_quote_and_an_empty_text_is_never_offered(self):
+        self.assertIn(f'{{quote_1}}: Filing quote on demand = "{GUIDANCE}"', render_fact_block(self.facts))
+        self.facts.add_words("blank", "Blank", "  ")
+        self.assertNotIn("blank", self.facts)
+
+    def test_a_symbol_on_a_rating_drops_the_sentence(self):
+        self.assertEqual(screen_and_fill("It is {stance}%.", self.facts).text, "")
+
+    def test_two_texts_for_one_id_keep_the_first(self):
+        with self.assertLogs("finance_agent.agents.shared.facts", "ERROR"):
+            self.facts.add_words("stance", "Valuation stance", "Undervalued")
+        self.assertEqual(format_fact(self.facts.get("stance")), "Overvalued")
+
+    def test_grounded_rejects_an_invented_quote_and_a_sentence_resting_on_nothing(self):
+        text = ('The filing says "customers will never leave our platform". It cites "data center demand and new '
+                'products". Everyone loves the brand. It is {stance}.')
+        self.assertEqual(screen_and_fill(text, self.facts, [GUIDANCE]).dropped, 0)
+        grounded = screen_and_fill(text, self.facts, [GUIDANCE], grounded=True)
+        self.assertEqual(grounded.text, 'It cites "data center demand and new products". It is Overvalued.')
+
+    def test_a_quotation_of_two_sentences_is_kept_or_dropped_whole(self):
+        printed = "Our platform joins storage and data control. It replaces several separate tools."
+        text = f'It is {{stance}}. The filing says: "{printed}" It is {{stance}}.'
+        kept = screen_and_fill(text, self.facts, [printed], grounded=True)
+        self.assertEqual((kept.dropped, kept.text.count('"')), (0, 2))
+        dropped = screen_and_fill(text, self.facts, ["Another filing text entirely."], grounded=True)
+        self.assertEqual(dropped.text, "It is Overvalued.")
+        self.assertEqual(screen_and_fill('An open " mark. It is {stance}.', self.facts, grounded=True).text,
+                         "It is Overvalued.")
+
+    def test_grounded_asks_the_repair_for_the_missing_slot(self):
+        prompts = []
+
+        def repair(prompt):
+            prompts.append(prompt)
+            return json.dumps({"rewrites": ["The stock is {stance}."]})
+
+        result = screen_fields({"a": "The stock is overvalued."}, self.facts, repair=repair, grounded=True)["a"]
+        self.assertEqual((result.text, result.dropped), ("The stock is Overvalued.", 0))
+        self.assertIn("carried no slot at all", prompts[0])
+
+    def _lines(self):
+        facts = FactList()
+        for year, value in ((2024, 60.0), (2025, 80.0)):
+            facts.add_period("services_and_other", "Services and other revenue line, revenue", year, value, "usd_m",
+                             subject="Services and other")
+            facts.add_period("cars", "Car sales revenue line, revenue", year, value * 9, "usd_m", subject="Car sales")
+            facts.add_period("pay", "Stock-based compensation", year, value / 2, "usd_m")
+        facts.add_change("services_and_other", "Services and other", 2025, 2024)
+        facts.add_change("pay", "Stock-based compensation", 2025, 2024)
+        return facts
+
+    def test_a_figure_under_another_lines_name_is_mislabelled(self):
+        facts = self._lines()
+        for sentence, wrong in (
+            ("The best seller is car sales, which made {services_and_other_FY2025}.", True),
+            ("It made {cars_FY2025}.", True),
+            ("The best seller is car sales, which made {cars_FY2025}, against {services_and_other_FY2025} for services.", False),
+            ("Services moved {services_and_other_change_FY2025}.", False),
+            ("Stock-based compensation was {pay_FY2025}.", False),
+        ):
+            self.assertEqual(mislabelled(sentence, facts), wrong, sentence)
+
+    def test_a_figure_under_another_year_is_mislabelled(self):
+        facts = self._lines()
+        for sentence, wrong in (
+            ("Pay was {pay_FY2024} in FY2025.", True),
+            ("In FY2025, pay was {pay_FY2024}.", True),
+            ("Pay was {pay_FY2025} in FY2025, compared to {pay_FY2024} in FY2024.", False),
+            ("Pay in FY2025 was {pay_FY2025}, up from {pay_FY2024}.", False),
+            ("Pay moved {pay_change_FY2025} from FY2024 to FY2025.", False),
+            ("Pay moved {pay_change_FY2025} from FY2023 to FY2024.", True),
+            ("From FY2023 to FY2024, pay moved {pay_change_FY2025}.", True),
+            ("Pay moved {pay_change_FY2025} compared to FY2024.", False),
+        ):
+            self.assertEqual(mislabelled(sentence, facts), wrong, sentence)
+        self.assertEqual(screen_and_fill("Pay was {pay_FY2024} in FY2025.", facts, grounded=True).text, "")
+
+    def test_a_change_needs_a_quote_to_have_a_cause(self):
+        facts = self._lines()
+        facts.add_words("quote_1", "Quote", "Pay rose because we hired more engineers.", marker_only=True)
+        for sentence, kept in (
+            ("Pay moved {pay_change_FY2025}, driven by a {services_and_other_change_FY2025} change in services.", False),
+            ("Pay moved {pay_change_FY2025} due to hiring {quote_1}.", True),
+            ('Pay moved {pay_change_FY2025} due to hiring: "Pay rose because we hired more engineers."', True),
+            ("Pay moved {pay_change_FY2025} while services moved {services_and_other_change_FY2025}.", True),
+            ("Pay is high because it was {pay_FY2025}.", True),
+        ):
+            result = screen_and_fill(sentence, facts, ["Pay rose because we hired more engineers."], grounded=True)
+            self.assertEqual(bool(result.text), kept, sentence)
+
+    def test_a_number_may_be_typed_only_beside_the_quote_that_holds_it(self):
+        facts = FactList()
+        facts.add_words("quote_1", "Quote", "Exports were approximately 88% of our total net sales.", marker_only=True)
+        self.assertEqual(screen_and_fill("Exports are 88% of sales {quote_1}.", facts, grounded=True).dropped, 0)
+        for text in ("Exports are 87% of sales {quote_1}.", "Exports are 88% of sales.", "Exports are $88 of sales {quote_1}."):
+            self.assertEqual(screen_and_fill(text, facts, grounded=True).text, "", text)
+        self.assertEqual(screen_and_fill("Exports are 88% of sales {quote_1}.", facts).text, "")
+
+    def test_a_repair_may_not_put_another_figure_in_place_of_the_typed_one(self):
+        facts = self._lines()
+        for typed, rewrite, kept in (
+            ("Pay was $40M.", "Pay was {pay_FY2025}.", "Pay was $40.0M."),
+            ("Pay was $45M.", "Pay was {pay_FY2025}.", ""),
+            ("Pay was 40%.", "Pay was {pay_FY2025}.", ""),
+            ("Pay was {pay_2025}.", "Pay was {pay_FY2025}.", "Pay was $40.0M."),
+        ):
+            result = screen_fields({"a": typed}, facts, repair=lambda _: json.dumps({"rewrites": [rewrite]}))["a"]
+            self.assertEqual((result.text, result.dropped), (kept, 0 if kept else 1), typed)
+
+    def test_a_unit_written_out_after_a_slot_drops_the_sentence(self):
+        self.assertEqual(screen_and_fill("It moved {operating_margin_pct_change_FY2025} basis points.", self.facts).text, "")
+
+    def test_support_is_a_known_slot_or_a_matching_quote(self):
+        self.assertTrue(has_support("It is {stance}.", self.facts))
+        self.assertTrue(has_support('It cites "data center demand and new products".', self.facts, [GUIDANCE]))
+        self.assertFalse(has_support("The best-selling product is the phone.", self.facts, [GUIDANCE]))

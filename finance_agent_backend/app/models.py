@@ -118,6 +118,33 @@ class ChatMessage(Base):
         }
 
 
+class ResearchRun(Base):
+    """One finished research run: the agent outputs its report was built from (services/research_run_store.py)."""
+
+    __tablename__ = "research_runs"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    conversation_id = Column(
+        String(36), ForeignKey("conversations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    message_id = Column(String(36), ForeignKey("chat_messages.id", ondelete="CASCADE"), nullable=False, index=True)
+    ticker = Column(String(10), nullable=False)
+    company_name = Column(String(255), nullable=False)
+    fiscal_year = Column(Integer, nullable=False)
+    route = Column(String(32), nullable=False)  # the report type, a key of pipeline/routes.py ROUTES
+    valuation_overrides = Column(JSON, nullable=False, default=dict)  # the user's own WACC, growth, beta or price
+    output_keys = Column(JSON, nullable=False, default=list)  # which outputs the run produced
+    # JSON, not JSONB: JSONB reorders keys, and the order of the audit's field provenance decides which statement
+    # table a citation lists first.
+    outputs = Column(JSON, nullable=False)
+    prose_slots = Column(JSON, nullable=False, default=dict)  # the report's model-written prose, in fact-slot form
+    notes = Column(JSON, nullable=False, default=list)  # what the run skipped, failed or applied
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (Index("idx_runs_user_ticker_created", "user_id", "ticker", "created_at"),)
+
+
 # Filing type the research agents analyze. Ingestion can also store other forms (e.g. 10-Q) for the
 # same ticker/year, so every agent-facing retrieval scopes to this type explicitly.
 ANNUAL_REPORT_FILING_TYPE = "10-K"

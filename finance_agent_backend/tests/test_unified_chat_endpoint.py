@@ -19,6 +19,7 @@ from unittest.mock import MagicMock, create_autospec, patch
 from fastapi.testclient import TestClient
 
 from app.agents.pipeline.orchestrator import MultiAgentOrchestrator, TurnReply
+from app.agents.pipeline.run_state import FinishedRun
 from app.main import app
 from app.models import ChatMessage, Conversation, User
 from app.schemas.chat import ChatRequest, ChatResponse
@@ -28,6 +29,7 @@ from app.services.chat_service import (
     process_chat,
     stream_chat_service,
 )
+from tests.pipeline.fixtures import make_run_context
 
 
 class TestUnifiedChatEndpoint(unittest.TestCase):
@@ -222,6 +224,59 @@ class TestUnifiedChatEndpoint(unittest.TestCase):
         self.assertEqual(resp.message_id, "msg-tsla-1")
         self.assertEqual(len(resp.sources), 1)
         mock_agent.run.assert_called_once()
+
+
+class TestFinishedRunIsSaved(unittest.TestCase):
+    """The chat service saves a finished run beside its message, and the saved outputs never reach the browser."""
+
+    RUN = FinishedRun(context=make_run_context(), outputs={"financial_audit": None}, prose_slots={"bottom_line": "x"})
+
+    def setUp(self):
+        self.conversation = MagicMock(spec=Conversation, id="conv-1", session_state={})
+        self.user = MagicMock(spec=User, id=7)
+        self.orchestrator = create_autospec(MultiAgentOrchestrator, instance=True)
+        service = "app.services.chat_service"
+        for target, kwargs in (
+            (f"{service}._prepare_chat_turn", {"return_value": (self.conversation, MagicMock(), [])}),
+            (f"{service}._finalize_assistant_turn", {"return_value": MagicMock(spec=ChatMessage, id="msg-1")}),
+            (f"{service}.MultiAgentOrchestrator", {"return_value": self.orchestrator}),
+            (f"{service}.gateway_api_key", {"return_value": "test-key"}),
+        ):
+            patcher = patch(target, **kwargs)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        patcher = patch(f"{service}.save_run", return_value=None)  # None: what a failed save returns
+        self.save_run = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _stream(self, **result):
+        async def astream_run(**kwargs):
+            yield {"type": "result", "response": "Report", "sources": [], "updated_session_state": {}, **result}
+
+        async def collect():
+            chunks = stream_chat_service(ChatRequest(message="Analyze AAPL"), self.user, MagicMock())
+            return [json.loads(chunk[6:]) async for chunk in chunks]
+
+        self.orchestrator.astream_run = astream_run
+        return asyncio.run(collect())
+
+    def test_the_stream_saves_the_run_and_still_replies_when_the_save_fails(self):
+        result = self._stream(research_run=self.RUN)[-1]
+        self.save_run.assert_called_once_with(self.RUN, 7, "conv-1", "msg-1")
+        self.assertEqual((result["type"], result["response"]), ("result", "Report"))
+        self.assertNotIn("research_run", result)
+
+    def test_the_sync_path_saves_the_run(self):
+        self.orchestrator.run.return_value = TurnReply(content="Report", research_run=self.RUN)
+        reply = process_chat(ChatRequest(message="Analyze AAPL", stream=False), self.user, MagicMock())
+        self.save_run.assert_called_once_with(self.RUN, 7, "conv-1", "msg-1")
+        self.assertEqual(reply.response, "Report")
+
+    def test_a_chat_reply_saves_nothing(self):
+        self._stream()
+        self.orchestrator.run.return_value = TurnReply(content="Hello.")
+        process_chat(ChatRequest(message="hi", stream=False), self.user, MagicMock())
+        self.save_run.assert_not_called()
 
 
 if __name__ == "__main__":

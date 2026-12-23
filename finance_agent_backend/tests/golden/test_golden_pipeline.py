@@ -57,6 +57,15 @@ class TestGoldenPipeline(unittest.TestCase):
     def test_followup_dcf_aapl_session(self):
         self._check("followup_dcf_aapl_session")
 
+    def test_question_from_saved_audit(self):
+        self._check("question_from_saved_audit")
+
+    def test_question_not_in_saved_risk_report(self):
+        self._check("question_not_in_saved_risk_report")
+
+    def test_question_without_saved_run(self):
+        self._check("question_without_saved_run")
+
     def test_chat_what_is_dcf(self):
         self._check("chat_what_is_dcf")
 
@@ -96,6 +105,18 @@ class TestGoldenSnapshotContent(unittest.TestCase):
     def test_fabricated_figure_is_screened_out_of_the_report(self):
         report = read_snapshot("full_aapl_2025")["outputs"]["final_report"]["full_markdown_report"]
         self.assertNotIn("999,999", report)
+
+    def test_a_question_is_answered_from_the_saved_run_with_cited_figures_only(self):
+        outputs = read_snapshot("question_from_saved_audit")["outputs"]
+        self.assertIn("[[1]](#cite-1)", outputs["conversational_response"])
+        self.assertNotIn("999", outputs["conversational_response"])
+        self.assertTrue(outputs["sources"])
+        self.assertIsNone(outputs["final_report"])
+
+    def test_a_question_without_a_saved_run_gets_the_matching_report(self):
+        outputs = read_snapshot("question_without_saved_run")["outputs"]
+        self.assertEqual(outputs["routing_plan"]["query_type"], "business_moat_only")
+        self.assertIsNotNone(outputs["final_report"])
 
     def test_conversational_turn_runs_no_agent(self):
         outputs = read_snapshot("chat_what_is_dcf")["outputs"]

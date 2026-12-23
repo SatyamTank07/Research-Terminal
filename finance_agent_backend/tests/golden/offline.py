@@ -8,7 +8,7 @@ modules, so snapshots keep working while app code moves between files. Two thing
 - CLOCK_TARGETS: update it when a module that reads today's date moves.
 - CANNED_REPLIES: chat models answer "{}" except the judgements listed there (the Auditor's judgement and summary, the
   Strategist's judgement, the Risk Analyst's inventory and its coverage repair, the Forecaster's drivers and their
-  rationale), which get the canned reply for their (ticker, year), found by the
+  rationale), which get the canned reply for their (ticker, year), the Report Answerer's answer and the general finance answer, all found by the
   opening line of their prompt. If such a line changes, that call gets "{}" again and the golden diff shows it (moat
   falling back to "not_assessed", no verified risks).
 """
@@ -30,6 +30,7 @@ from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResu
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from openai.resources.decisions import AsyncDecisions, Decisions
 
+from tests.golden.answer_replies import ANSWER_REPLIES
 from tests.golden.audit_replies import AUDIT_REPLIES, AUDIT_WRITE_REPLIES
 from tests.golden.forecast_replies import FORECAST_REPLIES, FORECAST_WRITE_REPLIES
 from tests.golden.risk_replies import RISK_REPAIR_REPLIES, RISK_REPLIES
@@ -48,7 +49,11 @@ FORECAST_PROMPT = re.compile(r"Forecast (\w+) from its FY(\d+) 10-K: choose ")
 FORECAST_WRITE_PROMPT = re.compile(r"Write the growth and margin rationale for the (\w+) FY(\d+) forecast\.")
 AUDIT_PROMPT = re.compile(r"Audit the SEC 10-K financial statements for (\w+), fiscal year (\d+)\.")
 AUDIT_WRITE_PROMPT = re.compile(r"Write the auditor summary for the (\w+) FY(\d+) audit ")
+GENERAL_PROMPT = re.compile(r"Answer this general finance question ")
+GENERAL_REPLY = "A DCF values a business as the present value of its future free cash flows."
+ANSWER_PROMPT = re.compile(r"Answer the question about .+? \((\w+)\) from its FY(\d+) research report\.")
 CANNED_REPLIES = (
+    (ANSWER_PROMPT, ANSWER_REPLIES),
     (AUDIT_PROMPT, AUDIT_REPLIES),
     (AUDIT_WRITE_PROMPT, AUDIT_WRITE_REPLIES),
     (STRATEGIST_PROMPT, STRATEGIST_REPLIES),
@@ -88,6 +93,8 @@ def chat_reply(messages: List[BaseMessage]) -> str:
     for message in messages:
         if not isinstance(message.content, str):
             continue
+        if GENERAL_PROMPT.match(message.content):
+            return GENERAL_REPLY
         for prompt, replies in CANNED_REPLIES:
             found = prompt.match(message.content)
             if found:

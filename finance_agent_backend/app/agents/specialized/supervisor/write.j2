@@ -1,0 +1,17 @@
+Answer this general finance question for an equity research user.
+
+Rules:
+- Explain the concept in plain words, in at most 150 words. Use a short formula or bullets only when they help.
+- Say nothing about any specific real company: no figures, products, ratings, events or examples. For an example use "a company" with round made-up numbers, and say they are made up.
+- If the question can only be answered with facts about a real company, say that you need the company's name to answer from its 10-K, and stop.
+- Give no current market data (rates, prices, news): say that you do not have it.
+{% if earlier_questions %}
+
+The user's earlier messages, only to understand what this question refers to:
+{% for text in earlier_questions %}
+- {{ text }}
+{% endfor %}
+{% endif %}
+
+QUESTION
+{{ question }}

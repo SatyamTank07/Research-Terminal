@@ -24,7 +24,8 @@ class AgentSkipped(Exception):
 
 @dataclass(frozen=True)
 class Conversation:
-    """The chat turn the Supervisor resolves. `ticker` and `fiscal_year` are None when the caller named none."""
+    """The chat turn the Supervisor resolves. `ticker` and `fiscal_year` are None when the caller named none. Without
+    a `user_id` no saved report is looked up."""
 
     user_query: str
     messages: Optional[List[Dict[str, str]]]
@@ -33,6 +34,8 @@ class Conversation:
     fiscal_year: Optional[int]
     run_date: date
     callbacks: Optional[List[Any]] = None
+    user_id: Optional[int] = None
+    conversation_id: Optional[str] = None
 
 
 @dataclass(frozen=True)

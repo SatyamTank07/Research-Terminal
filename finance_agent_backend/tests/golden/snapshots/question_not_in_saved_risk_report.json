@@ -1,0 +1,92 @@
+{
+ "events": [
+  {
+   "message": "Analyzing research inquiry & context...",
+   "node": "supervisor",
+   "type": "status"
+  },
+  {
+   "details": {
+    "fiscal_year": 2025,
+    "ticker": "TSLA"
+   },
+   "message": "Found the TSLA FY2025 report of 2026-10-28",
+   "node": "supervisor",
+   "type": "status"
+  },
+  {
+   "message": "The saved report does not hold the answer",
+   "node": "report_answerer",
+   "type": "status"
+  },
+  {
+   "response": "This is not in the Tesla, Inc. FY2025 report of 28 October 2026: the outcome of the lawsuits. FY2025 is the year ended 31 December 2025. That report covers the risk factors. I only looked in the report; the 10-K itself may say more.",
+   "sources": [],
+   "type": "result",
+   "updated_session_state": {
+    "active_company": "Tesla, Inc.",
+    "active_fiscal_year": 2025,
+    "active_ticker": "TSLA",
+    "available_fiscal_years": [
+     2025,
+     2024,
+     2023
+    ],
+    "last_query_type": "risk_factors_only"
+   }
+  }
+ ],
+ "outputs": {
+  "business_moat": null,
+  "conversational_response": "This is not in the Tesla, Inc. FY2025 report of 28 October 2026: the outcome of the lawsuits. FY2025 is the year ended 31 December 2025. That report covers the risk factors. I only looked in the report; the 10-K itself may say more.",
+  "dcf_valuation": null,
+  "error_message": null,
+  "final_report": null,
+  "financial_audit": null,
+  "forecast": null,
+  "pipeline_notes": [],
+  "risk_audit": null,
+  "routing_plan": {
+   "available_fiscal_years": [
+    2025,
+    2024,
+    2023
+   ],
+   "company_name": "Tesla, Inc.",
+   "conversational_response": null,
+   "document_id": null,
+   "fiscal_year": 2025,
+   "parameter_notes": [],
+   "query_type": "conversational",
+   "routing_provenance": "llm_inferred",
+   "ticker": "TSLA",
+   "updated_session_state": {
+    "active_company": "Tesla, Inc.",
+    "active_fiscal_year": 2025,
+    "active_ticker": "TSLA",
+    "available_fiscal_years": [
+     2025,
+     2024,
+     2023
+    ],
+    "last_query_type": "risk_factors_only"
+   },
+   "valuation_overrides": {},
+   "year_requested": null,
+   "year_substituted": false
+  },
+  "sources": [],
+  "updated_session_state": {
+   "active_company": "Tesla, Inc.",
+   "active_fiscal_year": 2025,
+   "active_ticker": "TSLA",
+   "available_fiscal_years": [
+    2025,
+    2024,
+    2023
+   ],
+   "last_query_type": "risk_factors_only"
+  }
+ },
+ "scenario": "question_not_in_saved_risk_report"
+}
