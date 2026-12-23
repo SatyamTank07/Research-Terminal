@@ -1,0 +1,68 @@
+Answer the question about {{ record.company_name }} ({{ record.ticker }}) from its FY{{ record.fiscal_year }} research report.
+
+REPORT RECORD
+The report covers: {{ topics | join("; ") }}.
+{% if record.notes %}
+Run notes: {{ record.notes | join(" | ") }}
+{% endif %}
+{% set moat = record.outputs.get("business_moat") %}
+{% if moat %}
+
+BUSINESS
+- Model: {{ moat.business_summary }}
+- Revenue: {{ moat.revenue_architecture }}
+{% if moat.reportable_segments %}
+- Reportable segments: {{ moat.reportable_segments | join(", ") }}
+{% endif %}
+{% if moat.primary_product_segments %}
+- Revenue lines: {{ moat.primary_product_segments | join(", ") }}
+{% endif %}
+- Moat reasoning: {{ moat.moat_rationale }}
+{% for sm in moat.segment_specific_moats %}
+- Moat of {{ sm.segment_name }}: {{ sm.moat_type }}. {{ sm.moat_rationale }}
+{% endfor %}
+{% if moat.competitive_threats %}
+- Competitive threats: {{ moat.competitive_threats | join("; ") }}
+{% endif %}
+- Pricing power: {{ moat.pricing_power_assessment }}
+- Customer concentration: {{ moat.customer_concentration }}
+{% endif %}
+{% set risk = record.outputs.get("risk_audit") %}
+{% if risk %}
+
+RISKS, most important first
+{% if risk.primary_existential_threat %}
+- Primary threat ({{ risk.primary_threat_risk_id or "n/a" }}): {{ risk.primary_existential_threat }}
+{% endif %}
+{% for r in risk.identified_risks %}
+- {{ r.risk_id }}. {{ r.risk_title }} [{{ r.risk_category }}]: {{ r.risk_summary }}{% if r.mitigating_factors %} Mitigation: {{ r.mitigating_factors }}{% endif %}
+
+{% endfor %}
+{% endif %}
+{% if prose %}
+
+REPORT PROSE, figures shown as slots you may reuse
+{% for name, text in prose.items() %}
+[{{ name }}]
+{{ text }}
+{% endfor %}
+{% endif %}
+
+FINDINGS
+{{ findings_block or "(none)" }}
+
+QUOTES
+{{ quotes_block or "(none)" }}
+
+FIGURES
+{{ figures_block or "(none)" }}
+{% if turns %}
+
+EARLIER IN THIS CHAT, only to understand what the question refers to; its figures are not a source
+{% for turn in turns %}
+{{ turn.role }}: {{ turn.content }}
+{% endfor %}
+{% endif %}
+
+QUESTION
+{{ question }}

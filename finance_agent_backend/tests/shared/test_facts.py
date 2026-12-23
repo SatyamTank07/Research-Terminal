@@ -7,8 +7,10 @@ import unittest
 from app.agents.shared.facts import (
     Fact,
     FactList,
+    fill_slots,
     format_fact,
     format_value,
+    has_support,
     merge_facts,
     render_fact_block,
     render_repair_prompt,
@@ -215,3 +217,42 @@ class TestRepair(unittest.TestCase):
         prompt = render_repair_prompt(["One $1B.", "Two 5%."], _facts())
         self.assertIn("exactly 2 strings", prompt)
         self.assertIn("2. Two 5%.", prompt)
+
+
+class TestWordFacts(unittest.TestCase):
+    """Ratings fill to their words; a quote's slot fills to its citation marker only."""
+
+    def setUp(self):
+        self.facts = _facts()
+        self.facts.add_words("stance", "Valuation stance", "Overvalued")
+        self.facts.add_words("quote_1", "Filing quote on demand", GUIDANCE, source=("quote", "c1", GUIDANCE), marker_only=True)
+
+    def test_a_rating_fills_and_a_quote_leaves_its_marker_on_the_word_before(self):
+        result = screen_and_fill("The stock is {stance}. Management expects growth {quote_1}.", self.facts)
+        self.assertEqual(result.text, "The stock is Overvalued. Management expects growth.")
+        cited = fill_slots(result.template, self.facts, after=lambda fact: "[1]" if fact.source else "")
+        self.assertEqual(cited, "The stock is Overvalued. Management expects growth[1].")
+
+    def test_the_prompt_shows_the_quote_and_an_empty_text_is_never_offered(self):
+        self.assertIn(f'{{quote_1}}: Filing quote on demand = "{GUIDANCE}"', render_fact_block(self.facts))
+        self.facts.add_words("blank", "Blank", "  ")
+        self.assertNotIn("blank", self.facts)
+
+    def test_a_symbol_on_a_rating_drops_the_sentence(self):
+        self.assertEqual(screen_and_fill("It is {stance}%.", self.facts).text, "")
+
+    def test_two_texts_for_one_id_keep_the_first(self):
+        with self.assertLogs("finance_agent.agents.shared.facts", "ERROR"):
+            self.facts.add_words("stance", "Valuation stance", "Undervalued")
+        self.assertEqual(format_fact(self.facts.get("stance")), "Overvalued")
+
+    def test_strict_quotes_reject_an_invented_quote_without_figures(self):
+        text = 'The filing says "customers will never leave our platform". It cites "data center demand and new products".'
+        self.assertEqual(screen_and_fill(text, self.facts, [GUIDANCE]).dropped, 0)
+        strict = screen_and_fill(text, self.facts, [GUIDANCE], strict_quotes=True)
+        self.assertEqual(strict.text, 'It cites "data center demand and new products".')
+
+    def test_support_is_a_known_slot_or_a_matching_quote(self):
+        self.assertTrue(has_support("It is {stance}.", self.facts))
+        self.assertTrue(has_support('It cites "data center demand and new products".', self.facts, [GUIDANCE]))
+        self.assertFalse(has_support("The best-selling product is the phone.", self.facts, [GUIDANCE]))

@@ -12,17 +12,18 @@ import logging
 import math
 import re
 from dataclasses import dataclass
-from typing import Callable, Dict, Hashable, Iterable, List, Literal, Mapping, Optional, Sequence, Tuple
+from typing import Callable, Dict, Hashable, Iterable, List, Literal, Mapping, Optional, Sequence, Tuple, Union
 
 from app.agents.shared.figures import contains_figure
 from app.agents.shared.llm_call import parse_json_content
-from app.agents.shared.quotes import match_quote
+from app.agents.shared.quotes import MIN_QUOTE_WORDS, match_quote
 
 logger = logging.getLogger("finance_agent.agents.shared.facts")
 
 Unit = Literal["usd_m", "pct", "bps", "x", "usd_per_share", "shares_m", "days", "number"]
 
 SLOT = re.compile(r"(\$?)\{([A-Za-z0-9_]+)\}(%?)")
+_SPACED_SLOT = re.compile(r"([ \t]*)" + SLOT.pattern)
 _QUOTED = re.compile(r"\"([^\"]+)\"|“([^”]+)”")
 _SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?])\s+(?=[A-Z*\"“(\[{])")
 _LINE_PREFIX = re.compile(r"^(\s*(?:[-*+]|\d+\.)\s+|\s*)")
@@ -42,6 +43,23 @@ class Fact:
     source: Optional[Hashable] = None  # where the figure comes from, for its citation; None = computed, no source
 
 
+@dataclass(frozen=True)
+class WordFact:
+    """One citable statement in words that code set or checked: a rating or label, or a verified filing quote.
+
+    A rating's slot fills to its text. A `marker_only` slot (a quote) fills to nothing but its citation marker: the
+    model states the point in its own words and the reader opens the quote behind it."""
+
+    id: str
+    label: str
+    text: str
+    source: Optional[Hashable] = None
+    marker_only: bool = False
+
+
+AnyFact = Union[Fact, WordFact]
+
+
 def period_id(line: str, fiscal_year: int) -> str:
     return f"{line}_FY{fiscal_year}"
 
@@ -53,8 +71,8 @@ def change_id(line: str, fiscal_year: int) -> str:
 class FactList:
     """An ordered set of facts by id. Missing or non-finite values are never added, so they cannot be cited."""
 
-    def __init__(self, facts: Iterable[Fact] = ()):
-        self._facts: Dict[str, Fact] = {}
+    def __init__(self, facts: Iterable[AnyFact] = ()):
+        self._facts: Dict[str, AnyFact] = {}
         for fact in facts:
             self._put(fact)
 
@@ -67,7 +85,7 @@ class FactList:
     def __len__(self) -> int:
         return len(self._facts)
 
-    def get(self, fact_id: str) -> Optional[Fact]:
+    def get(self, fact_id: str) -> Optional[AnyFact]:
         return self._facts.get(fact_id)
 
     def add(
@@ -77,6 +95,12 @@ class FactList:
         if value is None or isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
             return
         self._put(Fact(fact_id, label, float(value), unit, period, source))
+
+    def add_words(
+        self, fact_id: str, label: str, text: Optional[str], source: Optional[Hashable] = None, marker_only: bool = False,
+    ) -> None:
+        if text and text.strip():
+            self._put(WordFact(fact_id, label, text.strip(), source, marker_only))
 
     def add_period(
         self, line: str, label: str, fiscal_year: int, value: Optional[float], unit: Unit,
@@ -100,12 +124,21 @@ class FactList:
                 self.add(change_id(line, fiscal_year), f"{label}, % change FY{prior_year} to FY{fiscal_year}",
                          change, "pct", fiscal_year)
 
-    def _put(self, fact: Fact) -> None:
+    def _put(self, fact: AnyFact) -> None:
         held = self._facts.get(fact.id)
-        if held is not None and (held.unit != fact.unit or abs(held.value - fact.value) > _SAME_VALUE * max(1.0, abs(held.value))):
-            logger.error(f"Fact {fact.id!r} has two values: {held.value} {held.unit} and {fact.value} {fact.unit}; "
-                         "the first is kept.")
+        if held is not None and not _same_fact(held, fact):
+            logger.error(f"Fact {fact.id!r} has two values: {_described(held)} and {_described(fact)}; the first is kept.")
         self._facts.setdefault(fact.id, fact)
+
+
+def _same_fact(a: AnyFact, b: AnyFact) -> bool:
+    if isinstance(a, Fact) and isinstance(b, Fact):
+        return a.unit == b.unit and abs(a.value - b.value) <= _SAME_VALUE * max(1.0, abs(a.value))
+    return isinstance(a, WordFact) and isinstance(b, WordFact) and a.text == b.text
+
+
+def _described(fact: AnyFact) -> str:
+    return fact.text if isinstance(fact, WordFact) else f"{fact.value} {fact.unit}"
 
 
 def merge_facts(*lists: Optional[FactList]) -> FactList:
@@ -113,7 +146,9 @@ def merge_facts(*lists: Optional[FactList]) -> FactList:
     return FactList(fact for facts in lists if facts is not None for fact in facts)
 
 
-def format_fact(fact: Fact) -> str:
+def format_fact(fact: AnyFact) -> str:
+    if isinstance(fact, WordFact):
+        return "" if fact.marker_only else fact.text
     v, unit = fact.value, fact.unit
     if unit == "usd_m":
         return _money(v)
@@ -153,7 +188,11 @@ def format_value(value: float, unit: Unit) -> str:
 
 def render_fact_block(facts: FactList) -> str:
     """The facts as prompt lines `{id}: label = value`, so the model sees each value and the exact slot to write."""
-    return "\n".join(f"{{{f.id}}}: {f.label} = {format_fact(f)}" for f in facts)
+    return "\n".join(f"{{{f.id}}}: {f.label} = {_shown(f)}" for f in facts)
+
+
+def _shown(fact: AnyFact) -> str:
+    return f'"{fact.text}"' if isinstance(fact, WordFact) and fact.marker_only else format_fact(fact)
 
 
 @dataclass(frozen=True)
@@ -175,11 +214,14 @@ _CONNECTOR = re.compile(
 _BOLD_LABEL = re.compile(r"^(\*\*[^*]+\*\*\s*)")
 
 
-def screen_and_fill(text: Optional[str], facts: FactList, quote_sources: Sequence[str] = ()) -> SlotResult:
+def screen_and_fill(
+    text: Optional[str], facts: FactList, quote_sources: Sequence[str] = (), strict_quotes: bool = False,
+) -> SlotResult:
     """Keeps a sentence only if every slot names a known fact and every figure outside a slot sits inside a quoted
     phrase matching one of `quote_sources`; then fills the slots. Bullets and line structure are kept. A bold label
     opening a removed sentence moves to the next kept one, and a connector ("However,") opening the sentence right
-    after a removed one is dropped."""
+    after a removed one is dropped. With `strict_quotes`, a quoted phrase of a few words or more must match a source
+    even when it holds no figure, so a quote can never be invented."""
     if not text or not text.strip():
         return SlotResult("", "", 0)
     filled_lines: List[str] = []
@@ -191,7 +233,7 @@ def screen_and_fill(text: Optional[str], facts: FactList, quote_sources: Sequenc
         kept: List[str] = []
         label, after_removed = "", False
         for sentence in _SENTENCE_BOUNDARY.split(body):
-            if not _sentence_passes(sentence, facts, quote_sources):
+            if not _sentence_passes(sentence, facts, quote_sources, strict_quotes):
                 removed.append(sentence)
                 lead = _BOLD_LABEL.match(sentence)
                 if lead and not kept:
@@ -250,11 +292,12 @@ def screen_fields(
     quote_sources: Sequence[str] = (),
     repair: Optional[Callable[[str], str]] = None,
     clean: Optional[Callable[[str, str], str]] = None,
+    strict_quotes: bool = False,
 ) -> Dict[str, SlotResult]:
     """Screens and fills several fields. When sentences are removed and `repair` is given, ONE repair call gets them
     back to rewrite with slots; each rewrite replaces its sentence and the field is screened again, so a rewrite
     passes the same check (and `clean(key, text)`, e.g. date screens) as the first reply. Never raises."""
-    results = {key: screen_and_fill(text, facts, quote_sources) for key, text in texts.items()}
+    results = {key: screen_and_fill(text, facts, quote_sources, strict_quotes) for key, text in texts.items()}
     removed = [(key, sentence) for key, result in results.items() for sentence in result.dropped_sentences]
     if not removed or repair is None:
         return results
@@ -273,41 +316,48 @@ def screen_fields(
         repaired[key] = repaired[key].replace(sentence, new, 1)
     for key, text in repaired.items():
         text = clean(key, text) if clean is not None else text
-        second = screen_and_fill(text, facts, quote_sources)
+        second = screen_and_fill(text, facts, quote_sources, strict_quotes)
         if second.text:
             results[key] = second
     return results
 
 
-def fill_slots(text: str, facts: FactList, after: Optional[Callable[[Fact], str]] = None) -> str:
+def fill_slots(text: str, facts: FactList, after: Optional[Callable[[AnyFact], str]] = None) -> str:
     """Replaces every known slot with its formatted value; a "$" before or "%" after a slot is not doubled.
-    `after(fact)`, when given, is appended to each value (a citation marker for the fact's own source)."""
+    `after(fact)`, when given, is appended to each value (a citation marker for the fact's own source). A marker-only
+    slot takes the space before it away, so its marker sits on the word it supports."""
 
     def _fill(match: re.Match) -> str:
-        dollar, fact_id, percent = match.groups()
+        space, dollar, fact_id, percent = match.groups()
         fact = facts.get(fact_id)
         if fact is None:
             return match.group(0)
+        if isinstance(fact, WordFact) and fact.marker_only:
+            return after(fact) if after is not None else ""
         value = format_fact(fact)
         if dollar and "$" not in value:
             value = "$" + value
         if percent and "%" not in value:
             value += "%"
-        return value + (after(fact) if after is not None else "")
+        return space + value + (after(fact) if after is not None else "")
 
-    return SLOT.sub(_fill, text)
+    return _SPACED_SLOT.sub(_fill, text)
 
 
 _DOLLAR_UNITS = frozenset({"usd_m", "usd_per_share"})
 _TRAILING_SYMBOL = re.compile(r"\}\s?(?:x\b|bps\b|[$%])")
 
 
-def _symbol_fits(dollar: str, fact: Fact, percent: str) -> bool:
+def _symbol_fits(dollar: str, fact: AnyFact, percent: str) -> bool:
     """A "$" before a slot only on money, a "%" after it only on a percent fact; anything else reads wrong."""
+    if isinstance(fact, WordFact):
+        return not dollar and not percent
     return (not dollar or fact.unit in _DOLLAR_UNITS) and (not percent or fact.unit == "pct")
 
 
-def _sentence_passes(sentence: str, facts: FactList, quote_sources: Sequence[str]) -> bool:
+def _sentence_passes(
+    sentence: str, facts: FactList, quote_sources: Sequence[str], strict_quotes: bool = False
+) -> bool:
     for dollar, fact_id, percent in SLOT.findall(sentence):
         fact = facts.get(fact_id)
         if fact is None or not _symbol_fits(dollar, fact, percent):
@@ -317,25 +367,40 @@ def _sentence_passes(sentence: str, facts: FactList, quote_sources: Sequence[str
     residual = SLOT.sub(" ", sentence)
     for match in _QUOTED.finditer(residual):
         phrase = match.group(1) or match.group(2)
-        if contains_figure(phrase) and _quote_matches(phrase, quote_sources):
+        must_match = strict_quotes and len(phrase.split()) >= MIN_QUOTE_WORDS
+        if not must_match and not contains_figure(phrase):
+            continue
+        if quote_matches(phrase, quote_sources):
             residual = residual.replace(match.group(0), " ")
+        elif must_match:
+            return False
     return not contains_figure(residual)
 
 
-def _quote_matches(phrase: str, sources: Sequence[str]) -> bool:
+def quote_matches(phrase: str, sources: Sequence[str]) -> bool:
     return any(match_quote(phrase, source) is not None for source in sources)
 
 
+def has_support(template: str, facts: FactList, quote_sources: Sequence[str] = ()) -> bool:
+    """True when a screened text in slot form rests on something checked: a known slot or a matching quoted phrase."""
+    if any(fact_id in facts for _, fact_id, _ in SLOT.findall(template)):
+        return True
+    return any(quote_matches(m.group(1) or m.group(2), quote_sources) for m in _QUOTED.finditer(template))
+
+
 __all__ = [
+    "AnyFact",
     "Fact",
     "FactList",
     "SLOT",
     "SlotResult",
     "Unit",
+    "WordFact",
     "change_id",
     "fill_slots",
     "format_fact",
     "format_value",
+    "has_support",
     "render_repair_prompt",
     "screen_fields",
     "merge_facts",

@@ -1,0 +1,79 @@
+"""The answer's write step: one model call answers in fact slots, code screens it, and one repair call at most.
+
+A sentence with a typed figure, an unknown slot or an invented quote goes back once to be rewritten, then is dropped.
+An answer that rests on no slot and no filing quote is not an answer from the report, whatever it says.
+"""
+
+import logging
+from dataclasses import dataclass
+from typing import Any, Callable, Dict, Optional, Sequence
+
+from app.agents.shared.facts import has_support, render_fact_block, screen_fields
+from app.agents.shared.figures import contains_figure
+from app.agents.shared.llm_call import parse_json_content
+from app.agents.shared.prompts import render_prompt
+from app.agents.specialized.lead_synthesizer.write import strip_layout
+from app.agents.specialized.report_answerer.context import AnswerContext, covered_topics, recent_turns
+from app.agents.specialized.report_answerer.state_report_answerer import AnswerStatus, ReportRecord
+
+logger = logging.getLogger("finance_agent.agents.report_answerer")
+
+MAX_MISSING_WORDS = 12
+
+
+@dataclass(frozen=True)
+class DraftAnswer:
+    """The screened answer in slot form ("" when none survived) and what the model could not find."""
+
+    status: AnswerStatus
+    template: str = ""
+    missing: str = ""
+    unsupported: bool = False  # the model did answer, but nothing it wrote could be checked
+
+
+def write_answer(
+    question: str,
+    record: ReportRecord,
+    context: AnswerContext,
+    complete: Callable[[str], str],
+    messages: Optional[Sequence[Dict[str, Any]]] = None,
+) -> DraftAnswer:
+    """Asks for the answer and screens it. `complete` runs one JSON-mode call and is also the repair call."""
+    prompt = render_prompt(
+        "report_answerer", "write.j2",
+        question=question.strip(), record=record, topics=covered_topics(record), turns=recent_turns(messages),
+        prose=context.prose, findings_block=render_fact_block(context.findings),
+        quotes_block=render_fact_block(context.quotes), figures_block=render_fact_block(context.figures),
+    )
+    try:
+        reply = parse_json_content(complete(prompt))
+    except Exception as e:
+        logger.warning(f"Answer call for {record.ticker} failed: {e!r}")
+        return DraftAnswer("failed")
+    if not isinstance(reply.get("answer"), str):
+        logger.warning(f"Answer call for {record.ticker} returned no usable answer.")
+        return DraftAnswer("failed")
+
+    raw, missing = strip_layout(reply["answer"]), _short_phrase(reply.get("missing"))
+    if not raw:
+        return DraftAnswer("not_in_report", missing=missing)
+    result = screen_fields(
+        {"answer": raw}, context.facts, context.quote_texts, repair=complete,
+        clean=lambda _, text: strip_layout(text), strict_quotes=True,
+    )["answer"]
+    if result.dropped:
+        logger.warning(f"Answer for {record.ticker}: removed {result.dropped} sentence(s) that could not be checked.")
+    if not has_support(result.template, context.facts, context.quote_texts):
+        return DraftAnswer("not_in_report", missing=missing, unsupported=not missing)
+    return DraftAnswer("answered", template=result.template, missing=missing)
+
+
+def _short_phrase(value: Any) -> str:
+    """The model's own words for what is missing, kept only as a short phrase without figures or slots."""
+    phrase = value.strip().rstrip(".") if isinstance(value, str) else ""
+    if not phrase or len(phrase.split()) > MAX_MISSING_WORDS or "{" in phrase or "\n" in phrase or contains_figure(phrase):
+        return ""
+    return phrase
+
+
+__all__ = ["DraftAnswer", "write_answer"]

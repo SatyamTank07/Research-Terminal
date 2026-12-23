@@ -226,7 +226,8 @@ class ReportCiter:
 
     def _fact_spec(self, source: Any) -> Optional[SourceSpec]:
         """A fact's source key (see each agent's `facts.py`) as a source: ("field", audit attr, year),
-        ("statements", year), ("market", name) or ("chunks", chunk ids, label). Anything else has no source."""
+        ("statements", year), ("market", name), ("chunks", chunk ids, label) or ("quote", chunk id, filing text).
+        Anything else has no source."""
         if not isinstance(source, tuple) or not source:
             return None
         kind = source[0]
@@ -238,6 +239,8 @@ class ReportCiter:
             return self._market_spec(source[1])
         if kind == "chunks" and len(source) == 3:
             return self._chunks_spec(source[1], source[2])
+        if kind == "quote" and len(source) == 3:
+            return self._quote_spec(source[1], source[2])
         return None
 
     # --- template markers -------------------------------------------------
