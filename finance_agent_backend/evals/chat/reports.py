@@ -19,6 +19,7 @@ from app.agents.specialized.report_answerer import ReportRecord
 from app.agents.specialized.supervisor import SupervisorAgent, SupervisorExtraction
 from app.services.research_run_store import OUTPUT_SCHEMAS, dump_outputs, load_outputs
 from evals.chat.calls import CACHE_DIR, saved_text
+from evals.chat.tracing import traced
 
 SEED = 20261223
 UNSEEN = 2
@@ -83,14 +84,16 @@ def pay_for_reports(tickers: List[str]) -> List[ReportRecord]:
 
 
 def _pay_for_report(ticker: str) -> ReportRecord:
-    async def finished_run():
-        async for event in MultiAgentOrchestrator().astream_run(user_query=f"Full report on {ticker}", ticker=ticker):
+    async def finished_run(callbacks):
+        async for event in MultiAgentOrchestrator().astream_run(
+            user_query=f"Full report on {ticker}", ticker=ticker, callbacks=callbacks,
+        ):
             if event["type"] == "error":
                 raise RuntimeError(event["message"])
             if event["type"] == "result":
                 return event.get("research_run")
 
-    run = asyncio.run(finished_run())
+    run = traced(f"{ticker} full report", lambda callbacks: asyncio.run(finished_run(callbacks)))
     if run is None:
         raise RuntimeError(f"No report was produced for {ticker}.")
     RUNS_DIR.mkdir(parents=True, exist_ok=True)

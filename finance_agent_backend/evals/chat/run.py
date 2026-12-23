@@ -21,10 +21,12 @@ from app.agents.specialized.report_answerer.write import DraftAnswer, write_answ
 from app.agents.specialized.supervisor import SupervisorAgent, SupervisorExtraction
 from app.agents.shared.prompts import render_prompt
 from app.agents.shared.citations import strip_markers
+from app.services.langfuse_service import flush_langfuse, is_langfuse_configured
 from evals.chat.calls import KeptCalls, NotPaidYet
 from evals.chat.questions import SUMMARY_ORDER, Grade, Question, count_verdicts, grade, questions_for
 from evals.chat.reports import OPENED, golden_reports, kept_report, pay_for_reports, unseen_tickers
 from evals.chat.routing_set import ROUTING_CASES, RoutingCase, history, routing_errors
+from evals.chat.tracing import SESSION_ID, traced
 
 WORKERS = 6  # parallel calls; the gateway rate limit is far above this
 
@@ -38,7 +40,8 @@ def ask(question: Question, record: ReportRecord, context: AnswerContext, calls:
     def complete(prompt: str) -> str:
         try:
             return calls.get([agent.model_name, system_prompt, prompt],
-                             lambda: agent._run_answer_llm(prompt, system_prompt, None))
+                             lambda: traced(f"{record.ticker} {question.id}", lambda callbacks: agent._run_answer_llm(
+                                 prompt, system_prompt, callbacks)))
         except NotPaidYet as e:
             unpaid.append(str(e))
             raise
@@ -53,7 +56,9 @@ def route(case: RoutingCase, calls: KeptCalls) -> Optional[SupervisorExtraction]
     try:
         reply = calls.get(
             [agent.model_name, prompt, messages, SupervisorExtraction.model_json_schema()],
-            lambda: agent._extract_with_llm(case.text, messages=messages, active_session=case.session or {}).model_dump_json(),
+            lambda: traced(f"routing '{case.text}'", lambda callbacks: agent._extract_with_llm(
+                case.text, messages=messages, active_session=case.session or {}, callbacks=callbacks,
+            )).model_dump_json(),
         )
     except NotPaidYet:
         return None
@@ -99,6 +104,9 @@ def main() -> int:
         extractions = list(pool.map(lambda case: route(case, calls), ROUTING_CASES))
 
     print(f"\nCalls: {calls.describe()}")
+    if (calls.called or args.pay_reports) and is_langfuse_configured():
+        flush_langfuse()
+        print(f"Langfuse session: {SESSION_ID}")
     if waiting:
         print(f"Companies without a report yet: {', '.join(waiting)} (one paid full report each, --pay-reports).")
     if grades:

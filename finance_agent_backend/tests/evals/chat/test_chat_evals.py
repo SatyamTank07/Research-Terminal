@@ -2,16 +2,21 @@
 
 import tempfile
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
+from unittest.mock import patch
 
 from app.agents.specialized.report_answerer.context import build_context
 from app.agents.specialized.report_answerer.write import DraftAnswer
-from app.agents.specialized.supervisor import SupervisorExtraction
+from app.agents.specialized.report_answerer import ReportAnswererAgent
+from app.agents.specialized.supervisor import SupervisorAgent, SupervisorExtraction
 from app.agents.specialized.supervisor.modules.query_intent import TOPIC_REPORT
 from evals.chat.calls import KeptCalls, NotPaidYet
 from evals.chat.questions import count_verdicts, grade, questions_for
 from evals.chat.reports import draw_unseen, golden_reports
 from evals.chat.routing_set import ROUTING_CASES, history, routing_errors
+from evals.chat.run import ask, route
+from evals.chat.tracing import SESSION_ID, traced
 
 
 class TestQuestionsAndGrades(unittest.TestCase):
@@ -66,6 +71,47 @@ class TestKeptCalls(unittest.TestCase):
             paid = KeptCalls(pay=True, cache_dir=Path(folder))
             self.assertEqual(paid.get(["model", "prompt"], lambda: "reply"), "reply")
             self.assertEqual(KeptCalls(cache_dir=Path(folder)).get(["model", "prompt"], lambda: "other"), "reply")
+
+
+class TestTracing(unittest.TestCase):
+    def setUp(self):
+        self.scopes = []
+
+        @contextmanager
+        def scope(**kwargs):
+            self.scopes.append(kwargs)
+            yield "callback"
+
+        patcher = patch("evals.chat.tracing.langfuse_trace_scope", scope)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_a_paid_question_and_a_paid_routing_call_are_traced_once(self):
+        record = golden_reports()[0]
+        context = build_context(record)
+        question = next(q for q in questions_for(record, context) if q.id == "figure")
+        reply = '{"answer": "It was {free_cash_flow_FY2024}.", "missing": ""}'
+        case = ROUTING_CASES[0]
+        labels = TestRoutingSet._labels(case)
+        with tempfile.TemporaryDirectory() as folder, \
+                patch.object(ReportAnswererAgent, "_run_answer_llm", return_value=reply) as answer, \
+                patch.object(SupervisorAgent, "_extract_with_llm", return_value=labels) as extract:
+            for _ in range(2):  # the second round reads the kept replies, so it must not send a trace
+                calls = KeptCalls(pay=True, cache_dir=Path(folder))
+                self.assertEqual(ask(question, record, context, calls).status, "answered")
+                self.assertEqual(route(case, calls), labels)
+        self.assertEqual(answer.call_args.args[-1], ["callback"])
+        self.assertEqual(extract.call_args.kwargs["callbacks"], ["callback"])
+        self.assertEqual([s["trace_name"] for s in self.scopes],
+                         [f"chat eval: {record.ticker} figure", f"chat eval: routing '{case.text}'"])
+        self.assertEqual({s["session_id"] for s in self.scopes}, {SESSION_ID})
+
+    def test_a_failing_call_raises_its_own_error(self):
+        def fail(callbacks):
+            raise ValueError("gateway down")
+
+        with self.assertRaisesRegex(ValueError, "gateway down"):
+            traced("x", fail)
 
 
 class TestDraw(unittest.TestCase):
