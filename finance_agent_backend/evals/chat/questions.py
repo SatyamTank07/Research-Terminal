@@ -50,17 +50,18 @@ def _middle_segment(record: ReportRecord, facts: FactList) -> Optional[Tuple[str
 
 
 def _largest_line(record: ReportRecord, facts: FactList) -> FrozenSet[str]:
-    """The slots of the largest revenue line that is not a parent total of others shown."""
+    """The slots of the largest revenue line; when it is part of a printed group ("Data Center: Compute, Networking"),
+    the largest group is right too."""
     year = record.fiscal_year
     moat = record.outputs.get("business_moat")
     lines = [line for line in moat.revenue_lines if line.fiscal_year == year] if moat is not None else []
     parents = {line.parent for line in lines}
-    leaves = [line for line in lines if line.name not in parents]
-    if not leaves:
+    if not lines:
         return frozenset()
-    best = max(leaves, key=lambda line: line.revenue)
+    best = {max(group, key=lambda line: line.revenue).name for group in (
+        [line for line in lines if line.name not in parents], [line for line in lines if line.parent is None]) if group}
     return frozenset(f.id for f in facts if isinstance(f, Fact) and f.id.startswith("revenue_line_")
-                     and f.id.endswith(f"_FY{year}") and f.label.startswith(f"{best.name} revenue line"))
+                     and f.id.endswith(f"_FY{year}") and f.label.split(" revenue line")[0] in best)
 
 
 def questions_for(record: ReportRecord, context: AnswerContext) -> List[Question]:
@@ -78,7 +79,7 @@ def questions_for(record: ReportRecord, context: AnswerContext) -> List[Question
         Question("risk", f"What is the biggest risk for {company}, and how severe is it?",
                  (_group(facts, f"risk_{threat}_severity", f"risk_{threat}_impact"),)),
         Question("value", f"What is {company}'s fair value per share and what discount rate is behind it?",
-                 (_group(facts, "fair_value_per_share"), _group(facts, "wacc", "capm_wacc"))),
+                 (_group(facts, "fair_value_per_share", "base_fair_value"), _group(facts, "wacc", "capm_wacc"))),
         Question("product", f"What is {company}'s best-selling product or service?", (_largest_line(record, facts),),
                  read=True),
     ]

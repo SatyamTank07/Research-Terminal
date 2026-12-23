@@ -17,7 +17,7 @@ BUSINESS
 {% if moat.primary_product_segments %}
 - Revenue lines: {{ moat.primary_product_segments | join(", ") }}
 {% endif %}
-- Moat reasoning: {{ moat.moat_rationale }}
+- Moat: {{ slot("moat_type") }}, durability {{ slot("moat_durability") }}, {{ slot("moat_evidence") }}. Reasoning: {{ moat.moat_rationale }}
 {% for sm in moat.segment_specific_moats %}
 - Moat of {{ sm.segment_name }}: {{ sm.moat_type }}. {{ sm.moat_rationale }}
 {% endfor %}
@@ -35,7 +35,7 @@ RISKS, most important first
 - Primary threat ({{ risk.primary_threat_risk_id or "n/a" }}): {{ risk.primary_existential_threat }}
 {% endif %}
 {% for r in risk.identified_risks %}
-- {{ r.risk_id }}. {{ r.risk_title }} [{{ r.risk_category }}]: {{ r.risk_summary }}{% if r.mitigating_factors %} Mitigation: {{ r.mitigating_factors }}{% endif %}
+- {{ r.risk_id }}. {{ r.risk_title }} [{{ r.risk_category }}; severity {{ slot("risk_" ~ r.risk_id ~ "_severity") }}, likelihood {{ slot("risk_" ~ r.risk_id ~ "_likelihood") }}, impact {{ slot("risk_" ~ r.risk_id ~ "_impact") }}]: {{ r.risk_summary }}{% for e in r.evidence %} {{ slot("quote_risk_" ~ r.risk_id ~ "_" ~ loop.index) }}{% endfor %}{% if r.mitigating_factors %} Mitigation: {{ r.mitigating_factors }}{% endif %}
 
 {% endfor %}
 {% endif %}
@@ -62,6 +62,11 @@ EARLIER IN THIS CHAT, only to understand what the question refers to; its figure
 {% for turn in turns %}
 {{ turn.role }}: {{ turn.content }}
 {% endfor %}
+{% endif %}
+{% if likely_block %}
+
+FIGURES THAT MAY ANSWER THE QUESTION, repeated from the list above
+{{ likely_block }}
 {% endif %}
 
 QUESTION

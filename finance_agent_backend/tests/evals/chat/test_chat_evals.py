@@ -7,6 +7,7 @@ from pathlib import Path
 from app.agents.specialized.report_answerer.context import build_context
 from app.agents.specialized.report_answerer.write import DraftAnswer
 from app.agents.specialized.supervisor import SupervisorExtraction
+from app.agents.specialized.supervisor.modules.query_intent import TOPIC_REPORT
 from evals.chat.calls import KeptCalls, NotPaidYet
 from evals.chat.questions import count_verdicts, grade, questions_for
 from evals.chat.reports import draw_unseen, golden_reports
@@ -79,7 +80,8 @@ class TestDraw(unittest.TestCase):
 class TestRoutingSet(unittest.TestCase):
     @staticmethod
     def _labels(case):
-        return SupervisorExtraction(kind=case.kind, report_type=case.reports[0] if case.reports else None,
+        topics = {report: topic for topic, report in TOPIC_REPORT.items()}
+        return SupervisorExtraction(kind=case.kind, topic=topics[case.reports[0]] if case.reports else "other",
                                     extracted_ticker=case.ticker, sets_valuation_input=case.sets_inputs)
 
     def test_the_expected_labels_of_every_case_pass_the_codes_own_checks(self):
@@ -88,7 +90,7 @@ class TestRoutingSet(unittest.TestCase):
 
     def test_a_wrong_label_is_named(self):
         case = next(c for c in ROUTING_CASES if c.text == "Why is the WACC 9%?")
-        wrong = SupervisorExtraction(kind="new_analysis", report_type="dcf_valuation_only", extracted_ticker="AAPL")
+        wrong = SupervisorExtraction(kind="new_analysis", topic="valuation", extracted_ticker="AAPL")
         self.assertEqual(routing_errors(case, wrong), ["kind new_analysis, expected company_question",
                                                        "sets inputs True, expected False"])
 

@@ -20,6 +20,7 @@ QueryType = Literal[
     "risk_factors_only",
     "conversational",
 ]
+Topic = Literal["financials", "business", "risks", "valuation", "whole_company", "other"]
 RequestKind = Literal["new_analysis", "company_question", "general_question", "greeting_or_help"]
 
 
@@ -31,10 +32,11 @@ class SupervisorExtraction(BaseModel):
         description="new_analysis: run a report or valuation. company_question: a question about one company. "
         "general_question: finance knowledge about no company. greeting_or_help: greeting, thanks, or what can you do.",
     )
-    report_type: Optional[ReportType] = Field(
-        None,
-        description="new_analysis: the report to run. company_question: the report type that holds the answer, or null "
-        "when none does. Null for the other kinds.",
+    topic: Topic = Field(
+        "other",
+        description="What the message is about. financials: figures from the statements. business: products, segments, "
+        "customers, competition, moat. risks: risks and lawsuits. valuation: fair value, discount rate, forecast. "
+        "whole_company: the company in general. other: anything else, such as executive pay, news or share price moves.",
     )
     extracted_ticker: Optional[str] = Field(
         None, description="Exchange ticker of the company the message is about (e.g. AAPL, TSLA, NVDA)"

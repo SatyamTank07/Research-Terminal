@@ -215,13 +215,14 @@ _BOLD_LABEL = re.compile(r"^(\*\*[^*]+\*\*\s*)")
 
 
 def screen_and_fill(
-    text: Optional[str], facts: FactList, quote_sources: Sequence[str] = (), strict_quotes: bool = False,
+    text: Optional[str], facts: FactList, quote_sources: Sequence[str] = (), grounded: bool = False,
 ) -> SlotResult:
     """Keeps a sentence only if every slot names a known fact and every figure outside a slot sits inside a quoted
     phrase matching one of `quote_sources`; then fills the slots. Bullets and line structure are kept. A bold label
     opening a removed sentence moves to the next kept one, and a connector ("However,") opening the sentence right
-    after a removed one is dropped. With `strict_quotes`, a quoted phrase of a few words or more must match a source
-    even when it holds no figure, so a quote can never be invented."""
+    after a removed one is dropped. With `grounded`, every sentence must also rest on a slot or on a matching
+    quoted phrase, and a quoted phrase of a few words must match a source even when it holds no figure: nothing the
+    model merely knows, and no invented quote, gets through."""
     if not text or not text.strip():
         return SlotResult("", "", 0)
     filled_lines: List[str] = []
@@ -233,7 +234,7 @@ def screen_and_fill(
         kept: List[str] = []
         label, after_removed = "", False
         for sentence in _SENTENCE_BOUNDARY.split(body):
-            if not _sentence_passes(sentence, facts, quote_sources, strict_quotes):
+            if not _sentence_passes(sentence, facts, quote_sources, grounded):
                 removed.append(sentence)
                 lead = _BOLD_LABEL.match(sentence)
                 if lead and not kept:
@@ -276,11 +277,23 @@ REPAIR_INSTRUCTION = (
     "exactly {count} strings, in the same order."
 )
 
+GROUNDED_REPAIR_INSTRUCTION = (
+    "These sentences were removed from your answer because nothing checked stands behind them: they typed a number or "
+    "a rating instead of its slot, named a slot that is not listed, quoted words the filing does not contain, or "
+    "carried no slot at all. Rewrite each one so that it contains the slot from FACTS it rests on, exactly as listed, "
+    "e.g. {example}: a figure or a rating is replaced by its slot, and a statement about what the filing says is "
+    "followed by the slot of the quote that says it. Never type a number. If nothing in FACTS supports a sentence, "
+    "return an empty string for it.\n"
+    'Reply with ONLY this JSON object: {{"rewrites": ["sentence 1 rewritten", "sentence 2 rewritten", ...]}} with '
+    "exactly {count} strings, in the same order."
+)
 
-def render_repair_prompt(sentences: Sequence[str], facts: FactList) -> str:
+
+def render_repair_prompt(sentences: Sequence[str], facts: FactList, grounded: bool = False) -> str:
     """The repair call's prompt: the removed sentences, numbered, and the facts they may cite."""
     example = next((f"{{{f.id}}}" for f in facts), "{fact_id}")
-    lines = [REPAIR_INSTRUCTION.format(example=example, count=len(sentences)), "", "SENTENCES"]
+    instruction = GROUNDED_REPAIR_INSTRUCTION if grounded else REPAIR_INSTRUCTION
+    lines = [instruction.format(example=example, count=len(sentences)), "", "SENTENCES"]
     lines += [f"{n}. {sentence}" for n, sentence in enumerate(sentences, start=1)]
     lines += ["", "FACTS", render_fact_block(facts)]
     return "\n".join(lines)
@@ -292,17 +305,18 @@ def screen_fields(
     quote_sources: Sequence[str] = (),
     repair: Optional[Callable[[str], str]] = None,
     clean: Optional[Callable[[str, str], str]] = None,
-    strict_quotes: bool = False,
+    grounded: bool = False,
 ) -> Dict[str, SlotResult]:
     """Screens and fills several fields. When sentences are removed and `repair` is given, ONE repair call gets them
     back to rewrite with slots; each rewrite replaces its sentence and the field is screened again, so a rewrite
-    passes the same check (and `clean(key, text)`, e.g. date screens) as the first reply. Never raises."""
-    results = {key: screen_and_fill(text, facts, quote_sources, strict_quotes) for key, text in texts.items()}
+    passes the same check (and `clean(key, text)`, e.g. date screens) as the first reply. `grounded` as in
+    `screen_and_fill`. Never raises."""
+    results = {key: screen_and_fill(text, facts, quote_sources, grounded) for key, text in texts.items()}
     removed = [(key, sentence) for key, result in results.items() for sentence in result.dropped_sentences]
     if not removed or repair is None:
         return results
     try:
-        reply = parse_json_content(repair(render_repair_prompt([s for _, s in removed], facts)))
+        reply = parse_json_content(repair(render_repair_prompt([s for _, s in removed], facts, grounded)))
         rewrites = reply.get("rewrites") if isinstance(reply, dict) else None
         if not isinstance(rewrites, list) or len(rewrites) != len(removed):
             logger.warning(f"Slot repair: expected {len(removed)} rewrites, got an unusable reply; first screen kept.")
@@ -316,7 +330,7 @@ def screen_fields(
         repaired[key] = repaired[key].replace(sentence, new, 1)
     for key, text in repaired.items():
         text = clean(key, text) if clean is not None else text
-        second = screen_and_fill(text, facts, quote_sources, strict_quotes)
+        second = screen_and_fill(text, facts, quote_sources, grounded)
         if second.text:
             results[key] = second
     return results
@@ -345,7 +359,7 @@ def fill_slots(text: str, facts: FactList, after: Optional[Callable[[AnyFact], s
 
 
 _DOLLAR_UNITS = frozenset({"usd_m", "usd_per_share"})
-_TRAILING_SYMBOL = re.compile(r"\}\s?(?:x\b|bps\b|[$%])")
+_TRAILING_SYMBOL = re.compile(r"\}\s?(?:x\b|bps\b|basis points?\b|percent\b|[$%])")
 
 
 def _symbol_fits(dollar: str, fact: AnyFact, percent: str) -> bool:
@@ -356,7 +370,7 @@ def _symbol_fits(dollar: str, fact: AnyFact, percent: str) -> bool:
 
 
 def _sentence_passes(
-    sentence: str, facts: FactList, quote_sources: Sequence[str], strict_quotes: bool = False
+    sentence: str, facts: FactList, quote_sources: Sequence[str], grounded: bool = False
 ) -> bool:
     for dollar, fact_id, percent in SLOT.findall(sentence):
         fact = facts.get(fact_id)
@@ -367,14 +381,14 @@ def _sentence_passes(
     residual = SLOT.sub(" ", sentence)
     for match in _QUOTED.finditer(residual):
         phrase = match.group(1) or match.group(2)
-        must_match = strict_quotes and len(phrase.split()) >= MIN_QUOTE_WORDS
+        must_match = grounded and len(phrase.split()) >= MIN_QUOTE_WORDS
         if not must_match and not contains_figure(phrase):
             continue
         if quote_matches(phrase, quote_sources):
             residual = residual.replace(match.group(0), " ")
         elif must_match:
             return False
-    return not contains_figure(residual)
+    return not contains_figure(residual) and (not grounded or has_support(sentence, facts, quote_sources))
 
 
 def quote_matches(phrase: str, sources: Sequence[str]) -> bool:

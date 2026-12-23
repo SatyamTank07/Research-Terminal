@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from app.agents.shared.citations import SourceChunk
 from app.agents.specialized.report_answerer import ReportAnswererAgent, ReportRecord
-from app.agents.specialized.report_answerer.context import build_context
+from app.agents.specialized.report_answerer.context import build_context, likely_figures
 from tests.lead_synthesizer.report_fixtures import (
     audit_with_provenance,
     mock_dcf,
@@ -119,6 +119,16 @@ class TestScreened(AnswerCase):
         self.assertNotIn("iPhone", reply.content)
         self.assertIn("could not back an answer", reply.content)
 
+    def test_a_sentence_resting_on_nothing_is_dropped_beside_a_supported_one(self):
+        reply = self.ask({"answer": "Revenue was {revenue_FY2025}. Everyone loves the brand."}, {"rewrites": [""]})
+        self.assertNotIn("Everyone", reply.content)
+        self.assertEqual(reply.status, "answered")
+
+    def test_a_typed_rating_gets_its_slot_from_the_repair(self):
+        reply = self.ask({"answer": "The overall risk is severe."}, {"rewrites": ["The overall risk is {risk_profile}."]})
+        self.assertEqual(reply.status, "answered")
+        self.assertIn("The overall risk is High.", reply.content)
+
     def test_an_invented_quote_is_refused(self):
         reply = self.ask({"answer": 'The filing says "customers will never leave the ecosystem".'})
         self.assertEqual(reply.status, "not_in_report")
@@ -165,6 +175,23 @@ class TestWhatTheModelSees(AnswerCase):
         self.assertTrue(prompt.endswith("QUESTION\nAnd its debt?"))
         self.assertLess(prompt.count("Earlier report."), 50)
         self.assertNotIn("| :---", prompt)
+
+    def test_the_figure_asked_for_is_repeated_beside_the_question(self):
+        record = _record()
+        figures = build_context(record).figures
+        for question, wanted in (("What was Apple Inc.'s free cash flow in FY2024?", "free_cash_flow_FY2024"),
+                                 ("How did revenue change?", "revenue_change_FY2025"),
+                                 ("Revenue of the Americas segment?", "segment_americas_revenue_FY2025")):
+            likely = [fact.id for fact in likely_figures(question, record, figures)]
+            self.assertIn(wanted, likely[:6], question)
+            self.assertLessEqual(len(likely), 25)
+        self.assertEqual(len(likely_figures("Who runs the company?", record, figures)), 0)
+
+    def test_rating_and_quote_slots_sit_inside_the_risk_they_belong_to(self):
+        self.ask({"answer": ""})
+        risk_line = next(line for line in self.prompts[0].split("\n") if line.startswith("- R1."))
+        self.assertIn("severity {risk_R1_severity}", risk_line)
+        self.assertIn("{quote_risk_R1_1}", risk_line)
 
     def test_a_single_topic_report_offers_only_its_own_slots(self):
         context = build_context(_record(outputs={"risk_audit": mock_risk()}))

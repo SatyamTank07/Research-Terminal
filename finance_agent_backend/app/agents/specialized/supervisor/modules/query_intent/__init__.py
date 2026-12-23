@@ -6,12 +6,14 @@ from app.agents.specialized.supervisor.modules.query_intent.schema import (
     ReportType,
     RequestKind,
     SupervisorExtraction,
+    Topic,
 )
 from app.agents.specialized.supervisor.modules.query_intent.verify import (
     COMPARISON_REPLY,
     CONVERSATIONAL,
     HELP_REPLY,
     NOT_COVERED_REPLY,
+    TOPIC_REPORT,
     UNCLEAR_REPLY,
     verify_query_intent,
 )
@@ -26,6 +28,8 @@ __all__ = [
     "ReportType",
     "RequestKind",
     "SupervisorExtraction",
+    "TOPIC_REPORT",
+    "Topic",
     "UNCLEAR_REPLY",
     "verify_query_intent",
 ]

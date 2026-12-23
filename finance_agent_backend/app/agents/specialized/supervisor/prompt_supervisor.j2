@@ -13,17 +13,18 @@ Choose `kind` from what the user wants done with this message:
 A question is not a request to run a report, even when a report would hold the answer. When a message both asks and instructs, choose `new_analysis`.
 </kinds>
 
-<report_types>
-Choose `report_type` for `new_analysis` and `company_question`:
+<topics>
+Choose `topic` from what the message is about, for every message that is about a company:
 
-- `financial_audit_only`: revenue, profit, margins, cash flow, balance sheet, debt, returns, tax, share count, buybacks, dividends, accounting red flags.
-- `business_moat_only`: what the company sells, segments and their revenue or profit, products, customers, competition, pricing power, moat.
-- `risk_factors_only`: risks, threats, lawsuits, regulation, what changed in the risk disclosures.
-- `dcf_valuation_only`: fair value, over- or undervalued, WACC, beta, terminal growth, the revenue and cash flow forecast, scenarios, what the market price implies.
-- `full_10k_report`: the company as a whole, or a question that needs several of the topics above.
+- `financials`: revenue, profit, margins, cash flow, balance sheet, debt, returns, tax, share count, buybacks, dividends, accounting red flags.
+- `business`: what the company sells, its products and segments and what each earns, customers, competition, pricing power, moat.
+- `risks`: risks, threats, lawsuits, regulation, what changed in the risk disclosures.
+- `valuation`: fair value, whether the stock is over- or undervalued, WACC, beta, terminal growth, the forecast, scenarios, what the market price implies. Setting one of these inputs is `valuation` too.
+- `whole_company`: the company in general ("Analyze Apple", "Is it a good company?").
+- `other`: anything else, such as executive pay, news, management's next-quarter guidance or how the share price moved. Also for `general_question` and `greeting_or_help`.
 
-For `new_analysis` without a named topic ("Analyze Apple") use `full_10k_report`. For a `company_question` that none of these holds (executive pay, news, management's next-quarter guidance, share price history), use null. For the other two kinds use null.
-</report_types>
+A follow-up that only supplies a company or an input keeps the topic of the request it completes.
+</topics>
 
 {% if active_session %}
 <active_session_state>
@@ -45,6 +46,6 @@ The conversation is currently about:
 - `sets_valuation_input`: true when the user tells us to use their own discount rate, terminal growth, beta or share price ("use a 9% WACC", "what is it worth at a beta of 1.2?"), or to return to the defaults. False when they ask about a value we used ("why is the WACC 9%?").
 - `compares_companies`: true only when the message asks about two or more named companies side by side.
 - You do not know which filings are ingested; the catalog is checked later. Still give the ticker.
-- Connect turns: after "Run a DCF with an 8% discount rate", the message "Apple" is `new_analysis`, `dcf_valuation_only`, AAPL.
+- Connect turns: after "Run a DCF with an 8% discount rate", the message "Apple" is `new_analysis`, `valuation`, AAPL.
 - Do not ask for a missing year, discount rate, growth rate or report depth: defaults exist for all of them.
 </rules>

@@ -22,10 +22,10 @@ class TestQuestionsUseSavedRuns(SavedRunCase):
                                 message_id or self.message_id)
         self.assertIsNotNone(run_id)
 
-    def _ask(self, query="What was Apple's operating margin?", report_type="financial_audit_only", session=None,
+    def _ask(self, query="What was Apple's operating margin?", topic="financials", session=None,
              conversation_id=None, user_id=None, **labels):
         labels = {"kind": "company_question", "extracted_ticker": "AAPL", **labels}
-        extraction = SupervisorExtraction(report_type=report_type, **labels)
+        extraction = SupervisorExtraction(topic=topic, **labels)
         with patch.object(SupervisorAgent, "_extract_with_llm", return_value=extraction):
             return SupervisorAgent().route(query, session_state=session, user_id=user_id or self.user.id,
                                            conversation_id=conversation_id or self.conversation_id)
@@ -66,7 +66,7 @@ class TestQuestionsUseSavedRuns(SavedRunCase):
 
     def test_no_covering_run_starts_the_matching_report(self):
         self._saved()
-        plan = self._ask("What are Apple's main risks?", report_type="risk_factors_only")
+        plan = self._ask("What are Apple's main risks?", topic="risks")
         self.assertEqual((plan.saved_report, plan.query_type, plan.ticker), (None, "risk_factors_only", "AAPL"))
 
     def test_a_new_analysis_always_runs(self):
@@ -75,7 +75,7 @@ class TestQuestionsUseSavedRuns(SavedRunCase):
 
     def test_an_uncovered_topic_runs_nothing(self):
         self._saved()
-        self.assertEqual(self._ask("What does the CEO earn?", report_type=None).conversational_response, NOT_COVERED_REPLY)
+        self.assertEqual(self._ask("What does the CEO earn?", topic="other").conversational_response, NOT_COVERED_REPLY)
 
     def test_a_named_year_inside_the_audited_history_is_answered(self):
         self._saved()

@@ -246,11 +246,26 @@ class TestWordFacts(unittest.TestCase):
             self.facts.add_words("stance", "Valuation stance", "Undervalued")
         self.assertEqual(format_fact(self.facts.get("stance")), "Overvalued")
 
-    def test_strict_quotes_reject_an_invented_quote_without_figures(self):
-        text = 'The filing says "customers will never leave our platform". It cites "data center demand and new products".'
+    def test_grounded_rejects_an_invented_quote_and_a_sentence_resting_on_nothing(self):
+        text = ('The filing says "customers will never leave our platform". It cites "data center demand and new '
+                'products". Everyone loves the brand. It is {stance}.')
         self.assertEqual(screen_and_fill(text, self.facts, [GUIDANCE]).dropped, 0)
-        strict = screen_and_fill(text, self.facts, [GUIDANCE], strict_quotes=True)
-        self.assertEqual(strict.text, 'It cites "data center demand and new products".')
+        grounded = screen_and_fill(text, self.facts, [GUIDANCE], grounded=True)
+        self.assertEqual(grounded.text, 'It cites "data center demand and new products". It is Overvalued.')
+
+    def test_grounded_asks_the_repair_for_the_missing_slot(self):
+        prompts = []
+
+        def repair(prompt):
+            prompts.append(prompt)
+            return json.dumps({"rewrites": ["The stock is {stance}."]})
+
+        result = screen_fields({"a": "The stock is overvalued."}, self.facts, repair=repair, grounded=True)["a"]
+        self.assertEqual((result.text, result.dropped), ("The stock is Overvalued.", 0))
+        self.assertIn("carried no slot at all", prompts[0])
+
+    def test_a_unit_written_out_after_a_slot_drops_the_sentence(self):
+        self.assertEqual(screen_and_fill("It moved {operating_margin_pct_change_FY2025} basis points.", self.facts).text, "")
 
     def test_support_is_a_known_slot_or_a_matching_quote(self):
         self.assertTrue(has_support("It is {stance}.", self.facts))

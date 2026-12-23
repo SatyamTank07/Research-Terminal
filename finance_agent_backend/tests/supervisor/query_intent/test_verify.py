@@ -7,6 +7,7 @@ from app.agents.pipeline import routes
 from app.agents.pipeline.routes import ROUTES
 from app.agents.specialized.supervisor.modules.query_intent import (
     CONVERSATIONAL,
+    TOPIC_REPORT,
     QueryType,
     ReportType,
     SupervisorExtraction,
@@ -26,8 +27,9 @@ class TestVerifyQueryIntent(unittest.TestCase):
         self.assertEqual(CONVERSATIONAL, routes.CONVERSATIONAL)
 
     def test_a_new_analysis_keeps_its_report_and_may_set_inputs(self):
-        for report_type in ROUTES:
-            self.assertEqual(_intent(kind="new_analysis", report_type=report_type), ("new_analysis", report_type, True))
+        self.assertEqual(set(TOPIC_REPORT.values()), set(ROUTES))
+        for topic, report_type in TOPIC_REPORT.items():
+            self.assertEqual(_intent(kind="new_analysis", topic=topic), ("new_analysis", report_type, True))
 
     def test_a_new_analysis_without_a_topic_is_the_full_report(self):
         self.assertEqual(_intent(kind="new_analysis"), ("new_analysis", "full_10k_report", True))
@@ -39,16 +41,19 @@ class TestVerifyQueryIntent(unittest.TestCase):
         self.assertEqual(_intent(kind="company_question", sets_valuation_input=True),
                          ("new_analysis", "dcf_valuation_only", True))
 
+    def test_setting_an_input_without_a_topic_is_a_valuation(self):
+        self.assertEqual(_intent(kind="new_analysis", sets_valuation_input=True)[1], "dcf_valuation_only")
+
     def test_general_questions_and_greetings_carry_no_report(self):
         for kind in ("general_question", "greeting_or_help"):
-            self.assertEqual(_intent(kind=kind, report_type="dcf_valuation_only"), (kind, None, False))
+            self.assertEqual(_intent(kind=kind, topic="valuation"), (kind, None, False))
 
     def test_a_general_question_naming_a_company_is_a_company_question(self):
-        self.assertEqual(_intent(True, kind="general_question", report_type="business_moat_only"),
+        self.assertEqual(_intent(True, kind="general_question", topic="business"),
                          ("company_question", "business_moat_only", False))
 
     def test_a_failed_or_unknown_judge_answer_is_unclear(self):
-        unknown = SupervisorExtraction.model_construct(kind="price_target", report_type=None)
+        unknown = SupervisorExtraction.model_construct(kind="price_target", topic="other")
         for extraction in (None, unknown):
             intent = verify_query_intent(extraction)
             self.assertEqual((intent.kind, intent.report_type, intent.provenance, intent.sets_inputs),

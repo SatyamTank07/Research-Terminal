@@ -1,6 +1,6 @@
 """Screens the judge's labels: a failed or unusable call is `unclear`, and only an instruction changes inputs."""
 
-from typing import Optional, get_args
+from typing import Mapping, Optional, get_args
 
 from app.agents.specialized.supervisor.modules.query_intent.schema import (
     QueryIntent,
@@ -12,6 +12,15 @@ from app.agents.specialized.supervisor.modules.query_intent.schema import (
 CONVERSATIONAL = "conversational"
 BROAD_REPORT = "full_10k_report"
 VALUATION_REPORT = "dcf_valuation_only"
+# The report type that holds each topic; "other" is held by none. The judge names a topic, never a report, because it
+# is sure what a question is about and unsure whether a report covers it.
+TOPIC_REPORT: Mapping[str, ReportType] = {
+    "financials": "financial_audit_only",
+    "business": "business_moat_only",
+    "risks": "risk_factors_only",
+    "valuation": VALUATION_REPORT,
+    "whole_company": BROAD_REPORT,
+}
 HELP_REPLY = (
     "I research US-listed companies from their 10-K filings. Ask me for a full report, a DCF valuation, a financial "
     "audit, a business and moat analysis or a risk review, or ask a question about a company."
@@ -28,7 +37,7 @@ COMPARISON_REPLY = (
 
 
 def verify_query_intent(extraction: Optional[SupervisorExtraction], names_company: bool = False) -> QueryIntent:
-    """Keeps a known kind and report type.
+    """Keeps a known kind and turns its topic into a report type.
 
     A "general" question that names a company is a company question: its answer needs a filing, not general knowledge.
     A question asked with the user's own valuation input needs a new valuation, because no saved one used that input.
@@ -36,13 +45,13 @@ def verify_query_intent(extraction: Optional[SupervisorExtraction], names_compan
     if extraction is None or extraction.kind not in get_args(RequestKind):
         return QueryIntent(kind="unclear", report_type=None, provenance="deterministic_rule")
     kind = extraction.kind
-    report_type = extraction.report_type if extraction.report_type in get_args(ReportType) else None
+    report_type = TOPIC_REPORT.get(extraction.topic)
     if kind == "general_question" and names_company:
         kind = "company_question"
     if kind == "company_question" and extraction.sets_valuation_input:
-        kind, report_type = "new_analysis", report_type or VALUATION_REPORT
+        kind = "new_analysis"
     if kind == "new_analysis":
-        report_type = report_type or BROAD_REPORT
+        report_type = report_type or (VALUATION_REPORT if extraction.sets_valuation_input else BROAD_REPORT)
     elif kind != "company_question":
         report_type = None
     return QueryIntent(

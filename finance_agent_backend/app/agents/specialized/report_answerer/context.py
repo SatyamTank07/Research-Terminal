@@ -4,6 +4,9 @@ The finished report and its tables are left out on purpose: a model copies the f
 writing slots. The agents' own prose is shown in slot form.
 """
 
+import math
+import re
+from collections import Counter
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -62,6 +65,41 @@ def _prose(record: ReportRecord) -> Dict[str, str]:
     return {key: text for key, text in prose.items() if text}
 
 
+MAX_LIKELY_FIGURES = 25
+_WORD = re.compile(r"[a-z]+|\d{4}")
+_COMMON_WORDS = frozenset(
+    "a an and are as at be by did do does for from had has have how in is it its many much of on or s so than that the "
+    "their there this to was were what when which who why will with year fiscal fy company".split()
+)
+
+
+def likely_figures(question: str, record: ReportRecord, figures: FactList) -> FactList:
+    """The figures whose labels share the most telling words with the question, best first.
+
+    A full report offers hundreds of lines and a model overlooks the one asked for; these are repeated beside the
+    question. A word few labels use counts more than a common one. The years the question names, else the report's own,
+    break ties between the years of one line. Every other figure stays in the full list.
+    """
+    asked = _words(question) - _words(f"{record.company_name} {record.ticker}")
+    years = {word for word in asked if word.isdigit()} or {str(record.fiscal_year)}
+    labels = [(fact, _words(fact.label)) for fact in figures]
+    used = Counter(word for _, words in labels for word in words)
+    scored = []
+    for fact, words in labels:
+        score = sum(math.log(1 + len(labels) / used[word]) for word in asked & words if not word.isdigit())
+        if score > 0:
+            extra_words = len([word for word in words - asked if not word.isdigit()])
+            scored.append((-score, not years & words, extra_words, fact))
+    scored.sort(key=lambda row: row[:3])
+    return FactList(fact for *_, fact in scored[:MAX_LIKELY_FIGURES])
+
+
+def _words(text: str) -> set:
+    """Lower-case words without the common ones, a plural read as its singular, and the years."""
+    words = _WORD.findall(text.lower())
+    return {w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in words} - _COMMON_WORDS
+
+
 def recent_turns(messages: Optional[Sequence[Dict[str, Any]]]) -> List[Dict[str, str]]:
     """The last few messages before the question, cut short (an earlier report is long)."""
     turns = []
@@ -86,4 +124,4 @@ def depends_on_price(fact: Any) -> bool:
     return fact.id in _PRICE_FACTS or (isinstance(fact, Fact) and fact.unit == "usd_per_share")
 
 
-__all__ = ["AnswerContext", "build_context", "covered_topics", "depends_on_price", "recent_turns"]
+__all__ = ["AnswerContext", "build_context", "covered_topics", "depends_on_price", "likely_figures", "recent_turns"]

@@ -1,12 +1,12 @@
-"""Asks the question set about six saved reports and sorts the routing set, with the real model.
+"""Asks the question set about the saved reports and sorts the routing set, with the real model.
 
 By default nothing is paid: replies already on disk are graded and the missing calls are counted. `--pay` makes them.
 Must be zero: wrong figures, and answers resting on nothing from the report. Missed answers are only reported.
 
 Usage (inside the backend container):
     docker exec finance_agent python -m evals.chat.run                 # dry run: counts the calls
-    docker exec finance_agent python -m evals.chat.run --pay-reports   # the two unseen full reports (paid)
     docker exec finance_agent python -m evals.chat.run --pay           # the questions and the routing set (paid)
+    docker exec finance_agent python -m evals.chat.run --unseen --pay-reports --pay   # final check, prompts frozen (paid)
 """
 
 import argparse
@@ -23,7 +23,7 @@ from app.agents.shared.prompts import render_prompt
 from app.agents.shared.citations import strip_markers
 from evals.chat.calls import KeptCalls, NotPaidYet
 from evals.chat.questions import SUMMARY_ORDER, Grade, Question, count_verdicts, grade, questions_for
-from evals.chat.reports import golden_reports, kept_report, pay_for_report, unseen_tickers
+from evals.chat.reports import OPENED, golden_reports, kept_report, pay_for_reports, unseen_tickers
 from evals.chat.routing_set import ROUTING_CASES, RoutingCase, history, routing_errors
 
 WORKERS = 6  # parallel calls; the gateway rate limit is far above this
@@ -73,15 +73,18 @@ def _print_answers(record: ReportRecord, answered: List[Tuple[Grade, DraftAnswer
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--pay", action="store_true", help="make the missing question and routing calls (paid)")
-    parser.add_argument("--pay-reports", action="store_true", help="run the missing full reports of the unseen companies (paid)")
+    parser.add_argument("--pay-reports", action="store_true", help="run the missing full reports (paid)")
+    parser.add_argument("--unseen", action="store_true", help="only the unseen companies: once, when the prompts are final")
     parser.add_argument("--show-all", action="store_true", help="print every answer, not only the ones to look at")
     args = parser.parse_args()
     logging.getLogger("finance_agent").setLevel(logging.ERROR)
 
-    records, waiting = golden_reports(), []
-    for ticker in unseen_tickers():
-        record = kept_report(ticker) or (pay_for_report(ticker) if args.pay_reports else None)
-        (records if record is not None else waiting).append(record or ticker)
+    tickers = unseen_tickers() if args.unseen else list(OPENED)
+    if args.pay_reports:
+        pay_for_reports([ticker for ticker in tickers if kept_report(ticker) is None])
+    found = [kept_report(ticker) for ticker in tickers]
+    waiting = [ticker for ticker, record in zip(tickers, found) if record is None]
+    records = ([] if args.unseen else golden_reports()) + [record for record in found if record is not None]
 
     calls = KeptCalls(pay=args.pay)
     grades: List[Grade] = []
@@ -97,7 +100,7 @@ def main() -> int:
 
     print(f"\nCalls: {calls.describe()}")
     if waiting:
-        print(f"Unseen companies without a report yet: {', '.join(waiting)} (one paid full report each, --pay-reports).")
+        print(f"Companies without a report yet: {', '.join(waiting)} (one paid full report each, --pay-reports).")
     if grades:
         counts = count_verdicts(grades)
         print(f"Questions: {len(grades)} graded; " + ", ".join(f"{verdict} {counts[verdict]}" for verdict in SUMMARY_ORDER))

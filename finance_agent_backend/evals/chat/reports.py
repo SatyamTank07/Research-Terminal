@@ -1,4 +1,5 @@
-"""The saved reports the questions are asked about: four golden runs (offline, free) and two companies nobody tuned on.
+"""The saved reports the questions are asked about: four golden runs (offline, free), the opened pair, and two companies
+nobody tuned on, which are only graded once the prompts are final.
 
 The unseen two are drawn with a fixed seed from the ingested companies, without the golden four, the sealed holdout and
 any company whose filing shaped this code. Each needs one paid full report, kept on disk afterwards.
@@ -7,6 +8,7 @@ any company whose filing shaped this code. Each needs one paid full report, kept
 import asyncio
 import json
 import random
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Set
@@ -23,6 +25,7 @@ UNSEEN = 2
 GOLDEN_RUNS = ("full_aapl_2025", "full_amzn_2025", "full_nvda_2026", "full_tsla_2025")
 GOLDEN_TICKERS = {"AAPL", "AMZN", "NVDA", "TSLA"}
 SHAPED_THE_CODE = {"WSM"}  # its fiscal-year labels led to the year guard on segment facts, so it is not unseen
+OPENED = ("KO", "Q")  # drawn as unseen for the first run; their answers were read, so prompts may now fit them
 SNAPSHOTS = Path(__file__).resolve().parents[2] / "tests" / "golden" / "snapshots"
 RUNS_DIR = CACHE_DIR / "reports"
 
@@ -57,7 +60,7 @@ def unseen_tickers() -> List[str]:
         rows = db.query(Document.ticker).filter(Document.filing_type == ANNUAL_REPORT_FILING_TYPE).distinct().all()
     finally:
         db.close()
-    return draw_unseen((row[0] for row in rows), GOLDEN_TICKERS | SHAPED_THE_CODE | scope_tickers("holdout"))
+    return draw_unseen((row[0] for row in rows), GOLDEN_TICKERS | SHAPED_THE_CODE | set(OPENED) | scope_tickers("holdout"))
 
 
 def kept_report(ticker: str) -> Optional[ReportRecord]:
@@ -71,19 +74,23 @@ def kept_report(ticker: str) -> Optional[ReportRecord]:
     )
 
 
-def pay_for_report(ticker: str) -> ReportRecord:
-    """Runs one full report with the real models (paid) and keeps its outputs on disk."""
-    labels = SupervisorExtraction(kind="new_analysis", report_type="full_10k_report", extracted_ticker=ticker)
+def pay_for_reports(tickers: List[str]) -> List[ReportRecord]:
+    """Runs a full report per ticker side by side with the real models (paid) and keeps the outputs on disk."""
+    labels = SupervisorExtraction(kind="new_analysis", topic="whole_company")  # the ticker is passed in as the caller's
+    with patch.object(SupervisorAgent, "_extract_with_llm", return_value=labels):  # routing is graded separately
+        with ThreadPoolExecutor(max(1, len(tickers))) as pool:
+            return list(pool.map(_pay_for_report, tickers))
 
+
+def _pay_for_report(ticker: str) -> ReportRecord:
     async def finished_run():
-        async for event in MultiAgentOrchestrator().astream_run(user_query=f"Full report on {ticker}"):
+        async for event in MultiAgentOrchestrator().astream_run(user_query=f"Full report on {ticker}", ticker=ticker):
             if event["type"] == "error":
                 raise RuntimeError(event["message"])
             if event["type"] == "result":
                 return event.get("research_run")
 
-    with patch.object(SupervisorAgent, "_extract_with_llm", return_value=labels):  # routing is graded separately
-        run = asyncio.run(finished_run())
+    run = asyncio.run(finished_run())
     if run is None:
         raise RuntimeError(f"No report was produced for {ticker}.")
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
