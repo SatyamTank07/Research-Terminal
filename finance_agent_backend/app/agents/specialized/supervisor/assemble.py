@@ -33,7 +33,7 @@ def assemble_research_plan(
         year_requested=choice.year_requested,
         year_substituted=choice.year_substituted,
         document_id=filing.document_id,
-        query_type=intent.query_type,
+        query_type=intent.report_type,
         routing_provenance=intent.provenance,
         conversational_response=None,
         valuation_overrides=parameters.overrides,
@@ -47,10 +47,9 @@ def assemble_conversational_plan(
     reply: str,
     provenance: str,
     parse_notes: Sequence[str],
-    ticker: Optional[str] = None,
 ) -> RoutingPlan:
-    """Plan for a direct reply; it keeps the remembered research context and runs no agent."""
-    active_ticker = ticker or session.get("active_ticker") or ""
+    """Plan for a reply without a report; it keeps the remembered research context and runs no agent."""
+    active_ticker = session.get("active_ticker") or ""
     return RoutingPlan(
         ticker=active_ticker,
         company_name=session.get("active_company") or active_ticker or None,

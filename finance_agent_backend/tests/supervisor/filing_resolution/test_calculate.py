@@ -8,7 +8,6 @@ from app.agents.specialized.supervisor.modules.filing_resolution import (
     choose_filing_year,
     explain_missing_filing,
     extract_fiscal_year,
-    names_entity,
     resolve_requested_year,
 )
 
@@ -26,14 +25,6 @@ class TestExtractFiscalYear(unittest.TestCase):
     def test_a_future_year_is_a_forecast_horizon_not_a_filing(self):
         self.assertIsNone(extract_fiscal_year("forecast revenue out to 2099"))
         self.assertIsNone(extract_fiscal_year("terminal growth 2.5%"))
-
-
-class TestNamesEntity(unittest.TestCase):
-    def test_ticker_or_first_distinctive_name_word(self):
-        self.assertTrue(names_entity("run a dcf on aapl", "AAPL", "Apple Inc."))
-        self.assertTrue(names_entity("Value Apple now", "AAPL", "Apple Inc."))
-        self.assertFalse(names_entity("now run the DCF", "AAPL", "Apple Inc."))
-        self.assertTrue(names_entity("value amazon", "AMZN", "AMAZON.COM, INC."))
 
 
 class TestResolveRequestedYear(unittest.TestCase):

@@ -1,24 +1,51 @@
-"""Screens the judge's intent: an unknown report type or a failed call becomes a conversational turn."""
+"""Screens the judge's labels: a failed or unusable call is `unclear`, and only an instruction changes inputs."""
 
 from typing import Optional, get_args
 
-from app.agents.specialized.supervisor.modules.query_intent.schema import QueryIntent, QueryType, SupervisorExtraction
+from app.agents.specialized.supervisor.modules.query_intent.schema import (
+    QueryIntent,
+    ReportType,
+    RequestKind,
+    SupervisorExtraction,
+)
 
 CONVERSATIONAL = "conversational"
-DEFAULT_REPLY = (
-    "I am your Senior Equity Research Director. I can assist you with comprehensive SEC 10-K research reports, "
-    "three-statement financial audits, multi-year UFCF projections, and DCF valuations. "
-    "Which company or ticker would you like to evaluate?"
+BROAD_REPORT = "full_10k_report"
+VALUATION_REPORT = "dcf_valuation_only"
+HELP_REPLY = (
+    "I research US-listed companies from their 10-K filings. Ask me for a full report, a DCF valuation, a financial "
+    "audit, a business and moat analysis or a risk review, or ask a question about a company."
+)
+UNCLEAR_REPLY = "I could not read that request just now. Nothing was run or changed; please send it again."
+NOT_COVERED_REPLY = (
+    "None of my reports cover that, so I ran nothing. I can answer from a company's financial statements, business and "
+    "moat, risk factors, forecast and valuation."
+)
+COMPARISON_REPLY = (
+    "I answer about one company at a time, so I cannot compare companies in one question yet. "
+    "Please ask about each company separately."
 )
 
 
-def verify_query_intent(extraction: Optional[SupervisorExtraction]) -> QueryIntent:
-    """Keeps a known report type; a conversational turn always carries a reply."""
-    if extraction and extraction.query_type in get_args(QueryType):
-        query_type, provenance = extraction.query_type, "llm_inferred"
-    else:
-        query_type, provenance = CONVERSATIONAL, "deterministic_rule"
-    if query_type != CONVERSATIONAL:
-        return QueryIntent(query_type=query_type, provenance=provenance, reply=None)
-    reply = extraction.conversational_response if (extraction and extraction.conversational_response) else DEFAULT_REPLY
-    return QueryIntent(query_type=query_type, provenance=provenance, reply=reply)
+def verify_query_intent(extraction: Optional[SupervisorExtraction], names_company: bool = False) -> QueryIntent:
+    """Keeps a known kind and report type.
+
+    A "general" question that names a company is a company question: its answer needs a filing, not general knowledge.
+    A question asked with the user's own valuation input needs a new valuation, because no saved one used that input.
+    """
+    if extraction is None or extraction.kind not in get_args(RequestKind):
+        return QueryIntent(kind="unclear", report_type=None, provenance="deterministic_rule")
+    kind = extraction.kind
+    report_type = extraction.report_type if extraction.report_type in get_args(ReportType) else None
+    if kind == "general_question" and names_company:
+        kind = "company_question"
+    if kind == "company_question" and extraction.sets_valuation_input:
+        kind, report_type = "new_analysis", report_type or VALUATION_REPORT
+    if kind == "new_analysis":
+        report_type = report_type or BROAD_REPORT
+    elif kind != "company_question":
+        report_type = None
+    return QueryIntent(
+        kind=kind, report_type=report_type, provenance="llm_inferred",
+        sets_inputs=kind == "new_analysis" or extraction.sets_valuation_input,
+    )

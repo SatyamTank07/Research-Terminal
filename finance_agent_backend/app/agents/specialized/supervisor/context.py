@@ -28,6 +28,15 @@ def active_session(session_state: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     return {k: v for k, v in (session_state or {}).items() if k != "pending_action"}
 
 
+def describe_catalog() -> str:
+    """One sentence on which tickers have an ingested 10-K."""
+    db = SessionLocal()
+    try:
+        return _catalog_hint(db)
+    finally:
+        db.close()
+
+
 def _catalog_hint(db, limit: int = CATALOG_HINT_LIMIT) -> str:
     """Short list of ingested tickers (capped so a large catalog never floods the reply)."""
     tickers = [

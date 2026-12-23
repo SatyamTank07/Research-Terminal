@@ -1,7 +1,8 @@
 """Supervisor: turns a chat message into a route and the facts every agent of the run shares.
 
-`SupervisorAgent.route` is the checklist: one judge call (`_extract_with_llm`), then the modules in
-`MODULES` order, with the catalog read from `context.py` and the plan built by `assemble.py`.
+`SupervisorAgent.route` is the checklist: one judge call (`_extract_with_llm`) that only labels the message, then the
+modules in `MODULES` order, with the catalog read from `context.py` and the plan built by `assemble.py`. A general
+finance question is answered by its own call (`write.py`), always with a label; every other direct reply is fixed text.
 """
 
 import logging
@@ -10,6 +11,7 @@ from typing import Any, Dict, List, Optional
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from app.agents.pipeline.contract import Conversation, StatusLine
+from app.agents.shared.llm_call import complete_once
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.supervisor.assemble import (
     assemble_conversational_plan,
@@ -19,17 +21,25 @@ from app.agents.specialized.supervisor.assemble import (
 from app.agents.specialized.supervisor.context import (
     FilingCatalogError,
     active_session,
+    describe_catalog,
     load_filing,
     load_filing_catalog,
 )
-from app.agents.specialized.supervisor.modules.company_resolution import CLARIFY_ENTITY_MESSAGE, resolve_company
+from app.agents.specialized.supervisor.modules.company_resolution import (
+    CLARIFY_ENTITY_MESSAGE,
+    message_names_company,
+    resolve_company,
+)
 from app.agents.specialized.supervisor.modules.filing_resolution import (
     choose_filing_year,
     explain_missing_filing,
     resolve_requested_year,
 )
 from app.agents.specialized.supervisor.modules.query_intent import (
-    CONVERSATIONAL,
+    COMPARISON_REPLY,
+    HELP_REPLY,
+    NOT_COVERED_REPLY,
+    UNCLEAR_REPLY,
     SupervisorExtraction,
     verify_query_intent,
 )
@@ -41,9 +51,12 @@ from app.agents.specialized.supervisor.modules.valuation_parameters import (
     resolve_valuation_parameters,
 )
 from app.agents.specialized.supervisor.state_supervisor import RoutingPlan, TurnResolution
+from app.agents.specialized.supervisor.write import write_general_answer
 from app.services.ai_gateway import DEFAULT_CHAT_MODEL, chat_model
 
 logger = logging.getLogger("finance_agent.agents.supervisor")
+
+GENERAL_MAX_TOKENS = 500
 
 
 class SupervisorAgent:
@@ -93,6 +106,9 @@ class SupervisorAgent:
         decision: SupervisorExtraction = structured_llm.invoke(messages_payload, config=llm_config)
         return decision
 
+    def _run_general_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
+        return complete_once(self.model_name, prompt, max_tokens=GENERAL_MAX_TOKENS, callbacks=callbacks)
+
     def route(
         self,
         user_query: str,
@@ -116,25 +132,37 @@ class SupervisorAgent:
             )
         except Exception as e:
             logger.warning(f"LLM supervisor extraction failed ({e})")
-        intent = verify_query_intent(extraction)
-        if intent.query_type == CONVERSATIONAL:
-            return _reply_in_chat(
-                session, overrides, intent.reply, intent.provenance,
-                ticker=ticker or (extraction.extracted_ticker if extraction else None),
+        extracted_ticker = extraction.extracted_ticker if extraction else None
+        intent = verify_query_intent(extraction, message_names_company(user_query, extracted_ticker, session))
+        if not intent.sets_inputs:
+            overrides = ValuationOverrides()  # "why is the WACC 9%?" asks about a value; it does not set one
+
+        if intent.kind == "unclear":
+            return _reply_in_chat(session, overrides, UNCLEAR_REPLY, intent.provenance)
+        if intent.kind == "greeting_or_help":
+            return _reply_in_chat(session, overrides, f"{HELP_REPLY} {describe_catalog()}", intent.provenance)
+        if extraction.compares_companies:
+            return _reply_in_chat(session, overrides, COMPARISON_REPLY, intent.provenance)
+        if intent.kind == "general_question":
+            answer = write_general_answer(
+                user_query, messages, complete=lambda prompt: self._run_general_llm(prompt, callbacks),
             )
+            return _reply_in_chat(session, overrides, answer, intent.provenance)
 
         session_ticker = (session.get("active_ticker") or "").upper() or None
-        company = resolve_company(ticker, extraction.extracted_ticker if extraction else None, session_ticker)
+        company = resolve_company(ticker, extracted_ticker, session_ticker)
         if company is None:
             return _reply_in_chat(session, overrides, CLARIFY_ENTITY_MESSAGE, "deterministic_rule")
 
         requested = resolve_requested_year(
-            fiscal_year, extraction.extracted_year if extraction else None, user_query, company.ticker, session,
+            fiscal_year, extraction.extracted_year, user_query, company.ticker, session,
         )
         try:
             available_years = load_filing_catalog(company.ticker)
         except FilingCatalogError as err:
             return _reply_in_chat(session, overrides, explain_missing_filing(str(err)), "deterministic_rule")
+        if intent.report_type is None:
+            return _reply_in_chat(session, overrides, NOT_COVERED_REPLY, intent.provenance)
         choice = choose_filing_year(company.ticker, requested.year, user_query, available_years)
         filing = load_filing(company.ticker, choice.fiscal_year)
 
@@ -144,14 +172,14 @@ class SupervisorAgent:
             parameters.overrides,
             SessionFiling(ticker=filing.ticker, company_name=filing.company_name, fiscal_year=filing.fiscal_year,
                           available_fiscal_years=available_years),
-            intent.query_type,
+            intent.report_type,
         )
 
         logger.info(
             f"Supervisor routed query '{user_query[:50]}' -> "
             f"Ticker: {filing.ticker}, FY{filing.fiscal_year} (year_substituted={choice.year_substituted}, "
             f"available_years={available_years}), "
-            f"Route: {intent.query_type} ({intent.provenance}), overrides={parameters.overrides or None}"
+            f"Route: {intent.report_type} ({intent.kind}, {intent.provenance}), overrides={parameters.overrides or None}"
         )
         return assemble_research_plan(
             intent=intent, filing=filing, choice=choice, available_years=available_years,
@@ -160,15 +188,15 @@ class SupervisorAgent:
 
 
 def _reply_in_chat(
-    session: Dict[str, Any], overrides: ValuationOverrides, reply: str, provenance: str, ticker: Optional[str] = None,
+    session: Dict[str, Any], overrides: ValuationOverrides, reply: str, provenance: str,
 ) -> RoutingPlan:
-    """A direct reply keeps the research context; parameters given now are remembered for the next run.
+    """A direct reply keeps the research context; inputs the user set now are remembered for the next run.
 
     Values stay bound to the active company, or unbound (attach to the next company named) when none is active.
     """
     parameters = resolve_valuation_parameters(overrides, session.get(SESSION_KEY), session.get("active_ticker"))
     return assemble_conversational_plan(
-        remember_turn(session, parameters.overrides), reply, provenance, overrides.notes, ticker=ticker,
+        remember_turn(session, parameters.overrides), reply, provenance, overrides.notes,
     )
 
 

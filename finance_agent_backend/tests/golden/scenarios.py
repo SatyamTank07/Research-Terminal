@@ -37,9 +37,10 @@ class Scenario:
         return {"SupervisorExtraction": self.extraction, "ResearchSynthesisPayload": SYNTHESIS_PROSE}
 
 
-def _research(query_type: str, ticker: Optional[str], year: Optional[int]) -> Dict[str, Any]:
+def _research(report_type: str, ticker: Optional[str], year: Optional[int]) -> Dict[str, Any]:
     return {
-        "query_type": query_type,
+        "kind": "new_analysis",
+        "report_type": report_type,
         "extracted_ticker": ticker,
         "extracted_year": year,
         "routing_reasoning": "golden scenario",
@@ -79,10 +80,9 @@ SCENARIOS: Dict[str, Scenario] = {
         Scenario("followup_dcf_aapl_session", "Now run the DCF again with a beta of 1.4",
                  _research("dcf_valuation_only", None, None), session_state=_AAPL_SESSION),
         Scenario("chat_what_is_dcf", "What is a discounted cash flow valuation?", {
-            "query_type": "conversational",
+            "kind": "general_question",
             "extracted_ticker": None,
             "extracted_year": None,
-            "conversational_response": "A DCF values a business as the present value of its future free cash flows.",
             "routing_reasoning": "golden scenario",
         }),
     ]

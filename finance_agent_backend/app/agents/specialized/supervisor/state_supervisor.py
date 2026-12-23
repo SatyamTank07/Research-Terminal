@@ -36,7 +36,7 @@ class RoutingPlan(BaseModel):
     )
     conversational_response: Optional[str] = Field(
         default=None,
-        description="Direct professional conversational reply generated immediately when query_type == 'conversational'",
+        description="The reply when query_type == 'conversational': fixed text, or a labelled general answer",
     )
     valuation_overrides: Dict[str, Any] = Field(
         default_factory=dict,
