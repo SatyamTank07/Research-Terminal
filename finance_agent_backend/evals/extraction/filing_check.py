@@ -124,7 +124,7 @@ def check_filing(filing: IngestedFiling, cells: FilingCells, key_name: str, extr
     """Every field of every group, in order, graded against `cells` (the filing's slice of the key named `key_name`).
 
     An agreed or decided cell is graded; an unclear cell is UNCLEAR and a field the filing does not report NO KEY,
-    both left out of the score.
+    both left out of the score. A field the key does not grade at all (a sealed key of a few chosen fields) is skipped.
     """
     extraction = our_extraction(filing.ticker, filing.fiscal_year, extractor, layers)
     # The Auditor keeps some year-long values (weighted diluted shares) with the balance sheet; the keys never overlap.
@@ -134,6 +134,8 @@ def check_filing(filing: IngestedFiling, cells: FilingCells, key_name: str, extr
     checked = []
     for group, fields in GROUPS.items():
         for field in fields:
+            if field.name not in cells:
+                continue
             status = field_status(provenance, filing.fiscal_year, field)
             ours = field.our_value(ours_by_name)
             # The tagged extractor says itself when a line is not reported (0); a gap or a field it never resolved is

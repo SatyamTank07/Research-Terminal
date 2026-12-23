@@ -123,6 +123,45 @@ class MergeTests(unittest.TestCase):
         self._refused()
 
 
+class ChosenFieldsTests(unittest.TestCase):
+    """A sealed key built for a few chosen fields."""
+
+    CHOSEN = ["interest_expense", "accounts_receivable"]
+
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp())
+
+    def _merge(self, held, **kwargs):
+        data = _slice(FIRST)
+        data["cells"] = [c for c in data["cells"] if c["field"] in held]
+        (self.folder / f"{FIRST}.json").write_text(json.dumps(data), encoding="utf-8")
+        return merge_slices(self.folder, **kwargs)
+
+    def test_the_merged_key_holds_the_chosen_fields_only(self):
+        self.assertEqual(self._merge(self.CHOSEN, fields=self.CHOSEN)["agreed"], 2)
+
+        self.assertEqual(set(load_sealed_key(self.folder / MERGED_KEY_NAME)[(FIRST, 2026)]), set(self.CHOSEN))
+
+    def test_a_slice_with_another_field_or_without_a_chosen_one_is_refused(self):
+        for held in (self.CHOSEN + ["revenue"], self.CHOSEN[:1]):
+            with self.subTest(held=held), self.assertRaises(ValueError):
+                self._merge(held, fields=self.CHOSEN)
+
+    def test_without_a_choice_every_field_is_needed(self):
+        with self.assertRaises(ValueError):
+            self._merge(self.CHOSEN)
+
+    def test_an_unknown_or_empty_choice_is_refused(self):
+        for fields in (["ebitda"], []):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                self._merge(self.CHOSEN, fields=fields)
+
+    def test_a_merged_key_that_names_no_fields_grades_all_of_them(self):
+        (self.folder / MERGED_KEY_NAME).write_text(json.dumps({"slices": [_slice(FIRST)]}), encoding="utf-8")
+
+        self.assertEqual(set(load_sealed_key(self.folder / MERGED_KEY_NAME)[(FIRST, 2026)]), set(FIELDS))
+
+
 class SealedAnswerTests(unittest.TestCase):
     def test_agreed_and_decided_cells_are_answers(self):
         for status in ("agreed", "decided"):
@@ -174,6 +213,15 @@ class GradingTests(unittest.TestCase):
         self.assertEqual(bands[not_reported], Band.NO_KEY)
         self.assertEqual(bands[passed], Band.PASS)
 
+    def test_a_field_the_key_does_not_grade_is_not_scored(self):
+        extraction = type("Extraction", (), {"annual": {2026: {name: 100.0 for name in FIELDS}}, "balance": {2026: {}}})()
+
+        with patch.object(filing_check, "our_extraction", return_value=extraction):
+            checked = filing_check.check_filing(IngestedFiling(FIRST, 2026, "2026-06-30", ()),
+                                                {"revenue": KeyCell("revenue", 100.0, "agreed")}, "sealed key")
+
+        self.assertEqual([c.field.name for c in checked], ["revenue"])
+
 
 class RunGuardTests(unittest.TestCase):
     def test_run_refuses_a_holdout_company_without_the_show_flag(self):
@@ -191,13 +239,14 @@ class HiddenScoresTests(unittest.TestCase):
     def test_a_hidden_run_prints_no_score_per_company(self):
         from evals.extraction import scorecard
 
-        cells = [(IngestedFiling(FIRST, 2026, "2026-06-30", ()), type("C", (), {"group": "free_cash_flow", "ours": 1.0, "result": type("R", (), {"band": Band.PASS})()})())]
+        cells = [(IngestedFiling(FIRST, 2026, "2026-06-30", ()), type("C", (), {"group": "free_cash_flow", "field": type("F", (), {"name": "revenue"})(), "ours": 1.0, "result": type("R", (), {"band": Band.PASS})()})())]
         for hidden, shown in ((True, False), (False, True)):
             with self.subTest(hidden=hidden):
                 out = io.StringIO()
                 with redirect_stdout(out):
                     scorecard.print_scores(cells, hidden)
                 self.assertIn("Layer 1 extraction score", out.getvalue())
+                self.assertEqual("revenue: 1 / 0 / 0" in out.getvalue(), hidden)
                 self.assertIn("By field group:", out.getvalue())
                 self.assertEqual("By company:" in out.getvalue(), shown)
                 self.assertEqual(f"{FIRST}:" in out.getvalue(), shown)
