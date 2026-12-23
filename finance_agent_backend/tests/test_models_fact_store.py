@@ -2,7 +2,7 @@
 
 import unittest
 
-from app.models import Document, FilingFact, FilingLinkbaseArc
+from app.models import Document, FilingFact, FilingLineName, FilingLinkbaseArc
 
 
 def _foreign_key(model, column):
@@ -20,6 +20,10 @@ class FactStoreSchemaTests(unittest.TestCase):
         columns = set(FilingFact.__table__.c.keys())
         self.assertTrue({"concept", "period_start", "period_end", "dimensions", "unit", "value", "decimals", "scale",
                          "negated", "hidden", "nil", "unreadable", "table_index", "row_label", "text"} <= columns)
+
+    def test_named_lines_are_deleted_with_their_document(self):
+        self.assertEqual(_foreign_key(FilingLineName, "document_id"), ("documents.id", "CASCADE"))
+        self.assertTrue(Document.line_names.property.passive_deletes)
 
     def test_arcs_are_deleted_with_their_document(self):
         self.assertEqual(_foreign_key(FilingLinkbaseArc, "document_id"), ("documents.id", "CASCADE"))

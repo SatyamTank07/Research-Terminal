@@ -134,6 +134,8 @@ class FilingTree:
     ticker: str = ""
     fiscal_year: int = 0
     footnotes: Dict[str, Dict[str, str]] = field(default_factory=dict)  # table chunk -> mark -> text
+    # (amount, period end) -> the balance-sheet lines the filing says hold it, concept names without their prefix
+    named_lines: Dict[Tuple[str, str], Tuple[str, ...]] = field(default_factory=dict)
 
     def statement_role(self, kind: str) -> Optional[Role]:
         uri = self.statement_roles.get(kind)
@@ -296,9 +298,20 @@ def _best_role(concepts: Set[str], roles: Dict[str, Role], exclude: Sequence[str
     return best
 
 
+def read_named_lines(rows: Iterable[Tuple[str, str, Dict[str, str], str]]) -> Dict[Tuple[str, str], Tuple[str, ...]]:
+    """(amount, period end) -> its lines, from (concept, period end, dimensions, line) rows; an amount named only for
+    a part of the company (a dimension) is left out."""
+    found: Dict[Tuple[str, str], List[str]] = defaultdict(list)
+    for concept, period_end, dimensions, line in rows:
+        if not dimensions and line not in found[(concept.split(":", 1)[-1], period_end)]:
+            found[(concept.split(":", 1)[-1], period_end)].append(line)
+    return {key: tuple(sorted(lines)) for key, lines in found.items() if lines}
+
+
 def build_tree(facts: Iterable[TreeFact], arcs: Iterable[TreeArc], statement_chunks: Iterable[StatementChunk],
                period_end: str, ticker: str = "", fiscal_year: int = 0,
-               footnotes: Optional[Dict[str, Dict[str, str]]] = None) -> FilingTree:
+               footnotes: Optional[Dict[str, Dict[str, str]]] = None,
+               named_lines: Optional[Dict[Tuple[str, str], Tuple[str, ...]]] = None) -> FilingTree:
     facts, arcs, chunks = list(facts), list(arcs), list(statement_chunks)
     by_concept: Dict[str, List[TreeFact]] = defaultdict(list)
     for fact in facts:
@@ -334,13 +347,13 @@ def build_tree(facts: Iterable[TreeFact], arcs: Iterable[TreeArc], statement_chu
                       if not f.is_instant and not f.dimensions and _period_key(f) and f.period_end <= period_end},
                      reverse=True)
     return FilingTree(period_end, tuple(periods), roles, statement_roles, parenthetical, dict(tables), dict(by_concept),
-                      ticker, fiscal_year, footnotes or {})
+                      ticker, fiscal_year, footnotes or {}, named_lines or {})
 
 
 def load_tree(ticker: str, fiscal_year: int) -> Optional[FilingTree]:
     """The stored 10-K's tree; None when the filing, its period end or its facts are missing."""
     from app.database import SessionLocal
-    from app.models import Document, DocumentChunk, FilingFact, FilingLinkbaseArc
+    from app.models import Document, DocumentChunk, FilingFact, FilingLineName, FilingLinkbaseArc
 
     db = SessionLocal()
     try:
@@ -364,6 +377,8 @@ def load_tree(ticker: str, fiscal_year: int) -> Optional[FilingTree]:
         texts = (db.query(DocumentChunk.id, DocumentChunk.content).filter(DocumentChunk.document_id == doc.id)
                  .order_by(DocumentChunk.chunk_index).all())
         footnotes = read_footnotes([(chunk_id, content or "") for chunk_id, content in texts])
-        return build_tree(facts, arcs, chunks, doc.period_end_date, ticker, fiscal_year, footnotes)
+        named = read_named_lines((n.concept, n.period_end, n.dimensions or {}, n.line) for n in
+                                 db.query(FilingLineName).filter(FilingLineName.document_id == doc.id))
+        return build_tree(facts, arcs, chunks, doc.period_end_date, ticker, fiscal_year, footnotes, named)
     finally:
         db.close()

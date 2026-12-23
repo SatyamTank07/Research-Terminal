@@ -27,7 +27,8 @@ class Source(Enum):
 
 @dataclass(frozen=True)
 class Candidate:
-    """A value a role found for a field and period, with the facts behind it."""
+    """A value a role found for a field and period, with the facts behind it. `signs`: how each fact enters a
+    calculated value (1 added, -1 subtracted), in the order of `facts`; empty when every fact is added."""
 
     field: str
     value: float
@@ -36,10 +37,19 @@ class Candidate:
     source: Source
     reason: str = ""
     conflict: bool = False  # the line itself was tagged twice with different values
+    signs: Tuple[float, ...] = ()
 
     @property
     def concepts(self) -> Tuple[str, ...]:
         return tuple(dict.fromkeys(f.concept for f in self.facts))
+
+    @property
+    def parts(self) -> Tuple[Tuple[float, TreeFact], ...]:
+        """(sign, fact) of everything the value is calculated from. Empty when the parts do not add up to it: a value
+        read from the printed table (no facts), or a zero whose fact only shows that the filing has none."""
+        signs = self.signs or (1.0,) * len(self.facts)
+        found = tuple(zip(signs, self.facts))
+        return found if found and abs(sum(s * f.value for s, f in found) - self.value) < 0.5 else ()
 
 
 Finder = Callable[[FilingTree, str], List[Candidate]]
@@ -89,10 +99,10 @@ def line_fact(line: Line, period: str, unit: str = "USD") -> Optional[TreeFact]:
 
 
 def from_facts(name: str, facts: Sequence[TreeFact], value: float, source: Source, reason: str = "",
-               conflict: bool = False) -> Candidate:
+               conflict: bool = False, signs: Sequence[float] = ()) -> Candidate:
     decimals = [f.decimals for f in facts]
     precision = None if any(d is None for d in decimals) else min(decimals)
-    return Candidate(name, value, precision, tuple(facts), source, reason, conflict)
+    return Candidate(name, value, precision, tuple(facts), source, reason, conflict, tuple(signs))
 
 
 def from_line(name: str, line: Line, period: str, unit: str = "USD", reason: str = "",

@@ -4,6 +4,8 @@ when the maths confirms it.
 
 - The LLM reads the statements as printed and, per flagged field, its definition and options. It is not told which
   option is ours, nor any maths result or status, so it cannot simply rubber-stamp the pick.
+- An option we calculated is shown with its parts: each one's sign, printed name, amount and place. When no option asked
+  about is calculated, the prompt says nothing of calculations.
 - Choosing our option, or an option with our value, keeps the pick. "gap", "none of these", an unknown option or a
   missing answer makes it a gap ("gap: low confidence"); flagged picks are never kept by default.
 - A switch takes the option's printed candidate, then every switch of the period is re-checked with the identities
@@ -24,7 +26,7 @@ from typing import Callable, Dict, List, Mapping, Optional, Set, Tuple
 from app.agents.shared.llm_call import complete_once, parse_json_content
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.financial_auditor.context.tagged.confidence import (
-    Confidence, option_text, question_id, shared_text,
+    STATEMENTS, Confidence, amount_text, option_text, question_id, shared_text,
 )
 from app.agents.specialized.financial_auditor.context.tagged.definitions import FIELD_DEFINITIONS
 from app.agents.specialized.financial_auditor.context.tagged.fields import FIELD_ROLES
@@ -33,7 +35,8 @@ from app.agents.specialized.financial_auditor.context.tagged.maths import (
 )
 from app.agents.specialized.financial_auditor.context.tagged.options import FieldOptions, Option
 from app.agents.specialized.financial_auditor.context.tagged.resolve import FieldResult, Status
-from app.services.statement_tree import FilingTree
+from app.agents.specialized.financial_auditor.context.tagged.roles import Source, local
+from app.services.statement_tree import FilingTree, TreeFact
 
 logger = logging.getLogger("finance_agent.auditor.decide")
 
@@ -53,14 +56,43 @@ class Decision:
     reason: str  # the LLM's own words, for provenance only
 
 
+def printed_on(tree: FilingTree, fact: TreeFact) -> Optional[str]:
+    """The title of the shown statement that prints the fact's amount, None when only a note does."""
+    same = {other.chunk_id for other in tree.facts_by_concept.get(fact.concept, [])
+            if other.period_end == fact.period_end and other.value == fact.value and other.dimensions == fact.dimensions}
+    for kind, title in STATEMENTS:
+        chunks = tree.statement_tables.get(kind) or []
+        if chunks and chunks[0].chunk_id in same:
+            return title
+    return None
+
+
+def calculation_lines(tree: FilingTree, option: Option) -> List[str]:
+    """One line per part of a calculated option ("+ Short-term debt: 219,930,000 (Balance sheet)"); none for a printed
+    amount, or when the parts do not add up to the option's amount."""
+    candidate = option.candidate
+    if candidate is None or candidate.source not in (Source.SUM, Source.DERIVED):
+        return []
+    lines = []
+    for sign, fact in candidate.parts:
+        members = ", ".join(local(member) for member in fact.dimensions.values())
+        name = (fact.row_label or local(fact.concept)) + (f" [{members}]" if members else "")
+        place = printed_on(tree, fact) or f"a note, tagged {local(fact.concept)}"
+        term = sign * fact.value
+        lines.append(f"{'-' if term < 0 else '+'} {name}: {amount_text(abs(term))} ({place})")
+    return lines
+
+
 def decision_prompt(tree: FilingTree, flagged: Mapping[Key, FieldOptions]) -> str:
     """The user prompt: the printed statements, then per flagged field its definition and options (ours unmarked)."""
     questions = [{"id": question_id(o.field, o.period), "field": o.field, "period": o.period,
                   "definition": FIELD_DEFINITIONS.get(o.field, ""),
-                  "options": [{"id": option.id, "text": option_text(option)} for option in o.options]}
+                  "options": [{"id": option.id, "text": option_text(option), "parts": calculation_lines(tree, option)}
+                              for option in o.options]}
                  for o in flagged.values()]
+    calculated = any(option["parts"] for question in questions for option in question["options"])
     return render_prompt("financial_auditor", "context/tagged/decide.j2",
-                         statements=shared_text(tree, ()), questions=questions)
+                         statements=shared_text(tree, ()), questions=questions, calculated=calculated)
 
 
 def _option(options: FieldOptions, option_id: str) -> Optional[Option]:

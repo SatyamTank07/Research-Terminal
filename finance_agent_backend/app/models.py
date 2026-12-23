@@ -142,6 +142,7 @@ class Document(Base):
 
     chunks = relationship("DocumentChunk", back_populates="document", cascade="all, delete-orphan")
     facts = relationship("FilingFact", cascade="all, delete-orphan", passive_deletes=True)
+    line_names = relationship("FilingLineName", cascade="all, delete-orphan", passive_deletes=True)
     linkbase_arcs = relationship("FilingLinkbaseArc", cascade="all, delete-orphan", passive_deletes=True)
 
     def to_dict(self) -> dict:
@@ -229,6 +230,19 @@ class FilingFact(Base):
     row_label = Column(Text, nullable=False, default="")  # the printed label of its table row
 
     __table_args__ = (Index("idx_facts_doc_concept", "document_id", "concept"),)
+
+
+class FilingLineName(Base):
+    """The balance-sheet line a filing names, in tagged text, as the one that holds an amount (`concept`)."""
+
+    __tablename__ = "filing_line_names"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    document_id = Column(String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True)
+    concept = Column(Text, nullable=False)  # the amount, e.g. us-gaap:FinanceLeaseLiabilityCurrent
+    period_end = Column(String(10), nullable=False)
+    dimensions = Column(JSONB, nullable=False, default=dict)  # axis -> member; {} for none
+    line = Column(Text, nullable=False)  # the line's concept without its prefix, e.g. ShortTermBorrowings
 
 
 class FilingLinkbaseArc(Base):
