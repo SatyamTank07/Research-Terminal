@@ -33,7 +33,8 @@ def _finished_run(name: str) -> FinishedRun:
 
 
 def _facts(outputs) -> FactList:
-    return run_facts(outputs.get("financial_audit"), outputs.get("forecast"), outputs.get("dcf_valuation"))
+    return run_facts(outputs.get("financial_audit"), outputs.get("forecast"), outputs.get("dcf_valuation"),
+                     outputs.get("business_moat"))
 
 
 def _fact_sources(outputs, fiscal_year):

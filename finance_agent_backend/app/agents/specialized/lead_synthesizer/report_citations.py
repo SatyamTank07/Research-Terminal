@@ -13,6 +13,7 @@ from functools import wraps
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from app.agents.shared.citations import CitationRegistry, SourceSpec
+from app.agents.specialized.business_strategist.facts import REVENUE_LINE_SOURCE, SEGMENT_SOURCE
 
 logger = logging.getLogger("finance_agent.agents.lead_synthesizer.citations")
 
@@ -203,11 +204,11 @@ class ReportCiter:
 
     def _segments_spec(self) -> Optional[SourceSpec]:
         figures = getattr(self._moat, "segment_financials", None) or []
-        return self._chunks_spec((f.source_chunk_id for f in figures), "Reported in the segment note (ASC 280)")
+        return self._chunks_spec((f.source_chunk_id for f in figures), SEGMENT_SOURCE)
 
     def _revenue_mix_spec(self) -> Optional[SourceSpec]:
         figures = getattr(self._moat, "revenue_lines", None) or []
-        return self._chunks_spec((f.source_chunk_id for f in figures), "Reported in the revenue disaggregation table (ASC 606)")
+        return self._chunks_spec((f.source_chunk_id for f in figures), REVENUE_LINE_SOURCE)
 
     def _forecast_spec(self) -> Optional[SourceSpec]:
         citations = getattr(self._forecast, "citations", None) or []

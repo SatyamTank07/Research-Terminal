@@ -16,7 +16,14 @@ from app.agents.specialized.lead_synthesizer.write import (
     strip_layout,
     write_fallback_prose,
 )
-from tests.lead_synthesizer.report_fixtures import mock_audit, mock_dcf, mock_forecast, mock_moat, mock_risk
+from tests.lead_synthesizer.report_fixtures import (
+    mock_audit,
+    mock_dcf,
+    mock_forecast,
+    mock_moat,
+    mock_risk,
+    moat_with_evidence,
+)
 
 QUOTE = "The Company recorded net sales of $15.2 billion in Greater China during the year."
 YOY_TEXT = "Supply risk rose year-over-year. Demand stays strong."
@@ -64,6 +71,13 @@ class TestRunFacts(unittest.TestCase):
         raw = {"executive_summary": "Free cash flow was {free_cash_flow_FY2025}. The discount rate is {wacc}."}
         prose = screen_prose(raw, audit_only, (), None).prose
         self.assertEqual(prose["executive_summary"], "Free cash flow was $98.8B.")
+
+    def test_a_moat_only_report_can_state_a_segment_figure(self):
+        facts = run_facts(None, None, None, moat_with_evidence())
+        raw = {"business_commentary": "The Americas brought in {segment_americas_revenue_FY2025}, "
+                                      "{segment_americas_revenue_share_FY2025} of revenue."}
+        self.assertEqual(screen_prose(raw, facts, (), None).prose["business_commentary"],
+                         "The Americas brought in $178.4B, 42.9% of revenue.")
 
     def test_a_figure_copied_from_a_table_drops_its_sentence(self):
         raw = {"earnings_quality_commentary": "Free cash flow was $98,767M. Earnings are core earnings."}

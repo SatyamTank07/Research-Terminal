@@ -1,10 +1,11 @@
 """The agent's write step: one LLM call writes the route's prose fields; code screens them and backs each one up.
 
-The run's facts are the union of the Auditor's, the Forecaster's and the Valuation Specialist's; the model writes
-figures only as their slots and sees the other agents' prose in slot form too. Prose is screened in code: a sentence
-with an unknown slot or a typed figure is removed (unless the figure sits in a quoted phrase matching a verified
-moat or risk quote the context shows), invented dates and unsupported year-over-year risk claims are stripped, and
-every field has a deterministic fallback, so a failed LLM call still yields a complete report.
+The run's facts are the union of the Auditor's, the Forecaster's, the Valuation Specialist's and the Strategist's
+(segments and revenue lines); the model writes figures only as their slots and sees the other agents' prose in slot
+form too. Prose is screened in code: a sentence with an unknown slot or a typed figure is removed (unless the figure
+sits in a quoted phrase matching a verified moat or risk quote the context shows), invented dates and unsupported
+year-over-year risk claims are stripped, and every field has a deterministic fallback, so a failed LLM call still
+yields a complete report.
 """
 
 import logging
@@ -16,6 +17,7 @@ from pydantic import BaseModel, Field
 
 from app.agents.shared.facts import FactList, format_value, render_fact_block, screen_fields
 from app.agents.shared.prompts import render_prompt
+from app.agents.specialized.business_strategist.facts import strategy_facts
 from app.agents.specialized.business_strategist.state_business_strategist import BusinessMoatOutput
 from app.agents.specialized.financial_auditor.facts import audit_facts
 from app.agents.specialized.financial_auditor.state_financial_auditor import FinancialAuditOutput
@@ -86,6 +88,7 @@ def run_facts(
     financial_audit: Optional[FinancialAuditOutput],
     forecast: Optional[ForecastOutput],
     dcf_valuation: Optional[DCFValuationOutput],
+    business_moat: Optional[BusinessMoatOutput] = None,
 ) -> FactList:
     """The union of the agents' facts. Ids are designed not to clash; if two agents ever give one id two values,
     the first is kept and the clash is logged, so a report is never lost to it."""
@@ -97,6 +100,8 @@ def run_facts(
         lists.append(forecast_output_facts(forecast, growth))
     if dcf_valuation is not None:
         lists.append(valuation_facts(dcf_valuation))
+    if business_moat is not None:
+        lists.append(strategy_facts(business_moat))
     facts = FactList()
     for fact in (f for facts_of_agent in lists for f in facts_of_agent):
         try:

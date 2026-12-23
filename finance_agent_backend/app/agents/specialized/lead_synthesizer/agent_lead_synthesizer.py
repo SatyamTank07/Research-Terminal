@@ -93,7 +93,7 @@ class LeadSynthesizerAgent:
         coverage = assess_report_coverage(query_type, artifacts, pipeline_notes or [])
         query_type, notes = coverage.route, list(coverage.notes)
 
-        facts = run_facts(financial_audit, forecast, dcf_valuation)
+        facts = run_facts(financial_audit, forecast, dcf_valuation, business_moat)
         context, instruction = render_write_prompts(
             ticker=ticker, company_name=company_name, fiscal_year=fiscal_year,
             available_fiscal_years=available_fiscal_years, query_type=query_type, user_query=user_query,
