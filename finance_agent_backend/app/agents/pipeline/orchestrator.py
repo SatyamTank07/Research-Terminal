@@ -10,16 +10,22 @@ from typing import Any, AsyncIterator, Dict, List, Optional
 from langgraph.graph.state import CompiledStateGraph
 
 from app.agents.pipeline.contract import Conversation, StatusLine
-from app.agents.pipeline.graph import build_graph
+from app.agents.pipeline.graph import REPORT_ANSWERER, build_graph
 from app.agents.pipeline.routes import ROUTES, all_specs
 from app.agents.pipeline.run_state import FinishedRun, ResearchRunState
 from app.agents.specialized.lead_synthesizer import Final10KResearchReport
+from app.agents.specialized.report_answerer import ReportAnswer
 from app.agents.specialized.supervisor import supervisor_milestone
 
 logger = logging.getLogger("finance_agent.agents.orchestrator")
 
 SPECS_BY_NAME = {spec.name: spec for spec in all_specs()}
 START_MESSAGE = "Analyzing research inquiry & context..."
+ANSWER_MILESTONES = {
+    "answered": "Answered from the saved report",
+    "not_in_report": "The saved report does not hold the answer",
+    "failed": "The answer could not be written",
+}
 NO_REPORT_MESSAGE = "The research pipeline finished without a report."
 UNKNOWN_ROUTE_MESSAGE = (
     "I couldn't tell which analysis you want for {ticker}. Try asking for a full report, "
@@ -52,7 +58,8 @@ class MultiAgentOrchestrator:
     @staticmethod
     def _initial_state(user_query: str, ticker: Optional[str], fiscal_year: Optional[int],
                        messages: Optional[List[Dict[str, str]]], session_state: Optional[Dict[str, Any]],
-                       callbacks: Optional[List[Any]]) -> ResearchRunState:
+                       callbacks: Optional[List[Any]], user_id: Optional[int] = None,
+                       conversation_id: Optional[str] = None) -> ResearchRunState:
         conversation = Conversation(
             user_query=user_query,
             messages=messages,
@@ -61,6 +68,8 @@ class MultiAgentOrchestrator:
             fiscal_year=fiscal_year,
             run_date=date.today(),
             callbacks=callbacks,
+            user_id=user_id,
+            conversation_id=conversation_id,
         )
         return {"conversation": conversation}
 
@@ -72,17 +81,21 @@ class MultiAgentOrchestrator:
 
     async def arun(self, user_query: str, ticker: Optional[str] = None, fiscal_year: Optional[int] = None,
                    messages: Optional[List[Dict[str, str]]] = None, session_state: Optional[Dict[str, Any]] = None,
-                   callbacks: Optional[List[Any]] = None) -> ResearchRunState:
+                   callbacks: Optional[List[Any]] = None, user_id: Optional[int] = None,
+                   conversation_id: Optional[str] = None) -> ResearchRunState:
         """Runs the graph and returns the final run state."""
-        initial = self._initial_state(user_query, ticker, fiscal_year, messages, session_state, callbacks)
+        initial = self._initial_state(user_query, ticker, fiscal_year, messages, session_state, callbacks, user_id,
+                                      conversation_id)
         return await self.get_graph().ainvoke(initial, config=self._config(callbacks))
 
     async def astream_run(self, user_query: str, ticker: Optional[str] = None, fiscal_year: Optional[int] = None,
                           messages: Optional[List[Dict[str, str]]] = None,
                           session_state: Optional[Dict[str, Any]] = None,
-                          callbacks: Optional[List[Any]] = None) -> AsyncIterator[Dict[str, Any]]:
+                          callbacks: Optional[List[Any]] = None, user_id: Optional[int] = None,
+                          conversation_id: Optional[str] = None) -> AsyncIterator[Dict[str, Any]]:
         """Runs the graph, streaming one status event per finished node, then the result or an error."""
-        initial = self._initial_state(user_query, ticker, fiscal_year, messages, session_state, callbacks)
+        initial = self._initial_state(user_query, ticker, fiscal_year, messages, session_state, callbacks, user_id,
+                                      conversation_id)
         yield {"type": "status", "node": "supervisor", "message": START_MESSAGE}
         final_state: Dict[str, Any] = {}
         try:
@@ -113,6 +126,8 @@ class MultiAgentOrchestrator:
     def _milestone(node_name: str, update: Dict[str, Any]) -> StatusLine:
         if node_name == "supervisor":
             return supervisor_milestone(update.get("run"))
+        if node_name == REPORT_ANSWERER:
+            return ANSWER_MILESTONES[update["final"].status], None
         spec = SPECS_BY_NAME.get(node_name)
         if spec is None:
             return None, None
@@ -126,6 +141,9 @@ class MultiAgentOrchestrator:
         session_update = turn.session_update if turn is not None else None
         if isinstance(final, str) and final:
             return {"type": "result", "response": final, "sources": [], "updated_session_state": session_update}
+        if isinstance(final, ReportAnswer):
+            return {"type": "result", "response": final.content, "sources": [s.model_dump() for s in final.sources],
+                    "updated_session_state": session_update}
         if isinstance(final, Final10KResearchReport):
             return {
                 "type": "result",
@@ -150,10 +168,12 @@ class MultiAgentOrchestrator:
         return {"type": "error", "message": NO_REPORT_MESSAGE}
 
     def run(self, messages: List[Dict[str, str]], session_state: Optional[Dict[str, Any]] = None,
-            callbacks: Optional[List[Any]] = None) -> TurnReply:
+            callbacks: Optional[List[Any]] = None, user_id: Optional[int] = None,
+            conversation_id: Optional[str] = None) -> TurnReply:
         """Synchronous chat entry: runs the turn and returns its reply; a run without a report raises."""
         query = messages[-1]["content"] if messages else ""
-        coroutine = self.arun(user_query=query, messages=messages, session_state=session_state, callbacks=callbacks)
+        coroutine = self.arun(user_query=query, messages=messages, session_state=session_state, callbacks=callbacks,
+                              user_id=user_id, conversation_id=conversation_id)
         try:
             loop = asyncio.get_running_loop()
         except RuntimeError:

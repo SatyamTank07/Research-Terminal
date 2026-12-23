@@ -22,6 +22,7 @@ const AGENT_LABELS: Record<string, string> = {
   forecasting_analyst: 'Forecasting analyst',
   valuation_specialist: 'Valuation specialist',
   lead_synthesizer: 'Lead synthesizer',
+  report_answerer: 'Report answerer',
 }
 
 interface ChatWindowProps {

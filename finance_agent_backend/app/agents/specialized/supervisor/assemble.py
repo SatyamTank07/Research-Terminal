@@ -4,6 +4,7 @@ import logging
 from typing import Any, Dict, List, Optional, Sequence
 
 from app.agents.pipeline.contract import Conversation, RunContext
+from app.agents.specialized.report_answerer import ReportRecord
 from app.agents.specialized.supervisor.context import FilingRecord
 from app.agents.specialized.supervisor.modules.filing_resolution import FilingChoice
 from app.agents.specialized.supervisor.modules.query_intent import CONVERSATIONAL, QueryIntent
@@ -64,6 +65,22 @@ def assemble_conversational_plan(
     )
 
 
+def assemble_answer_plan(
+    record: ReportRecord, provenance: str, available_years: List[int], session: Dict[str, Any],
+) -> RoutingPlan:
+    """Plan for a question answered from a saved report; no research agent runs."""
+    return RoutingPlan(
+        ticker=record.ticker,
+        company_name=record.company_name,
+        fiscal_year=record.fiscal_year,
+        available_fiscal_years=available_years,
+        query_type=CONVERSATIONAL,
+        routing_provenance=provenance,
+        saved_report=record,
+        updated_session_state=session,
+    )
+
+
 def assemble_turn(conversation: Conversation, plan: RoutingPlan) -> TurnResolution:
     """The turn's route and session update; a research route also fixes the facts every agent will share."""
     logger.info(
@@ -93,4 +110,5 @@ def assemble_turn(conversation: Conversation, plan: RoutingPlan) -> TurnResoluti
         conversational_response=plan.conversational_response,
         session_update=plan.updated_session_state,
         parameter_notes=tuple(plan.parameter_notes),
+        saved_report=plan.saved_report,
     )

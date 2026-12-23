@@ -24,6 +24,9 @@ def assemble_answer(draft: DraftAnswer, record: ReportRecord, context: AnswerCon
     parts = [text]
     if draft.missing:
         parts.append(f"Not in the report: {draft.missing}.")
+    if draft.dropped:
+        what = "One statement" if draft.dropped == 1 else f"{draft.dropped} statements"
+        parts.append(f"{what} could not be checked against the report and {'was' if draft.dropped == 1 else 'were'} left out.")
     parts.append(_origin(draft.template, record, context))
     return ReportAnswer("answered", "\n\n".join(parts), sources)
 

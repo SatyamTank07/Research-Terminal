@@ -102,6 +102,7 @@ class TestScreened(AnswerCase):
     def test_a_typed_figure_is_rewritten_with_its_slot_by_one_repair_call(self):
         reply = self.ask({"answer": "Revenue was $416.2B."}, {"rewrites": ["Revenue was {revenue_FY2025}."]})
         self.assertTrue(reply.content.startswith("Revenue was $416.2B[[1]]"))
+        self.assertNotIn("left out", reply.content)
         self.assertEqual(len(self.prompts), 2)
 
     def test_a_figure_the_repair_cannot_fix_drops_its_sentence_only(self):
@@ -109,6 +110,7 @@ class TestScreened(AnswerCase):
                          {"rewrites": ["It sold 230 million of them."]})
         self.assertEqual(reply.status, "answered")
         self.assertNotIn("230", reply.content)
+        self.assertIn("One statement could not be checked against the report and was left out.", reply.content)
         self.assertEqual(len(self.prompts), 2)
 
     def test_an_answer_from_the_models_memory_is_refused(self):

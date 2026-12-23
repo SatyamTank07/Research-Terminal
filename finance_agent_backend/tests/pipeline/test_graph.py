@@ -21,7 +21,8 @@ def _spec(name, key, run, **fields):
 
 
 def _turn(route, run_context, notes=(), reply=None):
-    return SimpleNamespace(route=route, run_context=run_context, parameter_notes=notes, conversational_response=reply)
+    return SimpleNamespace(route=route, run_context=run_context, parameter_notes=notes, conversational_response=reply,
+                           saved_report=None)
 
 
 def _invoke(routes, turn):

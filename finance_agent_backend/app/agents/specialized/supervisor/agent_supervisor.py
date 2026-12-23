@@ -13,7 +13,9 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from app.agents.pipeline.contract import Conversation, StatusLine
 from app.agents.shared.llm_call import complete_once
 from app.agents.shared.prompts import render_prompt
+from app.agents.specialized.report_answerer import ReportRecord
 from app.agents.specialized.supervisor.assemble import (
+    assemble_answer_plan,
     assemble_conversational_plan,
     assemble_research_plan,
     assemble_turn,
@@ -22,8 +24,10 @@ from app.agents.specialized.supervisor.context import (
     FilingCatalogError,
     active_session,
     describe_catalog,
+    find_saved_runs,
     load_filing,
     load_filing_catalog,
+    load_report_record,
 )
 from app.agents.specialized.supervisor.modules.company_resolution import (
     CLARIFY_ENTITY_MESSAGE,
@@ -33,6 +37,7 @@ from app.agents.specialized.supervisor.modules.company_resolution import (
 from app.agents.specialized.supervisor.modules.filing_resolution import (
     choose_filing_year,
     explain_missing_filing,
+    extract_fiscal_year,
     resolve_requested_year,
 )
 from app.agents.specialized.supervisor.modules.query_intent import (
@@ -40,9 +45,11 @@ from app.agents.specialized.supervisor.modules.query_intent import (
     HELP_REPLY,
     NOT_COVERED_REPLY,
     UNCLEAR_REPLY,
+    QueryIntent,
     SupervisorExtraction,
     verify_query_intent,
 )
+from app.agents.specialized.supervisor.modules.saved_report import holds_year, rank_saved_runs
 from app.agents.specialized.supervisor.modules.session_continuity import SessionFiling, remember_turn
 from app.agents.specialized.supervisor.modules.valuation_parameters import (
     SESSION_KEY,
@@ -117,8 +124,11 @@ class SupervisorAgent:
         session_state: Optional[Dict[str, Any]] = None,
         messages: Optional[List[Dict[str, str]]] = None,
         callbacks: Optional[List[Any]] = None,
+        user_id: Optional[int] = None,
+        conversation_id: Optional[str] = None,
     ) -> RoutingPlan:
-        """The Supervisor's checklist: intent -> company -> filing -> valuation parameters -> session -> plan."""
+        """The Supervisor's checklist: intent -> company -> filing -> saved report (a question only) -> valuation
+        parameters -> session -> plan."""
         session = active_session(session_state)
         overrides = parse_valuation_overrides(user_query)
 
@@ -163,6 +173,16 @@ class SupervisorAgent:
             return _reply_in_chat(session, overrides, explain_missing_filing(str(err)), "deterministic_rule")
         if intent.report_type is None:
             return _reply_in_chat(session, overrides, NOT_COVERED_REPLY, intent.provenance)
+        if intent.kind == "company_question":
+            year = requested.year or extract_fiscal_year(user_query)
+            ranked = rank_saved_runs(
+                find_saved_runs(user_id, company.ticker), conversation_id, intent.report_type, year, available_years[0],
+            )
+            record = load_report_record(ranked, accepts=lambda run, outputs: (
+                year is None or run.fiscal_year == year or holds_year(outputs, intent.report_type, year)))
+            if record is not None:
+                return _answer_from(record, session, intent, available_years)
+
         choice = choose_filing_year(company.ticker, requested.year, user_query, available_years)
         filing = load_filing(company.ticker, choice.fiscal_year)
 
@@ -200,6 +220,22 @@ def _reply_in_chat(
     )
 
 
+def _answer_from(
+    record: ReportRecord, session: Dict[str, Any], intent: QueryIntent, available_years: List[int],
+) -> RoutingPlan:
+    """The company answered about becomes the active one, so the next "and its debt?" is about it."""
+    parameters = resolve_valuation_parameters(ValuationOverrides(), session.get(SESSION_KEY), record.ticker)
+    remembered = remember_turn(
+        session,
+        parameters.overrides,
+        SessionFiling(ticker=record.ticker, company_name=record.company_name, fiscal_year=record.fiscal_year,
+                      available_fiscal_years=available_years),
+        intent.report_type,
+    )
+    logger.info(f"Supervisor answers from the saved {record.ticker} FY{record.fiscal_year} report of {record.report_date}")
+    return assemble_answer_plan(record, intent.provenance, available_years, remembered)
+
+
 def resolve_turn(conversation: Conversation) -> TurnResolution:
     """Routes one chat turn and, for a research route, fixes the facts every agent will share."""
     plan = SupervisorAgent().route(
@@ -209,12 +245,20 @@ def resolve_turn(conversation: Conversation) -> TurnResolution:
         session_state=conversation.session_state,
         messages=conversation.messages,
         callbacks=conversation.callbacks,
+        user_id=conversation.user_id,
+        conversation_id=conversation.conversation_id,
     )
     return assemble_turn(conversation, plan)
 
 
 def supervisor_milestone(turn: Optional[TurnResolution]) -> StatusLine:
-    """SSE status line for a resolved research turn; conversational turns show none."""
+    """SSE status line for a report to run or a saved report to answer from; other turns show none."""
+    if turn is not None and turn.saved_report is not None:
+        record = turn.saved_report
+        return (
+            f"Found the {record.ticker} FY{record.fiscal_year} report of {record.report_date:%Y-%m-%d}",
+            {"ticker": record.ticker, "fiscal_year": record.fiscal_year},
+        )
     if turn is None or turn.run_context is None:
         return None, None
     plan = turn.plan

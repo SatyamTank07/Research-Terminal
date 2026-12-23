@@ -1,0 +1,138 @@
+{
+ "events": [
+  {
+   "message": "Analyzing research inquiry & context...",
+   "node": "supervisor",
+   "type": "status"
+  },
+  {
+   "details": {
+    "fiscal_year": 2025,
+    "ticker": "AAPL"
+   },
+   "message": "Found the AAPL FY2025 report of 2026-10-28",
+   "node": "supervisor",
+   "type": "status"
+  },
+  {
+   "message": "Answered from the saved report",
+   "node": "report_answerer",
+   "type": "status"
+  },
+  {
+   "response": "Revenue was $416.2B[[1]](#cite-1) against $391.0B[[1]](#cite-1), a change of 6.4%. The operating margin was 32.0%[[1]](#cite-1).\n\nNot in the report: unit sales.\n\nOne statement could not be checked against the report and was left out.\n\n_From the Apple Inc. FY2025 report of 28 October 2026._",
+   "sources": [
+    {
+     "chunks": [
+      {
+       "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
+       "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+       "chunk_index": 107,
+       "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
+       "fiscal_year": 2025,
+       "item": "Item 8",
+       "ticker": "AAPL"
+      }
+     ],
+     "derived_from": "Computed from the audited income statement",
+     "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
+     "fiscal_year": 2025,
+     "kind": "derived",
+     "label": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
+     "n": 1,
+     "provider": null,
+     "quote": null,
+     "ticker": "AAPL"
+    }
+   ],
+   "type": "result",
+   "updated_session_state": {
+    "active_company": "Apple Inc.",
+    "active_fiscal_year": 2025,
+    "active_ticker": "AAPL",
+    "available_fiscal_years": [
+     2026,
+     2025,
+     2024
+    ],
+    "last_query_type": "financial_audit_only"
+   }
+  }
+ ],
+ "outputs": {
+  "business_moat": null,
+  "conversational_response": "Revenue was $416.2B[[1]](#cite-1) against $391.0B[[1]](#cite-1), a change of 6.4%. The operating margin was 32.0%[[1]](#cite-1).\n\nNot in the report: unit sales.\n\nOne statement could not be checked against the report and was left out.\n\n_From the Apple Inc. FY2025 report of 28 October 2026._",
+  "dcf_valuation": null,
+  "error_message": null,
+  "final_report": null,
+  "financial_audit": null,
+  "forecast": null,
+  "pipeline_notes": [],
+  "risk_audit": null,
+  "routing_plan": {
+   "available_fiscal_years": [
+    2026,
+    2025,
+    2024
+   ],
+   "company_name": "Apple Inc.",
+   "conversational_response": null,
+   "document_id": null,
+   "fiscal_year": 2025,
+   "parameter_notes": [],
+   "query_type": "conversational",
+   "routing_provenance": "llm_inferred",
+   "ticker": "AAPL",
+   "updated_session_state": {
+    "active_company": "Apple Inc.",
+    "active_fiscal_year": 2025,
+    "active_ticker": "AAPL",
+    "available_fiscal_years": [
+     2026,
+     2025,
+     2024
+    ],
+    "last_query_type": "financial_audit_only"
+   },
+   "valuation_overrides": {},
+   "year_requested": null,
+   "year_substituted": false
+  },
+  "sources": [
+   {
+    "chunks": [
+     {
+      "breadcrumb": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
+      "chunk_id": "95c3af90-dbfb-475f-be21-730e5d2a97c7",
+      "chunk_index": 107,
+      "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
+      "fiscal_year": 2025,
+      "item": "Item 8",
+      "ticker": "AAPL"
+     }
+    ],
+    "derived_from": "Computed from the audited income statement",
+    "document_id": "519a9af4-9ccf-4aa8-95b6-15b91ef41852",
+    "fiscal_year": 2025,
+    "kind": "derived",
+    "label": "Apple Inc. (AAPL) > 10-K FY2025 > PART II > Item 8: Financial Statements and Supplementary Data",
+    "n": 1,
+    "provider": null,
+    "quote": null,
+    "ticker": "AAPL"
+   }
+  ],
+  "updated_session_state": {
+   "active_company": "Apple Inc.",
+   "active_fiscal_year": 2025,
+   "active_ticker": "AAPL",
+   "available_fiscal_years": [
+    2026,
+    2025,
+    2024
+   ],
+   "last_query_type": "financial_audit_only"
+  }
+ },
+ "scenario": "question_from_saved_audit"
+}

@@ -17,7 +17,7 @@ class ResearchRunState(TypedDict, total=False):
     run: Any  # the Supervisor's TurnResolution: route, RunContext, session update
     outputs: Annotated[Dict[str, Any], merge_outputs]
     notes: Annotated[List[RunNote], operator.add]
-    final: Any  # Final10KResearchReport, or the conversational reply
+    final: Any  # Final10KResearchReport, a ReportAnswer from a saved report, or the written reply
 
 
 @dataclass(frozen=True)

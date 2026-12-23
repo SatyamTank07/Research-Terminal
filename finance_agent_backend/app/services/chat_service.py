@@ -153,6 +153,8 @@ def process_chat(request: ChatRequest, user: User, db: Session) -> ChatResponse:
                 history_payload,
                 session_state=conversation.session_state,
                 callbacks=callbacks,
+                user_id=user.id,
+                conversation_id=conversation.id,
             )
 
             assistant_msg = _finalize_assistant_turn(
@@ -225,6 +227,8 @@ async def stream_chat_service(
                 messages=history_payload,
                 session_state=conversation.session_state,
                 callbacks=callbacks,
+                user_id=user.id,
+                conversation_id=conversation.id,
             ):
                 event_type = event.get("type")
                 if event_type == "result":

@@ -121,7 +121,7 @@ from app.agents.pipeline.node import supervisor_node
 
 def _turn(run_context, notes=(), reply=None):
     return SimpleNamespace(run_context=run_context, parameter_notes=notes, conversational_response=reply,
-                           route=run_context.route if run_context else "conversational")
+                           route=run_context.route if run_context else "conversational", saved_report=None)
 
 
 class TestSupervisorNode(unittest.TestCase):

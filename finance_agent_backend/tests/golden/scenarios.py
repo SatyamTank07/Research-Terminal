@@ -32,9 +32,15 @@ class Scenario:
     query: str
     extraction: Dict[str, Any]
     session_state: Optional[Dict[str, Any]] = None
+    saved_run: Optional[str] = None  # the scenario whose finished run this chat already holds
 
     def structured_responses(self) -> Dict[str, Dict[str, Any]]:
         return {"SupervisorExtraction": self.extraction, "ResearchSynthesisPayload": SYNTHESIS_PROSE}
+
+
+def _question(report_type: str, ticker: str) -> Dict[str, Any]:
+    return {"kind": "company_question", "report_type": report_type, "extracted_ticker": ticker, "extracted_year": None,
+            "routing_reasoning": "golden scenario"}
 
 
 def _research(report_type: str, ticker: Optional[str], year: Optional[int]) -> Dict[str, Any]:
@@ -79,6 +85,11 @@ SCENARIOS: Dict[str, Scenario] = {
                  _research("risk_factors_only", "TSLA", 2025)),
         Scenario("followup_dcf_aapl_session", "Now run the DCF again with a beta of 1.4",
                  _research("dcf_valuation_only", None, None), session_state=_AAPL_SESSION),
+        Scenario("question_from_saved_audit", "How did Apple's revenue and operating margin move?",
+                 _question("financial_audit_only", "AAPL"), saved_run="audit_aapl_2025"),
+        Scenario("question_not_in_saved_risk_report", "How did Tesla's lawsuits end?",
+                 _question("risk_factors_only", "TSLA"), saved_run="risk_tsla_2025"),
+        Scenario("question_without_saved_run", "Does NVIDIA have a moat?", _question("business_moat_only", "NVDA")),
         Scenario("chat_what_is_dcf", "What is a discounted cash flow valuation?", {
             "kind": "general_question",
             "extracted_ticker": None,

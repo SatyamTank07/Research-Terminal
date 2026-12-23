@@ -3,9 +3,10 @@
 from dataclasses import dataclass
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.agents.pipeline.contract import RunContext
+from app.agents.specialized.report_answerer import ReportRecord
 from app.agents.specialized.supervisor.modules.query_intent import QueryType
 
 __all__ = ["QueryType", "RoutingPlan", "TurnResolution"]
@@ -13,6 +14,8 @@ __all__ = ["QueryType", "RoutingPlan", "TurnResolution"]
 
 class RoutingPlan(BaseModel):
     """The resolved route, filing and valuation parameters for one chat turn."""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
 
     ticker: str = Field(..., description="Stock ticker symbol (e.g. AAPL)")
     company_name: Optional[str] = Field(None, description="Company corporate name")
@@ -46,6 +49,9 @@ class RoutingPlan(BaseModel):
     parameter_notes: List[str] = Field(
         default_factory=list, description="Why a user-specified parameter was ignored, or where a value was carried from"
     )
+    saved_report: Optional[ReportRecord] = Field(
+        default=None, exclude=True, description="The saved report a question about the company is answered from"
+    )
     updated_session_state: Optional[Dict[str, Any]] = Field(
         default=None, description="Updated active session state to persist to PostgreSQL conversation record"
     )
@@ -53,7 +59,8 @@ class RoutingPlan(BaseModel):
 
 @dataclass(frozen=True)
 class TurnResolution:
-    """What the Supervisor hands the pipeline for one chat turn."""
+    """What the Supervisor hands the pipeline for one chat turn: a report to run (`run_context`), a saved report to
+    answer from (`saved_report`), or a reply that is already written."""
 
     route: str
     plan: RoutingPlan
@@ -61,3 +68,4 @@ class TurnResolution:
     conversational_response: Optional[str]
     session_update: Optional[Dict[str, Any]]
     parameter_notes: Tuple[str, ...]
+    saved_report: Optional[ReportRecord] = None

@@ -28,6 +28,7 @@ class DraftAnswer:
     status: AnswerStatus
     template: str = ""
     missing: str = ""
+    dropped: int = 0  # sentences removed because they could not be checked
     unsupported: bool = False  # the model did answer, but nothing it wrote could be checked
 
 
@@ -65,7 +66,7 @@ def write_answer(
         logger.warning(f"Answer for {record.ticker}: removed {result.dropped} sentence(s) that could not be checked.")
     if not has_support(result.template, context.facts, context.quote_texts):
         return DraftAnswer("not_in_report", missing=missing, unsupported=not missing)
-    return DraftAnswer("answered", template=result.template, missing=missing)
+    return DraftAnswer("answered", template=result.template, missing=missing, dropped=result.dropped)
 
 
 def _short_phrase(value: Any) -> str:
