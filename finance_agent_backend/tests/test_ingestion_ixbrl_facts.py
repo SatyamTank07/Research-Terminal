@@ -2,7 +2,9 @@
 
 import unittest
 
-from app.services.ingestion.ixbrl_facts import body_facts, parsed_body, read_filing_facts
+from app.services.ingestion.ixbrl_facts import (
+    LineName, body_facts, line_names, parsed_body, read_filing_facts,
+)
 
 HEADER = """<ix:header><ix:hidden>
 <ix:nonFraction name="us-gaap:CommonStockSharesOutstanding" contextRef="i1" unitRef="shares" decimals="-3" scale="3"
@@ -119,6 +121,42 @@ class BodyTreeTests(unittest.TestCase):
         tables = soup.find_all("table")
         fact = _by_concept(body_facts(soup), "us-gaap:Revenues")[0]
         self.assertIn("Total net sales", tables[fact.table_index].get_text())
+
+
+
+class LineNameTests(unittest.TestCase):
+    """The balance-sheet line a filing names for an amount, in tagged text it does not print."""
+
+    TAG = ('<ix:nonNumeric contextRef="{context}" name="us-gaap:{amount}StatementOfFinancialPositionExtensible{kind}" '
+           'id="x">{urls}</ix:nonNumeric>')
+
+    def named(self, *tags):
+        return line_names(HTML.replace("</ix:hidden>", "".join(self.TAG.format(**t) for t in tags) + "</ix:hidden>"))
+
+    def test_the_amount_its_context_and_the_line_without_its_prefix(self):
+        (current, rest) = self.named(
+            dict(context="i1", amount="FinanceLeaseLiabilityCurrent", kind="List",
+                 urls="http://fasb.org/us-gaap/2025#ShortTermBorrowings"),
+            dict(context="i1", amount="FinanceLeaseLiabilityNoncurrent", kind="Enumeration",
+                 urls="http://www.exco.com/20251231#DebtAndLeases"))
+        self.assertEqual(current, LineName("us-gaap:FinanceLeaseLiabilityCurrent", "i1", ("ShortTermBorrowings",)))
+        self.assertEqual((rest.concept, rest.lines), ("us-gaap:FinanceLeaseLiabilityNoncurrent", ("DebtAndLeases",)))
+
+    def test_several_lines_are_kept_once_each(self):
+        url = "http://fasb.org/us-gaap/2025#"
+        (name,) = self.named(dict(context="i1", amount="FinanceLeaseLiability", kind="List",
+                                  urls=f"{url}DebtCurrent {url}LongTermDebt {url}DebtCurrent"))
+        self.assertEqual(name.lines, ("DebtCurrent", "LongTermDebt"))
+
+    def test_a_filing_without_the_tag_or_with_an_empty_one_names_none(self):
+        self.assertEqual(line_names(HTML), [])
+        self.assertEqual(self.named(dict(context="i1", amount="FinanceLeaseLiability", kind="List", urls="")), [])
+
+    def test_the_filing_reader_returns_them_and_the_facts_do_not_change(self):
+        tag = self.TAG.format(context="i1", amount="FinanceLeaseLiability", kind="List", urls="http://x/y#DebtCurrent")
+        filing = read_filing_facts(HTML.replace("</ix:hidden>", tag + "</ix:hidden>"))
+        self.assertEqual([n.lines for n in filing.line_names], [("DebtCurrent",)])
+        self.assertEqual(filing.facts, read_filing_facts(HTML).facts)
 
 
 if __name__ == "__main__":

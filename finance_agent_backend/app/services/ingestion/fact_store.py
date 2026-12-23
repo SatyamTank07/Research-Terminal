@@ -3,12 +3,14 @@
 A table chunk lists the positions of its HTML table(s) in the parsed filing (`table_indices` in its metadata); a fact
 carries the position of the table it sits in. A fact outside any table (in the text, or hidden) has no chunk; so does a
 fact in a table the chunker did not keep (a page-furniture or heading table).
+
+The balance-sheet lines a filing names for its amounts are saved apart, as `filing_line_names` rows.
 """
 
 from typing import Dict, Iterable, List, Optional, Tuple
 
-from app.models import FilingFact
-from app.services.ingestion.ixbrl_facts import FilingFacts
+from app.models import FilingFact, FilingLineName
+from app.services.ingestion.ixbrl_facts import Context, FilingFacts, LineName
 
 
 def chunk_ids_by_table(chunks: Iterable[Tuple[str, Optional[dict]]]) -> Dict[int, str]:
@@ -48,3 +50,17 @@ def fact_rows(document_id: str, filing: FilingFacts, by_table: Dict[int, str]) -
             row_label=fact.row_label,
         ))
     return rows
+
+
+def line_name_rows(document_id: str, names: Iterable[LineName], contexts: Dict[str, Context]) -> List[FilingLineName]:
+    """One row per named line, with its context's period and dimensions; a name whose context is unknown is left out."""
+    rows = {}
+    for name in names:
+        context = contexts.get(name.context_id)
+        if context is None or context.end is None:
+            continue
+        for line in name.lines:
+            key = (name.concept, context.end, tuple(sorted(context.dimensions.items())), line)
+            rows.setdefault(key, FilingLineName(document_id=document_id, concept=name.concept, period_end=context.end,
+                                                dimensions=dict(context.dimensions), line=line))
+    return list(rows.values())

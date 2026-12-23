@@ -2,7 +2,7 @@
 
 import unittest
 
-from app.services.statement_tree import StatementChunk, TreeArc, TreeFact, build_tree, read_footnotes
+from app.services.statement_tree import StatementChunk, TreeArc, TreeFact, build_tree, read_footnotes, read_named_lines
 
 PERIOD_END = "2031-12-31"
 YEAR = ("2031-01-01", "2031-12-31")
@@ -180,6 +180,15 @@ class FootnoteTests(unittest.TestCase):
         self.assertEqual(read_footnotes(chunks), {
             "table": {"1": "Included in cost of sales.", "2": "Included in interest expense."},
             "text": {"a": "Net of amortization."}})
+
+
+class NamedLinesTests(unittest.TestCase):
+    def test_lines_by_amount_and_year_without_the_ones_of_a_part_of_the_company(self):
+        rows = [("us-gaap:Lease", "2031-12-31", {}, "Other"), ("us-gaap:Lease", "2031-12-31", {}, "Debt"),
+                ("us-gaap:Lease", "2030-12-31", {}, "Debt"), ("us-gaap:Lease", "2030-12-31", {"axis": "part"}, "Other"),
+                ("us-gaap:Rent", "2031-12-31", {"axis": "part"}, "Other")]
+        self.assertEqual(read_named_lines(rows), {("Lease", "2031-12-31"): ("Debt", "Other"),
+                                                  ("Lease", "2030-12-31"): ("Debt",)})
 
 
 if __name__ == "__main__":

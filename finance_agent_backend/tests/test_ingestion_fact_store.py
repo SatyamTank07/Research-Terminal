@@ -4,10 +4,14 @@ import os
 import shutil
 import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import MagicMock
 
+from app.models import FilingLineName
+from app.services.ingestion.backfill_line_names import backfill_document
 from app.services.ingestion.chunker import SECChunker
-from app.services.ingestion.fact_store import chunk_ids_by_table, fact_rows
-from app.services.ingestion.ixbrl_facts import Context, Fact, FilingFacts
+from app.services.ingestion.fact_store import chunk_ids_by_table, fact_rows, line_name_rows
+from app.services.ingestion.ixbrl_facts import Context, Fact, FilingFacts, LineName
 from app.services.ingestion.sec_parser import SECParser
 from tests.test_ingestion_statement_tags import (BALANCE, CASH_FINANCING, CASH_OPERATING_INVESTING, HEADER, NOTE,
                                                  PAGE_FOOTER)
@@ -85,6 +89,50 @@ class FactRowsTests(unittest.TestCase):
     def test_chunks_without_table_positions_are_skipped(self):
         self.assertEqual(chunk_ids_by_table([("a", {"table_indices": [0, 1]}), ("b", None), ("c", {})]),
                          {0: "a", 1: "a"})
+
+
+
+class LineNameRowsTests(unittest.TestCase):
+    CONTEXTS = {"now": Context("now", None, "2031-12-31"), "before": Context("before", None, "2030-12-31"),
+                "part": Context("part", None, "2031-12-31", {"axis": "member"})}
+
+    def rows(self, *names):
+        return [(r.document_id, r.concept, r.period_end, r.dimensions, r.line)
+                for r in line_name_rows("doc", [LineName(*n) for n in names], self.CONTEXTS)]
+
+    def test_one_row_per_year_and_line(self):
+        self.assertEqual(self.rows(("a:Lease", "now", ("Debt", "Other")), ("a:Lease", "before", ("Debt",))),
+                         [("doc", "a:Lease", "2031-12-31", {}, "Debt"), ("doc", "a:Lease", "2031-12-31", {}, "Other"),
+                          ("doc", "a:Lease", "2030-12-31", {}, "Debt")])
+
+    def test_a_repeat_is_kept_once_a_dimension_is_kept_and_an_unknown_context_is_left_out(self):
+        self.assertEqual(self.rows(("a:Lease", "now", ("Debt",)), ("a:Lease", "now", ("Debt",)),
+                                   ("a:Lease", "part", ("Debt",)), ("a:Lease", "gone", ("Debt",))),
+                         [("doc", "a:Lease", "2031-12-31", {}, "Debt"),
+                          ("doc", "a:Lease", "2031-12-31", {"axis": "member"}, "Debt")])
+
+    def test_ingestion_reads_them_from_the_filing(self):
+        self.assertEqual(parse(BALANCE)[0].line_names, [])
+
+
+class BackfillLineNamesTests(unittest.TestCase):
+    """The command replaces a document's rows, so a second run leaves the same ones."""
+
+    HTML = ('<html><body><ix:header><xbrli:context id="now"><xbrli:period><xbrli:instant>2031-12-31</xbrli:instant>'
+            '</xbrli:period></xbrli:context><ix:hidden><ix:nonNumeric contextRef="now" name="us-gaap:FinanceLeaseLiability'
+            'StatementOfFinancialPositionExtensibleList">http://x/y#DebtCurrent</ix:nonNumeric></ix:hidden></ix:header>'
+            '</body></html>')
+
+    def test_the_documents_rows_are_replaced_and_nothing_else_is_touched(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "exco.htm"
+            path.write_text(self.HTML, encoding="utf-8")
+            db = MagicMock()
+            for _ in range(2):
+                self.assertEqual(backfill_document(db, MagicMock(id="doc"), path), 1)
+        self.assertEqual([call.args[0] for call in db.query.call_args_list], [FilingLineName] * 2)
+        self.assertEqual(db.query().filter().delete.call_count, 2)
+        self.assertEqual([[row.line for row in call.args[0]] for call in db.add_all.call_args_list], [["DebtCurrent"]] * 2)
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ from bs4 import BeautifulSoup, NavigableString, Tag, XMLParsedAsHTMLWarning
 
 from app.services.ingestion import item_pages
 from app.services.ingestion.item_pages import first_use_only, page_number
-from app.services.ingestion.ixbrl_facts import FilingFacts, body_facts, header_facts
+from app.services.ingestion.ixbrl_facts import FilingFacts, body_facts, header_facts, line_names
 from app.services.ingestion.statement_tags import StatementTag, is_complete, marker_count, statement_tag, table_concepts
 from app.services.ingestion.table_grid import compact_grid
 
@@ -472,7 +472,7 @@ class SECParser:
 
         # Every tagged number, read from this same tree so each fact's table position matches the table events'
         contexts, units, hidden = header_facts(html_content)
-        metadata.facts = FilingFacts(contexts, units, hidden + body_facts(soup))
+        metadata.facts = FilingFacts(contexts, units, hidden + body_facts(soup), line_names(html_content))
         self._table_positions = {id(table): index for index, table in enumerate(soup.find_all("table"))}
 
         body = soup.find("body") or soup

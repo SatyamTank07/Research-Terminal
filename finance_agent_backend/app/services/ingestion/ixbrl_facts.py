@@ -10,6 +10,9 @@ company may tag net sales and total revenues with two concepts, or a note figure
 table and the row say which printed line it is.
 
 A number whose format this reader does not know is kept with no value and counted, never guessed.
+
+A filing also names, in tagged text it does not print, the balance-sheet line that holds an amount a note gives (the
+finance leases due within a year sit in "short-term debt"): `line_names`.
 """
 
 import re
@@ -29,6 +32,10 @@ _SCALES = {"thousand": 10 ** 3, "million": 10 ** 6, "billion": 10 ** 9}
 _DOT_DECIMAL = {"", "num-dot-decimal", "numdotdecimal", "num-dot-decimal-apos", "numcommadot", "numspacedot"}
 _COMMA_DECIMAL = {"num-comma-decimal", "numcommadecimal", "numdotcomma", "numspacecomma"}
 _ZERO_FORMATS = {"fixed-zero", "fixedzero", "zerodash", "numzerodash"}
+# "FinanceLeaseLiabilityCurrent" + this suffix: the balance-sheet line(s) that amount is in, as concept URLs
+_LINE_NAME = re.compile(r'<ix:nonNumeric\b[^>]*\bname="[^"]+StatementOfFinancialPositionExtensible(?:List|Enumeration)"'
+                        r'.*?</ix:nonNumeric>', re.DOTALL | re.IGNORECASE)
+_LINE_NAME_SUFFIX = re.compile(r"StatementOfFinancialPositionExtensible(?:List|Enumeration)$")
 _WORD_FORMATS = {"numwordsen", "num-words-en"}
 
 
@@ -59,11 +66,19 @@ class Fact:
     unreadable: bool = False  # a format this reader does not know: no value
 
 
+@dataclass(frozen=True)
+class LineName:
+    concept: str  # the amount's concept, e.g. us-gaap:FinanceLeaseLiabilityCurrent
+    context_id: str
+    lines: Tuple[str, ...]  # the balance-sheet lines that hold it, concept names without their prefix
+
+
 @dataclass
 class FilingFacts:
     contexts: Dict[str, Context]
     units: Dict[str, str]  # unit id -> measure, "iso4217:USD" or "iso4217:USD/xbrli:shares"
     facts: List[Fact]
+    line_names: List[LineName] = field(default_factory=list)
 
     @property
     def unreadable(self) -> List[Fact]:
@@ -212,6 +227,17 @@ def body_facts(soup: Tag) -> List[Fact]:
     return facts
 
 
+def line_names(html: str) -> List[LineName]:
+    """Every balance-sheet line name the filing tags for an amount."""
+    found = []
+    for block in _LINE_NAME.findall(html):
+        tag = BeautifulSoup(block, "html.parser").find()
+        lines = tuple(dict.fromkeys(url.rsplit("#", 1)[1] for url in tag.get_text(" ").split() if "#" in url))
+        if lines:
+            found.append(LineName(_LINE_NAME_SUFFIX.sub("", _attr(tag, "name")), _attr(tag, "contextref"), lines))
+    return found
+
+
 def parsed_body(html: str, parser: str = "lxml") -> BeautifulSoup:
     """The tree the ingestion parser reads: the filing with its `ix:header` removed."""
     with warnings.catch_warnings():
@@ -222,4 +248,4 @@ def parsed_body(html: str, parser: str = "lxml") -> BeautifulSoup:
 def read_filing_facts(html: str, parser: str = "lxml") -> FilingFacts:
     """Every tagged number of the filing: the header's hidden facts, then the printed ones in reading order."""
     contexts, units, hidden = header_facts(html)
-    return FilingFacts(contexts, units, hidden + body_facts(parsed_body(html, parser)))
+    return FilingFacts(contexts, units, hidden + body_facts(parsed_body(html, parser)), line_names(html))
