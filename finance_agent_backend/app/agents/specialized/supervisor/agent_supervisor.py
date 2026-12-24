@@ -1,12 +1,13 @@
 """Supervisor: turns a chat message into a route and the facts every agent of the run shares.
 
 `SupervisorAgent.route` is the checklist: one judge call (`_extract_with_llm`) that only labels the message, then the
-modules in `MODULES` order, with the catalog read from `context.py` and the plan built by `assemble.py`. A general
-finance question is answered by its own call (`write.py`), always with a label; every other direct reply is fixed text.
+modules in `MODULES` order, with the catalog read from `context.py` and the plan built by `assemble.py`. Two kinds of
+message get one more call: one that sets a valuation input (`_read_changes`), and a general finance question
+(`write.py`), whose answer always carries a label. Every other direct reply is fixed text.
 """
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
@@ -51,11 +52,24 @@ from app.agents.specialized.supervisor.modules.query_intent import (
     verify_query_intent,
 )
 from app.agents.specialized.supervisor.modules.saved_report import holds_year, rank_saved_runs
-from app.agents.specialized.supervisor.modules.session_continuity import PENDING_REPORT, SessionFiling, remember_turn
+from app.agents.specialized.supervisor.modules.session_continuity import (
+    PENDING_REPORT,
+    PendingInput,
+    SessionFiling,
+    pending_input_of,
+    remember_turn,
+)
 from app.agents.specialized.supervisor.modules.valuation_parameters import (
+    OVERRIDE_FIELDS,
     SESSION_KEY,
-    ValuationOverrides,
-    parse_valuation_overrides,
+    InputChange,
+    InputChanges,
+    InputReading,
+    bare_answer,
+    input_question,
+    is_short_reply,
+    may_change_an_input,
+    read_input_changes,
     resolve_valuation_parameters,
 )
 from app.agents.specialized.supervisor.state_supervisor import RoutingPlan, TurnResolution
@@ -65,6 +79,7 @@ from app.services.ai_gateway import DEFAULT_CHAT_MODEL, chat_model
 logger = logging.getLogger("finance_agent.agents.supervisor")
 
 GENERAL_MAX_TOKENS = 500
+MAX_EARLIER_CHARS = 400
 
 
 class SupervisorAgent:
@@ -117,6 +132,28 @@ class SupervisorAgent:
     def _run_general_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
         return complete_once(self.model_name, prompt, max_tokens=GENERAL_MAX_TOKENS, callbacks=callbacks)
 
+    def _run_inputs_llm(self, prompt: str, callbacks: Optional[List[Any]] = None) -> InputChanges:
+        """A call of its own: the same fields on the routing call made it route worse."""
+        config = {"callbacks": callbacks} if callbacks else {}
+        return self._get_llm().with_structured_output(InputChanges).invoke([HumanMessage(content=prompt)], config=config)
+
+    def _read_changes(
+        self, message: str, messages: Optional[List[Dict[str, str]]], session: Dict[str, Any], asked: Sequence[str],
+        callbacks: Optional[List[Any]],
+    ) -> Optional[List[InputChange]]:
+        """The valuation inputs the message changes; None when the call fails, and then the user is asked."""
+        earlier = [m.get("content") or "" for m in (messages or [])[:-1] if m.get("role") == "user"]
+        prompt = render_prompt(
+            "supervisor", "read_inputs.j2", message=message, asked=asked,
+            already_set=[name for name in OVERRIDE_FIELDS if (session.get(SESSION_KEY) or {}).get(name) is not None],
+            earlier_message=earlier[-1][:MAX_EARLIER_CHARS] if earlier else None,
+        )
+        try:
+            return self._run_inputs_llm(prompt, callbacks).changes
+        except Exception as e:
+            logger.warning(f"Reading the valuation inputs failed: {e!r}")
+            return None
+
     def route(
         self,
         user_query: str,
@@ -129,10 +166,8 @@ class SupervisorAgent:
         conversation_id: Optional[str] = None,
     ) -> RoutingPlan:
         """The Supervisor's checklist: intent -> company -> filing -> saved report (a question only) -> valuation
-        parameters -> session -> plan."""
+        parameters (an unreadable one is asked for) -> session -> plan."""
         session = active_session(session_state)
-        overrides = parse_valuation_overrides(user_query)
-
         extraction: Optional[SupervisorExtraction] = None
         try:
             extraction = self._extract_with_llm(
@@ -146,25 +181,43 @@ class SupervisorAgent:
         extracted_ticker = extraction.extracted_ticker if extraction else None
         intent = verify_query_intent(extraction, message_names_company(user_query, extracted_ticker, session))
         intent = resume_pending_request(intent, user_query, session.get(PENDING_REPORT))
-        if not intent.sets_inputs:
-            overrides = ValuationOverrides()  # "why is the WACC 9%?" asks about a value; it does not set one
+        if intent.kind == "unclear":  # nothing changes, so what we asked before still stands
+            return _reply_in_chat(session, InputReading(), UNCLEAR_REPLY, intent.provenance,
+                                  pending_report=session.get(PENDING_REPORT), pending_input=pending_input_of(session))
+        asked = pending_input_of(session)
+        if asked and extracted_ticker != asked.ticker and message_names_company(user_query, extracted_ticker, session):
+            asked = None  # about another company, so not an answer to our question
+        answering = asked is not None and is_short_reply(user_query)
+        changes = bare_answer(asked.inputs, user_query) if asked else []
+        # "Why is the WACC 9%?" asks about a value; it does not set one.
+        if not changes and (extraction.sets_valuation_input or answering
+                            or (intent.kind == "new_analysis" and may_change_an_input(user_query))):
+            changes = self._read_changes(user_query, messages, session, asked.inputs if asked else (), callbacks)
+        if answering and changes:
+            intent = QueryIntent("new_analysis", asked.report, "deterministic_rule", sets_inputs=True)
+            ticker = ticker or asked.ticker
+            fiscal_year = fiscal_year or extract_fiscal_year(user_query) or asked.year
+        inputs = InputReading()
+        if intent.sets_inputs:
+            sets_input = extraction.sets_valuation_input or changes is None
+            inputs = read_input_changes(changes or (), user_query, sets_input, session.get(SESSION_KEY))
 
-        if intent.kind == "unclear":
-            return _reply_in_chat(session, overrides, UNCLEAR_REPLY, intent.provenance)
         if intent.kind == "greeting_or_help":
-            return _reply_in_chat(session, overrides, f"{HELP_REPLY} {describe_catalog()}", intent.provenance)
+            return _reply_in_chat(session, inputs, f"{HELP_REPLY} {describe_catalog()}", intent.provenance)
         if extraction.compares_companies:
-            return _reply_in_chat(session, overrides, COMPARISON_REPLY, intent.provenance)
+            return _reply_in_chat(session, inputs, COMPARISON_REPLY, intent.provenance)
         if intent.kind == "general_question":
             answer = write_general_answer(
                 user_query, messages, complete=lambda prompt: self._run_general_llm(prompt, callbacks),
             )
-            return _reply_in_chat(session, overrides, answer, intent.provenance)
+            return _reply_in_chat(session, inputs, answer, intent.provenance)
 
         session_ticker = (session.get("active_ticker") or "").upper() or None
         company = resolve_company(ticker, extracted_ticker, session_ticker)
         if company is None:
-            return _reply_in_chat(session, overrides, CLARIFY_ENTITY_MESSAGE, "deterministic_rule",
+            if resolve_valuation_parameters(inputs, session.get(SESSION_KEY), None).unread:
+                return _ask_for_input(session, inputs, intent, None, extraction.extracted_year)
+            return _reply_in_chat(session, inputs, CLARIFY_ENTITY_MESSAGE, "deterministic_rule",
                                   pending_report=intent.report_type if intent.kind == "new_analysis" else None)
 
         requested = resolve_requested_year(
@@ -173,9 +226,9 @@ class SupervisorAgent:
         try:
             available_years = load_filing_catalog(company.ticker)
         except FilingCatalogError as err:
-            return _reply_in_chat(session, overrides, explain_missing_filing(str(err)), "deterministic_rule")
+            return _reply_in_chat(session, inputs, explain_missing_filing(str(err)), "deterministic_rule")
         if intent.report_type is None:
-            return _reply_in_chat(session, overrides, NOT_COVERED_REPLY, intent.provenance)
+            return _reply_in_chat(session, inputs, NOT_COVERED_REPLY, intent.provenance)
         if intent.kind == "company_question":
             year = requested.year or extract_fiscal_year(user_query)
             ranked = rank_saved_runs(
@@ -186,10 +239,12 @@ class SupervisorAgent:
             if record is not None:
                 return _answer_from(record, session, intent, available_years)
 
+        parameters = resolve_valuation_parameters(inputs, session.get(SESSION_KEY), company.ticker)
+        if parameters.unread:
+            return _ask_for_input(session, inputs, intent, company.ticker, requested.year or extract_fiscal_year(user_query))
+
         choice = choose_filing_year(company.ticker, requested.year, user_query, available_years)
         filing = load_filing(company.ticker, choice.fiscal_year)
-
-        parameters = resolve_valuation_parameters(overrides, session.get(SESSION_KEY), filing.ticker)
         remembered = remember_turn(
             session,
             parameters.overrides,
@@ -206,29 +261,39 @@ class SupervisorAgent:
         )
         return assemble_research_plan(
             intent=intent, filing=filing, choice=choice, available_years=available_years,
-            parse_notes=overrides.notes, filing_note=requested.note, parameters=parameters, session=remembered,
+            filing_note=requested.note, parameters=parameters, session=remembered,
         )
 
 
 def _reply_in_chat(
-    session: Dict[str, Any], overrides: ValuationOverrides, reply: str, provenance: str,
-    pending_report: Optional[str] = None,
+    session: Dict[str, Any], inputs: InputReading, reply: str, provenance: str,
+    pending_report: Optional[str] = None, pending_input: Optional[PendingInput] = None, ticker: Optional[str] = None,
 ) -> RoutingPlan:
     """A direct reply keeps the research context; inputs the user set now are remembered for the next run.
 
-    Values stay bound to the active company, or unbound (attach to the next company named) when none is active.
+    Values stay bound to `ticker`, else to the active company, or unbound (attach to the next company named) when none
+    is active.
     """
-    parameters = resolve_valuation_parameters(overrides, session.get(SESSION_KEY), session.get("active_ticker"))
-    return assemble_conversational_plan(
-        remember_turn(session, parameters.overrides, pending_report=pending_report), reply, provenance, overrides.notes,
-    )
+    parameters = resolve_valuation_parameters(inputs, session.get(SESSION_KEY), ticker or session.get("active_ticker"))
+    remembered = remember_turn(
+        session, parameters.overrides, pending_report=pending_report, pending_input=pending_input)
+    return assemble_conversational_plan(remembered, reply, provenance, parameters.notes)
+
+
+def _ask_for_input(
+    session: Dict[str, Any], inputs: InputReading, intent: QueryIntent, ticker: Optional[str], year: Optional[int],
+) -> RoutingPlan:
+    """Runs nothing: a valuation on our own number would not answer the question the user asked."""
+    unread = resolve_valuation_parameters(inputs, session.get(SESSION_KEY), ticker).unread
+    return _reply_in_chat(session, inputs, input_question(unread), "deterministic_rule", ticker=ticker,
+                          pending_input=PendingInput(unread, intent.report_type, ticker, year))
 
 
 def _answer_from(
     record: ReportRecord, session: Dict[str, Any], intent: QueryIntent, available_years: List[int],
 ) -> RoutingPlan:
     """The company answered about becomes the active one, so the next "and its debt?" is about it."""
-    parameters = resolve_valuation_parameters(ValuationOverrides(), session.get(SESSION_KEY), record.ticker)
+    parameters = resolve_valuation_parameters(InputReading(), session.get(SESSION_KEY), record.ticker)
     remembered = remember_turn(
         session,
         parameters.overrides,

@@ -4,7 +4,7 @@ The Supervisor's routing and the Synthesizer's prose are the only LLM answers wi
 LLM call gets "{}", so agents take their deterministic paths (the code being moved).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Dict, Optional
 
 # In fact-slot form, as the model writes it. One sentence types a figure, so the screen must drop it; the
@@ -33,9 +33,12 @@ class Scenario:
     extraction: Dict[str, Any]
     session_state: Optional[Dict[str, Any]] = None
     saved_run: Optional[str] = None  # the scenario whose finished run this chat already holds
+    inputs: Dict[str, str] = field(default_factory=dict)  # the valuation inputs the message sets, each number as typed
 
     def structured_responses(self) -> Dict[str, Dict[str, Any]]:
-        return {"SupervisorExtraction": self.extraction, "ResearchSynthesisPayload": SYNTHESIS_PROSE}
+        changes = [{"input": name, "action": "set", "number": number} for name, number in self.inputs.items()]
+        return {"SupervisorExtraction": self.extraction, "InputChanges": {"changes": changes},
+                "ResearchSynthesisPayload": SYNTHESIS_PROSE}
 
 
 def _question(topic: str, ticker: str) -> Dict[str, Any]:
@@ -43,12 +46,13 @@ def _question(topic: str, ticker: str) -> Dict[str, Any]:
             "routing_reasoning": "golden scenario"}
 
 
-def _research(topic: str, ticker: Optional[str], year: Optional[int]) -> Dict[str, Any]:
+def _research(topic: str, ticker: Optional[str], year: Optional[int], sets_input: bool = False) -> Dict[str, Any]:
     return {
         "kind": "new_analysis",
         "topic": topic,
         "extracted_ticker": ticker,
         "extracted_year": year,
+        "sets_valuation_input": sets_input,
         "routing_reasoning": "golden scenario",
     }
 
@@ -76,7 +80,7 @@ SCENARIOS: Dict[str, Scenario] = {
         Scenario("full_tsla_2025", "Write a full 10-K research report on Tesla for FY2025",
                  _research("whole_company", "TSLA", 2025)),
         Scenario("dcf_aapl_2025_overrides", "Run a DCF on Apple with a WACC of 9% and terminal growth of 3%",
-                 _research("valuation", "AAPL", 2025)),
+                 _research("valuation", "AAPL", 2025, sets_input=True), inputs={"wacc": "9%", "terminal_growth": "3%"}),
         Scenario("audit_aapl_2025", "Audit Apple's FY2025 financial statements",
                  _research("financials", "AAPL", 2025)),
         Scenario("moat_nvda_2026", "What is NVIDIA's business model and economic moat?",
@@ -84,7 +88,8 @@ SCENARIOS: Dict[str, Scenario] = {
         Scenario("risk_tsla_2025", "What are Tesla's main risk factors?",
                  _research("risks", "TSLA", 2025)),
         Scenario("followup_dcf_aapl_session", "Now run the DCF again with a beta of 1.4",
-                 _research("valuation", None, None), session_state=_AAPL_SESSION),
+                 _research("valuation", None, None, sets_input=True), session_state=_AAPL_SESSION,
+                 inputs={"beta": "1.4"}),
         Scenario("question_from_saved_audit", "How did Apple's revenue and operating margin move?",
                  _question("financials", "AAPL"), saved_run="audit_aapl_2025"),
         Scenario("question_not_in_saved_risk_report", "How did Tesla's lawsuits end?",

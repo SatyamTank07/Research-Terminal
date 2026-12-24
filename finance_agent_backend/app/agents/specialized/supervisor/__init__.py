@@ -7,7 +7,6 @@ from app.agents.specialized.supervisor.modules.query_intent import SupervisorExt
 from app.agents.specialized.supervisor.modules.valuation_parameters import (
     DEFAULT_TERMINAL_GROWTH,
     SESSION_KEY,
-    parse_valuation_overrides,
 )
 from app.agents.specialized.supervisor.state_supervisor import (
     QueryType,
@@ -23,7 +22,6 @@ __all__ = [
     "SupervisorAgent",
     "SupervisorExtraction",
     "TurnResolution",
-    "parse_valuation_overrides",
     "resolve_turn",
     "supervisor_milestone",
 ]

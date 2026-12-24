@@ -1,7 +1,7 @@
 """Checks a case file without showing a message: only ids, field names and counts are printed.
 
 Free and offline. A case is refused when its expected answer cannot be reached even by a faultless routing call, when
-it repeats another case, or when it is copied from the router's prompt.
+it repeats another case, or when it is copied from one of the prompts.
 
 Usage (inside the backend container):
     docker exec finance_agent python -m evals.routing.check            # the sealed set
@@ -20,6 +20,7 @@ from app.agents.specialized.supervisor import SupervisorExtraction
 from app.agents.specialized.supervisor.modules.query_intent import TOPIC_REPORT
 from evals.routing.cases import (
     ASKS_COMPANY,
+    ASKS_INPUT,
     COMPARISON,
     GENERAL,
     HELP,
@@ -46,6 +47,8 @@ def perfect_labels(case: Case) -> SupervisorExtraction:
     kind, topic, year = "company_question", "whole_company", None
     if route in REPORTS:
         kind, topic, year = "new_analysis", topics[route], YEAR_NOT_HELD if case.asked_year_missing else case.year
+    elif route == ASKS_INPUT:
+        kind, topic = "new_analysis", "valuation"
     elif route == ASKS_COMPANY:
         kind = "new_analysis"
     elif route == NOT_COVERED:
@@ -54,12 +57,14 @@ def perfect_labels(case: Case) -> SupervisorExtraction:
         kind, topic = "general_question" if route == GENERAL else "greeting_or_help", "other"
     return SupervisorExtraction(
         kind=kind, topic=topic, extracted_ticker=case.company, extracted_year=year,
-        sets_valuation_input=kind == "new_analysis" and case.inputs is not None, compares_companies=route == COMPARISON)
+        sets_valuation_input=route == ASKS_INPUT, compares_companies=route == COMPARISON)
 
 
 def problems(cases: Sequence[Case], others: Sequence[Case] = ()) -> List[str]:
     """What is wrong with the cases, by id. Inputs are left out: whether the code reads them is what the eval measures."""
-    prompt = _words(render_prompt("supervisor", "prompt_supervisor.j2", active_session=CHATS["apple"].session))
+    prompt = " ".join(_words(text) for text in (
+        render_prompt("supervisor", "prompt_supervisor.j2", active_session=CHATS["apple"].session),
+        render_prompt("supervisor", "read_inputs.j2", message="")))
     found: List[str] = []
     seen = [(other.id, _words(other.text)) for other in others]
     for case in cases:
@@ -69,7 +74,7 @@ def problems(cases: Sequence[Case], others: Sequence[Case] = ()) -> List[str]:
         words = _words(case.text)
         if len(words.split()) >= MIN_WORDS_TO_COMPARE:
             if f" {words} " in f" {prompt} ":
-                found.append(f"{case.id}: copied from the router prompt")
+                found.append(f"{case.id}: copied from a prompt")
             found += [f"{case.id}: almost the same message as {other}" for other, text in seen
                       if SequenceMatcher(None, words, text).ratio() >= ALMOST_THE_SAME]
         seen.append((case.id, words))

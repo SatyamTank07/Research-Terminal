@@ -54,11 +54,22 @@ def _after_report(ticker: str, asked: str, report: str = "full_10k_report", **in
     return Chat(session, (asked, f"# {name} ({ticker}): FY{year} report\n\nThe report is ready."))
 
 
+def _asked_which_wacc(before: Chat) -> Chat:
+    waiting = {"inputs": ["wacc"], "report": "dcf_valuation_only", "ticker": before.session["active_ticker"],
+               "year": before.session["active_fiscal_year"]}
+    question = "What WACC should I use? Please give a number (between 3% and 25%). I have not run anything yet."
+    return Chat({**before.session, "pending_input": waiting}, (*before.earlier, "Use a higher WACC", question))
+
+
 CHATS: Mapping[str, Chat] = {
     "new": Chat(),
     "apple": _after_report("AAPL", "Analyze Apple for fiscal 2025"),
     "apple_9pct_wacc": _after_report(
         "AAPL", "Value Apple for fiscal 2025 with a 9% WACC", "dcf_valuation_only", wacc=0.09),
+    "apple_9pct_wacc_beta_1.4": _after_report(
+        "AAPL", "Value Apple for fiscal 2025 with a 9% WACC and a beta of 1.4", "dcf_valuation_only", wacc=0.09, beta=1.4),
+    # The user wanted a higher WACC and we asked which.
+    "apple_asked_which_wacc": _asked_which_wacc(_after_report("AAPL", "Analyze Apple for fiscal 2025")),
     "nvidia": _after_report("NVDA", "Analyze Nvidia"),
     "tesla": _after_report("TSLA", "Analyze Tesla"),
     # The user asked for a valuation at 8% and has not said of which company.

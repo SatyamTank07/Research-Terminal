@@ -1,7 +1,7 @@
 """Plays one case through the real `SupervisorAgent.route` on the fixed desk of `world.py`.
 
-Replaced: the database reads, today's date and the model calls. The routing reply is handed in, and a general answer is
-never written, because only the choice to write one is graded.
+Replaced: the database reads, today's date and the model calls. The routing reply and the reader of valuation inputs are
+handed in, and a general answer is never written, because only the choice to write one is graded.
 """
 
 from contextlib import ExitStack
@@ -21,10 +21,13 @@ from app.agents.specialized.supervisor.modules.query_intent import (
     HELP_REPLY,
     NOT_COVERED_REPLY,
 )
+from app.agents.specialized.supervisor.modules.session_continuity import pending_input_of
+from app.agents.specialized.supervisor.modules.valuation_parameters import InputChanges, input_question
 from app.agents.specialized.supervisor.write import GENERAL_LABEL
 from evals.chat.reports import golden_reports
 from evals.routing.cases import (
     ASKS_COMPANY,
+    ASKS_INPUT,
     COMPARISON,
     FROM_SAVED,
     GENERAL,
@@ -122,16 +125,25 @@ def _reports() -> Dict[str, ReportRecord]:
     return {record.ticker: record for record in golden_reports()}
 
 
-def play(case: Case, reply: Optional[SupervisorExtraction]) -> Outcome:
-    """The outcome of the case when the routing call returns `reply` (None = the call failed). Not thread-safe."""
+def reads_nothing(prompt: str) -> InputChanges:
+    return InputChanges()
+
+
+def play(
+    case: Case, reply: Optional[SupervisorExtraction], read: Callable[[str], InputChanges] = reads_nothing,
+) -> Outcome:
+    """The outcome of the case when the routing call returns `reply` (None = the call failed). `read` answers the prompt
+    that reads the valuation inputs, sent only when the Supervisor wants it; it raises when that call fails. Not
+    thread-safe."""
     session = dict(CHATS[case.chat].session)
     desk = _Desk(session)
     with ExitStack() as patches:
         for name in ("load_filing_catalog", "load_filing", "find_saved_runs", "load_report_record", "describe_catalog"):
             patches.enter_context(patch(f"{SUPERVISOR}.agent_supervisor.{name}", getattr(desk, name)))
-        for module in ("filing_resolution", "valuation_parameters"):
-            patches.enter_context(patch(f"{SUPERVISOR}.modules.{module}.calculate.date", _FixedDate))
+        patches.enter_context(patch(f"{SUPERVISOR}.modules.filing_resolution.calculate.date", _FixedDate))
         patches.enter_context(patch.object(SupervisorAgent, "_extract_with_llm", return_value=reply))
+        patches.enter_context(patch.object(
+            SupervisorAgent, "_run_inputs_llm", side_effect=lambda prompt, callbacks=None: read(prompt)))
         patches.enter_context(patch.object(SupervisorAgent, "_run_general_llm", return_value="Not written."))
         plan = SupervisorAgent().route(
             case.text, session_state=session, messages=history(case), user_id=1, conversation_id=THIS_CHAT)
@@ -147,6 +159,13 @@ def play(case: Case, reply: Optional[SupervisorExtraction]) -> Outcome:
     )
 
 
+def inputs_prompt(case: Case, reply: Optional[SupervisorExtraction]) -> Optional[str]:
+    """The prompt that reads the message's valuation inputs; None when the Supervisor does not make that call."""
+    sent: List[str] = []
+    play(case, reply, lambda prompt: sent.append(prompt) or InputChanges())
+    return sent[0] if sent else None
+
+
 def _route(plan: RoutingPlan) -> str:
     if plan.saved_report is not None:
         return FROM_SAVED
@@ -156,6 +175,9 @@ def _route(plan: RoutingPlan) -> str:
     fixed = {CLARIFY_ENTITY_MESSAGE: ASKS_COMPANY, NOT_COVERED_REPLY: NOT_COVERED, COMPARISON_REPLY: COMPARISON}
     if reply in fixed:
         return fixed[reply]
+    waiting = pending_input_of(plan.updated_session_state)
+    if waiting is not None and reply == input_question(waiting.inputs):
+        return ASKS_INPUT
     if reply.startswith(HELP_REPLY):
         return HELP
     return GENERAL if reply.endswith(GENERAL_LABEL) else FAILED

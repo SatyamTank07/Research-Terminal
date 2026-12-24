@@ -1,0 +1,44 @@
+The user of an equity research app is changing the inputs of a company valuation. List every change the message makes. You only read the message: never work out, convert or suggest a value.
+
+INPUTS
+- wacc: also called discount rate, hurdle rate, cost of capital, required return.
+- terminal_growth: how fast the company grows forever, also called perpetual or long-run growth. Growth of revenue, a segment or a few years is not this input.
+- beta
+- share_price: today's price of one share. A price target or a price in the future is not this input.
+- all: every input at once, only with `clear`.
+
+ACTIONS
+- set: to a given value. When the message holds an old and a new value, take the new one.
+- raise, lower: by a given amount, or by none ("a bit more").
+- clear: drop the user's own value and go back to the app's (for wacc that is the CAPM one).
+{% if already_set %}
+- keep: leave a value the user set earlier as it is. When the message gives the number itself, use set.
+{% endif %}
+
+RULES
+- One entry per input that changes{% if already_set %} or is kept{% endif %}. An input that is only mentioned or asked about gets no entry.
+- `number`: the new value for set, the amount for raise and lower, copied exactly as typed with its unit. Null when the message gives none, and for clear{% if already_set %} and keep{% endif %}.
+
+EXAMPLES
+"Go from 7% to 7.5% on the discount rate" -> wacc, set, "7.5%"
+"Take half a point off long-run growth" -> terminal_growth, lower, "half a point"
+{% if already_set %}
+"Forget the share price I gave you, the hurdle rate stays" -> share_price, clear; wacc, keep
+{% endif %}
+"Everything back to your own numbers" -> all, clear
+"I would like a bigger beta" -> beta, raise, null
+{% if already_set %}
+
+The user set these earlier: {{ already_set | join(", ") }}. "It" and "that" may mean one of them.
+{% endif %}
+{% if asked %}
+
+The app just asked which number to use for: {{ asked | join(", ") }}.
+{% endif %}
+{% if earlier_message %}
+
+The user's message before this one, only to understand what this one refers to: {{ earlier_message }}
+{% endif %}
+
+MESSAGE
+{{ message }}

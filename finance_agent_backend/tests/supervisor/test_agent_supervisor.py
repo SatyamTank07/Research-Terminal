@@ -26,7 +26,14 @@ from app.agents.specialized.supervisor.modules.query_intent import (
     RequestKind,
     Topic,
 )
+from app.agents.specialized.supervisor.modules.valuation_parameters import InputChange, InputChanges
 from app.agents.specialized.supervisor.write import GENERAL_FAILED_REPLY, GENERAL_LABEL
+
+
+def sets(**inputs):
+    """The input-reading call finds these inputs set, each number as typed."""
+    changes = [InputChange(input=name, action="set", number=number) for name, number in inputs.items()]
+    return patch.object(SupervisorAgent, "_run_inputs_llm", return_value=InputChanges(changes=changes))
 
 
 class TestAgentSupervisor(unittest.TestCase):
@@ -152,9 +159,8 @@ class TestAgentSupervisor(unittest.TestCase):
             routing_reasoning="Missing entity for valuation query",
         )
 
-        turn1_plan = self.supervisor.route(
-            user_query="Run DCF with an 8% discount rate",
-        )
+        with sets(wacc="8%"):
+            turn1_plan = self.supervisor.route(user_query="Run DCF with an 8% discount rate")
         self.assertEqual(turn1_plan.query_type, "conversational")
 
         # Turn 2: User responds "Apple", passing Turn 1 session state and history
@@ -248,10 +254,11 @@ class TestSupervisorSessionContinuity(unittest.TestCase):
         self.assertEqual(renamed.fiscal_year, max(renamed.available_fiscal_years))
 
     def test_clarification_turn_parameters_carry_to_the_named_company(self):
-        turn1 = self._route(
-            "Run DCF with an 8% discount rate and terminal growth 3%",
-            SupervisorExtraction(kind="new_analysis", topic="valuation", sets_valuation_input=True),
-        )
+        with sets(wacc="8%", terminal_growth="3%"):
+            turn1 = self._route(
+                "Run DCF with an 8% discount rate and terminal growth 3%",
+                SupervisorExtraction(kind="new_analysis", topic="valuation", sets_valuation_input=True),
+            )
         self.assertEqual(turn1.updated_session_state[SESSION_KEY], {"ticker": None, "wacc": 0.08, "terminal_growth": 0.03})
 
         turn2 = self._route(
@@ -287,9 +294,11 @@ class TestSupervisorSessionContinuity(unittest.TestCase):
         self.assertIn("Ingested 10-K tickers include:", plan.conversational_response)
 
     def test_ignored_parameters_are_reported(self):
-        plan = self._route(
-            "Value Apple with WACC 60%", SupervisorExtraction(kind="new_analysis", topic="valuation", extracted_ticker="AAPL"),
-        )
+        with sets(wacc="60%"):  # read also when the router does not say that an input is set
+            plan = self._route(
+                "Value Apple with WACC 60%",
+                SupervisorExtraction(kind="new_analysis", topic="valuation", extracted_ticker="AAPL"),
+            )
         self.assertEqual(plan.valuation_overrides, {})
         self.assertIn("Ignored discount rate", plan.parameter_notes[0])
 
@@ -350,11 +359,14 @@ class TestDirectReplies(unittest.TestCase):
 
     def test_a_question_about_an_input_does_not_set_it(self):
         for query in ("Why is the WACC 9%?", "Why did you use the default beta?"):
-            plan = self._route(query, self.SESSION, kind="company_question", topic="valuation")
+            with sets(wacc="9%") as read:
+                plan = self._route(query, self.SESSION, kind="company_question", topic="valuation")
+            read.assert_not_called()
             self.assertEqual(plan.valuation_overrides, {"ticker": "AAPL", "wacc": 0.08}, query)
 
     def test_a_question_with_the_users_own_input_runs_a_new_valuation(self):
-        plan = self._route("What is it worth at a 9% WACC?", self.SESSION, kind="company_question", sets_valuation_input=True)
+        with sets(wacc="9%"):
+            plan = self._route("What is it worth at a 9% WACC?", self.SESSION, kind="company_question", sets_valuation_input=True)
         self.assertEqual(plan.query_type, "dcf_valuation_only")
         self.assertEqual(plan.valuation_overrides["wacc"], 0.09)
 

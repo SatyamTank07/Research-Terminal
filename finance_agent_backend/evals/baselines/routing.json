@@ -1,27 +1,27 @@
 {
   "model": "openai/gpt-4o-mini",
   "runs": 3,
-  "cases": 73,
+  "cases": 81,
   "scores": {
     "company": {
-      "graded": 63,
-      "right": 63,
+      "graded": 71,
+      "right": 71,
       "wrong": 0
     },
     "year": {
-      "graded": 58,
-      "right": 55,
+      "graded": 65,
+      "right": 62,
       "wrong": 3
     },
     "route": {
-      "graded": 73,
-      "right": 71,
+      "graded": 81,
+      "right": 79,
       "wrong": 2
     },
     "inputs": {
-      "graded": 22,
-      "right": 16,
-      "wrong": 6
+      "graded": 30,
+      "right": 30,
+      "wrong": 0
     }
   },
   "misses": {
@@ -36,24 +36,6 @@
     },
     "year-09": {
       "year": "FY2026 standing in for a missing year, expected FY2026"
-    },
-    "inputs-05": {
-      "inputs": "wacc 0.09 ignored without a warning"
-    },
-    "inputs-06": {
-      "inputs": "wacc 0.11 ignored without a warning"
-    },
-    "inputs-07": {
-      "inputs": "wacc 0.09, expected 0.1"
-    },
-    "inputs-08": {
-      "inputs": "terminal_growth 0.03 ignored without a warning"
-    },
-    "inputs-10": {
-      "inputs": "share_price 180 ignored without a warning"
-    },
-    "inputs-12": {
-      "inputs": "wacc 0.09, expected none"
     },
     "follow_up-13": {
       "route": "full_10k_report, expected dcf_valuation_only"
