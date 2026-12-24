@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from app.agents.specialized.supervisor import SupervisorAgent, SupervisorExtraction
+from app.agents.specialized.supervisor.modules.filing_resolution import YearReference
 from app.agents.specialized.supervisor.modules.session_continuity import SessionFiling, remember_turn
 from app.agents.specialized.supervisor.modules.valuation_parameters import InputChange, InputChanges
 from evals.routing.cases import (
@@ -28,7 +29,7 @@ from evals.routing.cases import (
 )
 from evals.routing.check import SEALED_PER_GROUP, problems
 from evals.routing.grade import RIGHT, WARNED, WRONG, grade_case
-from evals.routing.play import FAILED, inputs_prompt, play
+from evals.routing.play import FAILED, inputs_prompt, play, reads_nothing, year_prompt
 from evals.routing.world import CATALOG, CHATS, SAVED_REPORTS
 
 DCF, FULL = "dcf_valuation_only", "full_10k_report"
@@ -152,6 +153,11 @@ class TestPlay(unittest.TestCase):
         self.assertIn("MESSAGE\nValue Apple at 9%", inputs_prompt(case("Value Apple at 9%", DCF), labels(sets=True)))
 
 
+    def test_the_year_is_read_only_when_words_can_say_one(self):
+        self.assertIsNone(year_prompt(case("Value Apple", DCF), labels()))
+        self.assertIn("MESSAGE\nValue Apple on last year", year_prompt(case("Value Apple on last year", DCF), labels()))
+
+
 class TestGrade(unittest.TestCase):
     def _grade(self, one, reply, *read):
         return {name: grade.verdict for name, grade in grade_case(one, play(one, reply, *read)).items()}
@@ -160,7 +166,7 @@ class TestGrade(unittest.TestCase):
         one = case("Value Tesla", DCF, company="TSLA", year=2025)
         self.assertEqual(self._grade(one, labels(ticker="TSLA")), {"company": RIGHT, "year": RIGHT, "route": RIGHT})
         self.assertEqual(self._grade(one, labels(ticker="PFE"))["company"], WRONG)
-        self.assertEqual(self._grade(one, labels(ticker="TSLA", year=2024))["year"], WRONG)
+        self.assertEqual(self._grade(replace(one, year=2024), labels(ticker="TSLA"))["year"], WRONG)
         self.assertEqual(self._grade(one, labels(ticker="TSLA", topic="risks"))["route"], WRONG)
 
     def test_a_message_sent_to_no_filing_is_only_the_routes_mistake(self):
@@ -170,10 +176,14 @@ class TestGrade(unittest.TestCase):
 
     def test_a_missing_year_must_be_told(self):
         one = case("Audit KO, one year before the newest", "financial_audit_only", company="KO", year=2025, asked_year_missing=True)
-        self.assertEqual(self._grade(one, labels(topic="financials", ticker="KO", year=2024))["year"], RIGHT)
-        self.assertEqual(self._grade(one, labels(topic="financials", ticker="KO", year=2023))["year"], WRONG)
-        newest = case("Value Apple", DCF, company="AAPL", year=2026)
-        self.assertEqual(self._grade(newest, labels(year=2001))["year"], WRONG)  # told that a year nobody asked for is missing
+
+        def verdict(one, ticker, back):
+            read_year = YearReference(counted_from="newest", years_back=back)
+            return self._grade(one, labels(topic="financials", ticker=ticker), reads_nothing, lambda prompt: read_year)["year"]
+
+        self.assertEqual((verdict(one, "KO", 1), verdict(one, "KO", 2)), (RIGHT, WRONG))
+        newest = case("Audit the latest Apple", "financial_audit_only", company="AAPL", year=2026)
+        self.assertEqual((verdict(newest, "AAPL", 0), verdict(newest, "AAPL", 9)), (RIGHT, WRONG))  # told a year is missing
 
     def test_inputs_are_right_warned_or_wrong(self):
         def verdict(text, expected, warn=(), **read):

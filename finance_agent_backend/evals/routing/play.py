@@ -1,7 +1,7 @@
 """Plays one case through the real `SupervisorAgent.route` on the fixed desk of `world.py`.
 
-Replaced: the database reads, today's date and the model calls. The routing reply and the reader of valuation inputs are
-handed in, and a general answer is never written, because only the choice to write one is graded.
+Replaced: the database reads, today's date and the model calls. The routing reply and the readers of valuation
+inputs and years are handed in, and a general answer is never written, because only the choice to write one is graded.
 """
 
 from contextlib import ExitStack
@@ -15,6 +15,7 @@ from app.agents.specialized.report_answerer import ReportRecord
 from app.agents.specialized.supervisor import SESSION_KEY, RoutingPlan, SupervisorAgent, SupervisorExtraction
 from app.agents.specialized.supervisor.context import FilingCatalogError, FilingRecord
 from app.agents.specialized.supervisor.modules.company_resolution import CLARIFY_ENTITY_MESSAGE
+from app.agents.specialized.supervisor.modules.filing_resolution import YearReference
 from app.agents.specialized.supervisor.modules.query_intent import (
     COMPARISON_REPLY,
     CONVERSATIONAL,
@@ -129,12 +130,17 @@ def reads_nothing(prompt: str) -> InputChanges:
     return InputChanges()
 
 
+def says_no_year(prompt: str) -> YearReference:
+    return YearReference(counted_from="none")
+
+
 def play(
     case: Case, reply: Optional[SupervisorExtraction], read: Callable[[str], InputChanges] = reads_nothing,
+    read_year: Callable[[str], YearReference] = says_no_year,
 ) -> Outcome:
-    """The outcome of the case when the routing call returns `reply` (None = the call failed). `read` answers the prompt
-    that reads the valuation inputs, sent only when the Supervisor wants it; it raises when that call fails. Not
-    thread-safe."""
+    """The outcome of the case when the routing call returns `reply` (None = the call failed). `read` and `read_year`
+    answer the prompts that read the valuation inputs and the year, sent only when the Supervisor wants them; they raise
+    when that call fails. Not thread-safe."""
     session = dict(CHATS[case.chat].session)
     desk = _Desk(session)
     with ExitStack() as patches:
@@ -144,6 +150,8 @@ def play(
         patches.enter_context(patch.object(SupervisorAgent, "_extract_with_llm", return_value=reply))
         patches.enter_context(patch.object(
             SupervisorAgent, "_run_inputs_llm", side_effect=lambda prompt, callbacks=None: read(prompt)))
+        patches.enter_context(patch.object(
+            SupervisorAgent, "_run_year_llm", side_effect=lambda prompt, callbacks=None: read_year(prompt)))
         patches.enter_context(patch.object(SupervisorAgent, "_run_general_llm", return_value="Not written."))
         plan = SupervisorAgent().route(
             case.text, session_state=session, messages=history(case), user_id=1, conversation_id=THIS_CHAT)
@@ -163,6 +171,15 @@ def inputs_prompt(case: Case, reply: Optional[SupervisorExtraction]) -> Optional
     """The prompt that reads the message's valuation inputs; None when the Supervisor does not make that call."""
     sent: List[str] = []
     play(case, reply, lambda prompt: sent.append(prompt) or InputChanges())
+    return sent[0] if sent else None
+
+
+def year_prompt(
+    case: Case, reply: Optional[SupervisorExtraction], read: Callable[[str], InputChanges] = reads_nothing,
+) -> Optional[str]:
+    """The prompt that reads a year said in words; None when the Supervisor does not make that call."""
+    sent: List[str] = []
+    play(case, reply, read, lambda prompt: sent.append(prompt) or says_no_year(prompt))
     return sent[0] if sent else None
 
 

@@ -1,7 +1,7 @@
 """Sends the routing cases to the real model, plays them on the fixed desk and scores them.
 
 By default nothing is paid: replies already on disk are graded and the missing calls are counted. `--pay` makes them.
-Every run of a case is a call of its own (two when the message sets a valuation input), and a case is right only when all its runs are. The sealed set prints totals
+Every run of a case is a call of its own (more when the message sets a valuation input or says a year in words), and a case is right only when all its runs are. The sealed set prints totals
 only and is run once, after the router was changed.
 
 Usage (inside the backend container):
@@ -22,13 +22,14 @@ from typing import Dict, List, Optional, Sequence
 
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.supervisor import SupervisorAgent, SupervisorExtraction
+from app.agents.specialized.supervisor.modules.filing_resolution import YearReference
 from app.agents.specialized.supervisor.modules.valuation_parameters import InputChanges
 from app.services.langfuse_service import flush_langfuse, is_langfuse_configured
 from evals.chat.calls import KeptCalls, NotPaidYet
 from evals.chat.tracing import SESSION_ID, traced
 from evals.routing.cases import OPEN_CASES, SEALED_CASES, Case, history, load_cases
 from evals.routing.grade import FieldGrade, grade_case
-from evals.routing.play import inputs_prompt, play
+from evals.routing.play import inputs_prompt, play, year_prompt
 from evals.routing.score import changes, misses, score, to_baseline, worst_of
 from evals.routing.world import CHATS
 
@@ -39,17 +40,23 @@ WORKERS = 6  # parallel calls; the gateway rate limit is far above this
 @dataclass(frozen=True)
 class Reply:
     """`paid` False: a call is not on disk and not paid for. On a paid one, `labels` None means the routing call failed,
-    as it can in the app; `inputs` None that the valuation inputs were not read, or that reading them failed."""
+    as it can in the app; `inputs` or `year` None that it was not read, or that reading it failed."""
 
     paid: bool
     labels: Optional[SupervisorExtraction] = None
     inputs: Optional[InputChanges] = None
+    year: Optional[YearReference] = None
     error: Optional[Exception] = None
 
     def read(self, prompt: str) -> InputChanges:
         if self.inputs is None:
             raise self.error or RuntimeError("the valuation inputs were not read")
         return self.inputs
+
+    def read_year(self, prompt: str) -> YearReference:
+        if self.year is None:
+            raise self.error or RuntimeError("the year was not read")
+        return self.year
 
 
 def ask(case: Case, run: int, calls: KeptCalls) -> Reply:
@@ -67,18 +74,18 @@ def ask(case: Case, run: int, calls: KeptCalls) -> Reply:
     return Reply(True, SupervisorExtraction.model_validate_json(reply))
 
 
-def ask_inputs(case: Case, run: int, prompt: str, reply: Reply, calls: KeptCalls) -> Reply:
-    """Adds the reply of the second call, the one that reads the valuation inputs."""
+def ask_more(case: Case, run: int, kind: str, prompt: str, reply: Reply, calls: KeptCalls) -> Reply:
+    """Adds the reply of a second call: "inputs" reads the valuation inputs, "year" a year said in words."""
     agent = SupervisorAgent()
-    inputs = [agent.model_name, prompt, InputChanges.model_json_schema(), f"inputs run {run}"]
+    schema, ask_model = {"inputs": (InputChanges, agent._run_inputs_llm), "year": (YearReference, agent._run_year_llm)}[kind]
     try:
-        read = calls.get(inputs, lambda: traced(
-            f"inputs {case.id} run {run}", lambda callbacks: agent._run_inputs_llm(prompt, callbacks)).model_dump_json())
+        read = calls.get([agent.model_name, prompt, schema.model_json_schema(), f"{kind} run {run}"], lambda: traced(
+            f"{kind} {case.id} run {run}", lambda callbacks: ask_model(prompt, callbacks)).model_dump_json())
     except NotPaidYet:
         return Reply(paid=False)
     except Exception as e:
         return replace(reply, error=e)
-    return replace(reply, inputs=InputChanges.model_validate_json(read))
+    return replace(reply, **{kind: schema.model_validate_json(read)})
 
 
 def grade_all(cases: Sequence[Case], runs: int, calls: KeptCalls) -> "Graded":
@@ -86,9 +93,12 @@ def grade_all(cases: Sequence[Case], runs: int, calls: KeptCalls) -> "Graded":
     asked = [(case, run) for case in cases for run in range(1, runs + 1)]
     with ThreadPoolExecutor(WORKERS) as pool:
         replies = list(pool.map(lambda pair: ask(*pair, calls), asked))
-        prompts = [inputs_prompt(case, reply.labels) if reply.labels else None for (case, _), reply in zip(asked, replies)]
-        replies = list(pool.map(
-            lambda one: ask_inputs(*one[0], one[1], one[2], calls) if one[1] else one[2], zip(asked, prompts, replies)))
+        for kind, wanted in (("inputs", lambda case, reply: inputs_prompt(case, reply.labels)),
+                             ("year", lambda case, reply: year_prompt(case, reply.labels, reply.read))):
+            prompts = [wanted(case, reply) if reply.labels else None for (case, _), reply in zip(asked, replies)]
+            replies = list(pool.map(
+                lambda one: ask_more(*one[0], kind, one[1], one[2], calls) if one[1] else one[2],
+                zip(asked, prompts, replies)))
     graded: Dict[str, Dict[str, FieldGrade]] = {}
     unsteady: List[str] = []
     errors = [reply.error for reply in replies if reply.error is not None]
@@ -98,7 +108,7 @@ def grade_all(cases: Sequence[Case], runs: int, calls: KeptCalls) -> "Graded":
         mine = replies[n * runs:(n + 1) * runs]
         if not all(reply.paid for reply in mine):
             continue
-        outcomes = [play(case, reply.labels, reply.read) for reply in mine]
+        outcomes = [play(case, reply.labels, reply.read, reply.read_year) for reply in mine]
         each_run = [grade_case(case, outcome) for outcome in outcomes]
         if any(one != each_run[0] for one in each_run):
             unsteady.append(case.id)

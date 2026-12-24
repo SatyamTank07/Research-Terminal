@@ -78,7 +78,7 @@ class TestAgentSupervisor(unittest.TestCase):
         mock_get_llm.return_value = mock_llm
 
         plan = self.supervisor.route(
-            user_query="Can you analyze the economic moat of the iPhone maker?"
+            user_query="Can you analyze the 2025 economic moat of the iPhone maker?"
         )
 
         self.assertEqual(plan.ticker, "AAPL")
@@ -160,7 +160,7 @@ class TestAgentSupervisor(unittest.TestCase):
         )
 
         with sets(wacc="8%"):
-            turn1_plan = self.supervisor.route(user_query="Run DCF with an 8% discount rate")
+            turn1_plan = self.supervisor.route(user_query="Run DCF on the 2025 10-K with an 8% discount rate")
         self.assertEqual(turn1_plan.query_type, "conversational")
 
         # Turn 2: User responds "Apple", passing Turn 1 session state and history
@@ -172,7 +172,7 @@ class TestAgentSupervisor(unittest.TestCase):
         )
 
         turn2_messages = [
-            {"role": "user", "content": "Run DCF with an 8% discount rate"},
+            {"role": "user", "content": "Run DCF on the 2025 10-K with an 8% discount rate"},
             {"role": "assistant", "content": turn1_plan.conversational_response},
             {"role": "user", "content": "Apple"},
         ]
@@ -452,12 +452,12 @@ class TestResolveTurn(unittest.TestCase):
         self.assertEqual((turn.run_context.ticker, turn.run_context.fiscal_year), ("AAPL", 2024))
         self.assertIn("FY2024", " ".join(turn.parameter_notes))
 
-    def test_extracted_year_is_used_when_the_query_names_none(self):
+    def test_a_year_only_the_router_names_is_not_used(self):
         extraction = SupervisorExtraction(kind="new_analysis", topic="valuation", extracted_ticker="AAPL", extracted_year=2024)
         with _patch.object(SupervisorAgent, "_extract_with_llm", return_value=extraction):
             turn = resolve_turn(_conversation("Run a DCF on Apple"))
-        self.assertEqual(turn.run_context.fiscal_year, 2024)
-        self.assertEqual(turn.plan.year_requested, 2024)
+        self.assertIsNone(turn.plan.year_requested)
+        self.assertEqual(turn.run_context.fiscal_year, turn.plan.available_fiscal_years[0])
 
 
 class TestSupervisorMilestone(unittest.TestCase):

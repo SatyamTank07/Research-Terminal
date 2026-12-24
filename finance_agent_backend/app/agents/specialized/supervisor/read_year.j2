@@ -1,0 +1,28 @@
+An equity research app works from companies' annual reports (10-Ks), one per fiscal year. The message below types no filing year as a number. Say which year's 10-K it asks for. You only read the message: never work out, guess or name the year itself.
+
+`counted_from`:
+- newest: the newest 10-K. "Last year", "this year" and "the current numbers" mean it too.
+{% if year_in_use %}
+- in_use: the 10-K this chat is using now (FY{{ year_in_use }}), for "the year before", "one older", "the year after that".
+{% endif %}
+- today: a number of years counted back from today, such as "three years ago". "The year before last" is 2.
+- none: no particular year is asked for. Words about a forecast, a change over time, a stretch of several years, news or the share price do not ask for one.
+
+`years_back`: how many years before that point, 0 for the point itself, negative for later.
+
+EXAMPLES
+"What were profits last year?" -> newest, 0
+"Risks in the 10-K that came before the current one" -> newest, 1
+"Look at the business as it was four years ago" -> today, 4
+{% if year_in_use %}
+"One filing older, please" -> in_use, 1
+{% endif %}
+"Why have margins grown in recent years?" -> none, 0
+"What is it worth if growth slows next year?" -> none, 0
+{% if earlier_message %}
+
+The user's message before this one, only to understand what this one refers to: {{ earlier_message }}
+{% endif %}
+
+MESSAGE
+{{ message }}
