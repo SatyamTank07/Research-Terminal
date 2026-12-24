@@ -50,9 +50,15 @@ class TestRuns(unittest.TestCase):
         self.assertEqual(graded.unsteady, ["r-1"])
 
     def test_a_failed_call_is_graded_as_the_app_would_answer_and_not_kept(self):
-        graded, _, _ = self._grade(1, RuntimeError("gateway down"))
-        self.assertEqual((graded.failed_calls, graded.cases["r-1"]["route"].verdict), (1, WRONG))
-        self.assertEqual(self._grade(1, labels())[0].failed_calls, 0)
+        graded, _, _ = self._grade(2, labels(), RuntimeError("gateway down"))
+        self.assertEqual((len(graded.errors), graded.cases["r-1"]["route"].verdict), (1, WRONG))
+        self.assertEqual(self._grade(2, labels())[0].errors, [])  # only the failed run is asked again
+
+    def test_when_no_call_gets_through_the_reason_is_shown_and_nothing_is_scored(self):
+        graded, _, _ = self._grade(2, RuntimeError("no credit: SECRET"), RuntimeError("no credit: SECRET"))
+        self.assertEqual(runner.report(graded, [CASE], sealed=False),
+                         ["0 of 1 cases graded.", "FAILED CALLS: 2 x RuntimeError: no credit: SECRET"])
+        self.assertEqual(runner.report(graded, [CASE], sealed=True), ["0 of 1 cases graded.", "FAILED CALLS: 2 x RuntimeError"])
 
     def test_the_message_is_never_in_a_trace_name_or_a_sealed_report(self):
         graded, _, _ = self._grade(1, labels("PFE"))

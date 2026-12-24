@@ -14,6 +14,7 @@ Usage (inside the backend container):
 import argparse
 import json
 import logging
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,7 +27,7 @@ from evals.chat.calls import KeptCalls, NotPaidYet
 from evals.chat.tracing import SESSION_ID, traced
 from evals.routing.cases import OPEN_CASES, SEALED_CASES, Case, history, load_cases
 from evals.routing.grade import FieldGrade, grade_case
-from evals.routing.play import FAILED, play
+from evals.routing.play import play
 from evals.routing.score import changes, misses, score, to_baseline, worst_of
 from evals.routing.world import CHATS
 
@@ -40,6 +41,7 @@ class Reply:
 
     paid: bool
     labels: Optional[SupervisorExtraction] = None
+    error: Optional[Exception] = None
 
 
 def ask(case: Case, run: int, calls: KeptCalls) -> Reply:
@@ -52,8 +54,8 @@ def ask(case: Case, run: int, calls: KeptCalls) -> Reply:
                 case.text, messages=messages, active_session=session, callbacks=callbacks)).model_dump_json())
     except NotPaidYet:
         return Reply(paid=False)
-    except Exception:  # not kept on disk, so the next paid run asks again
-        return Reply(paid=True)
+    except Exception as e:  # not kept on disk, so the next paid run asks again
+        return Reply(paid=True, error=e)
     return Reply(True, SupervisorExtraction.model_validate_json(reply))
 
 
@@ -64,34 +66,37 @@ def grade_all(cases: Sequence[Case], runs: int, calls: KeptCalls) -> "Graded":
         replies = list(pool.map(lambda pair: ask(*pair, calls), asked))
     graded: Dict[str, Dict[str, FieldGrade]] = {}
     unsteady: List[str] = []
-    failed_calls = 0
+    errors = [reply.error for reply in replies if reply.error is not None]
+    if errors and len(errors) == sum(reply.paid for reply in replies):
+        return Graded({}, [], errors)  # nothing got through, which says nothing about the router
     for n, case in enumerate(cases):
         mine = replies[n * runs:(n + 1) * runs]
         if not all(reply.paid for reply in mine):
             continue
         outcomes = [play(case, reply.labels) for reply in mine]
-        failed_calls += sum(outcome.route == FAILED for outcome in outcomes)
         each_run = [grade_case(case, outcome) for outcome in outcomes]
         if any(one != each_run[0] for one in each_run):
             unsteady.append(case.id)
         graded[case.id] = worst_of(each_run)
-    return Graded(graded, unsteady, failed_calls)
+    return Graded(graded, unsteady, errors)
 
 
 @dataclass(frozen=True)
 class Graded:
     cases: Dict[str, Dict[str, FieldGrade]]
     unsteady: List[str]  # graded differently from run to run
-    failed_calls: int
+    errors: List[Exception]  # one per call that failed
 
 
 def report(graded: Graded, cases: Sequence[Case], sealed: bool) -> List[str]:
     """The lines to print; of a sealed set the totals only."""
     lines = [f"{len(graded.cases)} of {len(cases)} cases graded."]
+    reasons = Counter(_reason(error, sealed) for error in graded.errors)
+    lines += [f"FAILED CALLS: {count} x {reason}" for reason, count in reasons.most_common()]
     if not graded.cases:
         return lines
     lines += [one.describe() for one in score(graded.cases)]
-    lines.append(f"Graded differently from run to run: {len(graded.unsteady)}. Failed calls: {graded.failed_calls}.")
+    lines.append(f"Graded differently from run to run: {len(graded.unsteady)}.")
     if sealed:
         return [*lines, "Sealed set: only the totals are shown."]
     texts = {case.id: case.text for case in cases}
@@ -101,6 +106,12 @@ def report(graded: Graded, cases: Sequence[Case], sealed: bool) -> List[str]:
     if BASELINE.exists():
         lines += ["Against the baseline:", *(changes(graded.cases, json.loads(BASELINE.read_text())) or ["no change"])]
     return lines
+
+
+def _reason(error: Exception, sealed: bool) -> str:
+    """The error in one line; of a sealed set only its kind, because an error text can repeat the message."""
+    kind = " ".join(str(part) for part in (type(error).__name__, getattr(error, "status_code", None)) if part)
+    return kind if sealed else f"{kind}: {str(error)[:200]}"
 
 
 def main() -> int:
@@ -125,7 +136,7 @@ def main() -> int:
         flush_langfuse()
         print(f"Langfuse session: {SESSION_ID}")
     if args.save_baseline:
-        if len(graded.cases) < len(cases) or graded.failed_calls:
+        if len(graded.cases) < len(cases) or graded.errors:
             print("Baseline NOT saved: some cases have no usable reply yet.")
             return 1
         baseline = to_baseline(graded.cases, SupervisorAgent().model_name, args.runs)
