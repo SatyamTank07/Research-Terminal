@@ -16,7 +16,7 @@ from evals.grounding import produce as producer
 from evals.grounding import run as runner
 from evals.grounding.companies import KNOWN, OPENED, draw_unseen, unseen_companies
 from evals.grounding.gateway import KeptPosts
-from evals.grounding.grades import add_to_sheet, for_the_user, grade_quotes, kept_quotes, read_sheet, sampled_sentences
+from evals.grounding.grades import _around, add_to_sheet, for_the_user, grade_quotes, kept_quotes, read_sheet, sampled_sentences
 from evals.grounding.reports import StoredReport, load_report, save_report
 from evals.ingestion.sample import scope_tickers
 from tests.lead_synthesizer.report_fixtures import mock_audit, mock_moat, mock_risk
@@ -101,6 +101,10 @@ class TestGradingSheet(FolderCase):
         quotes = kept_quotes(self._report(), lambda chunk_id: "Before. customers rarely leave us. After.")
         self.assertEqual([q["about"] for q in quotes], ["primary_moat", "risk", "risk", "risk"])
         self.assertEqual(quotes[0]["around"], "Before. customers rarely leave us. After.")
+
+    def test_a_quote_with_skipped_words_is_shown_where_it_starts(self):
+        text = "x" * 900 + " sales fell in the year because of prices."
+        self.assertIn("sales fell in the year", _around("sales fell … because of prices", text))
 
     def test_grades_survive_a_second_filling_and_missing_ones_are_waiting(self):
         path, quotes = self.folder / "grades.json", kept_quotes(self._report(), lambda chunk_id: "")

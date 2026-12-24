@@ -64,7 +64,7 @@ def _key(*parts: str) -> str:
 
 
 def _around(quote: str, text: str) -> str:
-    at = max(text.find(quote), 0)
+    at = max(text.find(quote.split("…")[0].strip()), 0)  # a quote may skip words of the filing
     return " ".join(text[max(0, at - CONTEXT_CHARS):at + len(quote) + CONTEXT_CHARS].split())
 
 
