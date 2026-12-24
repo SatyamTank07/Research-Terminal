@@ -1,44 +1,28 @@
 {
   "model": "openai/gpt-4o-mini",
   "runs": 3,
-  "cases": 81,
+  "cases": 89,
   "scores": {
     "company": {
-      "graded": 71,
-      "right": 71,
+      "graded": 79,
+      "right": 79,
       "wrong": 0
     },
     "year": {
-      "graded": 65,
-      "right": 62,
-      "wrong": 3
+      "graded": 73,
+      "right": 73,
+      "wrong": 0
     },
     "route": {
-      "graded": 81,
-      "right": 79,
-      "wrong": 2
+      "graded": 89,
+      "right": 89,
+      "wrong": 0
     },
     "inputs": {
-      "graded": 30,
-      "right": 30,
+      "graded": 32,
+      "right": 32,
       "wrong": 0
     }
   },
-  "misses": {
-    "year-01": {
-      "route": "full_10k_report, expected financial_audit_only"
-    },
-    "year-04": {
-      "year": "FY2026 standing in for a missing year, expected FY2026"
-    },
-    "year-06": {
-      "year": "FY2025, expected FY2026"
-    },
-    "year-09": {
-      "year": "FY2026 standing in for a missing year, expected FY2026"
-    },
-    "follow_up-13": {
-      "route": "full_10k_report, expected dcf_valuation_only"
-    }
-  }
+  "misses": {}
 }
