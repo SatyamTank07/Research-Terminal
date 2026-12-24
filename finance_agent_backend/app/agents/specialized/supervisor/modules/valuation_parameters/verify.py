@@ -56,8 +56,9 @@ class _Number:
 def read_input_changes(
     changes: Sequence[InputChange], message: str, sets_input: bool, remembered: Optional[Mapping[str, Any]] = None,
 ) -> InputReading:
-    """`sets_input`: the router says the user sets an input, so finding none means we missed it. `remembered`: the
+    """`sets_input`: the router says the user sets an input, so reading nothing means we missed it. `remembered`: the
     session's record; a value the model repeats from it is one to keep, because the message does not hold it."""
+    set_earlier = {name for name in OVERRIDE_FIELDS if (remembered or {}).get(name) is not None}
     numbers = numbers_in(message)
     values: Dict[str, float] = {}
     steps: Dict[str, Step] = {}
@@ -70,11 +71,14 @@ def read_input_changes(
             cleared.update(OVERRIDE_FIELDS if name == "all" else (name,))
             continue
         if name == "all":
-            unread += [SOME_INPUT] if change.action != "keep" else []
+            if change.action == "keep":
+                kept |= set_earlier
+            else:
+                unread.append(SOME_INPUT)
             continue
         found = _find(change.number, numbers)
         if change.action == "keep" or (found is None and change.action == "set" and _repeats(change, remembered)):
-            kept.add(name)
+            kept |= {name} & set_earlier  # "keep" for an input that was never set is a misreading
             continue
         value = _value(name, found) if change.action == "set" else None
         step = _step(name, found, change.action) if change.action != "set" else None
@@ -85,7 +89,7 @@ def read_input_changes(
         else:
             steps[name] = step
     unread += [name for name in steps if name in values]  # "set it to 9%" and "raise it by 1" at once
-    if sets_input and not changes:
+    if sets_input and not (values or steps or cleared or kept or unread):
         unread.append(SOME_INPUT)
     lost = set(unread)
     return InputReading(

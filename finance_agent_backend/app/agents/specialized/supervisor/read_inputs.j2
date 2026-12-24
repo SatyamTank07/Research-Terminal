@@ -11,16 +11,20 @@ ACTIONS
 - set: to a given value. When the message holds an old and a new value, take the new one.
 - raise, lower: by a given amount, or by none ("a bit more").
 - clear: drop the user's own value and go back to the app's (for wacc that is the CAPM one).
-- keep: leave the user's own value as it is.
+{% if already_set %}
+- keep: leave a value the user set earlier as it is. When the message gives the number itself, use set.
+{% endif %}
 
 RULES
-- One entry per input that changes or is kept. An input that is only mentioned or asked about gets no entry.
-- `number`: the new value for set, the amount for raise and lower, copied exactly as typed with its unit. Null when the message gives none, and for clear and keep.
+- One entry per input that changes{% if already_set %} or is kept{% endif %}. An input that is only mentioned or asked about gets no entry.
+- `number`: the new value for set, the amount for raise and lower, copied exactly as typed with its unit. Null when the message gives none, and for clear{% if already_set %} and keep{% endif %}.
 
 EXAMPLES
 "Go from 7% to 7.5% on the discount rate" -> wacc, set, "7.5%"
 "Take half a point off long-run growth" -> terminal_growth, lower, "half a point"
+{% if already_set %}
 "Forget the share price I gave you, the hurdle rate stays" -> share_price, clear; wacc, keep
+{% endif %}
 "Everything back to your own numbers" -> all, clear
 "I would like a bigger beta" -> beta, raise, null
 {% if already_set %}

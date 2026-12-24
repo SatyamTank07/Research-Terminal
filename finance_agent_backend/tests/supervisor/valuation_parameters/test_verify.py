@@ -104,6 +104,14 @@ class TestKeeping(unittest.TestCase):
         self.assertEqual(read("keep my WACC", ("wacc", "set", "8%"), remembered=self.NINE).unread, ("wacc",))
         self.assertEqual(read("keep my WACC", ("wacc", "set", "9%")).unread, ("wacc",))
 
+    def test_keeping_what_was_never_set_is_a_misreading_and_asked_for(self):
+        for remembered in (None, {"ticker": "AAPL", "beta": 1.4}):
+            reading = read("Tesla with a 9% WACC", ("wacc", "keep", None), remembered=remembered)
+            self.assertEqual((reading.kept, reading.unread), (frozenset(), (SOME_INPUT,)))
+        both = read("WACC 10%, the rest stays", ("wacc", "set", "10%"), ("beta", "keep", None), remembered=self.NINE)
+        self.assertEqual((both.values, both.unread), ({"wacc": 0.10}, ()))
+        self.assertEqual(read("keep them all", ("all", "keep", None), remembered=self.NINE).kept, {"wacc"})
+
     def test_clearing_all_but_one_keeps_that_one(self):
         reading = read("reset all but the WACC", ("all", "clear", None), ("wacc", "keep", None), remembered=self.NINE)
         self.assertEqual((reading.kept, reading.cleared), ({"wacc"}, {"terminal_growth", "beta", "share_price"}))

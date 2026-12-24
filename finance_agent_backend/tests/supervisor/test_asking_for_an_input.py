@@ -93,6 +93,11 @@ class TestAskingForAnInput(unittest.TestCase):
         for text in ("set these earlier: beta.", "which number to use for: wacc.", "refers to: Use a higher WACC"):
             self.assertIn(text, prompt)
         self.assertNotIn("SECRET", prompt)
+        self.assertIn("- keep:", prompt)
+
+    def test_keep_is_offered_only_when_something_was_set_earlier(self):
+        self._route("Use a 9% WACC", APPLE, [("wacc", "set", "9%")])
+        self.assertNotIn("keep", self.read.call_args.args[0])
 
     def test_a_failed_routing_call_keeps_the_question_open(self):
         after = self._asked()
