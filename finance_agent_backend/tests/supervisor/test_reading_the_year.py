@@ -20,7 +20,7 @@ class TestYearInWords(unittest.TestCase):
         """`reads`: (counted_from, years_back, typed) the year call returns; None makes it fail."""
         extraction = SupervisorExtraction(**{
             "kind": "new_analysis", "topic": "financials", "extracted_ticker": "AAPL", **labels})
-        reply = {"return_value": YearReference(**dict(zip(("counted_from", "years_back", "typed"), reads)))} if reads \
+        reply = {"return_value": YearReference(used_for="which_report", **dict(zip(("counted_from", "years_back", "typed"), reads)))} if reads \
             else {"side_effect": RuntimeError("down")}
         messages = [{"role": "user", "content": text} for text in (*earlier, query)]
         with patch.object(SupervisorAgent, "_extract_with_llm", return_value=extraction), \
@@ -49,6 +49,11 @@ class TestYearInWords(unittest.TestCase):
         self.assertEqual((plan.fiscal_year, plan.year_substituted), (2026, False))
         plan = self._route("Audit the one before the 2025 10-K", None, ("typed", 1, "2025"))
         self.assertEqual(plan.fiscal_year, 2024)
+
+    def test_the_same_year_for_another_company_needs_no_warning(self):
+        plan = self._route("Now Tesla, same year", APPLE, ("typed", 0, "2025"), earlier=("Analyze Apple for fiscal 2025",),
+                           extracted_ticker="TSLA")
+        self.assertEqual((plan.ticker, plan.fiscal_year, plan.parameter_notes), ("TSLA", 2025, []))
 
     def test_without_a_usable_reading_code_takes_the_typed_year_and_says_so(self):
         for reads in (None, ("typed", 0, "2022")):  # the call failed, or it made a year up

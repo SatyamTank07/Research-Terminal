@@ -131,7 +131,7 @@ def reads_nothing(prompt: str) -> InputChanges:
 
 
 def says_no_year(prompt: str) -> YearReference:
-    return YearReference(counted_from="none")
+    return YearReference(used_for="other", counted_from="none")
 
 
 def play(

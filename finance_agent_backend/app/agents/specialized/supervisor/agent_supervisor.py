@@ -173,8 +173,9 @@ class SupervisorAgent:
             return None, False
         prompt = render_prompt(
             "supervisor", "read_year.j2", message=message, year_in_use=in_use, earlier_message=earlier_message)
+        read = f"{message}\n{earlier_message or ''}"
         try:
-            return year_meant(self._run_year_llm(prompt, callbacks), message, available_years, in_use), False
+            return year_meant(self._run_year_llm(prompt, callbacks), read, available_years, in_use), False
         except Exception as e:
             logger.warning(f"Reading the year failed: {e!r}")
             return typed_filing_year(message, judged), True

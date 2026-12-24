@@ -75,7 +75,7 @@ class TestRuns(unittest.TestCase):
         one = replace(CASE, text="Value Tesla on last year's 10-K")
         calls = KeptCalls(pay=True, cache_dir=self.folder)
         with patch.object(runner, "WORKERS", 1), patch.object(SupervisorAgent, "_extract_with_llm", side_effect=[labels()]), \
-                patch.object(SupervisorAgent, "_run_year_llm", side_effect=[YearReference(counted_from="newest", years_back=1)]):
+                patch.object(SupervisorAgent, "_run_year_llm", side_effect=[YearReference(used_for="which_report", counted_from="newest", years_back=1)]):
             graded = runner.grade_all([one], 1, calls)
         self.assertEqual(graded.cases["r-1"]["year"], FieldGrade(WRONG, "FY2024, expected FY2025"))
         self.assertEqual(self.traces, ["routing r-1 run 1", "year r-1 run 1"])

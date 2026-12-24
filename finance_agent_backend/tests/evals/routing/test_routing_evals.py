@@ -178,7 +178,7 @@ class TestGrade(unittest.TestCase):
         one = case("Audit KO, one year before the newest", "financial_audit_only", company="KO", year=2025, asked_year_missing=True)
 
         def verdict(one, ticker, back):
-            read_year = YearReference(counted_from="newest", years_back=back)
+            read_year = YearReference(used_for="which_report", counted_from="newest", years_back=back)
             return self._grade(one, labels(topic="financials", ticker=ticker), reads_nothing, lambda prompt: read_year)["year"]
 
         self.assertEqual((verdict(one, "KO", 1), verdict(one, "KO", 2)), (RIGHT, WRONG))

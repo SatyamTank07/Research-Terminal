@@ -64,9 +64,9 @@ def perfect_labels(case: Case) -> SupervisorExtraction:
 def perfect_year(case: Case) -> YearReference:
     """What a faultless reading of the year would return."""
     if case.route[0] not in REPORTS:
-        return YearReference(counted_from="none")
+        return YearReference(used_for="other", counted_from="none")
     asked = YEAR_NOT_HELD if case.asked_year_missing else case.year
-    return YearReference(counted_from="newest", years_back=CATALOG[case.company][1][0] - asked)
+    return YearReference(used_for="which_report", counted_from="newest", years_back=CATALOG[case.company][1][0] - asked)
 
 
 def problems(cases: Sequence[Case], others: Sequence[Case] = ()) -> List[str]:

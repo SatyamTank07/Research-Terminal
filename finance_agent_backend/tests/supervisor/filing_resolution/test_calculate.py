@@ -55,10 +55,12 @@ class TestTypedFilingYear(unittest.TestCase):
 
 
 class TestYearMeant(unittest.TestCase):
-    def _meant(self, counted_from, back=0, message="", typed=None, held=(2025, 2024, 2022), in_use=2024):
+    def _meant(self, counted_from, back=0, message="", typed=None, held=(2025, 2024, 2022), in_use=2024,
+               used_for="which_report"):
         fixed = type("Today", (date,), {"today": classmethod(lambda cls: date(2026, 12, 24))})
         with patch.object(calculate, "date", fixed):
-            return year_meant(YearReference(counted_from=counted_from, typed=typed, years_back=back), message, held, in_use)
+            reference = YearReference(used_for=used_for, counted_from=counted_from, typed=typed, years_back=back)
+            return year_meant(reference, message, held, in_use)
 
     def test_the_year_is_counted_from_the_point_the_words_name(self):
         self.assertEqual((self._meant("newest"), self._meant("newest", 2)), (2025, 2023))
@@ -66,6 +68,16 @@ class TestYearMeant(unittest.TestCase):
         self.assertEqual(self._meant("in_use", 1, in_use=None), 2024)  # no year in use: from the newest
         self.assertEqual(self._meant("oldest"), 2022)
         self.assertIsNone(self._meant("none"))
+
+    def test_a_year_used_for_anything_else_asks_for_no_filing(self):
+        for used_for in ("yardstick", "event", "horizon", "other"):
+            self.assertIsNone(self._meant("newest", 1, used_for=used_for))
+            self.assertIsNone(self._meant("typed", 0, "founded in 2021", "2021", used_for=used_for))
+
+    def test_a_typed_year_beside_the_newest_is_the_surer_one(self):
+        self.assertEqual(self._meant("newest", 1, "the one before the 2024 filing", "2024"), 2023)
+        self.assertEqual(self._meant("newest", 1, "the one before the latest", "2024"), 2024)  # not in the message
+        self.assertEqual(self._meant("newest", 1, "the one before the latest", "latest"), 2024)
 
     def test_last_year_is_the_newest_10_k_whatever_month_the_year_closes(self):
         for newest in (2025, 2026):  # closes in December, closes in June

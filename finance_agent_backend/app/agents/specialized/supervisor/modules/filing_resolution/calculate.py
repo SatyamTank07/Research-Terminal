@@ -76,12 +76,15 @@ def year_meant(
     reference: YearReference, message: str, available_years: Sequence[int], in_use: Optional[int],
 ) -> Optional[int]:
     """The fiscal year the message asks for; None when it asks for none. Raises when the model made a year up.
+    `message`: the text the model read, so a year of the message before counts for "the same year".
 
     "Last year" is the newest 10-K, whatever month the company closes its year in, so one year back from today is too."""
     newest, back = available_years[0], reference.years_back
-    if reference.counted_from == "none":
+    if reference.used_for != "which_report" or reference.counted_from == "none":
         return None
-    if reference.counted_from == "typed":
+    # "The one before the 2025 filing" may come back as one before the newest, with 2025 beside it: the year is surer.
+    beside = reference.counted_from == "newest" and years_typed(reference.typed or "")
+    if reference.counted_from == "typed" or (beside and beside[0] in years_typed(message)):
         year = _confirmed_year(reference.typed or "", message)
         return None if year is None else year - back
     if reference.counted_from == "today":

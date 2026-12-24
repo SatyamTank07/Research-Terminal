@@ -38,7 +38,8 @@ class Scenario:
     def structured_responses(self) -> Dict[str, Dict[str, Any]]:
         changes = [{"input": name, "action": "set", "number": number} for name, number in self.inputs.items()]
         year = self.extraction.get("extracted_year")  # typed in the query
-        asked = {"counted_from": "typed", "typed": str(year)} if year else {"counted_from": "none"}
+        asked = {"used_for": "which_report" if year else "other", "counted_from": "typed" if year else "none",
+                 "typed": str(year) if year else None}
         return {"SupervisorExtraction": self.extraction, "InputChanges": {"changes": changes}, "YearReference": asked,
                 "ResearchSynthesisPayload": SYNTHESIS_PROSE}
 
