@@ -1,7 +1,7 @@
 """Sends the routing cases to the real model, plays them on the fixed desk and scores them.
 
 By default nothing is paid: replies already on disk are graded and the missing calls are counted. `--pay` makes them.
-Every run of a case is a call of its own (more when the message sets a valuation input or says a year in words), and a case is right only when all its runs are. The sealed set prints totals
+Every run of a case is a call of its own (more when the message sets a valuation input or may ask for a year), and a case is right only when all its runs are. The sealed set prints totals
 only and is run once, after the router was changed.
 
 Usage (inside the backend container):
@@ -9,6 +9,7 @@ Usage (inside the backend container):
     docker exec finance_agent python -m evals.routing.run --pay                    # one run per case (paid)
     docker exec finance_agent python -m evals.routing.run --runs 3 --pay --save-baseline   # the baseline (paid)
     docker exec finance_agent python -m evals.routing.run --sealed --runs 3 --pay  # the final check (paid)
+    docker exec finance_agent python -m evals.routing.run --sealed-years --runs 3 --pay  # the same for years only (paid)
 """
 
 import argparse
@@ -27,7 +28,7 @@ from app.agents.specialized.supervisor.modules.valuation_parameters import Input
 from app.services.langfuse_service import flush_langfuse, is_langfuse_configured
 from evals.chat.calls import KeptCalls, NotPaidYet
 from evals.chat.tracing import SESSION_ID, traced
-from evals.routing.cases import OPEN_CASES, SEALED_CASES, Case, history, load_cases
+from evals.routing.cases import OPEN_CASES, SEALED_CASES, SEALED_YEAR_CASES, Case, history, load_cases
 from evals.routing.grade import FieldGrade, grade_case
 from evals.routing.play import inputs_prompt, play, year_prompt
 from evals.routing.score import changes, misses, score, to_baseline, worst_of
@@ -75,7 +76,7 @@ def ask(case: Case, run: int, calls: KeptCalls) -> Reply:
 
 
 def ask_more(case: Case, run: int, kind: str, prompt: str, reply: Reply, calls: KeptCalls) -> Reply:
-    """Adds the reply of a second call: "inputs" reads the valuation inputs, "year" a year said in words."""
+    """Adds the reply of a second call: "inputs" reads the valuation inputs, "year" the year asked for."""
     agent = SupervisorAgent()
     schema, ask_model = {"inputs": (InputChanges, agent._run_inputs_llm), "year": (YearReference, agent._run_year_llm)}[kind]
     try:
@@ -154,18 +155,22 @@ def main() -> int:
     parser.add_argument("--pay", action="store_true", help="make the missing calls (paid)")
     parser.add_argument("--runs", type=int, default=1, help="runs per case (default 1; 3 for a baseline or final check)")
     parser.add_argument("--sealed", action="store_true", help="the sealed set: once, when the router is final")
+    parser.add_argument("--sealed-years", action="store_true", help="the sealed set about years: once, like --sealed")
     parser.add_argument("--save-baseline", action="store_true", help="keep the scores of the open set in git")
     args = parser.parse_args()
     if args.runs < 1:
         parser.error("--runs must be at least 1")
-    if args.sealed and args.save_baseline:
+    if args.sealed and args.sealed_years:
+        parser.error("score one sealed set at a time")
+    sealed = args.sealed or args.sealed_years
+    if sealed and args.save_baseline:
         parser.error("the baseline holds the open set only: it names the cases that miss")
     logging.disable(logging.CRITICAL)  # the Supervisor logs the message it routes
 
-    cases = load_cases(SEALED_CASES if args.sealed else OPEN_CASES)
+    cases = load_cases(SEALED_YEAR_CASES if args.sealed_years else SEALED_CASES if args.sealed else OPEN_CASES)
     calls = KeptCalls(pay=args.pay)
     graded = grade_all(cases, args.runs, calls)
-    print("\n".join(report(graded, cases, args.sealed)))
+    print("\n".join(report(graded, cases, sealed)))
     print(f"Calls: {calls.describe()}")
     if calls.called and is_langfuse_configured():
         flush_langfuse()

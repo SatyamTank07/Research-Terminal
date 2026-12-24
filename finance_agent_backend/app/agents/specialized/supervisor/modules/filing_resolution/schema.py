@@ -7,9 +7,11 @@ from pydantic import BaseModel, Field
 
 
 class YearReference(BaseModel):
-    """Which year's 10-K a message means when it says so in words. Code works out the year."""
+    """Which year's 10-K a message asks for. The year is copied as typed: code reads it and does the counting."""
 
-    counted_from: Literal["newest", "in_use", "today", "none"]
+    used_for: Literal["which_report", "yardstick", "event", "horizon", "other"]
+    counted_from: Literal["typed", "newest", "oldest", "in_use", "today", "none"]
+    typed: Optional[str] = Field(None, description="The year exactly as written in the message; null unless `typed`")
     years_back: int = Field(0, description="Years before that point; 0 for the point itself, negative for later")
 
 

@@ -1,0 +1,17 @@
+[
+{"id": "sealed-year-01", "group": "year", "text": "GOOGL FY24 full report", "route": ["full_10k_report"], "company": "GOOGL", "year": 2024},
+{"id": "sealed-year-02", "group": "year", "text": "Could you build a valuation of Walmart from its annual report for the fiscal year that closed on January 31, 2025?", "route": ["dcf_valuation_only"], "company": "WMT", "year": 2025},
+{"id": "sealed-year-03", "group": "year", "text": "I'm curious what Johnson & Johnson was worried about two years ago, so pull the risk factors report from back then", "route": ["risk_factors_only"], "company": "JNJ", "year": 2024},
+{"id": "sealed-year-04", "group": "year", "text": "Check Microsoft's financial statements for red flags, but work from the 10-K that came just before the newest one.", "route": ["financial_audit_only"], "company": "MSFT", "year": 2025},
+{"id": "sealed-year-05", "group": "year", "text": "hey can u do a complete analysis of coca cola, the 2024 annual report", "route": ["full_10k_report"], "company": "KO", "year": 2025, "asked_year_missing": true},
+{"id": "sealed-year-06", "group": "year", "chat": "tesla", "text": "Thanks, that helps. Now I'd like the full report once more, but for the year before this one.", "route": ["full_10k_report"], "company": "TSLA", "year": 2024},
+{"id": "sealed-year-07", "group": "year", "chat": "apple", "text": "next run just the business model and moat report pls, been wondering how solid it is ever since the DOJ lawsuit in march 2024", "route": ["business_moat_only"], "company": "AAPL", "year": 2025},
+{"id": "sealed-year-08", "group": "year", "text": "Audit Amazon's books for 2021, 2022 and 2023.", "route": ["financial_audit_only"], "company": "AMZN", "year": 2023},
+{"id": "sealed-year-09", "group": "year", "text": "I need a DCF for Meta with the cash flow forecast running through 2035", "route": ["dcf_valuation_only"], "company": "META", "year": 2025},
+{"id": "sealed-year-10", "group": "year", "text": "Please run a financial statement audit on Visa. For my coursework I want to see how its margins and cash conversion stack up against 2022.", "route": ["financial_audit_only"], "company": "V", "year": 2026},
+{"id": "sealed-year-11", "group": "year", "text": "costco risk report, last year's", "route": ["risk_factors_only"], "company": "COST", "year": 2026},
+{"id": "sealed-year-12", "group": "year", "text": "My dad has owned McDonald's shares since 2009 and swears nobody can touch them. What actually protects the business from competitors?", "route": ["business_moat_only"], "company": "MCD", "year": 2025},
+{"id": "sealed-year-13", "group": "year", "chat": "nvidia", "text": "Run a DCF on it using the annual report from three years ago", "route": ["dcf_valuation_only"], "company": "NVDA", "year": 2026, "asked_year_missing": true},
+{"id": "sealed-year-14", "group": "year", "chat": "apple", "text": "Do a valuation of Apple for me today, I have to decide whether to sell before the new year.", "route": ["dcf_valuation_only"], "company": "AAPL", "year": 2026},
+{"id": "sealed-year-15", "group": "year", "text": "Which risks did Pfizer single out in its 10-K for 2023?", "route": ["risk_factors_only"], "company": "PFE", "year": 2023}
+]

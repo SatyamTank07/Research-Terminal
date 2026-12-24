@@ -23,11 +23,12 @@ from evals.routing.cases import (
     NOT_COVERED,
     NOT_HELD,
     SEALED_CASES,
+    SEALED_YEAR_CASES,
     Case,
     history,
     load_cases,
 )
-from evals.routing.check import SEALED_PER_GROUP, problems
+from evals.routing.check import SEALED_PER_GROUP, YEARS_PER_GROUP, problems
 from evals.routing.grade import RIGHT, WARNED, WRONG, grade_case
 from evals.routing.play import FAILED, inputs_prompt, play, reads_nothing, year_prompt
 from evals.routing.world import CATALOG, CHATS, SAVED_REPORTS
@@ -124,6 +125,11 @@ class TestCheck(unittest.TestCase):
         self.assertEqual(Counter(one.group for one in sealed), SEALED_PER_GROUP)
         self.assertEqual(problems(sealed, load_cases()), [])
 
+    def test_the_sealed_year_set_is_sound(self):
+        sealed = load_cases(SEALED_YEAR_CASES)
+        self.assertEqual(Counter(one.group for one in sealed), YEARS_PER_GROUP)
+        self.assertEqual(problems(sealed, [*load_cases(), *load_cases(SEALED_CASES)]), [])
+
 
 class TestPlay(unittest.TestCase):
     def test_a_question_uses_the_saved_report_only_when_it_covers_the_year(self):
@@ -178,7 +184,7 @@ class TestGrade(unittest.TestCase):
         one = case("Audit KO, one year before the newest", "financial_audit_only", company="KO", year=2025, asked_year_missing=True)
 
         def verdict(one, ticker, back):
-            read_year = YearReference(counted_from="newest", years_back=back)
+            read_year = YearReference(used_for="which_report", counted_from="newest", years_back=back)
             return self._grade(one, labels(topic="financials", ticker=ticker), reads_nothing, lambda prompt: read_year)["year"]
 
         self.assertEqual((verdict(one, "KO", 1), verdict(one, "KO", 2)), (RIGHT, WRONG))

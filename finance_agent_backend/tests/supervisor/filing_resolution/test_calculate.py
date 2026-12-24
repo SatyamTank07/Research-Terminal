@@ -11,7 +11,7 @@ from app.agents.specialized.supervisor.modules.filing_resolution import (
     YearReference,
     choose_filing_year,
     explain_missing_filing,
-    may_say_a_year,
+    may_ask_for_a_year,
     resolve_requested_year,
     typed_filing_year,
     year_meant,
@@ -33,6 +33,9 @@ class TestTypedFilingYear(unittest.TestCase):
         self.assertEqual(typed_filing_year("fiscal year 2024 audit"), 2024)
         self.assertEqual(typed_filing_year("FY'24 margins"), 2024)
         self.assertEqual(typed_filing_year("Analyze the company for 2024"), 2024)
+        self.assertEqual(typed_filing_year("the '24 numbers"), 2024)
+        self.assertEqual(typed_filing_year("for twenty twenty-four"), 2024)
+        self.assertEqual(typed_filing_year("two thousand nine"), 2009)
 
     def test_a_later_year_is_a_forecast_horizon_not_a_filing(self):
         for text in ("cash flows out to 2031", "project it to FY2031", "terminal growth 2.5%"):
@@ -52,30 +55,60 @@ class TestTypedFilingYear(unittest.TestCase):
 
 
 class TestYearMeant(unittest.TestCase):
-    def _meant(self, counted_from, back=0, newest=2025, in_use=2024):
+    def _meant(self, counted_from, back=0, message="", typed=None, held=(2025, 2024, 2022), in_use=2024,
+               used_for="which_report"):
         fixed = type("Today", (date,), {"today": classmethod(lambda cls: date(2026, 12, 24))})
         with patch.object(calculate, "date", fixed):
-            return year_meant(YearReference(counted_from=counted_from, years_back=back), newest, in_use)
+            reference = YearReference(used_for=used_for, counted_from=counted_from, typed=typed, years_back=back)
+            return year_meant(reference, message, held, in_use)
 
     def test_the_year_is_counted_from_the_point_the_words_name(self):
         self.assertEqual((self._meant("newest"), self._meant("newest", 2)), (2025, 2023))
         self.assertEqual((self._meant("in_use", 1), self._meant("in_use", -1)), (2023, 2025))
         self.assertEqual(self._meant("in_use", 1, in_use=None), 2024)  # no year in use: from the newest
+        self.assertEqual(self._meant("oldest"), 2022)
+        self.assertIsNone(self._meant("none"))
+
+    def test_a_year_used_for_anything_else_asks_for_no_filing(self):
+        for used_for in ("yardstick", "event", "horizon", "other"):
+            self.assertIsNone(self._meant("newest", 1, used_for=used_for))
+            self.assertIsNone(self._meant("typed", 0, "founded in 2021", "2021", used_for=used_for))
+
+    def test_a_typed_year_beside_the_newest_is_the_surer_one(self):
+        self.assertEqual(self._meant("newest", 1, "the one before the 2024 filing", "2024"), 2023)
+        self.assertEqual(self._meant("newest", 1, "the one before the latest", "2024"), 2024)  # not in the message
+        self.assertEqual(self._meant("newest", 1, "the one before the latest", "latest"), 2024)
 
     def test_last_year_is_the_newest_10_k_whatever_month_the_year_closes(self):
         for newest in (2025, 2026):  # closes in December, closes in June
-            self.assertEqual(self._meant("today", 1, newest=newest), newest)
-            self.assertEqual(self._meant("today", 3, newest=newest), 2023)
+            self.assertEqual(self._meant("today", 1, held=(newest,)), newest)
+            self.assertEqual(self._meant("today", 3, held=(newest,)), 2023)
 
-    def test_no_year_and_a_failed_reading_ask_for_none(self):
-        self.assertIsNone(self._meant("none"))
-        self.assertIsNone(year_meant(None, 2025, 2024))
+    def test_a_typed_year_is_read_by_code_however_it_is_written(self):
+        for message, typed in (
+            ("the 2023 10-K", "2023"), ("the FY23 10-K", "FY23"), ("the '23 10-K", "'23"), ("the ’23 10-K", "2023"),
+            ("the 23 10-K", "23"), ("fiscal twenty twenty-three", "twenty twenty-three"),
+            ("two thousand and twenty three", "2023"),
+        ):
+            self.assertEqual(self._meant("typed", 0, message, typed), 2023, message)
+        self.assertEqual(self._meant("typed", 1, "the one before the 2025 filing", "2025"), 2024)
 
-    def test_only_words_that_can_point_to_a_year_are_worth_a_call(self):
-        for text in ("Audit last year", "the newest 10-K", "one year earlier", "Same, but the one before"):
-            self.assertTrue(may_say_a_year(text), text)
-        for text in ("Run a DCF on Apple", "And its debt?", "How has it done over 5 years?"):
-            self.assertFalse(may_say_a_year(text), text)
+    def test_a_typed_year_the_user_did_not_type_is_refused(self):
+        for typed in ("2022", "", None, "last"):
+            with self.assertRaises(calculate.YearNotInMessage):
+                self._meant("typed", 0, "Audit the 2023 10-K", typed)
+
+    def test_a_forecast_horizon_called_a_filing_asks_for_none(self):
+        self.assertIsNone(self._meant("typed", 0, "cash flows out to 2031", "2031"))
+        self.assertEqual(self._meant("typed", 0, "audit fiscal 2027", "2027"), 2027)
+
+    def test_only_messages_that_may_ask_for_a_year_are_worth_a_call(self):
+        for text in ("Audit last year", "the newest 10-K", "one year earlier", "the first one", "the '23 10-K", "FY2024 DCF"):
+            self.assertTrue(may_ask_for_a_year(text), text)
+        for text in ("Run a DCF on Apple", "And its debt?", "How has it done over 5 years?", "WACC of twenty one percent"):
+            self.assertFalse(may_ask_for_a_year(text), text)
+        self.assertTrue(may_ask_for_a_year("Audit it", 2023, 2024))
+        self.assertFalse(may_ask_for_a_year("Audit it", 2024, 2024))  # the judge repeats the chat's year
 
 
 class TestResolveRequestedYear(unittest.TestCase):
@@ -98,6 +131,7 @@ class TestResolveRequestedYear(unittest.TestCase):
         note = "Used the FY{} filing: I could not tell which year you meant."
         self.assertEqual(self._resolve(None, "audit the older one", misread=True), RequestedYear(2024, note.format(2024)))
         self.assertEqual(self._resolve(None, "audit last year", "TSLA", misread=True), RequestedYear(None, note.format(2025)))
+        self.assertEqual(self._resolve(2023, "before the 2023 one", misread=True), RequestedYear(2023, note.format(2023)))
 
 
 class TestChooseFilingYear(unittest.TestCase):

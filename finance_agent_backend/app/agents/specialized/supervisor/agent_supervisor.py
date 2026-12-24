@@ -2,12 +2,12 @@
 
 `SupervisorAgent.route` is the checklist: one judge call (`_extract_with_llm`) that only labels the message, then the
 modules in `MODULES` order, with the catalog read from `context.py` and the plan built by `assemble.py`. Three kinds of
-message get one more call: one that sets a valuation input (`_read_changes`), one that says a year in words
+message get one more call: one that sets a valuation input (`_read_changes`), one that may ask for a year
 (`_read_year`), and a general finance question (`write.py`), whose answer always carries a label. Every other direct reply is fixed text.
 """
 
 import logging
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
@@ -40,7 +40,7 @@ from app.agents.specialized.supervisor.modules.filing_resolution import (
     YearReference,
     choose_filing_year,
     explain_missing_filing,
-    may_say_a_year,
+    may_ask_for_a_year,
     resolve_requested_year,
     typed_filing_year,
     year_meant,
@@ -164,33 +164,35 @@ class SupervisorAgent:
             return None
 
     def _read_year(
-        self, message: str, messages: Optional[List[Dict[str, str]]], year_in_use: Optional[int],
-        callbacks: Optional[List[Any]],
-    ) -> Optional[YearReference]:
-        """The year a message says in words ("the year before"); None when the call fails."""
-        prompt = render_prompt("supervisor", "read_year.j2", message=message, year_in_use=year_in_use,
-                               earlier_message=_earlier_message(messages))
+        self, message: str, earlier_message: Optional[str], judged: Optional[int], available_years: List[int],
+        in_use: Optional[int], callbacks: Optional[List[Any]],
+    ) -> Tuple[Optional[int], bool]:
+        """The year a message asks for, and whether we may have misread it. The model says which one, because only
+        reading tells "the 2021 10-K" from "founded in 2021"; code confirms the year in the message and counts."""
+        if not may_ask_for_a_year(message, judged, in_use):
+            return None, False
+        prompt = render_prompt(
+            "supervisor", "read_year.j2", message=message, year_in_use=in_use, earlier_message=earlier_message)
+        read = f"{message}\n{earlier_message or ''}"
         try:
-            return self._run_year_llm(prompt, callbacks)
+            return year_meant(self._run_year_llm(prompt, callbacks), read, available_years, in_use), False
         except Exception as e:
             logger.warning(f"Reading the year failed: {e!r}")
-            return None
+            return typed_filing_year(message, judged), True
 
     def _requested_year(
         self, judged: Optional[int], message: str, messages: Optional[List[Dict[str, str]]], ticker: str,
-        session: Dict[str, Any], newest: int, same_request: bool, callbacks: Optional[List[Any]],
+        session: Dict[str, Any], available_years: List[int], same_request: bool, callbacks: Optional[List[Any]],
     ) -> RequestedYear:
-        """The year the user typed, else said in words, else typed one message ago; the judge alone never adds one: it
-        does not know today's date. `same_request`: this message only completes the one before it."""
-        year, misread = typed_filing_year(message, judged), False
-        if year is None and may_say_a_year(message):
-            in_use = session.get("active_fiscal_year")
-            reference = self._read_year(message, messages, in_use, callbacks)
-            year, misread = year_meant(reference, newest, in_use), reference is None
-        if year is None:
-            earlier = _earlier_message(messages) or ""
-            year = typed_filing_year(earlier, judged) if same_request or judged in years_typed(earlier) else None
-        return resolve_requested_year(year, message, ticker, session, newest, misread)
+        """The year this message asks for, else the one the message before it did; the routing call alone never adds one:
+        it does not know today's date. `same_request`: this message only completes the one before it."""
+        in_use, earlier = session.get("active_fiscal_year"), _earlier_message(messages)
+        year, misread = self._read_year(message, earlier, judged, available_years, in_use, callbacks)
+        if year is None and earlier and same_request:
+            year, misread = self._read_year(earlier, None, None, available_years, in_use, callbacks)
+        elif year is None and judged in years_typed(earlier or ""):
+            year = judged
+        return resolve_requested_year(year, message, ticker, session, available_years[0], misread)
 
     def route(
         self,
@@ -270,7 +272,7 @@ class SupervisorAgent:
             requested = RequestedYear(year=fiscal_year, note=None)
         else:
             requested = self._requested_year(
-                extraction.extracted_year, user_query, messages, company.ticker, session, available_years[0],
+                extraction.extracted_year, user_query, messages, company.ticker, session, available_years,
                 same_request=session.get(PENDING_REPORT) == intent.report_type, callbacks=callbacks)
         if intent.kind == "company_question":
             year = requested.year
