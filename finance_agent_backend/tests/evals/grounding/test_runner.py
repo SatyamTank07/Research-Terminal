@@ -92,7 +92,7 @@ class TestGradingSheet(FolderCase):
         moat.evidence = [
             StrategyEvidence(claim="primary_moat", subject="High Switching Costs", chunk_id="c", quote="customers rarely leave"),
             StrategyEvidence(claim="customer_concentration", subject="code_screened", chunk_id="c", quote="no customer over 10%"),
-            StrategyEvidence(claim="pricing_power", chunk_id="c", quote="we raised prices"),
+            StrategyEvidence(claim="pricing_power", chunk_id="c", quote="we raised  prices"),
         ]
         moat.pricing_power_assessment = 'Filing states: "we raised prices"'
         return stored(business_moat=moat, risk_audit=mock_risk(), prose={"a": "One. Two. Three."})

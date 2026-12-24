@@ -26,7 +26,7 @@ def kept_quotes(report: StoredReport, chunk_text: ChunkText) -> List[Entry]:
     """Every kept quote with the claim it supports. A claim that is only the quote itself needs no grade and is left out."""
     entries: Dict[str, Entry] = {}
     for agent, about, claim, chunk_id, quote in _claims(report):
-        if quote in claim:
+        if "".join(quote.split()) in "".join(claim.split()):  # filings print "75 %" where a claim says "75%"
             continue
         key = _key(report.ticker, claim, quote)
         entries.setdefault(key, {
