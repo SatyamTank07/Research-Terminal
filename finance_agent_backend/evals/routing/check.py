@@ -17,6 +17,7 @@ from typing import List, Sequence
 
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.supervisor import SupervisorExtraction
+from app.agents.specialized.supervisor.modules.filing_resolution import YearReference
 from app.agents.specialized.supervisor.modules.query_intent import TOPIC_REPORT
 from evals.routing.cases import (
     ASKS_COMPANY,
@@ -31,8 +32,8 @@ from evals.routing.cases import (
     load_cases,
 )
 from evals.routing.grade import RIGHT, grade_case
-from evals.routing.play import play
-from evals.routing.world import CHATS
+from evals.routing.play import play, reads_nothing
+from evals.routing.world import CATALOG, CHATS
 
 SEALED_PER_GROUP = {"company": 5, "year": 5, "inputs": 6, "follow_up": 5, "route": 4}
 ALMOST_THE_SAME = 0.9  # share of matching characters
@@ -60,15 +61,25 @@ def perfect_labels(case: Case) -> SupervisorExtraction:
         sets_valuation_input=route == ASKS_INPUT, compares_companies=route == COMPARISON)
 
 
+def perfect_year(case: Case) -> YearReference:
+    """What a faultless reading of the year said in words would return."""
+    if case.route[0] not in REPORTS:
+        return YearReference(counted_from="none")
+    asked = YEAR_NOT_HELD if case.asked_year_missing else case.year
+    return YearReference(counted_from="newest", years_back=CATALOG[case.company][1][0] - asked)
+
+
 def problems(cases: Sequence[Case], others: Sequence[Case] = ()) -> List[str]:
     """What is wrong with the cases, by id. Inputs are left out: whether the code reads them is what the eval measures."""
     prompt = " ".join(_words(text) for text in (
         render_prompt("supervisor", "prompt_supervisor.j2", active_session=CHATS["apple"].session),
-        render_prompt("supervisor", "read_inputs.j2", message="")))
+        render_prompt("supervisor", "read_inputs.j2", message=""),
+        render_prompt("supervisor", "read_year.j2", message="", year_in_use=2025)))
     found: List[str] = []
     seen = [(other.id, _words(other.text)) for other in others]
     for case in cases:
-        grades = grade_case(case, play(case, perfect_labels(case)))
+        grades = grade_case(case, play(
+            case, perfect_labels(case), reads_nothing, lambda prompt, case=case: perfect_year(case)))
         found += [f"{case.id}: expected {name} cannot be reached on the desk" for name, grade in grades.items()
                   if name != "inputs" and grade.verdict != RIGHT]
         words = _words(case.text)

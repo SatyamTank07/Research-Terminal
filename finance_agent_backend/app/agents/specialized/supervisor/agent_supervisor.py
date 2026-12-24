@@ -1,9 +1,9 @@
 """Supervisor: turns a chat message into a route and the facts every agent of the run shares.
 
 `SupervisorAgent.route` is the checklist: one judge call (`_extract_with_llm`) that only labels the message, then the
-modules in `MODULES` order, with the catalog read from `context.py` and the plan built by `assemble.py`. Two kinds of
-message get one more call: one that sets a valuation input (`_read_changes`), and a general finance question
-(`write.py`), whose answer always carries a label. Every other direct reply is fixed text.
+modules in `MODULES` order, with the catalog read from `context.py` and the plan built by `assemble.py`. Three kinds of
+message get one more call: one that sets a valuation input (`_read_changes`), one that says a year in words
+(`_read_year`), and a general finance question (`write.py`), whose answer always carries a label. Every other direct reply is fixed text.
 """
 
 import logging
@@ -36,10 +36,15 @@ from app.agents.specialized.supervisor.modules.company_resolution import (
     resolve_company,
 )
 from app.agents.specialized.supervisor.modules.filing_resolution import (
+    RequestedYear,
+    YearReference,
     choose_filing_year,
     explain_missing_filing,
-    extract_fiscal_year,
+    may_say_a_year,
     resolve_requested_year,
+    typed_filing_year,
+    year_meant,
+    years_typed,
 )
 from app.agents.specialized.supervisor.modules.query_intent import (
     COMPARISON_REPLY,
@@ -48,6 +53,7 @@ from app.agents.specialized.supervisor.modules.query_intent import (
     UNCLEAR_REPLY,
     QueryIntent,
     SupervisorExtraction,
+    prefer_named_report,
     resume_pending_request,
     verify_query_intent,
 )
@@ -137,22 +143,54 @@ class SupervisorAgent:
         config = {"callbacks": callbacks} if callbacks else {}
         return self._get_llm().with_structured_output(InputChanges).invoke([HumanMessage(content=prompt)], config=config)
 
+    def _run_year_llm(self, prompt: str, callbacks: Optional[List[Any]] = None) -> YearReference:
+        config = {"callbacks": callbacks} if callbacks else {}
+        return self._get_llm().with_structured_output(YearReference).invoke([HumanMessage(content=prompt)], config=config)
+
     def _read_changes(
         self, message: str, messages: Optional[List[Dict[str, str]]], session: Dict[str, Any], asked: Sequence[str],
         callbacks: Optional[List[Any]],
     ) -> Optional[List[InputChange]]:
         """The valuation inputs the message changes; None when the call fails, and then the user is asked."""
-        earlier = [m.get("content") or "" for m in (messages or [])[:-1] if m.get("role") == "user"]
         prompt = render_prompt(
             "supervisor", "read_inputs.j2", message=message, asked=asked,
             already_set=[name for name in OVERRIDE_FIELDS if (session.get(SESSION_KEY) or {}).get(name) is not None],
-            earlier_message=earlier[-1][:MAX_EARLIER_CHARS] if earlier else None,
+            earlier_message=_earlier_message(messages),
         )
         try:
             return self._run_inputs_llm(prompt, callbacks).changes
         except Exception as e:
             logger.warning(f"Reading the valuation inputs failed: {e!r}")
             return None
+
+    def _read_year(
+        self, message: str, messages: Optional[List[Dict[str, str]]], year_in_use: Optional[int],
+        callbacks: Optional[List[Any]],
+    ) -> Optional[YearReference]:
+        """The year a message says in words ("the year before"); None when the call fails."""
+        prompt = render_prompt("supervisor", "read_year.j2", message=message, year_in_use=year_in_use,
+                               earlier_message=_earlier_message(messages))
+        try:
+            return self._run_year_llm(prompt, callbacks)
+        except Exception as e:
+            logger.warning(f"Reading the year failed: {e!r}")
+            return None
+
+    def _requested_year(
+        self, judged: Optional[int], message: str, messages: Optional[List[Dict[str, str]]], ticker: str,
+        session: Dict[str, Any], newest: int, same_request: bool, callbacks: Optional[List[Any]],
+    ) -> RequestedYear:
+        """The year the user typed, else said in words, else typed one message ago; the judge alone never adds one: it
+        does not know today's date. `same_request`: this message only completes the one before it."""
+        year, misread = typed_filing_year(message, judged), False
+        if year is None and may_say_a_year(message):
+            in_use = session.get("active_fiscal_year")
+            reference = self._read_year(message, messages, in_use, callbacks)
+            year, misread = year_meant(reference, newest, in_use), reference is None
+        if year is None:
+            earlier = _earlier_message(messages) or ""
+            year = typed_filing_year(earlier, judged) if same_request or judged in years_typed(earlier) else None
+        return resolve_requested_year(year, message, ticker, session, newest, misread)
 
     def route(
         self,
@@ -180,6 +218,7 @@ class SupervisorAgent:
             logger.warning(f"LLM supervisor extraction failed ({e})")
         extracted_ticker = extraction.extracted_ticker if extraction else None
         intent = verify_query_intent(extraction, message_names_company(user_query, extracted_ticker, session))
+        intent = prefer_named_report(intent, user_query)
         intent = resume_pending_request(intent, user_query, session.get(PENDING_REPORT))
         if intent.kind == "unclear":  # nothing changes, so what we asked before still stands
             return _reply_in_chat(session, InputReading(), UNCLEAR_REPLY, intent.provenance,
@@ -196,7 +235,7 @@ class SupervisorAgent:
         if answering and changes:
             intent = QueryIntent("new_analysis", asked.report, "deterministic_rule", sets_inputs=True)
             ticker = ticker or asked.ticker
-            fiscal_year = fiscal_year or extract_fiscal_year(user_query) or asked.year
+            fiscal_year = fiscal_year or typed_filing_year(user_query, extraction.extracted_year) or asked.year
         inputs = InputReading()
         if intent.sets_inputs:
             sets_input = extraction.sets_valuation_input or changes is None
@@ -216,21 +255,25 @@ class SupervisorAgent:
         company = resolve_company(ticker, extracted_ticker, session_ticker)
         if company is None:
             if resolve_valuation_parameters(inputs, session.get(SESSION_KEY), None).unread:
-                return _ask_for_input(session, inputs, intent, None, extraction.extracted_year)
+                return _ask_for_input(
+                    session, inputs, intent, None, typed_filing_year(user_query, extraction.extracted_year))
             return _reply_in_chat(session, inputs, CLARIFY_ENTITY_MESSAGE, "deterministic_rule",
                                   pending_report=intent.report_type if intent.kind == "new_analysis" else None)
 
-        requested = resolve_requested_year(
-            fiscal_year, extraction.extracted_year, user_query, company.ticker, session,
-        )
         try:
             available_years = load_filing_catalog(company.ticker)
         except FilingCatalogError as err:
             return _reply_in_chat(session, inputs, explain_missing_filing(str(err)), "deterministic_rule")
         if intent.report_type is None:
             return _reply_in_chat(session, inputs, NOT_COVERED_REPLY, intent.provenance)
+        if fiscal_year:
+            requested = RequestedYear(year=fiscal_year, note=None)
+        else:
+            requested = self._requested_year(
+                extraction.extracted_year, user_query, messages, company.ticker, session, available_years[0],
+                same_request=session.get(PENDING_REPORT) == intent.report_type, callbacks=callbacks)
         if intent.kind == "company_question":
-            year = requested.year or extract_fiscal_year(user_query)
+            year = requested.year
             ranked = rank_saved_runs(
                 find_saved_runs(user_id, company.ticker), conversation_id, intent.report_type, year, available_years[0],
             )
@@ -241,9 +284,9 @@ class SupervisorAgent:
 
         parameters = resolve_valuation_parameters(inputs, session.get(SESSION_KEY), company.ticker)
         if parameters.unread:
-            return _ask_for_input(session, inputs, intent, company.ticker, requested.year or extract_fiscal_year(user_query))
+            return _ask_for_input(session, inputs, intent, company.ticker, requested.year)
 
-        choice = choose_filing_year(company.ticker, requested.year, user_query, available_years)
+        choice = choose_filing_year(company.ticker, requested.year, available_years)
         filing = load_filing(company.ticker, choice.fiscal_year)
         remembered = remember_turn(
             session,
@@ -263,6 +306,12 @@ class SupervisorAgent:
             intent=intent, filing=filing, choice=choice, available_years=available_years,
             filing_note=requested.note, parameters=parameters, session=remembered,
         )
+
+
+def _earlier_message(messages: Optional[List[Dict[str, str]]]) -> Optional[str]:
+    """What the user wrote one message ago."""
+    earlier = [m.get("content") or "" for m in (messages or [])[:-1] if m.get("role") == "user"]
+    return earlier[-1][:MAX_EARLIER_CHARS] if earlier else None
 
 
 def _reply_in_chat(
