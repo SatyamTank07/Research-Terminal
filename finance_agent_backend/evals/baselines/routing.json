@@ -1,21 +1,21 @@
 {
   "model": "openai/gpt-4o-mini",
   "runs": 3,
-  "cases": 89,
+  "cases": 104,
   "scores": {
     "company": {
-      "graded": 79,
-      "right": 79,
+      "graded": 94,
+      "right": 94,
       "wrong": 0
     },
     "year": {
-      "graded": 73,
-      "right": 73,
+      "graded": 88,
+      "right": 88,
       "wrong": 0
     },
     "route": {
-      "graded": 89,
-      "right": 89,
+      "graded": 104,
+      "right": 104,
       "wrong": 0
     },
     "inputs": {
