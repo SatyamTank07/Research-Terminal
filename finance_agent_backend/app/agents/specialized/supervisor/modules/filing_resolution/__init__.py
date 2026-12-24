@@ -3,7 +3,7 @@
 from app.agents.specialized.supervisor.modules.filing_resolution.calculate import (
     choose_filing_year,
     explain_missing_filing,
-    may_say_a_year,
+    may_ask_for_a_year,
     resolve_requested_year,
     typed_filing_year,
     year_meant,
@@ -21,7 +21,7 @@ __all__ = [
     "YearReference",
     "choose_filing_year",
     "explain_missing_filing",
-    "may_say_a_year",
+    "may_ask_for_a_year",
     "resolve_requested_year",
     "typed_filing_year",
     "year_meant",

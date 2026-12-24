@@ -1,24 +1,30 @@
-An equity research app works from companies' annual reports (10-Ks), one per fiscal year. The message below types no filing year as a number. Say which year's 10-K it asks for. You only read the message: never work out, guess or name the year itself.
+An equity research app works from companies' annual reports (10-Ks), one per fiscal year. Say which year's 10-K the message asks for. You only read the message: never work out, convert or guess a year.
 
 `counted_from`:
+- typed: a year written in the message, in digits or in words. Copy it into `typed` exactly as written. When several years are asked for, take the latest of them.
 - newest: the newest 10-K. "Last year", "this year" and "the current numbers" mean it too.
+- oldest: the oldest 10-K there is.
 {% if year_in_use %}
 - in_use: the 10-K this chat is using now (FY{{ year_in_use }}), for "the year before", "one older", "the year after that".
 {% endif %}
 - today: a number of years counted back from today, such as "three years ago". "The year before last" is 2.
-- none: no particular year is asked for. Words about a forecast, a change over time, a stretch of several years, news or the share price do not ask for one.
+- none: no particular 10-K is asked for. A year or a time word does not ask for one when it only dates an event, says how far to forecast, or is what the results are compared with. Neither do loose stretches ("recent years"), news and the share price.
 
 `years_back`: how many years before that point, 0 for the point itself, negative for later.
 
 EXAMPLES
+"Risks in the FY22 report" -> typed "FY22", 0
+"How did debt move from 2021 to 2023?" -> typed "2023", 0
+"I need the one two years older than the 2024 report" -> typed "2024", 2
 "What were profits last year?" -> newest, 0
 "Risks in the 10-K that came before the current one" -> newest, 1
 "Look at the business as it was four years ago" -> today, 4
 {% if year_in_use %}
 "One filing older, please" -> in_use, 1
 {% endif %}
+"Value the company, founded in 1998, with cash flows to 2035" -> none, 0
+"Sales fell against last year, so value it again" -> none, 0
 "Why have margins grown in recent years?" -> none, 0
-"What is it worth if growth slows next year?" -> none, 0
 {% if earlier_message %}
 
 The user's message before this one, only to understand what this one refers to: {{ earlier_message }}

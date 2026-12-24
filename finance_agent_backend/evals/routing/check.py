@@ -62,7 +62,7 @@ def perfect_labels(case: Case) -> SupervisorExtraction:
 
 
 def perfect_year(case: Case) -> YearReference:
-    """What a faultless reading of the year said in words would return."""
+    """What a faultless reading of the year would return."""
     if case.route[0] not in REPORTS:
         return YearReference(counted_from="none")
     asked = YEAR_NOT_HELD if case.asked_year_missing else case.year

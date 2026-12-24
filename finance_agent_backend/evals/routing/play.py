@@ -177,9 +177,11 @@ def inputs_prompt(case: Case, reply: Optional[SupervisorExtraction]) -> Optional
 def year_prompt(
     case: Case, reply: Optional[SupervisorExtraction], read: Callable[[str], InputChanges] = reads_nothing,
 ) -> Optional[str]:
-    """The prompt that reads a year said in words; None when the Supervisor does not make that call."""
+    """The prompt that reads the year; None when the Supervisor does not make that call."""
     sent: List[str] = []
     play(case, reply, read, lambda prompt: sent.append(prompt) or says_no_year(prompt))
+    if len(sent) > 1:
+        raise NotImplementedError(f"{case.id}: the year is read from two messages, and only one reply is kept")
     return sent[0] if sent else None
 
 

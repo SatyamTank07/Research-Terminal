@@ -1,7 +1,7 @@
 """Sends the routing cases to the real model, plays them on the fixed desk and scores them.
 
 By default nothing is paid: replies already on disk are graded and the missing calls are counted. `--pay` makes them.
-Every run of a case is a call of its own (more when the message sets a valuation input or says a year in words), and a case is right only when all its runs are. The sealed set prints totals
+Every run of a case is a call of its own (more when the message sets a valuation input or may ask for a year), and a case is right only when all its runs are. The sealed set prints totals
 only and is run once, after the router was changed.
 
 Usage (inside the backend container):
@@ -75,7 +75,7 @@ def ask(case: Case, run: int, calls: KeptCalls) -> Reply:
 
 
 def ask_more(case: Case, run: int, kind: str, prompt: str, reply: Reply, calls: KeptCalls) -> Reply:
-    """Adds the reply of a second call: "inputs" reads the valuation inputs, "year" a year said in words."""
+    """Adds the reply of a second call: "inputs" reads the valuation inputs, "year" the year asked for."""
     agent = SupervisorAgent()
     schema, ask_model = {"inputs": (InputChanges, agent._run_inputs_llm), "year": (YearReference, agent._run_year_llm)}[kind]
     try:
