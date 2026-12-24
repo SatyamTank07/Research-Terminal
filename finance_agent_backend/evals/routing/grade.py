@@ -8,8 +8,10 @@ import math
 from dataclasses import dataclass
 from typing import Dict, List, Optional
 
-from evals.routing.cases import ASKS_COMPANY, Case
+from app.agents.specialized.supervisor import SESSION_KEY
+from evals.routing.cases import ASKS_COMPANY, ASKS_INPUT, Case
 from evals.routing.play import Outcome
+from evals.routing.world import CHATS
 
 FIELDS = ("company", "year", "route", "inputs")
 RIGHT, WARNED, WRONG = "right", "ignored with a warning", "wrong"
@@ -58,17 +60,23 @@ def _year_words(year: int, asked_year_missing: bool) -> str:
 
 
 def _inputs(case: Case, outcome: Outcome) -> Optional[FieldGrade]:
-    """Wrong = another value than the user's, one they never set, or theirs dropped without a word."""
+    """Wrong = another value than the user's, one they never set, or theirs dropped without a word.
+
+    When the app asks for the number instead, the user knows it was not used: that counts as a warning, not as right.
+    """
     expected, got = dict(case.inputs or {}), dict(outcome.inputs)
     if case.inputs is None and not got:
         return None
+    earlier = CHATS[case.chat].session.get(SESSION_KEY) or {}
     problems: List[str] = []
     warned: List[str] = []
     for name in sorted({*expected, *got, *case.warn}):
         told = name in WARNINGS and any(note.startswith(WARNINGS[name]) for note in outcome.notes)
         if name in got and name in expected and math.isclose(got[name], expected[name], abs_tol=1e-9):
             continue
-        if name in got:
+        if outcome.route == ASKS_INPUT and got.get(name) == earlier.get(name):
+            warned.append(f"{name} not read, asked for")
+        elif name in got:
             problems.append(f"{name} {got[name]:g}, expected {expected.get(name, 'none')}")
         elif name in case.warn:
             if not told:

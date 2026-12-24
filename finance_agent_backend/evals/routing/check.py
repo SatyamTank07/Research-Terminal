@@ -20,6 +20,7 @@ from app.agents.specialized.supervisor import SupervisorExtraction
 from app.agents.specialized.supervisor.modules.query_intent import TOPIC_REPORT
 from evals.routing.cases import (
     ASKS_COMPANY,
+    ASKS_INPUT,
     COMPARISON,
     GENERAL,
     HELP,
@@ -46,6 +47,8 @@ def perfect_labels(case: Case) -> SupervisorExtraction:
     kind, topic, year = "company_question", "whole_company", None
     if route in REPORTS:
         kind, topic, year = "new_analysis", topics[route], YEAR_NOT_HELD if case.asked_year_missing else case.year
+    elif route == ASKS_INPUT:
+        kind, topic = "new_analysis", "valuation"
     elif route == ASKS_COMPANY:
         kind = "new_analysis"
     elif route == NOT_COVERED:
@@ -54,7 +57,7 @@ def perfect_labels(case: Case) -> SupervisorExtraction:
         kind, topic = "general_question" if route == GENERAL else "greeting_or_help", "other"
     return SupervisorExtraction(
         kind=kind, topic=topic, extracted_ticker=case.company, extracted_year=year,
-        compares_companies=route == COMPARISON)
+        sets_valuation_input=route == ASKS_INPUT, compares_companies=route == COMPARISON)
 
 
 def problems(cases: Sequence[Case], others: Sequence[Case] = ()) -> List[str]:

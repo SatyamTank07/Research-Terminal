@@ -21,10 +21,13 @@ from app.agents.specialized.supervisor.modules.query_intent import (
     HELP_REPLY,
     NOT_COVERED_REPLY,
 )
+from app.agents.specialized.supervisor.modules.session_continuity import pending_input_of
+from app.agents.specialized.supervisor.modules.valuation_parameters import input_question
 from app.agents.specialized.supervisor.write import GENERAL_LABEL
 from evals.chat.reports import golden_reports
 from evals.routing.cases import (
     ASKS_COMPANY,
+    ASKS_INPUT,
     COMPARISON,
     FROM_SAVED,
     GENERAL,
@@ -155,6 +158,9 @@ def _route(plan: RoutingPlan) -> str:
     fixed = {CLARIFY_ENTITY_MESSAGE: ASKS_COMPANY, NOT_COVERED_REPLY: NOT_COVERED, COMPARISON_REPLY: COMPARISON}
     if reply in fixed:
         return fixed[reply]
+    waiting = pending_input_of(plan.updated_session_state)
+    if waiting is not None and reply == input_question(waiting.inputs):
+        return ASKS_INPUT
     if reply.startswith(HELP_REPLY):
         return HELP
     return GENERAL if reply.endswith(GENERAL_LABEL) else FAILED

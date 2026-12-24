@@ -7,12 +7,14 @@ from collections import Counter
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 
-from app.agents.specialized.supervisor import SupervisorExtraction
+from app.agents.specialized.supervisor import SupervisorAgent, SupervisorExtraction
 from app.agents.specialized.supervisor.modules.query_intent import InputChange
 from app.agents.specialized.supervisor.modules.session_continuity import SessionFiling, remember_turn
 from evals.routing.cases import (
     ASKS_COMPANY,
+    ASKS_INPUT,
     COMPARISON,
     FROM_SAVED,
     GENERAL,
@@ -46,7 +48,7 @@ def case(text, route, **fields):
 
 class TestWorld(unittest.TestCase):
     def test_the_chats_hold_what_the_app_itself_would_remember(self):
-        for name in ("apple", "apple_9pct_wacc", "nvidia", "tesla"):
+        for name in ("apple", "apple_9pct_wacc", "apple_9pct_wacc_beta_1.4", "nvidia", "tesla"):
             session = CHATS[name].session
             ticker = session["active_ticker"]
             company, years = CATALOG[ticker]
@@ -59,6 +61,15 @@ class TestWorld(unittest.TestCase):
         got = play(case(asked.earlier[0], ASKS_COMPANY), labels(ticker=None, wacc="8%"))
         self.assertEqual((got.route, got.inputs), (ASKS_COMPANY, {"wacc": 0.08}))
         self.assertEqual(asked.session, remember_turn({}, {"ticker": None, "wacc": 0.08}, pending_report=DCF))
+
+
+    def test_a_higher_wacc_leaves_the_chat_waiting_for_a_number(self):
+        asked = CHATS["apple_asked_which_wacc"]
+        reply = labels().model_copy(update={"input_changes": [InputChange(input="wacc", action="raise")]})
+        with patch.object(SupervisorAgent, "_extract_with_llm", return_value=reply), \
+                patch("app.agents.specialized.supervisor.agent_supervisor.load_filing_catalog", return_value=[2026, 2025, 2024]):
+            plan = SupervisorAgent().route(asked.earlier[-2], session_state=CHATS["apple"].session)
+        self.assertEqual((plan.conversational_response, plan.updated_session_state), (asked.earlier[-1], asked.session))
 
 
 class TestOpenCases(unittest.TestCase):
@@ -167,6 +178,14 @@ class TestGrade(unittest.TestCase):
         self.assertEqual(verdict("Use a 26% WACC", {}, warn=("wacc",)), WRONG)
         self.assertIsNone(verdict("Value Apple", None))
         self.assertEqual(verdict("Why a 9% WACC?", None, wacc="9%"), WRONG)  # nobody set it
+
+    def test_asking_for_the_number_is_told_but_not_right(self):
+        unread = labels().model_copy(update={"input_changes": [InputChange(input="wacc", action="set")]})
+        for chat in ("apple", "apple_9pct_wacc"):
+            one = case("Make the WACC 10%", DCF, chat=chat, company="AAPL", year=2025, inputs={"wacc": 0.10})
+            self.assertEqual(self._grade(one, unread), {"company": RIGHT, "route": WRONG, "inputs": WARNED})
+        self.assertEqual(self._grade(replace(one, route=(ASKS_INPUT,), year=None, inputs={"wacc": 0.09}), unread),
+                         {"company": RIGHT, "route": RIGHT, "inputs": RIGHT})
 
     def test_a_reset_that_does_nothing_is_wrong(self):
         one = case("Reset to CAPM", DCF, chat="apple_9pct_wacc", company="AAPL", year=2025, inputs={})

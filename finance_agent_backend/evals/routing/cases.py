@@ -17,10 +17,11 @@ GROUPS = ("company", "year", "inputs", "follow_up", "route")
 REPORTS = ("full_10k_report", "dcf_valuation_only", "financial_audit_only", "business_moat_only", "risk_factors_only")
 FROM_SAVED = "answer_from_saved_report"
 ASKS_COMPANY, NOT_HELD, NOT_COVERED = "asks_which_company", "company_not_held", "no_report_covers_it"
+ASKS_INPUT = "asks_for_the_input"
 COMPARISON, GENERAL, HELP = "comparison_refused", "general_answer", "help"
 ON_A_FILING = (*REPORTS, FROM_SAVED)
-ROUTES = (*ON_A_FILING, ASKS_COMPANY, NOT_HELD, NOT_COVERED, COMPARISON, GENERAL, HELP)
-ABOUT_A_COMPANY = (*ON_A_FILING, NOT_HELD, NOT_COVERED)
+ROUTES = (*ON_A_FILING, ASKS_COMPANY, ASKS_INPUT, NOT_HELD, NOT_COVERED, COMPARISON, GENERAL, HELP)
+ABOUT_A_COMPANY = (*ON_A_FILING, ASKS_INPUT, NOT_HELD, NOT_COVERED)
 INPUTS = ("wacc", "terminal_growth", "beta", "share_price")
 
 
