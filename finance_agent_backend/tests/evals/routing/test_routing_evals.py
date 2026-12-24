@@ -41,7 +41,8 @@ def perfect_labels(case):
     topics = {report: topic for topic, report in TOPIC_REPORT.items()}
     route = case.route[0]
     if route in REPORTS:
-        return labels(topic=topics[route], ticker=case.company, year=case.year, sets=bool(case.inputs))
+        year = None if case.asked_year_missing else case.year  # the code reads the missing year from the message
+        return labels(topic=topics[route], ticker=case.company, year=year, sets=bool(case.inputs))
     if route == ASKS_COMPANY:
         return labels(ticker=None)
     if route == COMPARISON:
