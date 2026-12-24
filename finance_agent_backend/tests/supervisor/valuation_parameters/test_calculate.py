@@ -45,6 +45,12 @@ class TestClearsAndSteps(unittest.TestCase):
         kept = resolve_valuation_parameters(InputReading(cleared=frozenset({"beta"})), {**NINE, "beta": 1.4}, "AAPL")
         self.assertEqual(kept.overrides, NINE)
 
+    def test_a_kept_value_of_another_company_is_asked_for(self):
+        keep = InputReading(kept=frozenset({"wacc"}))
+        self.assertEqual(resolve_valuation_parameters(keep, NINE, "AAPL").overrides, NINE)
+        self.assertEqual(resolve_valuation_parameters(keep, NINE, "TSLA").unread, ("wacc",))
+        self.assertEqual(resolve_valuation_parameters(keep, None, "AAPL").unread, ())  # nothing of the user's to keep
+
     def test_a_clear_goes_before_a_new_value(self):
         reading = InputReading(values={"wacc": 0.08}, cleared=frozenset({"wacc", "beta"}))
         self.assertEqual(resolve_valuation_parameters(reading, {**NINE, "beta": 1.4}, "AAPL").overrides, {**NINE, "wacc": 0.08})

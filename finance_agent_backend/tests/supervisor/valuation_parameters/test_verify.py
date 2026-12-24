@@ -1,20 +1,22 @@
-"""valuation_parameters verify: the judge names the input, but its number must stand in the user's message."""
+"""valuation_parameters verify: the model names the input, but its number must stand in the user's message."""
 
 import unittest
 
-from app.agents.specialized.supervisor.modules.query_intent import InputChange
 from app.agents.specialized.supervisor.modules.valuation_parameters import (
     SOME_INPUT,
+    InputChange,
     Step,
-    changes_in_answer,
+    bare_answer,
     input_question,
+    is_short_reply,
+    may_change_an_input,
     read_input_changes,
 )
 
 
-def read(message, *changes, sets=True):
-    """`changes`: (input, action, number as the judge copied it)."""
-    return read_input_changes([InputChange(input=i, action=a, number=n) for i, a, n in changes], message, sets)
+def read(message, *changes, sets=True, remembered=None):
+    """`changes`: (input, action, number as the model copied it)."""
+    return read_input_changes([InputChange(input=i, action=a, number=n) for i, a, n in changes], message, sets, remembered)
 
 
 class TestValues(unittest.TestCase):
@@ -84,42 +86,54 @@ class TestStepsAndClears(unittest.TestCase):
         self.assertEqual(read("drop the beta", ("beta", "clear", None)).cleared, {"beta"})
         self.assertEqual(len(read("reset", ("all", "clear", None)).cleared), 4)
 
-    def test_an_input_the_judge_saw_but_did_not_name_is_unread(self):
+    def test_an_input_the_router_saw_but_did_not_name_is_unread(self):
         self.assertEqual(read("use my number").unread, (SOME_INPUT,))
         self.assertEqual(read("make it all 9%", ("all", "set", "9%")).unread, (SOME_INPUT,))
         self.assertEqual(read("Analyze Apple", sets=False).unread, ())
 
 
+class TestKeeping(unittest.TestCase):
+    NINE = {"ticker": "AAPL", "wacc": 0.09}
+
+    def test_a_value_repeated_from_the_session_is_kept_not_asked_for(self):
+        for change in (("wacc", "keep", None), ("wacc", "set", "9%"), ("wacc", "set", "0.09")):
+            reading = read("drop the beta but keep my WACC", ("beta", "clear", None), change, remembered=self.NINE)
+            self.assertEqual((reading.kept, reading.cleared, reading.unread, reading.values), ({"wacc"}, {"beta"}, (), {}), change)
+
+    def test_another_number_that_is_not_in_the_message_is_still_asked_for(self):
+        self.assertEqual(read("keep my WACC", ("wacc", "set", "8%"), remembered=self.NINE).unread, ("wacc",))
+        self.assertEqual(read("keep my WACC", ("wacc", "set", "9%")).unread, ("wacc",))
+
+    def test_clearing_all_but_one_keeps_that_one(self):
+        reading = read("reset all but the WACC", ("all", "clear", None), ("wacc", "keep", None), remembered=self.NINE)
+        self.assertEqual((reading.kept, reading.cleared), ({"wacc"}, {"terminal_growth", "beta", "share_price"}))
+
+
 class TestAnswers(unittest.TestCase):
     """The reply to "What WACC should I use?"."""
 
-    def _answer(self, message, *changes, asked=("wacc",)):
-        found = changes_in_answer(asked, [InputChange(input=i, action=a, number=n) for i, a, n in changes], message)
-        reading = read_input_changes(found, message, True) if found else None
-        return reading and (dict(reading.values) or dict(reading.steps) or reading.unread or reading.cleared)
+    def test_a_bare_number_is_the_new_value(self):
+        for message in ("10%", "10", "use 10%", "let's say ten percent", "make it 10 percent please", "a 10% discount rate"):
+            with self.subTest(message):
+                self.assertEqual(read_input_changes(bare_answer(("wacc",), message), message, True).values, {"wacc": 0.10})
 
-    def test_a_bare_number_is_the_new_value_whatever_the_judge_made_of_it(self):
-        for message in ("10%", "10", "use 10%", "let's say ten percent", "make it 10 percent please"):
-            for changes in ((), (("wacc", "raise", "10%"),), (("wacc", "set", None),)):
-                with self.subTest(message, changes=changes):
-                    self.assertEqual(self._answer(message, *changes), {"wacc": 0.10})
-        self.assertEqual(self._answer("nine point five percent"), {"wacc": 0.095})
+    def test_anything_else_is_left_to_the_model(self):
+        for message in ("1 point higher", "beta 1.2", "just use yours", "10% of revenue", "what does 10% mean?", "10% or 11%"):
+            self.assertEqual(bare_answer(("wacc",), message), [], message)
+        self.assertEqual(bare_answer(("wacc", "beta"), "10%"), [])
+        self.assertEqual(bare_answer((SOME_INPUT,), "10%"), [])
 
-    def test_an_amount_of_change_and_another_input_are_left_to_the_judge(self):
-        self.assertEqual(self._answer("1 point higher", ("wacc", "raise", "1 point")), {"wacc": Step(0.01)})
-        self.assertEqual(self._answer("beta 1.2", ("beta", "set", "1.2")), {"beta": 1.2})
-        self.assertEqual(self._answer("just use yours", ("wacc", "clear", None)), {"wacc"})
-        self.assertIsNone(self._answer("10%", asked=("wacc", "beta")))
+    def test_a_short_reply_and_a_message_worth_a_second_look(self):
+        self.assertTrue(is_short_reply("just use yours"))
+        self.assertFalse(is_short_reply("what is that?") or is_short_reply("give me a full report on Ford at 10%"))
+        self.assertTrue(may_change_an_input("DCF on Tesla, WACC 9%") and may_change_an_input("value it with the stock trading at $180"))
+        self.assertFalse(may_change_an_input("Analyze Apple for 2024") or may_change_an_input("Explain the WACC"))
 
     def test_the_question_names_the_input_and_its_range(self):
         self.assertEqual(input_question(("wacc",)), "What WACC should I use? Please give a number (between 3% and 25%). "
                                                     "I have not run anything yet.")
         self.assertIn("What WACC and beta should I use?", input_question(("wacc", "beta")))
         self.assertIn("Which valuation input should I change", input_question((SOME_INPUT,)))
-
-    def test_something_else_is_not_an_answer(self):
-        for message in ("what does 10% mean?", "show me the risks", "never mind", "10% of revenue"):
-            self.assertIsNone(self._answer(message), message)
 
 
 if __name__ == "__main__":

@@ -2,10 +2,12 @@
 
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
 from app.agents.specialized.supervisor import SupervisorAgent, SupervisorExtraction
+from app.agents.specialized.supervisor.modules.valuation_parameters import InputChange, InputChanges
 from evals.chat.calls import KeptCalls
 from evals.routing import run as runner
 from evals.routing.cases import Case
@@ -15,8 +17,8 @@ from evals.routing.score import changes, score, to_baseline, worst_of
 CASE = Case(id="r-1", group="route", text="SECRET Tesla please", route=("dcf_valuation_only",), company="TSLA", year=2025)
 
 
-def labels(ticker="TSLA"):
-    return SupervisorExtraction(kind="new_analysis", topic="valuation", extracted_ticker=ticker)
+def labels(ticker="TSLA", sets=False):
+    return SupervisorExtraction(kind="new_analysis", topic="valuation", extracted_ticker=ticker, sets_valuation_input=sets)
 
 
 class TestRuns(unittest.TestCase):
@@ -48,6 +50,25 @@ class TestRuns(unittest.TestCase):
         graded, _, _ = self._grade(3, labels(), labels("PFE"), labels())
         self.assertEqual(graded.cases["r-1"]["company"], FieldGrade(WRONG, "PFE, expected TSLA"))
         self.assertEqual(graded.unsteady, ["r-1"])
+
+    def test_a_message_that_sets_an_input_pays_for_a_second_call_that_is_kept_too(self):
+        one = replace(CASE, text="Value Tesla at a 9% WACC", inputs={"wacc": 0.09})
+        found = InputChanges(changes=[InputChange(input="wacc", action="set", number="9%")])
+
+        def grade(pay, *read):
+            calls = KeptCalls(pay=pay, cache_dir=self.folder)
+            with patch.object(runner, "WORKERS", 1), patch.object(SupervisorAgent, "_run_inputs_llm", side_effect=list(read)), \
+                    patch.object(SupervisorAgent, "_extract_with_llm", side_effect=[labels(sets=True)]):
+                return runner.grade_all([one], 1, calls), calls
+
+        failed, _ = grade(True, RuntimeError("down"))
+        self.assertEqual((len(failed.errors), failed.cases["r-1"]["inputs"].verdict), (1, WARNED))  # the app asks
+        unpaid, calls = grade(False)
+        self.assertEqual((unpaid.cases, calls.unpaid, calls.kept), ({}, 1, 1))
+        self.assertEqual(grade(True, found)[0].cases["r-1"]["inputs"].verdict, RIGHT)
+        kept, calls = grade(False)
+        self.assertEqual((kept.cases["r-1"]["inputs"].verdict, calls.kept), (RIGHT, 2))
+        self.assertEqual(self.traces, ["routing r-1 run 1", "inputs r-1 run 1", "inputs r-1 run 1"])
 
     def test_a_failed_call_is_graded_as_the_app_would_answer_and_not_kept(self):
         graded, _, _ = self._grade(2, labels(), RuntimeError("gateway down"))

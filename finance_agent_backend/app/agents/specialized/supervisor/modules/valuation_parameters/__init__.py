@@ -1,4 +1,4 @@
-"""Did the user set WACC, terminal growth, beta or price: read by the judge, confirmed in the message, range-checked,
+"""Did the user set WACC, terminal growth, beta or price: read by the model, confirmed in the message, range-checked,
 remembered per ticker, asked for when its value cannot be read."""
 
 from app.agents.specialized.supervisor.modules.valuation_parameters.calculate import (
@@ -10,6 +10,8 @@ from app.agents.specialized.supervisor.modules.valuation_parameters.render impor
 from app.agents.specialized.supervisor.modules.valuation_parameters.schema import (
     OVERRIDE_FIELDS,
     SESSION_KEY,
+    InputChange,
+    InputChanges,
     InputReading,
     Step,
     ValuationParameters,
@@ -22,13 +24,17 @@ from app.agents.specialized.supervisor.modules.valuation_parameters.thresholds i
 )
 from app.agents.specialized.supervisor.modules.valuation_parameters.verify import (
     SOME_INPUT,
-    changes_in_answer,
+    bare_answer,
+    is_short_reply,
+    may_change_an_input,
     read_input_changes,
 )
 
 __all__ = [
     "BETA_BAND",
     "DEFAULT_TERMINAL_GROWTH",
+    "InputChange",
+    "InputChanges",
     "InputReading",
     "LABELS",
     "OVERRIDE_FIELDS",
@@ -38,8 +44,10 @@ __all__ = [
     "TERMINAL_GROWTH_BAND",
     "ValuationParameters",
     "WACC_BAND",
-    "changes_in_answer",
+    "bare_answer",
     "input_question",
+    "is_short_reply",
+    "may_change_an_input",
     "read_input_changes",
     "resolve_terminal_growth",
     "resolve_valuation_parameters",

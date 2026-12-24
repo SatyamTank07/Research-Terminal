@@ -1,16 +1,20 @@
-"""Keeps a valuation input the judge read only when its number is really in the user's message.
+"""Keeps a valuation input the model read only when its number is really in the user's message.
 
-The judge says which input changes and how; the number and its unit are read from the message by code, so a value the
+The model says which input changes and how; the number and its unit are read from the message by code, so a value the
 model made up never reaches the valuation. What it cannot catch is the wrong one of two numbers in the message.
 """
 
 import math
 import re
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Sequence, Set
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Set
 
-from app.agents.specialized.supervisor.modules.query_intent import InputChange
-from app.agents.specialized.supervisor.modules.valuation_parameters.schema import OVERRIDE_FIELDS, InputReading, Step
+from app.agents.specialized.supervisor.modules.valuation_parameters.schema import (
+    OVERRIDE_FIELDS,
+    InputChange,
+    InputReading,
+    Step,
+)
 from app.agents.specialized.supervisor.modules.valuation_parameters.thresholds import MAX_RATE_STEP
 
 RATES = ("wacc", "terminal_growth")
@@ -33,8 +37,12 @@ _PARTS = {"half": 0.5, "quarter": 0.25}
 
 MAX_ANSWER_WORDS = 6  # a longer reply to our question is a request of its own
 _AMOUNT_OF_CHANGE = re.compile(rf"\b(?:points?(?!\s+(?:{'|'.join(_ONES[:10])})\b)|pts?|pp|bps|basis)\b")
-_ANSWER_WORDS = frozenset("a about around at beta discount go growth i is it let lets make of ok okay please price rate s say "
-                          "set share take terminal the to try use wacc with yes".split())
+_ANSWER_WORDS = frozenset("a about around at go i is it let lets make of ok okay please rate s say set take the to try use "
+                          "with yes".split())
+_OWN_WORDS = {"wacc": {"wacc", "discount"}, "terminal_growth": {"terminal", "growth"}, "beta": {"beta"},
+              "share_price": {"share", "price"}}
+_NAMES_AN_INPUT = re.compile(r"\b(?:wacc|discount|hurdle|cost of capital|required return|capm|beta|terminal|perpetual|"
+                             r"perpetuity|share price|stock price|trad(?:e|es|ing) at)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -45,12 +53,16 @@ class _Number:
     unit: str
 
 
-def read_input_changes(changes: Sequence[InputChange], message: str, sets_input: bool) -> InputReading:
-    """`sets_input`: the judge says the user sets an input, so finding none means we missed it."""
+def read_input_changes(
+    changes: Sequence[InputChange], message: str, sets_input: bool, remembered: Optional[Mapping[str, Any]] = None,
+) -> InputReading:
+    """`sets_input`: the router says the user sets an input, so finding none means we missed it. `remembered`: the
+    session's record; a value the model repeats from it is one to keep, because the message does not hold it."""
     numbers = numbers_in(message)
     values: Dict[str, float] = {}
     steps: Dict[str, Step] = {}
     cleared: Set[str] = set()
+    kept: Set[str] = set()
     unread: List[str] = []
     for change in changes:
         name = change.input
@@ -58,9 +70,12 @@ def read_input_changes(changes: Sequence[InputChange], message: str, sets_input:
             cleared.update(OVERRIDE_FIELDS if name == "all" else (name,))
             continue
         if name == "all":
-            unread.append(SOME_INPUT)
+            unread += [SOME_INPUT] if change.action != "keep" else []
             continue
         found = _find(change.number, numbers)
+        if change.action == "keep" or (found is None and change.action == "set" and _repeats(change, remembered)):
+            kept.add(name)
+            continue
         value = _value(name, found) if change.action == "set" else None
         step = _step(name, found, change.action) if change.action != "set" else None
         if name in steps or (name in values and value != values[name]) or (value is None and step is None):
@@ -76,24 +91,34 @@ def read_input_changes(changes: Sequence[InputChange], message: str, sets_input:
     return InputReading(
         values={name: value for name, value in values.items() if name not in lost},
         steps={name: step for name, step in steps.items() if name not in lost},
-        cleared=frozenset(cleared), unread=tuple(dict.fromkeys(unread)))
+        cleared=frozenset(cleared - kept), kept=frozenset(kept - lost - set(values) - set(steps)), unread=tuple(dict.fromkeys(unread)))
 
 
-def changes_in_answer(
-    asked: Sequence[str], changes: Sequence[InputChange], message: str,
-) -> Optional[List[InputChange]]:
-    """The changes in a short reply to our question about the `asked` inputs; None when it is about something else.
+def _repeats(change: InputChange, remembered: Optional[Mapping[str, Any]]) -> bool:
+    earlier = (remembered or {}).get(change.input)
+    named = numbers_in(change.number or "")
+    return earlier is not None and len(named) == 1 and _value(change.input, named[0]) is not None \
+        and math.isclose(_value(change.input, named[0]), earlier)
 
-    A bare number ("10%", "let's say 10") is the new value of the one input we asked about, whatever the judge made of
-    it: after "a higher WACC" it may read "10%" as an amount to add."""
-    if len(message.split()) > MAX_ANSWER_WORDS or "?" in message:
-        return None
-    rest = _SPELLED.sub(" ", _DIGITS.sub(" ", message.lower()))
-    bare = len(numbers_in(message)) == 1 and not _AMOUNT_OF_CHANGE.search(message.lower()) \
-        and set(re.findall(r"[a-z]+", rest)) <= _ANSWER_WORDS
-    if bare and len(asked) == 1 and asked[0] in OVERRIDE_FIELDS and {change.input for change in changes} <= {asked[0]}:
-        return [InputChange(input=asked[0], action="set", number=message)]
-    return list(changes) or None
+
+def may_change_an_input(message: str) -> bool:
+    """True when the message names an input beside a number: a second look when the router saw no change."""
+    return bool(_NAMES_AN_INPUT.search(message)) and bool(numbers_in(message))
+
+
+def is_short_reply(message: str) -> bool:
+    return len(message.split()) <= MAX_ANSWER_WORDS and "?" not in message
+
+
+def bare_answer(asked: Sequence[str], message: str) -> List[InputChange]:
+    """A bare number ("10%", "let's say 10") is the new value of the one input we asked about; else nothing. Code decides
+    it, because after "a higher WACC" a model may read "10%" as an amount to add."""
+    if len(asked) != 1 or asked[0] not in OVERRIDE_FIELDS or not is_short_reply(message) or len(numbers_in(message)) != 1:
+        return []
+    rest = set(re.findall(r"[a-z]+", _SPELLED.sub(" ", _DIGITS.sub(" ", message.lower()))))
+    if _AMOUNT_OF_CHANGE.search(message.lower()) or rest - _ANSWER_WORDS - _OWN_WORDS[asked[0]]:
+        return []
+    return [InputChange(input=asked[0], action="set", number=message)]
 
 
 def numbers_in(message: str) -> List[_Number]:
@@ -123,7 +148,7 @@ def _unit(raw: Optional[str]) -> str:
 
 
 def _find(number: Optional[str], numbers: Sequence[_Number]) -> Optional[_Number]:
-    """The message's own number for the one the judge names; 0.09 and 9% are the same number."""
+    """The message's own number for the one the model names; 0.09 and 9% are the same number."""
     named = numbers_in(number or "")
     if len(named) != 1:
         return None

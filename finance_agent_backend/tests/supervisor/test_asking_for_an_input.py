@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from app.agents.specialized.supervisor import SESSION_KEY, SupervisorAgent, SupervisorExtraction
 from app.agents.specialized.supervisor.modules.company_resolution import CLARIFY_ENTITY_MESSAGE
-from app.agents.specialized.supervisor.modules.query_intent import InputChange
+from app.agents.specialized.supervisor.modules.valuation_parameters import InputChange, InputChanges
 
 APPLE = {"active_ticker": "AAPL", "active_company": "Apple Inc.", "active_fiscal_year": 2024,
          "available_fiscal_years": [2025, 2024], "last_query_type": "full_10k_report"}
@@ -16,9 +16,10 @@ DCF, ASKED = "dcf_valuation_only", "What WACC should I use?"
 class TestAskingForAnInput(unittest.TestCase):
     def _route(self, query, session=None, changes=(), **labels):
         extraction = SupervisorExtraction(**{
-            "kind": "new_analysis", "topic": "valuation", "sets_valuation_input": bool(changes),
-            "input_changes": [InputChange(input=i, action=a, number=n) for i, a, n in changes], **labels})
-        with patch.object(SupervisorAgent, "_extract_with_llm", return_value=extraction):
+            "kind": "new_analysis", "topic": "valuation", "sets_valuation_input": bool(changes), **labels})
+        found = InputChanges(changes=[InputChange(input=i, action=a, number=n) for i, a, n in changes])
+        with patch.object(SupervisorAgent, "_extract_with_llm", return_value=extraction), \
+                patch.object(SupervisorAgent, "_run_inputs_llm", return_value=found) as self.read:
             plan = SupervisorAgent().route(query, session_state=json.loads(json.dumps(session or {})))
         return plan, plan.updated_session_state
 
@@ -36,6 +37,7 @@ class TestAskingForAnInput(unittest.TestCase):
             self.assertEqual((plan.query_type, plan.ticker, plan.fiscal_year), (DCF, "AAPL", 2024))
             self.assertEqual(plan.valuation_overrides, {"ticker": "AAPL", "wacc": 0.10})
             self.assertNotIn("pending_input", answered)
+            self.read.assert_not_called()  # code reads a bare number
 
     def test_the_answer_is_for_the_company_and_year_asked_about_not_the_active_one(self):
         after = self._asked("Use a higher WACC on Tesla's 2023 10-K", extracted_ticker="TSLA", extracted_year=2023)
@@ -69,6 +71,28 @@ class TestAskingForAnInput(unittest.TestCase):
         self.assertNotIn("pending_input", answered)
         plan, _ = self._route("Now show me the risk factors", after, topic="risks")
         self.assertEqual((plan.query_type, plan.ticker), ("risk_factors_only", "AAPL"))
+
+    def test_the_app_asks_when_the_reading_call_fails(self):
+        for flagged in (True, False):  # also on the second look the router did not ask for
+            extraction = SupervisorExtraction(kind="new_analysis", topic="valuation", sets_valuation_input=flagged)
+            with patch.object(SupervisorAgent, "_extract_with_llm", return_value=extraction), \
+                    patch.object(SupervisorAgent, "_run_inputs_llm", side_effect=RuntimeError("down")):
+                plan = SupervisorAgent().route("Use a 9% WACC", session_state=dict(APPLE))
+            self.assertTrue(plan.conversational_response.startswith("Which valuation input should I change"), flagged)
+
+    def test_the_reading_call_sees_the_message_what_is_set_and_what_we_asked(self):
+        extraction = SupervisorExtraction(kind="new_analysis", topic="valuation", sets_valuation_input=True)
+        session = {**self._asked(), SESSION_KEY: {"ticker": "AAPL", "beta": 1.2}}
+        chat = [{"role": "user", "content": "Use a higher WACC"}, {"role": "assistant", "content": "SECRET REPORT"},
+                {"role": "user", "content": "2 points above yours"}]
+        with patch.object(SupervisorAgent, "_extract_with_llm", return_value=extraction), \
+                patch.object(SupervisorAgent, "_run_inputs_llm", return_value=InputChanges()) as read:
+            SupervisorAgent().route("2 points above yours", session_state=session, messages=chat)
+        prompt = read.call_args.args[0]
+        self.assertTrue(prompt.endswith("MESSAGE\n2 points above yours"))
+        for text in ("set these earlier: beta.", "which number to use for: wacc.", "refers to: Use a higher WACC"):
+            self.assertIn(text, prompt)
+        self.assertNotIn("SECRET", prompt)
 
     def test_a_failed_routing_call_keeps_the_question_open(self):
         after = self._asked()

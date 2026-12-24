@@ -31,7 +31,8 @@ def resolve_valuation_parameters(
     ends at 8%."""
     ticker = (ticker or "").upper() or None
     carried = {name: value for name, value in _remembered(stored, ticker).items() if name not in reading.cleared}
-    unread = list(reading.unread)
+    unread = [*reading.unread, *sorted(
+        name for name in reading.kept if name not in carried and (stored or {}).get(name) is not None)]  # another company's
     changed = dict(reading.values)
     for name, step in reading.steps.items():
         if name in carried:
