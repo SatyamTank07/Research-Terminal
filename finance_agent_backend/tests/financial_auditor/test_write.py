@@ -94,8 +94,10 @@ class TestWriteAuditorSummary(unittest.TestCase):
         self.assertIn("NEVER copy them into the text", _prompt())
         self.assertIn("{operating_income_FY2025}", _prompt())
 
-    def test_a_reply_that_loses_every_sentence_gives_none(self):
-        self.assertIsNone(self._write("Margins hit 61.7%."))
+    def test_a_reply_that_loses_every_sentence_has_no_text_but_is_still_counted(self):
+        result = self._write("Margins hit 61.7%.")
+        self.assertEqual((result.text, result.template), ("", ""))
+        self.assertEqual((result.counts.sentences, result.counts.invented_figures, result.counts.lost), (1, 1, 1))
 
     def test_an_empty_or_failed_reply_gives_none(self):
         self.assertIsNone(write_auditor_summary(_prompt(), self.facts, lambda p: "{}"))

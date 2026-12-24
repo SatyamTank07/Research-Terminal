@@ -4,6 +4,7 @@ from typing import Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 from app.agents.shared.citations import SourceRef
+from app.agents.shared.prose_counts import ProseCounts
 
 
 class ThreePillarThesis(BaseModel):
@@ -51,6 +52,9 @@ class Final10KResearchReport(BaseModel):
         default_factory=dict,
         description="The model-written prose fields in fact-slot form; a field the code fallback wrote is left out",
     )
+    prose_counts: Optional[ProseCounts] = Field(
+        None, description="What the screens removed from the model's prose; None when the model wrote nothing"
+    )
 
     # Provenance & Audit Quality Tags
     synthesis_provenance: Literal["llm_structured", "llm_json_fallback", "template_default"] = Field(
@@ -69,4 +73,7 @@ class Final10KResearchReport(BaseModel):
     sources: List[SourceRef] = Field(
         default_factory=list,
         description="Numbered filing sources; every [[n]](#cite-n) marker in full_markdown_report resolves to sources[n-1]",
+    )
+    dead_citations: Optional[int] = Field(
+        None, description="Sources dropped because their filing text no longer exists; None when citations were not built"
     )

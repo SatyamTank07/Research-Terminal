@@ -141,6 +141,23 @@ def states_figure(text: str, shown: str) -> bool:
     return False
 
 
+def figures_are_known(text: str, shown: Iterable[str]) -> bool:
+    """True when every figure typed in `text` stands in one of the `shown` texts, within the typed figure's rounding.
+    A figure spelled in words cannot be compared and is never known. A match can be a coincidence of two values."""
+    if _WORD_FIGURE.search(text or ""):
+        return False
+    held = [(_kind(unit), value * _SCALE_TO_MILLIONS.get(unit, 1.0))
+            for source in shown for value, _, unit, _ in map(_parse, _FIGURE.finditer(source or ""))]
+    for match in _FIGURE.finditer(text or ""):
+        if not _figure_match(text, match):
+            continue
+        value, decimals, unit, _ = _parse(match)
+        lo, hi = _window(value, decimals, unit)
+        if not any(kind == _kind(unit) and lo <= amount <= hi for kind, amount in held):
+            return False
+    return True
+
+
 def _kind(unit: str) -> str:
     return "amount" if not unit or unit in _SCALE_TO_MILLIONS else unit
 

@@ -8,12 +8,13 @@ screen changed. A field left empty takes the code-written rationale in `assemble
 
 import logging
 from dataclasses import dataclass, field
-from typing import AbstractSet, Any, Callable, Dict, List, Sequence, Tuple
+from typing import AbstractSet, Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from app.agents.shared.facts import FactList, render_fact_block, screen_and_fill
 from app.agents.shared.filing.narrative_search import NarrativeChunkResult
 from app.agents.shared.llm_call import parse_json_content
 from app.agents.shared.prompts import render_prompt
+from app.agents.shared.prose_counts import ProseCounts, add_counts
 from app.agents.specialized.forecasting_analyst.facts import forecast_facts
 from app.agents.specialized.forecasting_analyst.modules.audited_baseline import ForecastBaseline
 from app.agents.specialized.forecasting_analyst.modules.management_guidance import MdnaAssessment
@@ -38,11 +39,13 @@ class WritePrompt:
 
 @dataclass(frozen=True)
 class Rationales:
-    """The screened rationale fields (filled), the same in slot form, and the shown chunks they cite."""
+    """The screened rationale fields (filled), the same in slot form, the shown chunks they cite, and what the screen
+    removed (None when the model wrote no rationale)."""
 
     texts: Dict[str, str]
     slots: Dict[str, str]
     citations: List[Dict[str, Any]]
+    counts: Optional[ProseCounts] = None
 
 
 NO_RATIONALES = Rationales({}, {}, [])
@@ -94,13 +97,16 @@ def write_driver_rationales(prompt: WritePrompt, complete: Callable[[str], str])
         return NO_RATIONALES
     texts: Dict[str, str] = {}
     slots: Dict[str, str] = {}
+    counts: List[ProseCounts] = []
     for key in WRITE_FIELDS:
         result = screen_and_fill(raw.get(key) if isinstance(raw.get(key), str) else None,
                                  prompt.facts, prompt.quote_sources)
         if result.dropped:
             logger.warning(f"Forecast {key}: removed {result.dropped} sentence(s) with a typed figure or unknown slot.")
+        if result.counts.sentences:
+            counts.append(result.counts)
         if result.text:
             texts[key], slots[key] = result.text, result.template
     citations = raw.get("citations") if isinstance(raw.get("citations"), list) else []
     cited = [c for c in citations if isinstance(c, dict) and c.get("chunk_id") in prompt.shown_chunk_ids]
-    return Rationales(texts, slots, cited)
+    return Rationales(texts, slots, cited, add_counts(counts) if counts else None)

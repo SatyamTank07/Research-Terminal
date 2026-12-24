@@ -78,6 +78,7 @@ class TestCitationRegistry(unittest.TestCase):
         text, refs = reg.finalize(f"Sales grew{q}. Margins held{d}.")
         self.assertEqual(text, f"Sales grew. Margins held{marker(1)}.")
         self.assertEqual([r.n for r in refs], [1])
+        self.assertEqual(reg.dead, 1)
 
     def test_partial_chunk_loss_keeps_source(self):
         reg = CitationRegistry(resolver=_resolver({"c3"}))

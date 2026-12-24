@@ -7,11 +7,12 @@ the template is used.
 
 import logging
 import re
-from dataclasses import dataclass
-from typing import Callable, Literal
+from dataclasses import dataclass, replace
+from typing import Callable, Literal, Optional
 
 from app.agents.shared.facts import format_value, render_fact_block, screen_and_fill
 from app.agents.shared.prompts import render_prompt
+from app.agents.shared.prose_counts import ProseCounts
 from app.agents.specialized.valuation_specialist.facts import valuation_facts
 from app.agents.specialized.valuation_specialist.state_valuation_specialist import ValuationBuild
 
@@ -33,30 +34,34 @@ def trim_to_complete_sentence(text: str) -> str:
 
 @dataclass(frozen=True)
 class Commentary:
-    """The commentary, its slot form (empty when the template wrote it) and who wrote it."""
+    """The commentary, its slot form (empty when the template wrote it), who wrote it, and what the screen removed from
+    the model's text, also when the template took its place (None when the model wrote nothing)."""
 
     text: str
     slots: str
     source: CommentarySource
+    counts: Optional[ProseCounts] = None
 
 
 def write_valuation_summary(build: ValuationBuild, complete: Callable[[str], str]) -> Commentary:
     """Commentary over the final figures. A failed, empty or too-short (after the screen) completion falls back to
     the template."""
     facts = valuation_facts(build)
+    counts: Optional[ProseCounts] = None
     try:
         reply = complete(render_prompt("valuation_specialist", "write.j2", v=build,
                                        facts_block=render_fact_block(facts)))
         result = screen_and_fill(trim_to_complete_sentence(reply or ""), facts)
+        counts = result.counts if result.counts.sentences else None
         if result.dropped:
             logger.warning(f"Valuation commentary for {build.ticker}: removed {result.dropped} sentence(s) with a "
                            "typed figure or unknown slot.")
         if len(result.text) >= MIN_COMMENTARY_CHARS:
-            return Commentary(result.text, result.template, "llm")
+            return Commentary(result.text, result.template, "llm", counts)
         logger.warning(f"Valuation commentary for {build.ticker} too short ({len(result.text)} chars); using template.")
     except Exception as e:
         logger.warning(f"Valuation commentary LLM failed for {build.ticker}: {e}; using template.")
-    return template_commentary(build)
+    return replace(template_commentary(build), counts=counts)
 
 
 def template_commentary(build: ValuationBuild) -> Commentary:

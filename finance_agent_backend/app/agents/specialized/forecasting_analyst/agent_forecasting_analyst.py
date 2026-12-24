@@ -213,7 +213,7 @@ class ForecastingAnalystAgent:
         written = write_driver_rationales(write_prompt, lambda prompt: self._run_write_llm(prompt, callbacks))
         return assemble_forecast(
             **common, build=build, guidance_source="mdna_informed", rationales=written.texts,
-            rationale_slots=written.slots, adjustments=screen.adjustments,
+            rationale_slots=written.slots, prose_counts=written.counts, adjustments=screen.adjustments,
             citations=resolve_forecast_citations(written.citations, chunks, screen.evidence_chunk_ids),
             extra_warnings=coverage_warnings,
         )

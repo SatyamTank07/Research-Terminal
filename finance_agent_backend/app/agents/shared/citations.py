@@ -133,6 +133,7 @@ class CitationRegistry:
         self._resolver = resolver
         self._specs: List[SourceSpec] = []
         self._numbers: Dict[Tuple[str, Tuple[str, ...], str], int] = {}
+        self.dead: Optional[int] = None  # sources `finalize` dropped because their chunks are gone; None before it ran
 
     def cite(self, spec: Optional[SourceSpec]) -> str:
         """Marker for `spec`; empty when there is nothing to point at."""
@@ -175,9 +176,9 @@ class CitationRegistry:
             return marker(new) if new else ""
 
         text = _MARKER.sub(replace, markdown)
-        dropped = sum(1 for n in renumbered.values() if n == 0)
-        if dropped:
-            logger.warning(f"Citations: dropped {dropped} source(s) whose filing chunks no longer exist.")
+        self.dead = sum(1 for n in renumbered.values() if n == 0)
+        if self.dead:
+            logger.warning(f"Citations: dropped {self.dead} source(s) whose filing chunks no longer exist.")
         return text, refs
 
     @staticmethod

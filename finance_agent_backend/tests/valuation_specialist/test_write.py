@@ -72,13 +72,14 @@ class TestWriteValuationSummary(unittest.TestCase):
         out = self._write(typed + "Range: the grid brackets the base case.")
         self.assertEqual((out.source, out.slots), ("template", ""))
         self.assertTrue(out.text.startswith("Valuation bridge:"))
+        self.assertEqual((out.counts.sentences, out.counts.removed), (6, 5))  # the model's text, not the template's
 
     def test_a_failed_call_takes_the_template(self):
         def fail(prompt):
             raise RuntimeError("timeout")
 
         out = write_valuation_summary(self.v, fail)
-        self.assertEqual((out.source, out.slots), ("template", ""))
+        self.assertEqual((out.source, out.slots, out.counts), ("template", "", None))
 
 
 if __name__ == "__main__":

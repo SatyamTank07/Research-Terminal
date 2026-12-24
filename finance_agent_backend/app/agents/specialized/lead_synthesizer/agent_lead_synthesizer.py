@@ -25,6 +25,7 @@ from app.agents.specialized.lead_synthesizer.assemble import (
     render_report,
 )
 from app.agents.specialized.lead_synthesizer.modules.report_coverage import assess_report_coverage
+from app.agents.specialized.lead_synthesizer.report_citations import ReportCiter
 from app.agents.specialized.lead_synthesizer.state_lead_synthesizer import Final10KResearchReport
 from app.agents.specialized.lead_synthesizer.write import (
     ResearchSynthesisPayload,
@@ -115,7 +116,8 @@ class LeadSynthesizerAgent:
         return assemble_report(
             ticker=ticker, company_name=company_name, fiscal_year=fiscal_year, dcf_valuation=dcf_valuation,
             prose=prose, provenance=provenance, year_substituted=year_substituted, markdown=markdown, sources=sources,
-            prose_slots=screened.slots,
+            prose_slots=screened.slots, prose_counts=screened.counts,
+            dead_citations=citer.registry.dead if isinstance(citer, ReportCiter) else None,
         )
 
     # ------------------------------------------------------------------

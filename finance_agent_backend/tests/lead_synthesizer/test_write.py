@@ -115,6 +115,14 @@ class TestSynthesisRepair(unittest.TestCase):
         self.assertTrue(screened.prose["valuation_commentary"].startswith("The discount rate is "))
         self.assertNotIn("report date", screened.prose["valuation_commentary"])
         self.assertEqual(screened.removed, 0)
+        self.assertEqual((screened.counts.sentences, screened.counts.removed, screened.counts.lost), (3, 2, 0))
+
+    def test_dates_and_baseless_year_claims_are_counted_apart_and_no_prose_has_no_counts(self):
+        raw = {"risk_commentary": "# Risks\nThe report date is today. Litigation risk rose year-over-year. Risk is high."}
+        risk = mock_risk().model_copy(update={"disclosure_changes": None})
+        counts = screen_prose(raw, FactList(), (), risk).counts
+        self.assertEqual((counts.sentences, counts.baseless_claims, counts.invented, counts.lost), (3, 2, 0, 2))
+        self.assertIsNone(screen_prose({}, FactList(), (), risk).counts)
 
     def test_fallback_prose_uses_the_slot_format(self):
         fallback = write_fallback_prose("AAPL", "Apple Inc.", 2025, None, mock_audit(), None, None, None)

@@ -53,8 +53,8 @@ def render_write_prompt(
 def write_auditor_summary(
     prompt: str, facts: FactList, complete: Callable[[str], str], repair: Optional[Callable[[str], str]] = None,
 ) -> Optional[SlotResult]:
-    """The screened summary (filled text and slot form), or None when the reply is empty, fails or loses every
-    sentence. Sentences removed by the screen get one repair call (`repair`, else `complete`). Never raises."""
+    """The screened summary (filled text and slot form), or None when the reply is empty or fails; its text is empty when
+    no sentence passed. Sentences removed by the screen get one repair call (`repair`, else `complete`). Never raises."""
     try:
         raw = parse_json_content(complete(prompt))
     except Exception as e:
@@ -67,7 +67,7 @@ def write_auditor_summary(
     if result.dropped:
         logger.warning(f"Auditor summary: removed {result.dropped} sentence(s) with a typed figure or unknown slot "
                        "after the repair call.")
-    return result if result.text else None
+    return result
 
 
 def _money(value: Optional[float]) -> str:

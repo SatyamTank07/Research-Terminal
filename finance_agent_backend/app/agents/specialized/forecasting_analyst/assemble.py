@@ -3,6 +3,7 @@
 from typing import Any, Dict, List, Optional, Sequence, Set
 
 from app.agents.shared.filing.narrative_search import NarrativeChunkResult
+from app.agents.shared.prose_counts import ProseCounts
 from app.agents.specialized.forecasting_analyst.modules.audited_baseline import ForecastBaseline
 from app.agents.specialized.forecasting_analyst.modules.management_guidance import (
     MIN_FORWARD_LOOKING_SENTENCES,
@@ -113,6 +114,7 @@ def assemble_forecast(
     terminal_growth: float,
     rationales: Optional[Dict[str, str]] = None,
     rationale_slots: Optional[Dict[str, str]] = None,
+    prose_counts: Optional[ProseCounts] = None,
     adjustments: Sequence[DriverAdjustment] = (),
     citations: Sequence[Dict[str, Any]] = (),
     extra_warnings: Sequence[str] = (),
@@ -150,5 +152,6 @@ def assemble_forecast(
         margin_rationale=texts["margin_rationale"],
         reinvestment_rationale=texts["reinvestment_rationale"],
         rationale_slots=dict(rationale_slots or {}),
+        prose_counts=prose_counts,
         citations=list(citations),
     )
