@@ -1,4 +1,4 @@
-"""The chat evals' own code: grading by slot, the kept-reply cache and dry run, the draw, and the routing checks."""
+"""The chat evals' own code: grading by slot, the kept-reply cache and dry run, and the draw."""
 
 import tempfile
 import unittest
@@ -9,13 +9,10 @@ from unittest.mock import patch
 from app.agents.specialized.report_answerer.context import build_context
 from app.agents.specialized.report_answerer.write import DraftAnswer
 from app.agents.specialized.report_answerer import ReportAnswererAgent
-from app.agents.specialized.supervisor import SupervisorAgent, SupervisorExtraction
-from app.agents.specialized.supervisor.modules.query_intent import TOPIC_REPORT
 from evals.chat.calls import KeptCalls, NotPaidYet
 from evals.chat.questions import count_verdicts, grade, questions_for
 from evals.chat.reports import draw_unseen, golden_reports
-from evals.chat.routing_set import ROUTING_CASES, history, routing_errors
-from evals.chat.run import ask, route
+from evals.chat.run import ask
 from evals.chat.tracing import SESSION_ID, traced
 
 
@@ -93,24 +90,18 @@ class TestTracing(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def test_a_paid_question_and_a_paid_routing_call_are_traced_once(self):
+    def test_a_paid_question_is_traced_once(self):
         record = golden_reports()[0]
         context = build_context(record)
         question = next(q for q in questions_for(record, context) if q.id == "figure")
         reply = '{"answer": "It was {free_cash_flow_FY2024}.", "missing": ""}'
-        case = ROUTING_CASES[0]
-        labels = TestRoutingSet._labels(case)
         with tempfile.TemporaryDirectory() as folder, \
-                patch.object(ReportAnswererAgent, "_run_answer_llm", return_value=reply) as answer, \
-                patch.object(SupervisorAgent, "_extract_with_llm", return_value=labels) as extract:
+                patch.object(ReportAnswererAgent, "_run_answer_llm", return_value=reply) as answer:
             for _ in range(2):  # the second round reads the kept replies, so it must not send a trace
                 calls = KeptCalls(pay=True, cache_dir=Path(folder))
                 self.assertEqual(ask(question, record, context, calls).status, "answered")
-                self.assertEqual(route(case, calls), labels)
         self.assertEqual(answer.call_args.args[-1], ["callback"])
-        self.assertEqual(extract.call_args.kwargs["callbacks"], ["callback"])
-        self.assertEqual([s["trace_name"] for s in self.scopes],
-                         [f"chat eval: {record.ticker} figure", f"chat eval: routing '{case.text}'"])
+        self.assertEqual([s["trace_name"] for s in self.scopes], [f"chat eval: {record.ticker} figure"])
         self.assertEqual({s["session_id"] for s in self.scopes}, {SESSION_ID})
 
     def test_a_failing_call_raises_its_own_error(self):
@@ -128,28 +119,6 @@ class TestDraw(unittest.TestCase):
         self.assertEqual(first, draw_unseen(reversed(tickers), {"T1", "T2"}, count=2))
         self.assertEqual(len(first), 2)
         self.assertFalse({"T1", "T2"} & set(draw_unseen(tickers, {"T1", "T2"}, count=30)))
-
-
-class TestRoutingSet(unittest.TestCase):
-    @staticmethod
-    def _labels(case):
-        topics = {report: topic for topic, report in TOPIC_REPORT.items()}
-        return SupervisorExtraction(kind=case.kind, topic=topics[case.reports[0]] if case.reports else "other",
-                                    extracted_ticker=case.ticker, sets_valuation_input=case.sets_inputs)
-
-    def test_the_expected_labels_of_every_case_pass_the_codes_own_checks(self):
-        for case in ROUTING_CASES:
-            self.assertEqual(routing_errors(case, self._labels(case)), [], case.text)
-
-    def test_a_wrong_label_is_named(self):
-        case = next(c for c in ROUTING_CASES if c.text == "Why is the WACC 9%?")
-        wrong = SupervisorExtraction(kind="new_analysis", topic="valuation", extracted_ticker="AAPL")
-        self.assertEqual(routing_errors(case, wrong), ["kind new_analysis, expected company_question",
-                                                       "sets inputs True, expected False"])
-
-    def test_history_ends_with_the_message(self):
-        case = next(c for c in ROUTING_CASES if c.text == "Apple")
-        self.assertEqual([m["role"] for m in history(case)], ["user", "assistant", "user"])
 
 
 if __name__ == "__main__":

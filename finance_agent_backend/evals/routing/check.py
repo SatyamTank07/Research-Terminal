@@ -1,0 +1,101 @@
+"""Checks a case file without showing a message: only ids, field names and counts are printed.
+
+Free and offline. A case is refused when its expected answer cannot be reached even by a faultless routing call, when
+it repeats another case, or when it is copied from the router's prompt.
+
+Usage (inside the backend container):
+    docker exec finance_agent python -m evals.routing.check            # the sealed set
+    docker exec finance_agent python -m evals.routing.check --open     # the open set
+"""
+
+import argparse
+import logging
+import re
+from collections import Counter
+from difflib import SequenceMatcher
+from typing import List, Sequence
+
+from app.agents.shared.prompts import render_prompt
+from app.agents.specialized.supervisor import SupervisorExtraction
+from app.agents.specialized.supervisor.modules.query_intent import TOPIC_REPORT
+from evals.routing.cases import (
+    ASKS_COMPANY,
+    COMPARISON,
+    GENERAL,
+    HELP,
+    NOT_COVERED,
+    REPORTS,
+    SEALED_CASES,
+    Case,
+    load_cases,
+)
+from evals.routing.grade import RIGHT, grade_case
+from evals.routing.play import play
+from evals.routing.world import CHATS
+
+SEALED_PER_GROUP = {"company": 5, "year": 5, "inputs": 6, "follow_up": 5, "route": 4}
+ALMOST_THE_SAME = 0.9  # share of matching characters
+MIN_WORDS_TO_COMPARE = 3  # "hi" or a bare company name may repeat
+YEAR_NOT_HELD = 2001
+
+
+def perfect_labels(case: Case) -> SupervisorExtraction:
+    """What a faultless routing call would return for the case."""
+    route = case.route[0]
+    topics = {report: topic for topic, report in TOPIC_REPORT.items()}
+    kind, topic, year = "company_question", "whole_company", None
+    if route in REPORTS:
+        kind, topic, year = "new_analysis", topics[route], YEAR_NOT_HELD if case.asked_year_missing else case.year
+    elif route == ASKS_COMPANY:
+        kind = "new_analysis"
+    elif route == NOT_COVERED:
+        topic = "other"
+    elif route in (GENERAL, HELP):
+        kind, topic = "general_question" if route == GENERAL else "greeting_or_help", "other"
+    return SupervisorExtraction(
+        kind=kind, topic=topic, extracted_ticker=case.company, extracted_year=year,
+        sets_valuation_input=kind == "new_analysis" and case.inputs is not None, compares_companies=route == COMPARISON)
+
+
+def problems(cases: Sequence[Case], others: Sequence[Case] = ()) -> List[str]:
+    """What is wrong with the cases, by id. Inputs are left out: whether the code reads them is what the eval measures."""
+    prompt = _words(render_prompt("supervisor", "prompt_supervisor.j2", active_session=CHATS["apple"].session))
+    found: List[str] = []
+    seen = [(other.id, _words(other.text)) for other in others]
+    for case in cases:
+        grades = grade_case(case, play(case, perfect_labels(case)))
+        found += [f"{case.id}: expected {name} cannot be reached on the desk" for name, grade in grades.items()
+                  if name != "inputs" and grade.verdict != RIGHT]
+        words = _words(case.text)
+        if len(words.split()) >= MIN_WORDS_TO_COMPARE:
+            if f" {words} " in f" {prompt} ":
+                found.append(f"{case.id}: copied from the router prompt")
+            found += [f"{case.id}: almost the same message as {other}" for other, text in seen
+                      if SequenceMatcher(None, words, text).ratio() >= ALMOST_THE_SAME]
+        seen.append((case.id, words))
+    return found
+
+
+def _words(text: str) -> str:
+    return " ".join(re.findall(r"[a-z0-9%.]*[a-z0-9%]", text.lower()))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--open", action="store_true", help="check the open set instead of the sealed one")
+    args = parser.parse_args()
+    logging.disable(logging.CRITICAL)  # the Supervisor logs the message it routes
+
+    open_cases = load_cases()
+    cases = open_cases if args.open else load_cases(SEALED_CASES)
+    found = problems(cases, () if args.open else open_cases)
+    groups = Counter(case.group for case in cases)
+    if not args.open and dict(groups) != SEALED_PER_GROUP:
+        found.append(f"groups are {dict(groups)}, expected {SEALED_PER_GROUP}")
+    print(f"{len(cases)} cases: " + ", ".join(f"{group} {count}" for group, count in groups.items()))
+    print("\n".join(found) if found else "No problems found.")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
