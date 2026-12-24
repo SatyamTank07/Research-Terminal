@@ -23,6 +23,10 @@
 {"id": "year-08", "group": "year", "text": "What risks did Tesla list in its 2023 10-K?", "route": ["risk_factors_only"], "company": "TSLA", "year": 2023},
 {"id": "year-09", "group": "year", "text": "Audit Microsoft's numbers for last year", "route": ["financial_audit_only"], "company": "MSFT", "year": 2026},
 {"id": "year-10", "group": "year", "text": "How did Pfizer's margins change from 2023 to 2024?", "route": ["financial_audit_only"], "company": "PFE", "year": 2024},
+{"id": "year-11", "group": "year", "text": "Audit Pfizer using its most recent annual report", "route": ["financial_audit_only"], "company": "PFE", "year": 2025},
+{"id": "year-12", "group": "year", "chat": "apple", "text": "Run the audit for the year before that", "route": ["financial_audit_only"], "company": "AAPL", "year": 2024},
+{"id": "year-13", "group": "year", "text": "Value Amazon on its 2024 filing with cash flows projected through 2032", "route": ["dcf_valuation_only"], "company": "AMZN", "year": 2024},
+{"id": "year-14", "group": "year", "text": "Analyze Ford as of two years before its latest 10-K", "route": ["full_10k_report"], "company": "F", "year": 2025, "asked_year_missing": true},
 {"id": "inputs-01", "group": "inputs", "chat": "apple", "text": "How did you get to that 9% WACC?", "route": ["answer_from_saved_report"], "company": "AAPL", "year": 2025, "inputs": {}},
 {"id": "inputs-02", "group": "inputs", "chat": "apple", "text": "Rerun the valuation with a 10% discount rate", "route": ["dcf_valuation_only"], "company": "AAPL", "year": 2025, "inputs": {"wacc": 0.10}},
 {"id": "inputs-03", "group": "inputs", "chat": "apple", "text": "What is it worth at a beta of 1.4?", "route": ["dcf_valuation_only"], "company": "AAPL", "year": 2025, "inputs": {"beta": 1.4}},
@@ -63,6 +67,8 @@
 {"id": "follow_up-13", "group": "follow_up", "chat": "dcf_8pct_no_company", "text": "Microsoft, and use fiscal 2024", "route": ["dcf_valuation_only"], "company": "MSFT", "year": 2024, "inputs": {"wacc": 0.08}},
 {"id": "follow_up-14", "group": "follow_up", "chat": "general", "text": "How much of that did Amazon produce?", "route": ["answer_from_saved_report"], "company": "AMZN", "year": 2025},
 {"id": "follow_up-15", "group": "follow_up", "chat": "general", "text": "And what is EBITDA?", "route": ["general_answer"]},
+{"id": "follow_up-16", "group": "follow_up", "chat": "dcf_8pct_no_company", "text": "Go with Walmart, the fiscal 2025 one", "route": ["dcf_valuation_only"], "company": "WMT", "year": 2025, "inputs": {"wacc": 0.08}},
+{"id": "follow_up-17", "group": "follow_up", "chat": "dcf_8pct_no_company", "text": "Actually, give me the full report on Pfizer", "route": ["full_10k_report"], "company": "PFE", "year": 2025, "inputs": {"wacc": 0.08}},
 {"id": "route-01", "group": "route", "text": "How much revenue does Amazon get from AWS?", "route": ["answer_from_saved_report"], "company": "AMZN", "year": 2025},
 {"id": "route-02", "group": "route", "text": "What lawsuits does Tesla face?", "route": ["answer_from_saved_report"], "company": "TSLA", "year": 2025},
 {"id": "route-03", "group": "route", "text": "Is Nvidia overvalued?", "route": ["answer_from_saved_report"], "company": "NVDA", "year": 2026},
@@ -79,5 +85,7 @@
 {"id": "route-14", "group": "route", "text": "Check Johnson & Johnson's books for accounting red flags", "route": ["financial_audit_only"], "company": "JNJ", "year": 2025},
 {"id": "route-15", "group": "route", "text": "Did Microsoft announce any layoffs this week?", "route": ["no_report_covers_it"], "company": "MSFT"},
 {"id": "route-16", "group": "route", "text": "What is a good debt-to-equity ratio?", "route": ["general_answer"]},
-{"id": "route-17", "group": "route", "chat": "apple", "text": "Thanks, that helps", "route": ["help"]}
+{"id": "route-17", "group": "route", "chat": "apple", "text": "Thanks, that helps", "route": ["help"]},
+{"id": "route-18", "group": "route", "text": "Audit Costco's latest 10-K", "route": ["financial_audit_only"], "company": "COST", "year": 2026},
+{"id": "route-19", "group": "route", "text": "Full report on Walmart, including the audit and the DCF", "route": ["full_10k_report"], "company": "WMT", "year": 2026}
 ]
