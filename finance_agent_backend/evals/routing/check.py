@@ -5,6 +5,7 @@ it repeats another case, or when it is copied from one of the prompts.
 
 Usage (inside the backend container):
     docker exec finance_agent python -m evals.routing.check            # the sealed set
+    docker exec finance_agent python -m evals.routing.check --years    # the sealed set about years
     docker exec finance_agent python -m evals.routing.check --open     # the open set
 """
 
@@ -28,6 +29,7 @@ from evals.routing.cases import (
     NOT_COVERED,
     REPORTS,
     SEALED_CASES,
+    SEALED_YEAR_CASES,
     Case,
     load_cases,
 )
@@ -36,6 +38,7 @@ from evals.routing.play import play, reads_nothing
 from evals.routing.world import CATALOG, CHATS
 
 SEALED_PER_GROUP = {"company": 5, "year": 5, "inputs": 6, "follow_up": 5, "route": 4}
+YEARS_PER_GROUP = {"year": 15}
 ALMOST_THE_SAME = 0.9  # share of matching characters
 MIN_WORDS_TO_COMPARE = 3  # "hi" or a bare company name may repeat
 YEAR_NOT_HELD = 2001
@@ -99,15 +102,21 @@ def _words(text: str) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--open", action="store_true", help="check the open set instead of the sealed one")
+    parser.add_argument("--years", action="store_true", help="check the sealed set about years")
     args = parser.parse_args()
     logging.disable(logging.CRITICAL)  # the Supervisor logs the message it routes
 
     open_cases = load_cases()
-    cases = open_cases if args.open else load_cases(SEALED_CASES)
-    found = problems(cases, () if args.open else open_cases)
+    if args.open:
+        cases, others, expected = open_cases, [], None
+    elif args.years:
+        cases, others, expected = load_cases(SEALED_YEAR_CASES), [*open_cases, *load_cases(SEALED_CASES)], YEARS_PER_GROUP
+    else:
+        cases, others, expected = load_cases(SEALED_CASES), open_cases, SEALED_PER_GROUP
+    found = problems(cases, others)
     groups = Counter(case.group for case in cases)
-    if not args.open and dict(groups) != SEALED_PER_GROUP:
-        found.append(f"groups are {dict(groups)}, expected {SEALED_PER_GROUP}")
+    if expected and dict(groups) != expected:
+        found.append(f"groups are {dict(groups)}, expected {expected}")
     print(f"{len(cases)} cases: " + ", ".join(f"{group} {count}" for group, count in groups.items()))
     print("\n".join(found) if found else "No problems found.")
     return 1 if found else 0

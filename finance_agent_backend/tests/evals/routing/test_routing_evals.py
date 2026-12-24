@@ -23,11 +23,12 @@ from evals.routing.cases import (
     NOT_COVERED,
     NOT_HELD,
     SEALED_CASES,
+    SEALED_YEAR_CASES,
     Case,
     history,
     load_cases,
 )
-from evals.routing.check import SEALED_PER_GROUP, problems
+from evals.routing.check import SEALED_PER_GROUP, YEARS_PER_GROUP, problems
 from evals.routing.grade import RIGHT, WARNED, WRONG, grade_case
 from evals.routing.play import FAILED, inputs_prompt, play, reads_nothing, year_prompt
 from evals.routing.world import CATALOG, CHATS, SAVED_REPORTS
@@ -123,6 +124,11 @@ class TestCheck(unittest.TestCase):
         sealed = load_cases(SEALED_CASES)  # a failure names ids only
         self.assertEqual(Counter(one.group for one in sealed), SEALED_PER_GROUP)
         self.assertEqual(problems(sealed, load_cases()), [])
+
+    def test_the_sealed_year_set_is_sound(self):
+        sealed = load_cases(SEALED_YEAR_CASES)
+        self.assertEqual(Counter(one.group for one in sealed), YEARS_PER_GROUP)
+        self.assertEqual(problems(sealed, [*load_cases(), *load_cases(SEALED_CASES)]), [])
 
 
 class TestPlay(unittest.TestCase):

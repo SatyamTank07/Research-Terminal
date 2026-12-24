@@ -11,7 +11,9 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple
 from evals.routing.world import CHATS
 
 OPEN_CASES = Path(__file__).parent / "open_cases.json"
-SEALED_CASES = Path(__file__).parent / "sealed_cases.json"  # never read while the router is being changed
+# Never read while the router is being changed. Each set is scored once; after that it is no independent test any more.
+SEALED_CASES = Path(__file__).parent / "sealed_cases.json"  # scored 2026-12-24
+SEALED_YEAR_CASES = Path(__file__).parent / "sealed_year_cases.json"  # which year's 10-K only
 
 GROUPS = ("company", "year", "inputs", "follow_up", "route")
 REPORTS = ("full_10k_report", "dcf_valuation_only", "financial_audit_only", "business_moat_only", "risk_factors_only")
