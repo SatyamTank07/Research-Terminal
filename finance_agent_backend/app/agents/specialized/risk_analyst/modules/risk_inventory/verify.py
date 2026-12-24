@@ -85,6 +85,7 @@ class InventoryResult:
     absorbed: Dict[int, RiskItem]
     dropped_unverified: int
     quotes_rejected: int
+    quotes_verified: int = 0
 
 
 # ------------------------------------------------------------------
@@ -222,17 +223,19 @@ def coerce_category(category: Any, fallback_text: str) -> str:
 def verify_inventory(risks: Sequence[RiskItem], pool: Pool) -> InventoryResult:
     """Verifies each risk in place; a risk with no verified quote is dropped. Survivors then fold their duplicates."""
     verified: List[RiskItem] = []
-    dropped = rejected = 0
+    dropped = rejected = matched = 0
     for risk in risks:
         kept, misses = _verified_quotes(risk, pool)
         rejected += misses
+        matched += len(kept)
         if not kept:
             dropped += 1
             continue
         _apply_screens(risk, kept, pool)
         verified.append(risk)
     survivors, absorbed = merge_duplicates(verified)
-    return InventoryResult(survivors=survivors, absorbed=absorbed, dropped_unverified=dropped, quotes_rejected=rejected)
+    return InventoryResult(survivors=survivors, absorbed=absorbed, dropped_unverified=dropped, quotes_rejected=rejected,
+                           quotes_verified=matched)
 
 
 def verify_evidence(ev: Optional[RiskEvidence], pool: Pool) -> Optional[RiskEvidence]:

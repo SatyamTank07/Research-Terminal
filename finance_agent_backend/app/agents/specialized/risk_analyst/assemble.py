@@ -35,6 +35,7 @@ def assemble_risk_audit(
 ) -> RiskAuditOutput:
     """Fills `output` with the ranked risks, the primary threat, the profile, citations, tables and data quality."""
     dq.quotes_rejected += inventory.quotes_rejected
+    dq.quotes_verified += inventory.quotes_verified
     dq.risks_dropped_unverified += inventory.dropped_unverified
     dq.risks_merged = len(inventory.absorbed)
     dq.notes.extend(profile.notes)

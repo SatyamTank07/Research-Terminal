@@ -88,6 +88,14 @@ def init_db():
     except Exception as e:
         logger.warning(f"Could not auto-add accession column to documents table: {e}")
 
+    # Idempotent migration: what each saved run's checks removed
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("ALTER TABLE research_runs ADD COLUMN IF NOT EXISTS grounding JSON;"))
+            conn.commit()
+    except Exception as e:
+        logger.warning(f"Could not auto-add grounding column to research_runs table: {e}")
+
     db = SessionLocal()
     try:
         existing_user = db.query(models.User).first()

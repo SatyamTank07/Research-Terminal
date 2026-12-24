@@ -107,7 +107,7 @@ class TestVerifyInventory(unittest.TestCase):
         invented = _risk("Power grid", [("c1", "an invented sentence about power grids")])
         result = verify_inventory([kept, invented], POOL)
         self.assertEqual([r.risk_title for r in result.survivors], ["Customer concentration"])
-        self.assertEqual((result.dropped_unverified, result.quotes_rejected), (1, 2))
+        self.assertEqual((result.dropped_unverified, result.quotes_rejected, result.quotes_verified), (1, 2, 1))
         self.assertEqual(len(kept.evidence), 1)
 
     def test_unsupported_exposure_and_mitigation_are_removed(self):

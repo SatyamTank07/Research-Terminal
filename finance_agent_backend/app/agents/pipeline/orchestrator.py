@@ -12,6 +12,7 @@ from langgraph.graph.state import CompiledStateGraph
 from app.agents.pipeline.contract import Conversation, StatusLine
 from app.agents.pipeline.graph import REPORT_ANSWERER, build_graph
 from app.agents.pipeline.routes import ROUTES, all_specs
+from app.agents.pipeline.grounding import count_grounding
 from app.agents.pipeline.run_state import FinishedRun, ResearchRunState
 from app.agents.specialized.lead_synthesizer import Final10KResearchReport
 from app.agents.specialized.report_answerer import ReportAnswer
@@ -156,6 +157,7 @@ class MultiAgentOrchestrator:
                     outputs=dict(state.get("outputs") or {}),
                     prose_slots=dict(final.prose_slots),
                     notes=tuple(dict.fromkeys(note.message for note in state.get("notes") or [])),
+                    grounding=count_grounding(state.get("outputs") or {}, final),
                 ) if turn is not None and turn.run_context is not None else None,
             }
         if turn is not None and turn.run_context is not None and turn.route not in ROUTES:

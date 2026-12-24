@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional, Tuple, Type
 
 from pydantic import BaseModel, ValidationError
 
+from app.agents.pipeline.grounding import RunGrounding
 from app.agents.pipeline.run_state import FinishedRun
 from app.agents.specialized.business_strategist import BusinessMoatOutput
 from app.agents.specialized.financial_auditor import FinancialAuditOutput
@@ -58,6 +59,7 @@ class SavedRun:
     outputs: Dict[str, BaseModel]
     prose_slots: Dict[str, str]  # the report's model-written prose, in fact-slot form
     notes: Tuple[str, ...]
+    grounding: Optional[RunGrounding] = None  # None for a run saved before the counts were kept
 
 
 def dump_outputs(outputs: Dict[str, Any]) -> Dict[str, Any]:
@@ -93,6 +95,7 @@ def save_run(run: FinishedRun, user_id: int, conversation_id: str, message_id: s
             outputs=outputs,
             prose_slots=dict(run.prose_slots),
             notes=list(run.notes),
+            grounding=run.grounding.model_dump(),
         )
         db.add(row)
         db.commit()
@@ -143,10 +146,11 @@ def load_run(run_id: str) -> Optional[SavedRun]:
             return None
         try:
             outputs = load_outputs(row.outputs or {})
+            grounding = RunGrounding.model_validate(row.grounding) if row.grounding else None
         except ValidationError as e:
             logger.warning(f"Saved run {run_id} no longer fits the agents' schemas and is ignored: {e}")
             return None
         return SavedRun(info=_info(row), outputs=outputs, prose_slots=dict(row.prose_slots or {}),
-                        notes=tuple(row.notes or ()))
+                        notes=tuple(row.notes or ()), grounding=grounding)
     finally:
         db.close()
