@@ -169,11 +169,11 @@ class TestGrade(unittest.TestCase):
         self.assertEqual(self._grade(one, labels(ticker=None)), {"company": WRONG, "route": WRONG})
 
     def test_a_missing_year_must_be_told(self):
-        one = case("Audit KO for 2024", "financial_audit_only", company="KO", year=2025, asked_year_missing=True)
+        one = case("Audit KO, one year before the newest", "financial_audit_only", company="KO", year=2025, asked_year_missing=True)
         self.assertEqual(self._grade(one, labels(topic="financials", ticker="KO", year=2024))["year"], RIGHT)
         self.assertEqual(self._grade(one, labels(topic="financials", ticker="KO", year=2023))["year"], WRONG)
-        horizon = case("Forecast Apple to 2030", DCF, company="AAPL", year=2026)
-        self.assertEqual(self._grade(horizon, labels(year=2030))["year"], WRONG)
+        newest = case("Value Apple", DCF, company="AAPL", year=2026)
+        self.assertEqual(self._grade(newest, labels(year=2001))["year"], WRONG)  # told that a year nobody asked for is missing
 
     def test_inputs_are_right_warned_or_wrong(self):
         def verdict(text, expected, warn=(), **read):

@@ -38,8 +38,8 @@ from app.agents.specialized.supervisor.modules.company_resolution import (
 from app.agents.specialized.supervisor.modules.filing_resolution import (
     choose_filing_year,
     explain_missing_filing,
-    extract_fiscal_year,
     resolve_requested_year,
+    typed_filing_year,
 )
 from app.agents.specialized.supervisor.modules.query_intent import (
     COMPARISON_REPLY,
@@ -196,7 +196,7 @@ class SupervisorAgent:
         if answering and changes:
             intent = QueryIntent("new_analysis", asked.report, "deterministic_rule", sets_inputs=True)
             ticker = ticker or asked.ticker
-            fiscal_year = fiscal_year or extract_fiscal_year(user_query) or asked.year
+            fiscal_year = fiscal_year or typed_filing_year(user_query, extraction.extracted_year) or asked.year
         inputs = InputReading()
         if intent.sets_inputs:
             sets_input = extraction.sets_valuation_input or changes is None
@@ -216,7 +216,8 @@ class SupervisorAgent:
         company = resolve_company(ticker, extracted_ticker, session_ticker)
         if company is None:
             if resolve_valuation_parameters(inputs, session.get(SESSION_KEY), None).unread:
-                return _ask_for_input(session, inputs, intent, None, extraction.extracted_year)
+                return _ask_for_input(
+                    session, inputs, intent, None, typed_filing_year(user_query, extraction.extracted_year))
             return _reply_in_chat(session, inputs, CLARIFY_ENTITY_MESSAGE, "deterministic_rule",
                                   pending_report=intent.report_type if intent.kind == "new_analysis" else None)
 
@@ -230,7 +231,7 @@ class SupervisorAgent:
         if intent.report_type is None:
             return _reply_in_chat(session, inputs, NOT_COVERED_REPLY, intent.provenance)
         if intent.kind == "company_question":
-            year = requested.year or extract_fiscal_year(user_query)
+            year = requested.year
             ranked = rank_saved_runs(
                 find_saved_runs(user_id, company.ticker), conversation_id, intent.report_type, year, available_years[0],
             )
@@ -241,9 +242,9 @@ class SupervisorAgent:
 
         parameters = resolve_valuation_parameters(inputs, session.get(SESSION_KEY), company.ticker)
         if parameters.unread:
-            return _ask_for_input(session, inputs, intent, company.ticker, requested.year or extract_fiscal_year(user_query))
+            return _ask_for_input(session, inputs, intent, company.ticker, requested.year)
 
-        choice = choose_filing_year(company.ticker, requested.year, user_query, available_years)
+        choice = choose_filing_year(company.ticker, requested.year, available_years)
         filing = load_filing(company.ticker, choice.fiscal_year)
         remembered = remember_turn(
             session,

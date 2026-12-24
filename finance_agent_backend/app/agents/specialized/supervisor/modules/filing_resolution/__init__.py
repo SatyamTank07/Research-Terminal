@@ -3,8 +3,8 @@
 from app.agents.specialized.supervisor.modules.filing_resolution.calculate import (
     choose_filing_year,
     explain_missing_filing,
-    extract_fiscal_year,
     resolve_requested_year,
+    typed_filing_year,
 )
 from app.agents.specialized.supervisor.modules.filing_resolution.schema import FilingChoice, RequestedYear
 
@@ -13,6 +13,6 @@ __all__ = [
     "RequestedYear",
     "choose_filing_year",
     "explain_missing_filing",
-    "extract_fiscal_year",
     "resolve_requested_year",
+    "typed_filing_year",
 ]
