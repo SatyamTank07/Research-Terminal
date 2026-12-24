@@ -11,6 +11,7 @@ from app.agents.specialized.supervisor.modules.query_intent import (
     QueryType,
     ReportType,
     SupervisorExtraction,
+    prefer_named_report,
     resume_pending_request,
     verify_query_intent,
 )
@@ -49,10 +50,36 @@ class TestVerifyQueryIntent(unittest.TestCase):
             ("Apple", None, "full_10k_report"),
             ("full report Apple", "dcf_valuation_only", "full_10k_report"),
             ("tell me about Apple and its rivals", "dcf_valuation_only", "full_10k_report"),
+            ("Microsoft, and use fiscal 2024", "dcf_valuation_only", "dcf_valuation_only"),
+            ("Let's take Ford, on the 2023 10-K", "financial_audit_only", "financial_audit_only"),
+            ("Forget the DCF, just analyze Pfizer", "dcf_valuation_only", "full_10k_report"),
+            ("Never mind that, look at Pfizer", "dcf_valuation_only", "full_10k_report"),
+            ("Skip the DCF and look at Pfizer", "dcf_valuation_only", "full_10k_report"),
+            ("Microsoft, on fiscal 2024, and then compare the cloud unit too", "dcf_valuation_only", "full_10k_report"),
         ):
             self.assertEqual(resume_pending_request(whole, message, pending).report_type, expected, message)
         risks = verify_query_intent(SupervisorExtraction(kind="new_analysis", topic="risks"))
         self.assertEqual(resume_pending_request(risks, "Apple risks", "dcf_valuation_only"), risks)
+
+    def test_a_longer_question_is_not_a_reply_to_ours(self):
+        asked = verify_query_intent(SupervisorExtraction(kind="company_question", topic="whole_company"))
+        self.assertEqual(resume_pending_request(asked, "Is Pfizer a good company?", "dcf_valuation_only"), asked)
+
+    def test_the_one_report_a_message_names_beats_the_whole_company(self):
+        whole = verify_query_intent(SupervisorExtraction(kind="new_analysis", topic="whole_company"))
+        for message, expected in (
+            ("Audit Tesla's 2023 10-K", "financial_audit_only"), ("DCF on the Visa 10-K", "dcf_valuation_only"),
+            ("Ford 10-K, moat please", "business_moat_only"), ("Pull the risk factors from Visa's 10-K", "risk_factors_only"),
+            ("Full report on Walmart, with the audit", "full_10k_report"), ("Audit Ford and run a DCF", "full_10k_report"),
+            ("Analyze Ford and its moat", "full_10k_report"), ("Tesla, but skip the audit", "full_10k_report"),
+            ("Look into Tesla", "full_10k_report"),
+        ):
+            self.assertEqual(prefer_named_report(whole, message).report_type, expected, message)
+
+    def test_a_named_report_changes_neither_a_question_nor_another_topic(self):
+        for labels in ({"kind": "company_question", "topic": "whole_company"}, {"kind": "new_analysis", "topic": "risks"}):
+            intent = verify_query_intent(SupervisorExtraction(**labels))
+            self.assertEqual(prefer_named_report(intent, "Audit Tesla's 10-K"), intent)
 
     def test_setting_an_input_without_a_topic_is_a_valuation(self):
         self.assertEqual(_intent(kind="new_analysis", sets_valuation_input=True)[1], "dcf_valuation_only")

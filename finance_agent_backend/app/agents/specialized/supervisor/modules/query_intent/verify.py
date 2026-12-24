@@ -1,6 +1,9 @@
-"""Screens the judge's labels: a failed or unusable call is `unclear`, and only an instruction changes inputs."""
+"""Screens the judge's labels: a failed or unusable call is `unclear`, only an instruction changes inputs, and a report
+the message names, or the one the user is waiting for, beats "the whole company"."""
 
-from typing import Mapping, Optional, get_args
+import re
+from dataclasses import replace
+from typing import List, Mapping, Optional, get_args
 
 from app.agents.specialized.supervisor.modules.query_intent.schema import (
     QueryIntent,
@@ -36,17 +39,46 @@ COMPARISON_REPLY = (
 )
 
 
-MAX_COMPANY_REPLY_WORDS = 3
-_REPORT_WORDS = frozenset({"report", "full", "analyze", "analyse", "analysis", "everything"})
+MAX_SHORT_REPLY_WORDS = 3  # a company name on its own
+MAX_COMPANY_REPLY_WORDS = 8  # a company with a year or an input ("Microsoft, and use fiscal 2024")
+_NAMED_REPORTS: Mapping[ReportType, re.Pattern] = {
+    "financial_audit_only": re.compile(r"\baudit\b", re.IGNORECASE),
+    "business_moat_only": re.compile(r"\bmoat\b", re.IGNORECASE),
+    "risk_factors_only": re.compile(r"\brisk factors?\b", re.IGNORECASE),
+    VALUATION_REPORT: re.compile(r"\bdcf\b|\bdiscounted cash flows?\b", re.IGNORECASE),
+}
+_ALL_OF_IT = re.compile(r"\b(?:full|analy[sz]e|everything)\b", re.IGNORECASE)
+_ANOTHER_REQUEST = re.compile(r"\b(?:reports?|analysis|about|overview|overall)\b", re.IGNORECASE)
+_TAKEN_BACK = re.compile(r"\b(?:forget|never ?mind|skip|scrap|drop|cancel|instead|without|except|no|not|don'?t)\b", re.IGNORECASE)
+
+
+def _reports_named(message: str) -> List[ReportType]:
+    return [report for report, name in _NAMED_REPORTS.items() if name.search(message)]
+
+
+def prefer_named_report(intent: QueryIntent, message: str) -> QueryIntent:
+    """The one report an instruction names, when the judge read a request for the whole company.
+
+    "Audit Tesla's 2023 10-K" names its report; "10-K" only says which document to read. A message that asks for
+    everything, names several reports or turns one down is left to the judge."""
+    named = _reports_named(message)
+    if (intent.kind != "new_analysis" or intent.report_type != BROAD_REPORT or len(named) != 1
+            or _ALL_OF_IT.search(message) or _TAKEN_BACK.search(message)):
+        return intent
+    return replace(intent, report_type=named[0], provenance="deterministic_rule")
 
 
 def resume_pending_request(intent: QueryIntent, message: str, pending: Optional[str]) -> QueryIntent:
-    """The report asked for before we asked "which company?", when this message only supplies the company.
+    """The report asked for before we asked "which company?", when this message only completes that request.
 
-    "Apple" on its own reads as a request for everything about Apple, although the user already said "run a DCF"."""
-    words = message.lower().split()
-    if (pending not in TOPIC_REPORT.values() or intent.report_type != BROAD_REPORT or len(words) > MAX_COMPANY_REPLY_WORDS
-            or _REPORT_WORDS & {word.strip(".,!?") for word in words}):
+    "Apple" on its own reads as a request for everything about Apple, although the user already said "run a DCF". A
+    longer reply counts only as an instruction that asks for nothing else and takes nothing back."""
+    words = len(message.split())
+    if (pending not in TOPIC_REPORT.values() or intent.report_type != BROAD_REPORT or words > MAX_COMPANY_REPLY_WORDS
+            or _ALL_OF_IT.search(message) or _ANOTHER_REQUEST.search(message)):
+        return intent
+    if words > MAX_SHORT_REPLY_WORDS and (
+            intent.kind != "new_analysis" or _reports_named(message) or _TAKEN_BACK.search(message)):
         return intent
     return QueryIntent(kind="new_analysis", report_type=pending, provenance="deterministic_rule", sets_inputs=True)
 

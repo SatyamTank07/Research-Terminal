@@ -53,6 +53,7 @@ from app.agents.specialized.supervisor.modules.query_intent import (
     UNCLEAR_REPLY,
     QueryIntent,
     SupervisorExtraction,
+    prefer_named_report,
     resume_pending_request,
     verify_query_intent,
 )
@@ -217,6 +218,7 @@ class SupervisorAgent:
             logger.warning(f"LLM supervisor extraction failed ({e})")
         extracted_ticker = extraction.extracted_ticker if extraction else None
         intent = verify_query_intent(extraction, message_names_company(user_query, extracted_ticker, session))
+        intent = prefer_named_report(intent, user_query)
         intent = resume_pending_request(intent, user_query, session.get(PENDING_REPORT))
         if intent.kind == "unclear":  # nothing changes, so what we asked before still stands
             return _reply_in_chat(session, InputReading(), UNCLEAR_REPLY, intent.provenance,
