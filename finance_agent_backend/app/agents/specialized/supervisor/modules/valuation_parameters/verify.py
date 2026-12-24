@@ -31,6 +31,11 @@ _PART = re.compile(rf"\b(?P<part>half|quarter)(?:\s+(?:of\s+)?an?)?{_UNIT}", re.
 _ARTICLE = re.compile(rf"\ban?{_UNIT}", re.IGNORECASE)
 _PARTS = {"half": 0.5, "quarter": 0.25}
 
+MAX_ANSWER_WORDS = 6  # a longer reply to our question is a request of its own
+_AMOUNT_OF_CHANGE = re.compile(rf"\b(?:points?(?!\s+(?:{'|'.join(_ONES[:10])})\b)|pts?|pp|bps|basis)\b")
+_ANSWER_WORDS = frozenset("a about around at beta discount go growth i is it let lets make of ok okay please price rate s say "
+                          "set share take terminal the to try use wacc with yes".split())
+
 
 @dataclass(frozen=True)
 class _Number:
@@ -72,6 +77,23 @@ def read_input_changes(changes: Sequence[InputChange], message: str, sets_input:
         values={name: value for name, value in values.items() if name not in lost},
         steps={name: step for name, step in steps.items() if name not in lost},
         cleared=frozenset(cleared), unread=tuple(dict.fromkeys(unread)))
+
+
+def changes_in_answer(
+    asked: Sequence[str], changes: Sequence[InputChange], message: str,
+) -> Optional[List[InputChange]]:
+    """The changes in a short reply to our question about the `asked` inputs; None when it is about something else.
+
+    A bare number ("10%", "let's say 10") is the new value of the one input we asked about, whatever the judge made of
+    it: after "a higher WACC" it may read "10%" as an amount to add."""
+    if len(message.split()) > MAX_ANSWER_WORDS or "?" in message:
+        return None
+    rest = _SPELLED.sub(" ", _DIGITS.sub(" ", message.lower()))
+    bare = len(numbers_in(message)) == 1 and not _AMOUNT_OF_CHANGE.search(message.lower()) \
+        and set(re.findall(r"[a-z]+", rest)) <= _ANSWER_WORDS
+    if bare and len(asked) == 1 and asked[0] in OVERRIDE_FIELDS and {change.input for change in changes} <= {asked[0]}:
+        return [InputChange(input=asked[0], action="set", number=message)]
+    return list(changes) or None
 
 
 def numbers_in(message: str) -> List[_Number]:

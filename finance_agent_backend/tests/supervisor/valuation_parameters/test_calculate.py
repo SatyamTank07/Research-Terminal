@@ -85,10 +85,9 @@ class TestRangeChecks(unittest.TestCase):
             self.assertEqual(parameters.overrides, {"ticker": "AAPL", "wacc": 0.04})
             self.assertIn("Ignored terminal growth 4.50%: it must be below the 4.00% discount rate", parameters.notes[0])
 
-    def test_a_value_that_could_not_be_read_is_never_silent(self):
+    def test_a_value_that_could_not_be_read_is_handed_on_and_changes_nothing(self):
         parameters = resolve_valuation_parameters(InputReading(unread=("wacc",)), NINE, "AAPL")
         self.assertEqual((parameters.unread, parameters.overrides), (("wacc",), NINE))
-        self.assertIn("Ignored the change to discount rate", parameters.notes[0])
 
 
 if __name__ == "__main__":

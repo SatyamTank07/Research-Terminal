@@ -53,15 +53,12 @@ def resolve_valuation_parameters(
         notes.append(_refusal("terminal_growth", values.pop("terminal_growth"),
                               f"it must be below the {wacc:.2%} discount rate", None))
 
-    unread = list(dict.fromkeys(unread))
-    if unread:
-        notes.append(f"Ignored the change to {', '.join(LABELS.get(name, name) for name in unread)}: its value could not be read.")
     kept = sorted(name for name in values if name not in changed)
     return ValuationParameters(
         overrides={"ticker": ticker, **values} if values else {},
         notes=tuple(notes),
         carry_note=f"Applied {', '.join(kept)} specified earlier in the conversation." if kept else None,
-        unread=tuple(unread),
+        unread=tuple(dict.fromkeys(unread)),
     )
 
 

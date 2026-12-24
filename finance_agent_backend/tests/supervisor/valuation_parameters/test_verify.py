@@ -3,7 +3,13 @@
 import unittest
 
 from app.agents.specialized.supervisor.modules.query_intent import InputChange
-from app.agents.specialized.supervisor.modules.valuation_parameters import SOME_INPUT, Step, read_input_changes
+from app.agents.specialized.supervisor.modules.valuation_parameters import (
+    SOME_INPUT,
+    Step,
+    changes_in_answer,
+    input_question,
+    read_input_changes,
+)
 
 
 def read(message, *changes, sets=True):
@@ -82,6 +88,38 @@ class TestStepsAndClears(unittest.TestCase):
         self.assertEqual(read("use my number").unread, (SOME_INPUT,))
         self.assertEqual(read("make it all 9%", ("all", "set", "9%")).unread, (SOME_INPUT,))
         self.assertEqual(read("Analyze Apple", sets=False).unread, ())
+
+
+class TestAnswers(unittest.TestCase):
+    """The reply to "What WACC should I use?"."""
+
+    def _answer(self, message, *changes, asked=("wacc",)):
+        found = changes_in_answer(asked, [InputChange(input=i, action=a, number=n) for i, a, n in changes], message)
+        reading = read_input_changes(found, message, True) if found else None
+        return reading and (dict(reading.values) or dict(reading.steps) or reading.unread or reading.cleared)
+
+    def test_a_bare_number_is_the_new_value_whatever_the_judge_made_of_it(self):
+        for message in ("10%", "10", "use 10%", "let's say ten percent", "make it 10 percent please"):
+            for changes in ((), (("wacc", "raise", "10%"),), (("wacc", "set", None),)):
+                with self.subTest(message, changes=changes):
+                    self.assertEqual(self._answer(message, *changes), {"wacc": 0.10})
+        self.assertEqual(self._answer("nine point five percent"), {"wacc": 0.095})
+
+    def test_an_amount_of_change_and_another_input_are_left_to_the_judge(self):
+        self.assertEqual(self._answer("1 point higher", ("wacc", "raise", "1 point")), {"wacc": Step(0.01)})
+        self.assertEqual(self._answer("beta 1.2", ("beta", "set", "1.2")), {"beta": 1.2})
+        self.assertEqual(self._answer("just use yours", ("wacc", "clear", None)), {"wacc"})
+        self.assertIsNone(self._answer("10%", asked=("wacc", "beta")))
+
+    def test_the_question_names_the_input_and_its_range(self):
+        self.assertEqual(input_question(("wacc",)), "What WACC should I use? Please give a number (between 3% and 25%). "
+                                                    "I have not run anything yet.")
+        self.assertIn("What WACC and beta should I use?", input_question(("wacc", "beta")))
+        self.assertIn("Which valuation input should I change", input_question((SOME_INPUT,)))
+
+    def test_something_else_is_not_an_answer(self):
+        for message in ("what does 10% mean?", "show me the risks", "never mind", "10% of revenue"):
+            self.assertIsNone(self._answer(message), message)
 
 
 if __name__ == "__main__":

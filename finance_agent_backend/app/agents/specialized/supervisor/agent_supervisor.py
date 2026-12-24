@@ -51,10 +51,18 @@ from app.agents.specialized.supervisor.modules.query_intent import (
     verify_query_intent,
 )
 from app.agents.specialized.supervisor.modules.saved_report import holds_year, rank_saved_runs
-from app.agents.specialized.supervisor.modules.session_continuity import PENDING_REPORT, SessionFiling, remember_turn
+from app.agents.specialized.supervisor.modules.session_continuity import (
+    PENDING_REPORT,
+    PendingInput,
+    SessionFiling,
+    pending_input_of,
+    remember_turn,
+)
 from app.agents.specialized.supervisor.modules.valuation_parameters import (
     SESSION_KEY,
     InputReading,
+    changes_in_answer,
+    input_question,
     read_input_changes,
     resolve_valuation_parameters,
 )
@@ -129,7 +137,7 @@ class SupervisorAgent:
         conversation_id: Optional[str] = None,
     ) -> RoutingPlan:
         """The Supervisor's checklist: intent -> company -> filing -> saved report (a question only) -> valuation
-        parameters -> session -> plan."""
+        parameters (an unreadable one is asked for) -> session -> plan."""
         session = active_session(session_state)
         extraction: Optional[SupervisorExtraction] = None
         try:
@@ -144,12 +152,24 @@ class SupervisorAgent:
         extracted_ticker = extraction.extracted_ticker if extraction else None
         intent = verify_query_intent(extraction, message_names_company(user_query, extracted_ticker, session))
         intent = resume_pending_request(intent, user_query, session.get(PENDING_REPORT))
+        if intent.kind == "unclear":  # nothing changes, so what we asked before still stands
+            return _reply_in_chat(session, InputReading(), UNCLEAR_REPLY, intent.provenance,
+                                  pending_report=session.get(PENDING_REPORT), pending_input=pending_input_of(session))
+        changes = extraction.input_changes
+        asked = pending_input_of(session)
+        other_company = asked is not None and extracted_ticker != asked.ticker and message_names_company(
+            user_query, extracted_ticker, session)
+        if asked is not None and not other_company:
+            answer = changes_in_answer(asked.inputs, changes, user_query)
+            if answer:
+                changes = answer
+                intent = QueryIntent("new_analysis", asked.report, "deterministic_rule", sets_inputs=True)
+                ticker = ticker or asked.ticker
+                fiscal_year = fiscal_year or extract_fiscal_year(user_query) or asked.year
         inputs = InputReading()
         if intent.sets_inputs:  # "why is the WACC 9%?" asks about a value; it does not set one
-            inputs = read_input_changes(extraction.input_changes, user_query, extraction.sets_valuation_input)
+            inputs = read_input_changes(changes, user_query, extraction.sets_valuation_input)
 
-        if intent.kind == "unclear":
-            return _reply_in_chat(session, inputs, UNCLEAR_REPLY, intent.provenance)
         if intent.kind == "greeting_or_help":
             return _reply_in_chat(session, inputs, f"{HELP_REPLY} {describe_catalog()}", intent.provenance)
         if extraction.compares_companies:
@@ -163,6 +183,8 @@ class SupervisorAgent:
         session_ticker = (session.get("active_ticker") or "").upper() or None
         company = resolve_company(ticker, extracted_ticker, session_ticker)
         if company is None:
+            if resolve_valuation_parameters(inputs, session.get(SESSION_KEY), None).unread:
+                return _ask_for_input(session, inputs, intent, None, extraction.extracted_year)
             return _reply_in_chat(session, inputs, CLARIFY_ENTITY_MESSAGE, "deterministic_rule",
                                   pending_report=intent.report_type if intent.kind == "new_analysis" else None)
 
@@ -185,10 +207,12 @@ class SupervisorAgent:
             if record is not None:
                 return _answer_from(record, session, intent, available_years)
 
+        parameters = resolve_valuation_parameters(inputs, session.get(SESSION_KEY), company.ticker)
+        if parameters.unread:
+            return _ask_for_input(session, inputs, intent, company.ticker, requested.year or extract_fiscal_year(user_query))
+
         choice = choose_filing_year(company.ticker, requested.year, user_query, available_years)
         filing = load_filing(company.ticker, choice.fiscal_year)
-
-        parameters = resolve_valuation_parameters(inputs, session.get(SESSION_KEY), filing.ticker)
         remembered = remember_turn(
             session,
             parameters.overrides,
@@ -211,16 +235,26 @@ class SupervisorAgent:
 
 def _reply_in_chat(
     session: Dict[str, Any], inputs: InputReading, reply: str, provenance: str,
-    pending_report: Optional[str] = None,
+    pending_report: Optional[str] = None, pending_input: Optional[PendingInput] = None, ticker: Optional[str] = None,
 ) -> RoutingPlan:
     """A direct reply keeps the research context; inputs the user set now are remembered for the next run.
 
-    Values stay bound to the active company, or unbound (attach to the next company named) when none is active.
+    Values stay bound to `ticker`, else to the active company, or unbound (attach to the next company named) when none
+    is active.
     """
-    parameters = resolve_valuation_parameters(inputs, session.get(SESSION_KEY), session.get("active_ticker"))
-    return assemble_conversational_plan(
-        remember_turn(session, parameters.overrides, pending_report=pending_report), reply, provenance, parameters.notes,
-    )
+    parameters = resolve_valuation_parameters(inputs, session.get(SESSION_KEY), ticker or session.get("active_ticker"))
+    remembered = remember_turn(
+        session, parameters.overrides, pending_report=pending_report, pending_input=pending_input)
+    return assemble_conversational_plan(remembered, reply, provenance, parameters.notes)
+
+
+def _ask_for_input(
+    session: Dict[str, Any], inputs: InputReading, intent: QueryIntent, ticker: Optional[str], year: Optional[int],
+) -> RoutingPlan:
+    """Runs nothing: a valuation on our own number would not answer the question the user asked."""
+    unread = resolve_valuation_parameters(inputs, session.get(SESSION_KEY), ticker).unread
+    return _reply_in_chat(session, inputs, input_question(unread), "deterministic_rule", ticker=ticker,
+                          pending_input=PendingInput(unread, intent.report_type, ticker, year))
 
 
 def _answer_from(
