@@ -129,8 +129,7 @@ def play(case: Case, reply: Optional[SupervisorExtraction]) -> Outcome:
     with ExitStack() as patches:
         for name in ("load_filing_catalog", "load_filing", "find_saved_runs", "load_report_record", "describe_catalog"):
             patches.enter_context(patch(f"{SUPERVISOR}.agent_supervisor.{name}", getattr(desk, name)))
-        for module in ("filing_resolution", "valuation_parameters"):
-            patches.enter_context(patch(f"{SUPERVISOR}.modules.{module}.calculate.date", _FixedDate))
+        patches.enter_context(patch(f"{SUPERVISOR}.modules.filing_resolution.calculate.date", _FixedDate))
         patches.enter_context(patch.object(SupervisorAgent, "_extract_with_llm", return_value=reply))
         patches.enter_context(patch.object(SupervisorAgent, "_run_general_llm", return_value="Not written."))
         plan = SupervisorAgent().route(

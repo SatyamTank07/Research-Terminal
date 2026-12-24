@@ -9,6 +9,7 @@ from datetime import date
 from pathlib import Path
 
 from app.agents.specialized.supervisor import SupervisorExtraction
+from app.agents.specialized.supervisor.modules.query_intent import InputChange
 from app.agents.specialized.supervisor.modules.session_continuity import SessionFiling, remember_turn
 from evals.routing.cases import (
     ASKS_COMPANY,
@@ -31,9 +32,12 @@ from evals.routing.world import CATALOG, CHATS, SAVED_REPORTS
 DCF, FULL = "dcf_valuation_only", "full_10k_report"
 
 
-def labels(kind="new_analysis", topic="valuation", ticker="AAPL", year=None, sets=False, compares=False):
-    return SupervisorExtraction(kind=kind, topic=topic, extracted_ticker=ticker, extracted_year=year,
-                                sets_valuation_input=sets, compares_companies=compares)
+def labels(kind="new_analysis", topic="valuation", ticker="AAPL", year=None, compares=False, **inputs):
+    """`inputs`: the number each input is set to, as the model would copy it."""
+    return SupervisorExtraction(
+        kind=kind, topic=topic, extracted_ticker=ticker, extracted_year=year, compares_companies=compares,
+        sets_valuation_input=bool(inputs),
+        input_changes=[InputChange(input=name, action="set", number=number) for name, number in inputs.items()])
 
 
 def case(text, route, **fields):
@@ -52,7 +56,7 @@ class TestWorld(unittest.TestCase):
 
     def test_a_valuation_asked_without_a_company_leaves_the_pending_chat(self):
         asked = CHATS["dcf_8pct_no_company"]
-        got = play(case(asked.earlier[0], ASKS_COMPANY), labels(ticker=None, sets=True))
+        got = play(case(asked.earlier[0], ASKS_COMPANY), labels(ticker=None, wacc="8%"))
         self.assertEqual((got.route, got.inputs), (ASKS_COMPANY, {"wacc": 0.08}))
         self.assertEqual(asked.session, remember_turn({}, {"ticker": None, "wacc": 0.08}, pending_report=DCF))
 
@@ -151,21 +155,24 @@ class TestGrade(unittest.TestCase):
         self.assertEqual(self._grade(horizon, labels(year=2030))["year"], WRONG)
 
     def test_inputs_are_right_warned_or_wrong(self):
-        def verdict(text, reply=labels(sets=True), **fields):
-            return self._grade(case(text, DCF, company="AAPL", year=2026, **fields), reply).get("inputs")
+        def verdict(text, expected, warn=(), **read):
+            one = case(text, DCF, company="AAPL", year=2026, inputs=expected, warn=warn)
+            return self._grade(one, labels(**read)).get("inputs")
 
-        self.assertEqual(verdict("Use a 9% WACC", inputs={"wacc": 0.09}), RIGHT)
-        self.assertEqual(verdict("Use a 9% WACC", inputs={"wacc": 0.08}), WRONG)
-        self.assertEqual(verdict("Use 9 percent as the discount rate", inputs={"wacc": 0.09}), WRONG)  # dropped in silence
-        self.assertEqual(verdict("Use a 26% WACC", inputs={"wacc": 0.26}), WARNED)
-        self.assertEqual(verdict("Use a 26% WACC", inputs={}, warn=("wacc",)), RIGHT)
-        self.assertEqual(verdict("Use a high WACC", inputs={}, warn=("wacc",)), WRONG)
-        self.assertIsNone(verdict("Value Apple"))
-        self.assertEqual(verdict("Why a 9% WACC?"), WRONG)  # nobody set it
+        self.assertEqual(verdict("Use a 9% WACC", {"wacc": 0.09}, wacc="9%"), RIGHT)
+        self.assertEqual(verdict("Not 8% but a 9% WACC", {"wacc": 0.09}, wacc="8%"), WRONG)
+        self.assertEqual(verdict("Use a 9% WACC", {"wacc": 0.09}), WRONG)  # dropped in silence
+        self.assertEqual(verdict("Use a 26% WACC", {"wacc": 0.26}, wacc="26%"), WARNED)
+        self.assertEqual(verdict("Use a 26% WACC", {}, warn=("wacc",), wacc="26%"), RIGHT)
+        self.assertEqual(verdict("Use a 26% WACC", {}, warn=("wacc",)), WRONG)
+        self.assertIsNone(verdict("Value Apple", None))
+        self.assertEqual(verdict("Why a 9% WACC?", None, wacc="9%"), WRONG)  # nobody set it
 
     def test_a_reset_that_does_nothing_is_wrong(self):
         one = case("Reset to CAPM", DCF, chat="apple_9pct_wacc", company="AAPL", year=2025, inputs={})
-        self.assertEqual(self._grade(one, labels(sets=True))["inputs"], WRONG)
+        self.assertEqual(self._grade(one, labels())["inputs"], WRONG)
+        reset = labels().model_copy(update={"input_changes": [InputChange(input="all", action="clear")]})
+        self.assertEqual(self._grade(one, reset)["inputs"], RIGHT)
 
 
 if __name__ == "__main__":

@@ -19,13 +19,12 @@ def assemble_research_plan(
     filing: FilingRecord,
     choice: FilingChoice,
     available_years: List[int],
-    parse_notes: Sequence[str],
     filing_note: Optional[str],
     parameters: ValuationParameters,
     session: Dict[str, Any],
 ) -> RoutingPlan:
-    """Plan for a research route; notes read: rejected inputs, the carried filing year, carried overrides."""
-    notes = [*parse_notes, *(note for note in (filing_note, parameters.carry_note) if note)]
+    """Plan for a research route; notes read: refused inputs, the carried filing year, carried overrides."""
+    notes = [*parameters.notes, *(note for note in (filing_note, parameters.carry_note) if note)]
     return RoutingPlan(
         ticker=filing.ticker,
         company_name=filing.company_name,
@@ -47,7 +46,7 @@ def assemble_conversational_plan(
     session: Dict[str, Any],
     reply: str,
     provenance: str,
-    parse_notes: Sequence[str],
+    notes: Sequence[str],
 ) -> RoutingPlan:
     """Plan for a reply without a report; it keeps the remembered research context and runs no agent."""
     active_ticker = session.get("active_ticker") or ""
@@ -60,7 +59,7 @@ def assemble_conversational_plan(
         query_type=CONVERSATIONAL,
         routing_provenance=provenance,
         conversational_response=reply,
-        parameter_notes=list(parse_notes),
+        parameter_notes=list(notes),
         updated_session_state=session,
     )
 

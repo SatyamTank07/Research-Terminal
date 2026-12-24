@@ -16,12 +16,13 @@ from app.agents.specialized.supervisor.modules.valuation_parameters import Valua
 
 FILING = FilingRecord(ticker="AAPL", company_name="Apple Inc.", fiscal_year=2024, document_id="doc-aapl-2024")
 INTENT = QueryIntent(kind="new_analysis", report_type="dcf_valuation_only", provenance="llm_inferred")
+REFUSED = ("Ignored beta 9.00: out of range.",)
 
 
 def _research_plan(parameters: ValuationParameters, filing_note=None):
     return assemble_research_plan(
         intent=INTENT, filing=FILING, choice=FilingChoice(2024, 2024, False), available_years=[2025, 2024],
-        parse_notes=["Ignored beta 9.00: out of range."], filing_note=filing_note, parameters=parameters,
+        filing_note=filing_note, parameters=parameters,
         session={"active_ticker": "AAPL"},
     )
 
@@ -29,7 +30,7 @@ def _research_plan(parameters: ValuationParameters, filing_note=None):
 class TestAssembleResearchPlan(unittest.TestCase):
     def test_notes_read_rejected_inputs_then_the_carried_year_then_carried_overrides(self):
         plan = _research_plan(
-            ValuationParameters(overrides={"ticker": "AAPL", "wacc": 0.08}, carry_note="Applied wacc earlier."),
+            ValuationParameters(overrides={"ticker": "AAPL", "wacc": 0.08}, notes=REFUSED, carry_note="Applied wacc earlier."),
             filing_note="Continuing with the FY2024 filing.",
         )
         self.assertEqual(plan.parameter_notes, [
@@ -39,7 +40,7 @@ class TestAssembleResearchPlan(unittest.TestCase):
         self.assertIsNone(plan.conversational_response)
 
     def test_no_carried_notes_when_nothing_was_carried(self):
-        plan = _research_plan(ValuationParameters(overrides={}, carry_note=None))
+        plan = _research_plan(ValuationParameters(overrides={}, notes=REFUSED))
         self.assertEqual(plan.parameter_notes, ["Ignored beta 9.00: out of range."])
 
 
@@ -60,7 +61,7 @@ class TestAssembleConversationalPlan(unittest.TestCase):
 
 class TestAssembleTurn(unittest.TestCase):
     def test_research_turn_shares_terminal_growth_from_the_overrides(self):
-        plan = _research_plan(ValuationParameters(overrides={"ticker": "AAPL", "terminal_growth": 0.03}, carry_note=None))
+        plan = _research_plan(ValuationParameters(overrides={"ticker": "AAPL", "terminal_growth": 0.03}))
         conversation = Conversation(user_query="dcf", messages=None, session_state=None, ticker=None, fiscal_year=None,
                                     run_date=date(2026, 11, 3))
         turn = assemble_turn(conversation, plan)

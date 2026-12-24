@@ -1,144 +1,94 @@
-"""Deterministic valuation-parameter parsing and session carry-over (supervisor modules/valuation_parameters)."""
+"""valuation_parameters calculate: this turn's inputs on top of the remembered ones, range checks, company binding."""
 
 import unittest
 
 from app.agents.specialized.supervisor.modules.valuation_parameters import (
     DEFAULT_TERMINAL_GROWTH,
     SESSION_KEY,
-    ValuationOverrides,
-    parse_valuation_overrides,
-    resolve_session_overrides,
+    InputReading,
+    Step,
     resolve_terminal_growth,
     resolve_valuation_parameters,
 )
 
-
-class TestParseValuationOverrides(unittest.TestCase):
-    def test_terminal_growth_forms(self):
-        cases = {
-            "DCF for the company with terminal growth 3%": 0.03,
-            "terminal growth 0.5%": 0.005,
-            "perpetual growth 0.02": 0.02,
-            "use a terminal growth rate of 2.75%": 0.0275,
-            "perpetuity growth rate = 2": 0.02,
-            "assume 3% terminal growth": 0.03,
-        }
-        for text, expected in cases.items():
-            with self.subTest(text=text):
-                self.assertAlmostEqual(parse_valuation_overrides(text).terminal_growth, expected)
-
-    def test_segment_or_revenue_growth_is_not_terminal_growth(self):
-        for text in (
-            "Run a DCF, cloud segment growth rate 20%",
-            "Value it assuming revenue growth rate of 10%",
-            "long-term growth rate 12%",
-        ):
-            with self.subTest(text=text):
-                self.assertIsNone(parse_valuation_overrides(text).terminal_growth)
-
-    def test_discount_rate_forms(self):
-        cases = {
-            "Calculate DCF with 9% WACC": 0.09,
-            "discount rate of 8.5%": 0.085,
-            "WACC 0.1": 0.10,
-            "hurdle rate is 11": 0.11,
-            "cost of capital: 7.5%": 0.075,
-        }
-        for text, expected in cases.items():
-            with self.subTest(text=text):
-                self.assertAlmostEqual(parse_valuation_overrides(text).wacc, expected)
-
-    def test_implausible_values_are_ignored_with_a_note(self):
-        out = parse_valuation_overrides("WACC 45% with terminal growth 9% and beta 12")
-        self.assertIsNone(out.wacc)
-        self.assertIsNone(out.terminal_growth)
-        self.assertIsNone(out.beta)
-        self.assertEqual(len(out.notes), 3)
-        self.assertTrue(all("Ignored" in n for n in out.notes))
-
-    def test_terminal_growth_must_stay_below_wacc(self):
-        out = parse_valuation_overrides("WACC 4% and terminal growth 4.5%")
-        self.assertAlmostEqual(out.wacc, 0.04)
-        self.assertIsNone(out.terminal_growth)
-        self.assertIn("below the 4.00% discount rate", out.notes[0])
-
-    def test_beta_and_price(self):
-        out = parse_valuation_overrides("value it with beta 1.3, share price $1,250.50")
-        self.assertAlmostEqual(out.beta, 1.3)
-        self.assertAlmostEqual(out.share_price, 1250.5)
-        self.assertAlmostEqual(parse_valuation_overrides("trading at 42").share_price, 42.0)
-
-    def test_years_and_price_targets_are_not_prices(self):
-        for text in ("what was the price 2024 close", "price target of 300", "price-to-earnings 25"):
-            with self.subTest(text=text):
-                self.assertIsNone(parse_valuation_overrides(text).share_price)
-        self.assertAlmostEqual(parse_valuation_overrides("price $2024").share_price, 2024.0)
-
-    def test_no_parameters(self):
-        out = parse_valuation_overrides("Analyze the company")
-        self.assertEqual(out.values(), {})
-        self.assertFalse(out.reset)
-        self.assertEqual(parse_valuation_overrides(None).values(), {})
-
-    def test_reset_detection(self):
-        for text in ("reset the assumptions", "use CAPM again", "clear my WACC override", "back to default"):
-            with self.subTest(text=text):
-                self.assertTrue(parse_valuation_overrides(text).reset)
+NINE = {"ticker": "AAPL", "wacc": 0.09}
 
 
-class TestResolveSessionOverrides(unittest.TestCase):
+def values(**given):
+    return InputReading(values=given)
+
+
+class TestRemembering(unittest.TestCase):
     def test_unbound_values_attach_to_the_next_ticker(self):
-        pending = resolve_session_overrides(parse_valuation_overrides("Run a DCF at 8% WACC"), None, None)
+        pending = resolve_valuation_parameters(values(wacc=0.08), None, None).overrides
         self.assertEqual(pending, {"ticker": None, "wacc": 0.08})
-        bound = resolve_session_overrides(ValuationOverrides(), pending, "abc")
-        self.assertEqual(bound, {"ticker": "ABC", "wacc": 0.08})
+        self.assertEqual(resolve_valuation_parameters(InputReading(), pending, "abc").overrides, {"ticker": "ABC", "wacc": 0.08})
 
-    def test_same_ticker_carries_and_current_values_win(self):
-        stored = {"ticker": "ABC", "wacc": 0.08, "beta": 1.2}
-        merged = resolve_session_overrides(parse_valuation_overrides("now with WACC 9%"), stored, "ABC")
-        self.assertEqual(merged, {"ticker": "ABC", "wacc": 0.09, "beta": 1.2})
+    def test_same_ticker_carries_names_it_and_current_values_win(self):
+        parameters = resolve_valuation_parameters(values(beta=1.4), {**NINE, "beta": 1.2}, "AAPL")
+        self.assertEqual(parameters.overrides, {**NINE, "beta": 1.4})
+        self.assertEqual(parameters.carry_note, "Applied wacc specified earlier in the conversation.")
+        self.assertIsNone(resolve_valuation_parameters(values(wacc=0.08), NINE, "AAPL").carry_note)
 
     def test_switching_company_drops_remembered_values(self):
-        stored = {"ticker": "ABC", "wacc": 0.08}
-        self.assertEqual(resolve_session_overrides(ValuationOverrides(), stored, "XYZ"), {})
-        merged = resolve_session_overrides(parse_valuation_overrides("beta 0.9"), stored, "XYZ")
-        self.assertEqual(merged, {"ticker": "XYZ", "beta": 0.9})
+        self.assertEqual(resolve_valuation_parameters(InputReading(), NINE, "TSLA").overrides, {})
+        self.assertEqual(resolve_valuation_parameters(values(beta=0.9), NINE, "TSLA").overrides, {"ticker": "TSLA", "beta": 0.9})
 
-    def test_reset_drops_remembered_values(self):
-        stored = {"ticker": "ABC", "wacc": 0.08}
-        self.assertEqual(resolve_session_overrides(parse_valuation_overrides("use CAPM"), stored, "ABC"), {})
-
-    def test_session_key_name_is_stable(self):
+    def test_the_session_key_and_the_house_growth(self):
         self.assertEqual(SESSION_KEY, "valuation_overrides")
-
-
-class TestTerminalGrowthResolution(unittest.TestCase):
-    def test_user_value_wins(self):
-        self.assertAlmostEqual(resolve_terminal_growth({"terminal_growth": 0.03}), 0.03)
-
-    def test_house_default_when_absent(self):
-        self.assertEqual(resolve_terminal_growth({}), DEFAULT_TERMINAL_GROWTH)
+        self.assertEqual((resolve_terminal_growth({"terminal_growth": 0.03}), resolve_terminal_growth({})), (0.03, 0.025))
         self.assertEqual(DEFAULT_TERMINAL_GROWTH, 0.025)
 
 
-class TestResolveValuationParameters(unittest.TestCase):
-    def test_remembered_values_for_the_same_company_are_applied_and_named(self):
-        parameters = resolve_valuation_parameters(
-            parse_valuation_overrides("now with a beta of 1.4"), {"ticker": "AAPL", "terminal_growth": 0.03}, "AAPL",
-        )
-        self.assertEqual(parameters.overrides, {"ticker": "AAPL", "terminal_growth": 0.03, "beta": 1.4})
-        self.assertEqual(parameters.carry_note, "Applied terminal_growth specified earlier in the conversation.")
+class TestClearsAndSteps(unittest.TestCase):
+    def test_one_input_is_cleared_and_the_others_stay(self):
+        kept = resolve_valuation_parameters(InputReading(cleared=frozenset({"beta"})), {**NINE, "beta": 1.4}, "AAPL")
+        self.assertEqual(kept.overrides, NINE)
 
-    def test_values_given_this_turn_are_not_reported_as_carried(self):
-        parameters = resolve_valuation_parameters(
-            parse_valuation_overrides("WACC 9%"), {"ticker": "AAPL", "wacc": 0.08}, "AAPL",
-        )
-        self.assertEqual(parameters.overrides, {"ticker": "AAPL", "wacc": 0.09})
-        self.assertIsNone(parameters.carry_note)
+    def test_a_clear_goes_before_a_new_value(self):
+        reading = InputReading(values={"wacc": 0.08}, cleared=frozenset({"wacc", "beta"}))
+        self.assertEqual(resolve_valuation_parameters(reading, {**NINE, "beta": 1.4}, "AAPL").overrides, {**NINE, "wacc": 0.08})
 
-    def test_switching_company_forgets_the_remembered_values(self):
-        parameters = resolve_valuation_parameters(parse_valuation_overrides("value it"), {"ticker": "AAPL", "wacc": 0.08}, "TSLA")
-        self.assertEqual((parameters.overrides, parameters.carry_note), ({}, None))
+    def test_a_step_moves_the_users_own_earlier_value(self):
+        def step(name, amount, stored, relative=False):
+            return resolve_valuation_parameters(InputReading(steps={name: Step(amount, relative)}), stored, "AAPL")
+
+        self.assertEqual(step("wacc", 0.01, NINE).overrides, {"ticker": "AAPL", "wacc": 0.1})
+        self.assertEqual(step("share_price", -0.2, {"ticker": "AAPL", "share_price": 200}, True).overrides["share_price"], 160)
+        for stored in (None, {"ticker": "TSLA", "wacc": 0.09}, {"ticker": "AAPL", "beta": 1.1}):
+            self.assertEqual(step("wacc", 0.01, stored).unread, ("wacc",))
+
+
+class TestRangeChecks(unittest.TestCase):
+    def test_implausible_values_are_refused_with_a_warning(self):
+        refused = resolve_valuation_parameters(values(wacc=0.45, terminal_growth=0.09, beta=12), None, "AAPL")
+        self.assertEqual((refused.overrides, len(refused.notes)), ({}, 3))
+        self.assertEqual(refused.notes[0], "Ignored discount rate 45.00%: outside the plausible range 3.00%–25.00%; "
+                                           "the model default was used.")
+
+    def test_a_refused_value_leaves_the_earlier_one_and_says_so(self):
+        refused = resolve_valuation_parameters(values(wacc=0.45), NINE, "AAPL")
+        self.assertEqual(refused.overrides, NINE)
+        self.assertTrue(refused.notes[0].endswith("your earlier 9.00% stays."))
+        stepped = resolve_valuation_parameters(InputReading(steps={"share_price": Step(-300)}),
+                                               {"ticker": "AAPL", "share_price": 200}, "AAPL")
+        self.assertEqual(stepped.overrides["share_price"], 200)
+        self.assertIn("Ignored share price $-100.00: it must be above zero", stepped.notes[0])
+
+    def test_growth_must_stay_below_the_discount_rate_also_against_a_remembered_one(self):
+        for reading, stored in (
+            (values(wacc=0.04, terminal_growth=0.045), None),
+            (values(terminal_growth=0.045), {"ticker": "AAPL", "wacc": 0.04}),
+            (values(wacc=0.04), {"ticker": "AAPL", "terminal_growth": 0.045}),
+        ):
+            parameters = resolve_valuation_parameters(reading, stored, "AAPL")
+            self.assertEqual(parameters.overrides, {"ticker": "AAPL", "wacc": 0.04})
+            self.assertIn("Ignored terminal growth 4.50%: it must be below the 4.00% discount rate", parameters.notes[0])
+
+    def test_a_value_that_could_not_be_read_is_never_silent(self):
+        parameters = resolve_valuation_parameters(InputReading(unread=("wacc",)), NINE, "AAPL")
+        self.assertEqual((parameters.unread, parameters.overrides), (("wacc",), NINE))
+        self.assertIn("Ignored the change to discount rate", parameters.notes[0])
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 """The judge's answer about the user's request, and the verified intent the checklist acts on."""
 
 from dataclasses import dataclass
-from typing import Literal, Optional
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -22,6 +22,19 @@ QueryType = Literal[
 ]
 Topic = Literal["financials", "business", "risks", "valuation", "whole_company", "other"]
 RequestKind = Literal["new_analysis", "company_question", "general_question", "greeting_or_help"]
+
+
+class InputChange(BaseModel):
+    """One valuation input the user changes. The number is copied, not converted: code reads its value and unit."""
+
+    input: Literal["wacc", "terminal_growth", "beta", "share_price", "all"] = Field(
+        ..., description="wacc is also called discount rate, hurdle rate, cost of capital or required return. "
+        "terminal_growth is growth forever. `all` only with `clear`.")
+    action: Literal["set", "raise", "lower", "clear"] = Field(
+        ..., description="set: to a given value. raise / lower: by an amount. clear: back to our own value (for wacc that is the CAPM one).")
+    number: Optional[str] = Field(
+        None, description="The number exactly as the user typed it, with its unit: the new value for set, the amount for "
+        "raise / lower. Null when the user gives none, and for clear.")
 
 
 class SupervisorExtraction(BaseModel):
@@ -48,6 +61,10 @@ class SupervisorExtraction(BaseModel):
         False,
         description="True only when the user tells us to use their own discount rate, terminal growth, beta or share "
         "price, or to go back to the defaults. False when they ask about such a value.",
+    )
+    input_changes: List[InputChange] = Field(
+        default_factory=list,
+        description="Every valuation input this message changes; empty when `sets_valuation_input` is false",
     )
     compares_companies: bool = Field(
         False, description="True only when the message asks about two or more named companies side by side"

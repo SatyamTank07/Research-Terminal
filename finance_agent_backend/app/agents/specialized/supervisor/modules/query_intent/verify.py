@@ -60,13 +60,14 @@ def verify_query_intent(extraction: Optional[SupervisorExtraction], names_compan
     if extraction is None or extraction.kind not in get_args(RequestKind):
         return QueryIntent(kind="unclear", report_type=None, provenance="deterministic_rule")
     kind = extraction.kind
+    names_input = extraction.sets_valuation_input or bool(extraction.input_changes)
     report_type = TOPIC_REPORT.get(extraction.topic)
     if kind == "general_question" and names_company:
         kind = "company_question"
     if kind == "company_question" and extraction.sets_valuation_input:
         kind = "new_analysis"
     if kind == "new_analysis":
-        report_type = report_type or (VALUATION_REPORT if extraction.sets_valuation_input else BROAD_REPORT)
+        report_type = report_type or (VALUATION_REPORT if names_input else BROAD_REPORT)
     elif kind != "company_question":
         report_type = None
     return QueryIntent(

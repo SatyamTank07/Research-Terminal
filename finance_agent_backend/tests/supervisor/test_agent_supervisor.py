@@ -21,6 +21,7 @@ from app.agents.specialized.supervisor.modules.company_resolution import CLARIFY
 from app.agents.specialized.supervisor.modules.query_intent import (
     COMPARISON_REPLY,
     HELP_REPLY,
+    InputChange,
     NOT_COVERED_REPLY,
     UNCLEAR_REPLY,
     RequestKind,
@@ -149,6 +150,7 @@ class TestAgentSupervisor(unittest.TestCase):
         # Turn 1: User asks for DCF with 8% discount rate, missing company
         mock_extract.return_value = SupervisorExtraction(
             kind="new_analysis", topic="valuation", sets_valuation_input=True,
+            input_changes=[InputChange(input="wacc", action="set", number="8%")],
             routing_reasoning="Missing entity for valuation query",
         )
 
@@ -250,7 +252,9 @@ class TestSupervisorSessionContinuity(unittest.TestCase):
     def test_clarification_turn_parameters_carry_to_the_named_company(self):
         turn1 = self._route(
             "Run DCF with an 8% discount rate and terminal growth 3%",
-            SupervisorExtraction(kind="new_analysis", topic="valuation", sets_valuation_input=True),
+            SupervisorExtraction(kind="new_analysis", topic="valuation", sets_valuation_input=True, input_changes=[
+                InputChange(input="wacc", action="set", number="8%"),
+                InputChange(input="terminal_growth", action="set", number="3%")]),
         )
         self.assertEqual(turn1.updated_session_state[SESSION_KEY], {"ticker": None, "wacc": 0.08, "terminal_growth": 0.03})
 
@@ -288,7 +292,9 @@ class TestSupervisorSessionContinuity(unittest.TestCase):
 
     def test_ignored_parameters_are_reported(self):
         plan = self._route(
-            "Value Apple with WACC 60%", SupervisorExtraction(kind="new_analysis", topic="valuation", extracted_ticker="AAPL"),
+            "Value Apple with WACC 60%",
+            SupervisorExtraction(kind="new_analysis", topic="valuation", extracted_ticker="AAPL", sets_valuation_input=True,
+                                 input_changes=[InputChange(input="wacc", action="set", number="60%")]),
         )
         self.assertEqual(plan.valuation_overrides, {})
         self.assertIn("Ignored discount rate", plan.parameter_notes[0])
@@ -350,11 +356,13 @@ class TestDirectReplies(unittest.TestCase):
 
     def test_a_question_about_an_input_does_not_set_it(self):
         for query in ("Why is the WACC 9%?", "Why did you use the default beta?"):
-            plan = self._route(query, self.SESSION, kind="company_question", topic="valuation")
+            plan = self._route(query, self.SESSION, kind="company_question", topic="valuation",
+                               input_changes=[InputChange(input="wacc", action="set", number="9%")])
             self.assertEqual(plan.valuation_overrides, {"ticker": "AAPL", "wacc": 0.08}, query)
 
     def test_a_question_with_the_users_own_input_runs_a_new_valuation(self):
-        plan = self._route("What is it worth at a 9% WACC?", self.SESSION, kind="company_question", sets_valuation_input=True)
+        plan = self._route("What is it worth at a 9% WACC?", self.SESSION, kind="company_question", sets_valuation_input=True,
+                           input_changes=[InputChange(input="wacc", action="set", number="9%")])
         self.assertEqual(plan.query_type, "dcf_valuation_only")
         self.assertEqual(plan.valuation_overrides["wacc"], 0.09)
 

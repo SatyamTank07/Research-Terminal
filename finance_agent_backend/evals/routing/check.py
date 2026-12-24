@@ -54,7 +54,7 @@ def perfect_labels(case: Case) -> SupervisorExtraction:
         kind, topic = "general_question" if route == GENERAL else "greeting_or_help", "other"
     return SupervisorExtraction(
         kind=kind, topic=topic, extracted_ticker=case.company, extracted_year=year,
-        sets_valuation_input=kind == "new_analysis" and case.inputs is not None, compares_companies=route == COMPARISON)
+        compares_companies=route == COMPARISON)
 
 
 def problems(cases: Sequence[Case], others: Sequence[Case] = ()) -> List[str]:

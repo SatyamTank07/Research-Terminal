@@ -1,6 +1,7 @@
 """What is the user asking for: a new analysis, a question about a company, a general question, or help."""
 
 from app.agents.specialized.supervisor.modules.query_intent.schema import (
+    InputChange,
     QueryIntent,
     QueryType,
     ReportType,
@@ -23,6 +24,7 @@ __all__ = [
     "COMPARISON_REPLY",
     "CONVERSATIONAL",
     "HELP_REPLY",
+    "InputChange",
     "NOT_COVERED_REPLY",
     "QueryIntent",
     "QueryType",

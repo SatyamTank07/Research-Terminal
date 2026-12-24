@@ -10,7 +10,6 @@ import unittest
 from datetime import date
 from unittest.mock import patch
 
-from app.agents.specialized.supervisor import parse_valuation_overrides
 from app.agents.shared.facts import render_fact_block
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.valuation_specialist import DCFValuationOutput, ValuationSpecialistAgent
@@ -199,12 +198,12 @@ class TestValuationSpecWiring(unittest.TestCase):
     CONTEXT = "app.agents.specialized.valuation_specialist.context"
     AGENT_MODULE = "app.agents.specialized.valuation_specialist.agent_valuation_specialist"
 
-    def _run(self, query: str, market_data: dict, **ctx_changes):
+    def _run(self, overrides: dict, market_data: dict, **ctx_changes):
         from app.agents.pipeline.contract import Upstream
         from app.agents.specialized.valuation_specialist import AGENT
         from tests.pipeline.fixtures import make_run_context
 
-        ctx = make_run_context(valuation_overrides=parse_valuation_overrides(query).values(), **ctx_changes)
+        ctx = make_run_context(valuation_overrides=overrides, **ctx_changes)
         upstream = Upstream({"financial_audit": make_aapl_audit(), "forecast": make_forecast_output()}, AGENT.declared)
         with patch(f"{self.CONTEXT}.fetch_market_context", return_value=market_data), \
                 patch(f"{self.AGENT_MODULE}.balance_sheet_date", return_value=AAPL_BALANCE_SHEET_DATE), \
@@ -216,7 +215,7 @@ class TestValuationSpecWiring(unittest.TestCase):
         live = {"share_price": 230.0, "market_cap": 3_450_000.0, "beta": 1.1, "beta_source": "yfinance_raw",
                 "risk_free_rate": 0.044, "risk_free_rate_source": "us_10y_treasury_live",
                 "market_data_source": "yfinance_live"}
-        ctx, kwargs = self._run("value AAPL with beta 1.3, share price 200 and WACC of 9%", live)
+        ctx, kwargs = self._run({"beta": 1.3, "share_price": 200.0, "wacc": 0.09}, live)
         market: MarketInputs = kwargs["market"]
         self.assertEqual((market.beta, market.beta_source), (1.3, "user_provided"))
         self.assertEqual((market.share_price, market.share_price_source), (200.0, "user_provided"))
@@ -231,7 +230,7 @@ class TestValuationSpecWiring(unittest.TestCase):
         live = {"share_price": 230.0, "market_cap": 3_450_000.0, "beta": None, "beta_source": "unavailable",
                 "risk_free_rate": 0.042, "risk_free_rate_source": "house_default_config",
                 "market_data_source": "yfinance_live"}
-        _, kwargs = self._run("DCF for AAPL", live)
+        _, kwargs = self._run({}, live)
         market: MarketInputs = kwargs["market"]
         self.assertEqual(market.share_price_source, "yfinance_live")
         self.assertEqual(market.market_cap, 3_450_000.0)
@@ -247,7 +246,7 @@ class TestValuationSpecWiring(unittest.TestCase):
         live = {"share_price": 230.0, "market_cap": 3_450_000.0, "beta": 1.1, "beta_source": "yfinance_raw",
                 "risk_free_rate": 0.044, "risk_free_rate_source": "us_10y_treasury_live",
                 "market_data_source": "yfinance_live"}
-        ctx, valuation_kwargs = self._run("DCF for AAPL", live, terminal_growth_rate=0.031)
+        ctx, valuation_kwargs = self._run({}, live, terminal_growth_rate=0.031)
         upstream = Upstream({"financial_audit": make_aapl_audit()}, FORECASTER.declared)
         with patch.object(ForecastingAnalystAgent, "forecast", return_value="forecast") as mock_forecast:
             FORECASTER.run(ctx, upstream)

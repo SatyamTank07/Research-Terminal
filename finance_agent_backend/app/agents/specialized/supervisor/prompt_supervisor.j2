@@ -44,6 +44,7 @@ The conversation is currently about:
 - `extracted_ticker`: the official exchange ticker of the company the message is about, from the message, the active session or the earlier turns. Null for `general_question` and `greeting_or_help`, and null when no company was ever named. Never guess a company.
 - `extracted_year`: only a 4-digit fiscal year the user names; otherwise null, and the latest filing is used.
 - `sets_valuation_input`: true when the user tells us to use their own discount rate, terminal growth, beta or share price ("use a 9% WACC", "what is it worth at a beta of 1.2?"), or to return to the defaults. False when they ask about a value we used ("why is the WACC 9%?").
+- `input_changes`: one entry per input the message changes, and none for an input it only mentions. Copy `number` as typed and never work it out. When the message holds an old and a new value, take the new one. "Go from 7% to 7.5% on the discount rate" -> wacc, set, "7.5%". "Take half a point off terminal growth" -> terminal_growth, lower, "half a point". "Forget the share price I gave you" -> share_price, clear. "Everything back to your own numbers" -> all, clear. "Make the beta a bit bigger" -> beta, raise, null.
 - `compares_companies`: true only when the message asks about two or more named companies side by side.
 - You do not know which filings are ingested; the catalog is checked later. Still give the ticker.
 - Connect turns: after "Run a DCF with an 8% discount rate", the message "Apple" is `new_analysis`, `valuation`, AAPL.
