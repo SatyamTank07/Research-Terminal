@@ -1,15 +1,14 @@
 """The routing eval's own code: the fixed desk, the case file, playing a case, and grading each field."""
 
 import json
-import re
 import tempfile
 import unittest
+from collections import Counter
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
-from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.supervisor import SupervisorExtraction
-from app.agents.specialized.supervisor.modules.query_intent import TOPIC_REPORT
 from app.agents.specialized.supervisor.modules.session_continuity import SessionFiling, remember_turn
 from evals.routing.cases import (
     ASKS_COMPANY,
@@ -19,11 +18,12 @@ from evals.routing.cases import (
     HELP,
     NOT_COVERED,
     NOT_HELD,
-    REPORTS,
+    SEALED_CASES,
     Case,
     history,
     load_cases,
 )
+from evals.routing.check import SEALED_PER_GROUP, problems
 from evals.routing.grade import RIGHT, WARNED, WRONG, grade_case
 from evals.routing.play import FAILED, play
 from evals.routing.world import CATALOG, CHATS, SAVED_REPORTS
@@ -34,23 +34,6 @@ DCF, FULL = "dcf_valuation_only", "full_10k_report"
 def labels(kind="new_analysis", topic="valuation", ticker="AAPL", year=None, sets=False, compares=False):
     return SupervisorExtraction(kind=kind, topic=topic, extracted_ticker=ticker, extracted_year=year,
                                 sets_valuation_input=sets, compares_companies=compares)
-
-
-def perfect_labels(case):
-    """What a faultless routing call would return for the case."""
-    topics = {report: topic for topic, report in TOPIC_REPORT.items()}
-    route = case.route[0]
-    if route in REPORTS:
-        year = None if case.asked_year_missing else case.year  # the code reads the missing year from the message
-        return labels(topic=topics[route], ticker=case.company, year=year, sets=bool(case.inputs))
-    if route == ASKS_COMPANY:
-        return labels(ticker=None)
-    if route == COMPARISON:
-        return labels("company_question", compares=True)
-    if route in (GENERAL, HELP):
-        return labels("general_question" if route == GENERAL else "greeting_or_help", "other", None)
-    topic = "other" if route == NOT_COVERED else "whole_company"
-    return labels("company_question", topic, case.company)
 
 
 def case(text, route, **fields):
@@ -75,20 +58,8 @@ class TestWorld(unittest.TestCase):
 
 
 class TestOpenCases(unittest.TestCase):
-    def test_every_expected_answer_can_be_reached_on_the_desk(self):
-        for one in load_cases():
-            grades = grade_case(one, play(one, perfect_labels(one)))
-            for name in ("company", "year", "route"):
-                if name in grades:
-                    self.assertEqual(grades[name].verdict, RIGHT, f"{one.id} {name}: {grades[name].detail}")
-
-    def test_no_message_is_copied_from_the_router_prompt(self):
-        def words(text):
-            return " ".join(re.findall(r"[a-z0-9%]+", text.lower()))
-
-        prompt = words(render_prompt("supervisor", "prompt_supervisor.j2", active_session=CHATS["apple"].session))
-        copied = [c.id for c in load_cases() if len(c.text.split()) > 2 and words(c.text) in prompt]
-        self.assertEqual(copied, [])
+    def test_every_expected_answer_can_be_reached_and_no_message_is_copied(self):
+        self.assertEqual(problems(load_cases()), [])
 
     def test_a_bad_file_is_refused_by_id_without_showing_the_message(self):
         good = {"id": "a-1", "group": "route", "text": "SECRET", "route": [HELP]}
@@ -108,6 +79,29 @@ class TestOpenCases(unittest.TestCase):
         messages = history(case("Apple", DCF, chat="dcf_8pct_no_company"))
         self.assertEqual([m["role"] for m in messages], ["user", "assistant", "user"])
         self.assertEqual(messages[-1]["content"], "Apple")
+
+
+class TestCheck(unittest.TestCase):
+    def test_problems_are_named_by_id_and_field_only(self):
+        good = Case(id="s-1", group="route", text="Please value Tesla for me", route=(DCF,), company="TSLA", year=2025)
+        self.assertEqual(problems([good]), [])
+        self.assertEqual(problems([replace(good, year=2019)]), ["s-1: expected year cannot be reached on the desk"])
+        self.assertEqual(problems([replace(good, company="NFLX")]),
+                         ["s-1: expected route cannot be reached on the desk"])
+        self.assertEqual(problems([good, replace(good, id="s-2", text="please value TESLA for me!")]),
+                         ["s-2: almost the same message as s-1"])
+        self.assertEqual(problems([good], others=[replace(good, id="open-1")]), ["s-1: almost the same message as open-1"])
+        self.assertEqual(problems([replace(good, text="Run a DCF on Apple", company="AAPL", year=2026)]),
+                         ["s-1: copied from the router prompt"])
+
+    def test_a_missing_year_is_reachable_however_the_message_writes_it(self):
+        self.assertEqual(problems([Case(id="s-1", group="year", text="Audit Coke, the year before last", company="KO",
+                                        route=("financial_audit_only",), year=2025, asked_year_missing=True)]), [])
+
+    def test_the_sealed_set_is_sound(self):
+        sealed = load_cases(SEALED_CASES)  # a failure names ids only
+        self.assertEqual(Counter(one.group for one in sealed), SEALED_PER_GROUP)
+        self.assertEqual(problems(sealed, load_cases()), [])
 
 
 class TestPlay(unittest.TestCase):
