@@ -138,6 +138,19 @@ class DebtTotalWithoutItsSplitTests(unittest.TestCase):
             self.assertEqual(result.field_provenance["FY2031.total_debt"]["concepts"],
                              ["us-gaap:NotesPayable", "exco:FinancialServicesDebt"])
 
+    def test_a_doubt_about_the_total_is_kept_in_its_record(self):
+        rows = [("AccountsPayableCurrentAndNoncurrent", 150.0), ("exco:DebtAndFinanceLeases", 1600.0), ("Liabilities", 1750.0)]
+        tree = make_tree({IS: [("Revenues", 1000)], "balance_sheet": rows},
+                         calcs=[("Liabilities", name, 1.0) for name, _ in rows[:-1]])
+        tree.fiscal_year = 2031
+        result = ExtractionResult(fiscal_year=2031, extractor="tagged")
+        result.balance[2031] = {"cash_and_equivalents": 50.0, "stockholders_equity": 400.0}
+        for name in ("short_term_debt", "long_term_debt"):
+            result.field_provenance[f"FY2031.{name}"] = {"status": "gap: ambiguous", "filing_year": 2031}
+        entry = finish(result, [2031], [tree]).field_provenance["FY2031.total_debt"]
+        self.assertIn("includes finance leases; no lease amount tagged", entry["caution"])
+        self.assertNotIn("caution", unclassified_debt("gap: ambiguous", "gap: ambiguous").field_provenance["FY2031.total_debt"])
+
     def test_no_total_is_added_when_both_parts_are_read(self):
         self.assertNotIn("total_debt", unclassified_debt("picked", "picked").to_balance_sheet_input())
 

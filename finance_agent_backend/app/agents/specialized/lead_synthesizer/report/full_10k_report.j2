@@ -36,7 +36,7 @@
 
 ## 4. Audited Financial Statements & Quality of Earnings
 
-{% if financial_audit %}{{ b.prose(p.earnings_quality_commentary) }}{{ b.audit_core(financial_audit) }}
+{% if financial_audit %}{{ b.prose(p.earnings_quality_commentary) }}{{ b.not_read(financial_audit) }}{{ b.audit_core(financial_audit) }}
 {{ b.restatement_block(financial_audit) }}{% else %}{{ b.unavailable("The financial statement audit", notes) }}{% endif %}
 
 ## 5. {{ horizon }} Financial Forecast & Cash Flow Schedule

@@ -103,7 +103,8 @@ class LeadSynthesizerAgent:
         raw, provenance = self._invoke_llm(context, instruction, callbacks)
         screened = screen_prose(raw, facts, verified_quotes(business_moat, risk_audit), risk_audit,
                                 repair=lambda prompt: self._run_repair_llm(prompt, callbacks),
-                                prompt=f"{context}\n{instruction}")
+                                prompt=f"{context}\n{instruction}",
+                                audited_year=fiscal_year if financial_audit is not None else None)
         removed = screened.removed
         prose = fill_empty_prose(screened.prose, write_fallback_prose(ticker, company_name, fiscal_year, **artifacts))
 

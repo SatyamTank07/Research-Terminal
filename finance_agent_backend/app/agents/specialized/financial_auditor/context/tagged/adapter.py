@@ -62,6 +62,8 @@ def _provenance(result: FieldResult, statement: str, fiscal_year: int, tree: Fil
     }
     if chosen is not None and chosen.source.value == "derived":  # not printed: say how it was computed
         entry["derived"] = chosen.provenance
+    if chosen is not None and chosen.caution:
+        entry["caution"] = chosen.caution
     if result.review is not None:  # layers 5-6 ran on this pick
         entry.update(confidence=result.review.confidence, flag=result.review.flag,
                      decision=result.review.decision, confidence_ran=result.review.ran)

@@ -9,6 +9,7 @@ from app.agents.specialized.financial_auditor.context.extract import NO_ROW, Ext
 from app.agents.specialized.financial_auditor.modules.balance_sheet_strength import BalanceSheetResult
 from app.agents.specialized.financial_auditor.unread import (
     drop_sentences,
+    misstates_the_audit,
     name_unread,
     speaks_of_the_unknown,
     unknown_lines,
@@ -62,6 +63,51 @@ class TestSpeaksOfTheUnknown(unittest.TestCase):
     def test_words_that_only_look_like_the_line_pass(self):
         self.assertFalse(self.refused("Non-operating income was small.", "operating_income"))
         self.assertFalse(self.refused("Net cash provided by operations was {operating_cash_flow_FY2031}.", "net_cash"))
+
+
+    def test_debt_may_not_be_spoken_of_in_other_words_either(self):
+        for sentence in ("The company carries no debt.", "It is debt-free.", "Borrowings remain modest.", "Leverage is low.",
+                         "Its debt load is heavy.", "Long-term debt fell."):
+            self.assertTrue(self.refused(sentence, "total_debt"), sentence)
+            self.assertFalse(self.refused(sentence), sentence)
+        for sentence in ("Operating leverage helped margins.", "It can leverage its scale."):
+            self.assertFalse(self.refused(sentence, "total_debt"), sentence)
+
+    def test_harmless_words_are_not_blame(self):
+        for sentence in ("The audit raised no data quality findings.", "This does not present a going-concern risk.",
+                         "Restricted cash is not available for general use."):
+            self.assertFalse(self.refused(sentence), sentence)
+
+    def test_cash_from_operations_and_capital_spending(self):
+        self.assertFalse(self.refused("Net cash from operations covered dividends.", "net_cash"))
+        self.assertTrue(self.refused("Capital spending rose sharply.", "capex"))
+
+    def test_a_ratio_that_means_nothing_is_not_an_unread_one(self):
+        def names(*unread):
+            return [line.name for line in unknown_lines(facts_without(*unread), YEAR)]
+        self.assertEqual(names("roe", "roic"), [])
+        self.assertEqual(names("roe", "net_income"), ["net income", "ROE"])
+
+
+class TestMisstatesTheAudit(unittest.TestCase):
+    """The screen of the report's own prose, which speaks of more than the statements."""
+
+    def refused(self, sentence, *unread):
+        facts = facts_without(*unread)
+        return misstates_the_audit(sentence, facts, unknown_lines(facts, YEAR))
+
+    def test_a_claim_about_an_unknown_line_or_blame_for_a_line_is_refused(self):
+        self.assertTrue(self.refused("The balance sheet carries no debt.", "total_debt"))
+        self.assertTrue(self.refused("The company did not disclose its net income."))
+        self.assertTrue(self.refused("Guidance was not provided, but leverage is low.", "total_debt"))
+
+    def test_what_is_true_stays(self):
+        self.assertFalse(self.refused("Net debt is unknown, so no fair value is stated.", "net_cash"))
+        self.assertFalse(self.refused("Net debt could not be read.", "net_cash"))
+        self.assertFalse(self.refused("The unknown share count prevents a per-share value.", "diluted_shares"))
+        self.assertFalse(self.refused("The lack of confirmed operating income limits the forecast.", "operating_income"))
+        self.assertFalse(self.refused("Projected unlevered free cash flow grows steadily.", "free_cash_flow"))
+        self.assertFalse(self.refused("Management guidance was not provided."))
 
 
 class TestDropSentences(unittest.TestCase):

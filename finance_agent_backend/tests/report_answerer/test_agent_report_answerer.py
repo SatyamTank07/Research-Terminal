@@ -171,6 +171,11 @@ class TestScreened(AnswerCase):
         self.assertEqual(self.ask({"slots": [], "answer": f"Free cash flow was {shown}."}, {"rewrites": [""]}).status,
                          "not_in_report")
 
+    def test_the_answerer_sees_what_the_audit_could_not_read(self):
+        audit = make_aapl_audit().model_copy(update={"not_read": "**Not Read** We could not read net income (FY2025)."})
+        self.assertIn("could not read net income", build_context(_record(outputs={"financial_audit": audit})).prose["not read"])
+        self.assertNotIn("not read", build_context(_record(outputs={"financial_audit": make_aapl_audit()})).prose)
+
     def test_a_product_question_shows_the_lines_by_size(self):
         record = _record()
         likely = list(likely_figures("What is its best-selling product?", record, build_context(record).figures))

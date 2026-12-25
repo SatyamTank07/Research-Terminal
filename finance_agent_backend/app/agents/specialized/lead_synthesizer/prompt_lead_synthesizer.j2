@@ -214,6 +214,11 @@ Rules:
 {% if risk_audit and not risk_audit.disclosure_changes %}
 6. No prior-year risk baseline exists: make no year-over-year, prior-year, or "new / heightened" risk claims.
 {% endif %}
+{% if unknown %}
+7. We could not read every line of the statements. We have no FY{{ fiscal_year }} figure for: {{ unknown | join(", ") }}. Say nothing about their level, change or
+   cause, and never that the company did not disclose them; a sentence that does is deleted. Where a valuation warning names one,
+   say only that it could not be read. Code prints the paragraph that names what was not read.
+{% endif %}
 </synthesis_mandate>
 
 <output_rules>

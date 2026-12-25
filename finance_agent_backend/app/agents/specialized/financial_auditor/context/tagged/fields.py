@@ -1253,7 +1253,7 @@ def whole_debt(tree: FilingTree, period: str) -> Candidate:
     short = _lease_free(tree, current, lease_lines, True, period, "total_debt", named=named)
     long = _lease_free(tree, noncurrent, lease_lines, False, period, "total_debt", named=named)
     parts = [part for part in (short, long) if part is not None]
-    _check_leases(tree, parts, period)
+    cautions = [*(part.caution for part in parts), _check_leases(tree, parts, period)]
     on_sheet = [_is_current(role, line, has_current) for line in printed]  # a subtotal's own parts count as printed
     if all(on_sheet) and any(_tagged(tree, "LongTermDebtNoncurrent", period)):
         raise Unresolved("non-current debt is tagged but no balance-sheet line prints it")
@@ -1263,7 +1263,8 @@ def whole_debt(tree: FilingTree, period: str) -> Candidate:
     _check_tagged_totals(tree, sum(line_fact(line, period).value for line in lines), period)
     signed = [pair for part in parts for pair in part.parts]
     return from_facts("total_debt", [fact for _, fact in signed], sum(part.value for part in parts), Source.SUM,
-                      "the sum of the balance sheet's debt lines", signs=[sign for sign, _ in signed])
+                      "the sum of the balance sheet's debt lines", signs=[sign for sign, _ in signed],
+                      caution="; ".join(text for text in cautions if text))
 
 
 def _check_tagged_totals(tree: FilingTree, printed: float, period: str) -> None:

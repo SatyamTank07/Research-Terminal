@@ -110,6 +110,9 @@ class FinancialAuditOutput(BaseModel):
     auditor_summary_slots: str = Field(
         "", description="The written summary in fact-slot form, for a later writer; empty when code wrote it"
     )
+    not_read: Optional[str] = Field(
+        None, description="Code-written paragraph naming the lines that could not be read; None when all were read"
+    )
     prose_counts: Optional[ProseCounts] = Field(
         None, description="What the screen removed from the model's summary; None when the model wrote nothing"
     )

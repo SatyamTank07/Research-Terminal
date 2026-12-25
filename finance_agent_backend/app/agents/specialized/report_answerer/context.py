@@ -58,6 +58,7 @@ def _prose(record: ReportRecord) -> Dict[str, str]:
     valuation = record.outputs.get("dcf_valuation")
     if audit is not None:
         prose["auditor summary"] = audit.auditor_summary_slots
+        prose["not read"] = audit.not_read or ""
     if forecast is not None:
         prose.update({key.replace("_", " "): text for key, text in forecast.rationale_slots.items()})
     if valuation is not None:

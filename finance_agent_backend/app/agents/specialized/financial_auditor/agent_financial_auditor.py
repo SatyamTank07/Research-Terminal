@@ -325,16 +325,12 @@ class FinancialAuditorAgent:
         )
         summary = write_auditor_summary(write_prompt, facts, lambda p: self._run_write_llm(p, callbacks),
                                         unknown=unknown_lines(facts, fiscal_year))
-        unread = name_unread(extraction, BalanceSheetResult.model_validate(audit["balance_sheet"]))
-
-        def with_unread(text: str) -> str:
-            return f"{text}\n\n{unread}" if text and unread else text
-
         data = {
             "ticker": ticker,
             "fiscal_year": fiscal_year,
-            "auditor_summary": with_unread((summary.text if summary else "") or code_summary(audit)),
-            "auditor_summary_slots": with_unread(summary.template if summary else ""),
+            "auditor_summary": (summary.text if summary else "") or code_summary(audit),
+            "auditor_summary_slots": summary.template if summary else "",
+            "not_read": name_unread(extraction, BalanceSheetResult.model_validate(audit["balance_sheet"])),
             "prose_counts": summary.counts if summary else None,
             "restatement_notes": restatement_notes,
             "citations": [c for c in proposal.citations if c["chunk_id"] in pool],
