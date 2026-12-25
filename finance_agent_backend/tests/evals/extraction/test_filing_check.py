@@ -91,6 +91,12 @@ class ExtractorChoiceTests(unittest.TestCase):
         results = self.grade_debt(provenance, {"long_term_debt": 36000.0})
         self.assertIsNone(results["total_debt"].ours)
 
+    def test_a_sum_read_without_its_split_is_graded(self):
+        gap = {"status": "gap: ambiguous"}
+        provenance = {"FY2024.short_term_debt": gap, "FY2024.long_term_debt": gap}
+        result = self.grade_debt(provenance, {"total_debt": 100.0})["total_debt"]
+        self.assertEqual((result.ours, result.result.band, result.status), (100.0, Band.PASS, "picked"))
+
     def test_a_sum_with_a_part_not_reported_adds_the_rest(self):
         provenance = {"FY2024.short_term_debt": {"status": "not reported"},
                       "FY2024.long_term_debt": {"status": "picked"}}

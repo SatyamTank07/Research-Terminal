@@ -46,6 +46,12 @@ class TestCapitalReturns(unittest.TestCase):
         returns = measure_capital_returns(latest, measure_balance_sheet(BALANCE), None, 0.25, "positive_book_equity")
         self.assertEqual((returns.capital_basis, returns.invested_capital), ("ending", 200.0))
 
+    def test_a_prior_debt_total_without_its_split_still_gives_average_capital(self):
+        latest = build_financial_history([_year(2025)])[0]
+        prior = PRIOR.model_copy(update={"short_term_debt": None, "long_term_debt": None, "total_debt": 80.0})
+        returns = measure_capital_returns(latest, measure_balance_sheet(BALANCE), prior, 0.25, "positive_book_equity")
+        self.assertEqual((returns.invested_capital, returns.capital_basis), (180.0, "average"))
+
     def test_returns_are_suppressed_without_positive_book_equity(self):
         latest = build_financial_history([_year(2025)])[0]
         returns = measure_capital_returns(latest, measure_balance_sheet(BALANCE), PRIOR, 0.25,

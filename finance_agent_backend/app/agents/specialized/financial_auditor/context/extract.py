@@ -388,8 +388,12 @@ class ExtractionResult:
                 and str(self.field_provenance.get(f"FY{year}.{k}", {}).get("status", "")).startswith("gap")]
 
     def _mark_unreadable_debt(self, record: Dict[str, Any], year: int) -> Dict[str, Any]:
-        for k in self.unreadable_debt(year):
-            record[k] = None  # unknown, not 0: total and net debt cannot be summed
+        unread = self.unreadable_debt(year)
+        for k in unread:
+            record[k] = None  # unknown, not 0
+        total = self.balance.get(year, {}).get("total_debt")
+        if unread and total is not None:  # only the split is unknown: the debt lines were read together
+            record["total_debt"] = total
         return record
 
     def to_tool_kwargs(self) -> Dict[str, Any]:

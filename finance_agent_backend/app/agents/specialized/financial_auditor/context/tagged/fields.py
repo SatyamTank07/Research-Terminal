@@ -1161,6 +1161,53 @@ def _debt(tree: FilingTree, period: str) -> Tuple[Optional[Candidate], Optional[
     return short, long
 
 
+def whole_debt(tree: FilingTree, period: str) -> Candidate:
+    """All borrowings of a balance sheet with no current section: the sum of its debt lines, whatever part of each is
+    due within a year. Raises `Unresolved` unless every line is read whole, each is a term of a printed total its
+    printed terms add up to (no line is missing and no subtotal is counted beside its parts), and the filing tags no
+    debt part that the sheet does not print."""
+    printed, segment_only, has_current = _liability_lines(tree, period)
+    role = _role(tree, BS)
+    if has_current or not printed or segment_only:
+        raise Unresolved("not a balance sheet without a current section that prints its debt lines")
+    lines = outermost(role, printed)
+    unproven = [local(line.concept) for line in lines if not _in_a_sum_that_holds(role, line, period)]
+    if unproven or any(period in line.conflicts or line_fact(line, period).value < 0 for line in lines):
+        raise Unresolved("the balance sheet's debt lines are not proven whole: " + ", ".join(unproven or ["a line's amount"]))
+    current = [line for line in lines if _is_current(role, line, has_current)]
+    noncurrent = [line for line in lines if line not in current]
+    lease_lines = sum(has_words(line.concept, LEASE_WORDS) for line in lines)
+    named = _named_lease_lines(tree, lines, period)
+    short = _lease_free(tree, current, lease_lines, True, period, "total_debt", named=named)
+    long = _lease_free(tree, noncurrent, lease_lines, False, period, "total_debt", named=named)
+    parts = [part for part in (short, long) if part is not None]
+    _check_leases(tree, parts, period)
+    on_sheet = [_is_current(role, line, has_current) for line in printed]  # a subtotal's own parts count as printed
+    if all(on_sheet) and any(_tagged(tree, "LongTermDebtNoncurrent", period)):
+        raise Unresolved("non-current debt is tagged but no balance-sheet line prints it")
+    unprinted = _current_from_tags(tree, long, period) if not any(on_sheet) else None
+    if unprinted is not None and unprinted.value:
+        raise Unresolved("current debt is tagged, and the balance sheet does not say whether its debt lines hold it")
+    signed = [pair for part in parts for pair in part.parts]
+    return from_facts("total_debt", [fact for _, fact in signed], sum(part.value for part in parts), Source.SUM,
+                      "the sum of the balance sheet's debt lines", signs=[sign for sign, _ in signed])
+
+
+def _in_a_sum_that_holds(role: Role, line: Line, period: str) -> bool:
+    """The line is a term of a printed total that the terms printed for the period add up to."""
+    for parent in role.lines:
+        total, children = line_fact(parent, period), calc_children(role, parent.concept)
+        if total is None or line.concept not in {child for _, child in children}:
+            continue
+        found = [(weight, role.line(child)) for weight, child in children]
+        terms = [(weight, line_fact(child, period)) for weight, child in found if child is not None]
+        terms = [(weight, fact) for weight, fact in terms if fact is not None]
+        gap = abs(sum(weight * fact.value for weight, fact in terms) - total.value)
+        if gap <= tolerance([total.decimals] + [fact.decimals for _, fact in terms]):
+            return True
+    return False
+
+
 def _current_from_tags(tree: FilingTree, long: Candidate, period: str) -> Optional[Candidate]:
     """No current debt line: none is current when the tagged long-term debt total equals the non-current line;
     else the current parts the filing tags (current maturities, short-term borrowings, paper)."""

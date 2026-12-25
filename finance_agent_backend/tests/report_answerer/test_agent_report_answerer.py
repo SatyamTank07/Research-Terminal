@@ -90,7 +90,8 @@ class TestAnswered(AnswerCase):
 
     def test_unknown_net_debt_is_an_answer(self):
         audit = audit_with_provenance()
-        audit.balance_sheet.net_debt, audit.balance_sheet.unreadable_debt = None, ["short_term_debt"]
+        balance = audit.balance_sheet
+        balance.total_debt, balance.net_debt, balance.unreadable_debt = None, None, ["short_term_debt"]
         reply = self.ask({"answer": "Net debt is {net_debt_status}."}, record=_record(outputs={"financial_audit": audit}))
         self.assertTrue(reply.content.startswith("Net debt is unknown (short-term-debt could not be read or confirmed)."))
 

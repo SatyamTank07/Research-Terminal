@@ -11,7 +11,8 @@ class BalanceSheetResult(BaseModel):
     cash_and_equivalents: Optional[float] = None
     marketable_securities: Optional[float] = None
     total_liquid_cash: Optional[float] = None
-    # Debt is None when a debt line could not be read (`unreadable_debt` names it): unknown, never summed as 0.
+    # Debt is None when a debt line could not be read (`unreadable_debt` names it): unknown, never summed as 0. The total
+    # is still known when only the short / long split is not.
     short_term_debt: Optional[float] = None
     long_term_debt: Optional[float] = None
     total_debt: Optional[float] = None
@@ -35,7 +36,8 @@ class BalanceSheetResult(BaseModel):
     def unread_net_debt_lines(self) -> List[str]:
         """The lines that leave net debt unknown, in words; empty when none is on record."""
         cash = ["cash-and-equivalents"] if self.cash_and_equivalents is None else []
-        return cash + [name.replace("_", "-") for name in self.unreadable_debt]
+        debt = self.unreadable_debt if self.total_debt is None else []  # a known total needs no split
+        return cash + [name.replace("_", "-") for name in debt]
 
 
 class SolvencyRatiosResult(BaseModel):

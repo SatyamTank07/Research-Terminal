@@ -3,8 +3,9 @@ interests (equity + mezzanine), debt (current + non-current borrowings, leases o
 
 import unittest
 
+from app.agents.specialized.financial_auditor.context.tagged.fields import whole_debt
 from app.agents.specialized.financial_auditor.context.tagged.resolve import Status, resolve_filing
-from app.agents.specialized.financial_auditor.context.tagged.roles import Source, candidates
+from app.agents.specialized.financial_auditor.context.tagged.roles import Source, Unresolved, candidates
 from tests.financial_auditor.context.tagged.trees import M, PERIOD_END, PRIOR_END, make_tree
 
 BS = "balance_sheet"
@@ -599,6 +600,52 @@ class DebtTests(unittest.TestCase):
                              equity=[("CommonStockValue", 100.0), ("exco:ReserveForEsopDebtRetirement", -40.0),
                                      ("RetainedEarningsAccumulatedDeficit", 440.0)])
         self.assertEqual(values(tree, "long_term_debt"), [800.0])
+
+
+class WholeDebtTests(unittest.TestCase):
+    """Total debt of a balance sheet with no current section, where only the short / long split is unknown."""
+
+    ARMS = [("NotesPayable", 1600.0), ("exco:FinancialServicesDebt", 500.0)]
+
+    def assert_unknown(self, tree):
+        with self.assertRaises(Unresolved):
+            whole_debt(tree, PERIOD_END)
+
+    def test_it_is_the_sum_of_the_debt_lines_while_short_and_long_stay_gaps(self):
+        tree = balance_sheet(other_liabilities=self.ARMS, classified=False)
+        self.assertEqual(whole_debt(tree, PERIOD_END).value / M, 2100.0)
+        for field in ("short_term_debt", "long_term_debt"):
+            self.assertIs(resolved(tree, field).status, Status.GAP_AMBIGUOUS)
+
+    def test_finance_leases_tagged_apart_are_taken_out(self):
+        tree = balance_sheet(current_liabilities=[("DebtCurrent", 100.0)],
+                             other_liabilities=[("exco:LongTermDebtAndFinanceLeasesNoncurrent", 900.0)], classified=False,
+                             notes={"LeaseNote": note(("FinanceLeaseLiabilityNoncurrent", 40.0))})
+        self.assertEqual(whole_debt(tree, PERIOD_END).value / M, 960.0)
+
+    def test_a_balance_sheet_with_a_current_section_has_no_such_total(self):
+        self.assert_unknown(balance_sheet(current_liabilities=[("DebtCurrent", 100.0)],
+                                          other_liabilities=[("LongTermDebtNoncurrent", 900.0)]))
+
+    def test_a_subtotal_printed_beside_its_parts_is_not_added_to_them(self):
+        lines = [("ShortTermBorrowings", 100.0), ("LongTermDebtNoncurrent", 900.0)]
+        combined = "DebtLongtermAndShorttermCombinedAmount"
+        linked = balance_sheet(other_liabilities=lines + [(combined, 1000.0)], classified=False,
+                               extra_calcs=[(combined, name, 1.0) for name, _ in lines])
+        self.assertEqual(whole_debt(linked, PERIOD_END).value / M, 1000.0)
+        # The filing does not say that it is their sum: the liabilities do not add up with all three.
+        self.assert_unknown(balance_sheet(other_liabilities=lines + [(combined, 1000.0, {"counts_as": 0.0})],
+                                          classified=False))
+
+    def test_a_debt_part_the_sheet_does_not_print_leaves_it_unknown(self):
+        self.assert_unknown(balance_sheet(other_liabilities=self.ARMS, classified=False,
+                                          notes={"DebtNote": note(("LongTermDebtCurrent", 70.0))}))
+        self.assert_unknown(balance_sheet(other_liabilities=[("ShortTermBorrowings", 100.0)], classified=False,
+                                          notes={"DebtNote": note(("LongTermDebtNoncurrent", 900.0))}))
+
+    def test_a_debt_line_printed_only_by_segment_leaves_it_unknown(self):
+        self.assert_unknown(balance_sheet(other_liabilities=self.ARMS, classified=False,
+                                          members={"LongTermDebt": {SEG_A: 300.0, SEG_B: 200.0}}))
 
 
 class NamedLeaseLineTests(unittest.TestCase):

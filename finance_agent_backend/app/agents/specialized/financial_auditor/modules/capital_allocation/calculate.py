@@ -40,9 +40,7 @@ def measure_capital_returns(
                         if gross_capital is not None and total_liquid is not None else None)
     avg_equity = equity
     capital_basis: Literal["average", "ending"] = "ending"
-    prior_debt = (prior_balance_sheet.short_term_debt + prior_balance_sheet.long_term_debt
-                  if prior_balance_sheet is not None and prior_balance_sheet.short_term_debt is not None
-                  and prior_balance_sheet.long_term_debt is not None else None)
+    prior_debt = prior_balance_sheet.whole_debt if prior_balance_sheet is not None else None
     prior_cash = prior_balance_sheet.cash_and_equivalents if prior_balance_sheet is not None else None
     prior_equity = prior_balance_sheet.stockholders_equity if prior_balance_sheet is not None else None
     if invested_capital is not None and None not in (prior_debt, prior_cash, prior_equity):

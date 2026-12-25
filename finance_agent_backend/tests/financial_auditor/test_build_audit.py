@@ -19,7 +19,7 @@ from app.agents.specialized.financial_auditor.agent_financial_auditor import (
     build_audit_from_inputs,
 )
 from app.agents.specialized.financial_auditor.context.audit_inputs import AnnualFinancialInput, BalanceSheetInput
-from app.agents.specialized.financial_auditor.facts import audit_facts
+from app.agents.specialized.financial_auditor.facts import audit_facts, describe_audit
 from app.agents.specialized.financial_auditor.write import code_summary
 
 
@@ -922,6 +922,21 @@ class TestInstitutionalQualityOfEarnings(unittest.TestCase):
         self.assertIsNone(audit["solvency_and_liquidity_ratios"]["total_debt_to_equity"])
         self.assertIn("total and net debt are unknown because short-term-debt could not be read",
                       code_summary(audit))
+
+    def test_debt_read_without_its_split_gives_net_debt_and_returns(self):
+        whole = build_audit_from_inputs(_tsla_fy2025_inputs())
+        inputs = _tsla_fy2025_inputs()
+        total = whole["balance_sheet"]["total_debt"]
+        inputs["balance_sheet"].update(short_term_debt=None, long_term_debt=None, total_debt=total)
+        audit = build_audit_from_inputs(inputs)
+
+        for figure in ("total_debt", "net_debt", "net_cash_position"):
+            self.assertEqual(audit["balance_sheet"][figure], whole["balance_sheet"][figure])
+        self.assertEqual(audit["profitability_and_return_ratios"], whole["profitability_and_return_ratios"])
+        self.assertNotIn("unknown", code_summary(audit))
+        words = describe_audit(audit)
+        self.assertEqual((words["unreadable_debt"], words["debt_split"]), ([], "unknown; total debt is known"))
+        self.assertNotIn("debt_split", describe_audit(whole))
 
     def test_08_share_count_and_prior_balance_sheet_guards(self):
         inputs = _tsla_fy2025_inputs()

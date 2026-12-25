@@ -134,6 +134,11 @@ class AnnualFinancialInput(BaseModel):
         return _validate_share_scale(v, info.field_name)
 
 
+def _sum_debt(short: Optional[float], long: Optional[float], total: Optional[float]) -> Optional[float]:
+    """Short plus long, or the total read without the split when one of them is unknown (None: unknown too)."""
+    return total if short is None or long is None else short + long
+
+
 class BalanceSheetInput(BaseModel):
     """Balance sheet snapshot for the latest fiscal year ($ millions; shares in millions). A line that could not be read
     is None: what needs it is unknown, the rest of the audit still runs."""
@@ -158,6 +163,9 @@ class BalanceSheetInput(BaseModel):
     long_term_debt: Optional[float] = Field(
         0.0, ge=0.0, validation_alias=AliasChoices("long_term_debt", "term_debt", "non_current_debt"),
     )
+    total_debt: Optional[float] = Field(
+        None, ge=0.0, description="All debt lines together, given only when the short / long split could not be read",
+    )
     stockholders_equity: Optional[float] = Field(
         None, description="Total stockholders' equity attributable to the parent (can be negative)",
         validation_alias=AliasChoices("stockholders_equity", "shareholders_equity", "equity"),
@@ -179,6 +187,10 @@ class BalanceSheetInput(BaseModel):
     )
     total_assets: Optional[float] = Field(None, ge=0.0, validation_alias=AliasChoices("total_assets"))
 
+    @property
+    def whole_debt(self) -> Optional[float]:
+        return _sum_debt(self.short_term_debt, self.long_term_debt, self.total_debt)
+
     @field_validator("marketable_securities", mode="before")
     @classmethod
     def coerce_none_to_zero(cls, v: Any) -> Any:
@@ -198,8 +210,13 @@ class PriorBalanceSheetInput(BaseModel):
     marketable_securities: Optional[float] = Field(0.0, ge=0.0)
     short_term_debt: Optional[float] = Field(0.0, ge=0.0)
     long_term_debt: Optional[float] = Field(0.0, ge=0.0)
+    total_debt: Optional[float] = Field(None, ge=0.0)  # given only when the split could not be read
     stockholders_equity: Optional[float] = None
     total_assets: Optional[float] = Field(None, ge=0.0)
+
+    @property
+    def whole_debt(self) -> Optional[float]:
+        return _sum_debt(self.short_term_debt, self.long_term_debt, self.total_debt)
 
     @field_validator("marketable_securities", mode="before")
     @classmethod

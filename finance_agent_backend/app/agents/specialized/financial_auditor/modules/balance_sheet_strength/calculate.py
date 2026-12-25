@@ -30,9 +30,9 @@ def measure_balance_sheet(
     st_debt, lt_debt = balance_sheet.short_term_debt, balance_sheet.long_term_debt
     total_liquid = round(cash + sec, 2) if cash is not None else None
     unreadable = [name for name, value in (("short_term_debt", st_debt), ("long_term_debt", lt_debt)) if value is None]
-    total_debt = net_debt = net_cash_pos = None  # a part that could not be read leaves the totals unknown
-    if not unreadable:
-        total_debt = round(st_debt + lt_debt, 2)
+    net_debt = net_cash_pos = None
+    # A part that could not be read leaves the totals unknown, unless the debt lines were read together.
+    total_debt = round(balance_sheet.whole_debt, 2) if balance_sheet.whole_debt is not None else None
     if total_debt is not None and total_liquid is not None:
         net_debt = round(total_debt - total_liquid, 2)
         net_cash_pos = bool(net_debt < 0)
@@ -77,9 +77,9 @@ def measure_balance_sheet(
 
 
 def _prior_total_debt(prior: Optional[PriorBalanceSheetInput]) -> Optional[float]:
-    if prior is None or prior.short_term_debt is None or prior.long_term_debt is None:
+    if prior is None or prior.whole_debt is None:
         return None
-    return round(prior.short_term_debt + prior.long_term_debt, 2)
+    return round(prior.whole_debt, 2)
 
 
 def classify_book_equity(equity: Optional[float]) -> str:

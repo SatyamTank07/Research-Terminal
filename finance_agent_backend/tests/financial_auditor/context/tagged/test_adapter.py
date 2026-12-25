@@ -65,6 +65,43 @@ class UnreadableDebtTests(unittest.TestCase):
         self.assertNotIn("short_term_debt", result.to_balance_sheet_input())
 
 
+def unclassified_debt(short_status, long_status, filing_year=2031):
+    """FY2031 from a balance sheet with no current section (notes payable 1,600 and a finance arm's debt 500)."""
+    rows = [("AccountsPayableCurrentAndNoncurrent", 150.0), ("NotesPayable", 1600.0), ("exco:FinancialServicesDebt", 500.0),
+            ("Liabilities", 2250.0)]
+    tree = make_tree({IS: [("Revenues", 1000)], "balance_sheet": rows}, calcs=[("Liabilities", name, 1.0) for name, _ in rows[:-1]])
+    tree.fiscal_year = 2031
+    result = ExtractionResult(fiscal_year=2031, extractor="tagged")
+    result.balance[2031] = {"cash_and_equivalents": 50.0, "stockholders_equity": 400.0}
+    for name, status in (("short_term_debt", short_status), ("long_term_debt", long_status)):
+        result.field_provenance[f"FY2031.{name}"] = {"status": status, "filing_year": filing_year}
+        if status == "picked":
+            result.balance[2031][name] = 500.0
+    return finish(result, [2031], [tree])
+
+
+class DebtTotalWithoutItsSplitTests(unittest.TestCase):
+    def test_the_total_reaches_the_audit_and_the_split_stays_a_named_gap(self):
+        for short, long in (("gap: ambiguous", "gap: ambiguous"), ("picked", "gap: low confidence")):
+            result = unclassified_debt(short, long)
+            record = result.to_balance_sheet_input()
+            self.assertEqual(record["total_debt"], 2100.0)
+            for name in ("short_term_debt", "long_term_debt"):  # a part read alone would state the other one
+                self.assertIsNone(record[name])
+                self.assertIn(f"FY2031.balance_sheet.{name}", result.missing_fields)
+            self.assertIn("FY2031: long-term-debt could not be read or confirmed (" + long + "); the balance sheet has no "
+                          "current section, so total debt ($2,100.0M) is the sum of its debt lines.", result.warnings)
+            self.assertEqual(result.field_provenance["FY2031.total_debt"]["concepts"],
+                             ["us-gaap:NotesPayable", "exco:FinancialServicesDebt"])
+
+    def test_no_total_is_added_when_both_parts_are_read(self):
+        self.assertNotIn("total_debt", unclassified_debt("picked", "picked").to_balance_sheet_input())
+
+    def test_a_line_in_a_broken_check_or_from_another_filing_leaves_the_total_unknown(self):
+        self.assertNotIn("total_debt", unclassified_debt("gap: ambiguous", "gap: maths broke").to_balance_sheet_input())
+        self.assertNotIn("total_debt", unclassified_debt("gap: ambiguous", "gap: ambiguous", 2030).to_balance_sheet_input())
+
+
 def income_extraction(statuses):
     """FY2029-2031 with every required annual line but operating income; its status per year from `statuses`."""
     result = ExtractionResult(fiscal_year=2031, extractor="tagged")
