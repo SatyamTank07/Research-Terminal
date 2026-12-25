@@ -34,7 +34,7 @@
       "around": "uring our fourth quarter, which ends December 31. Human Capital Our employees are critical to our mission of being Earth’s most customer-centric company. As of December 31, 2025, we employed approximately 1,576,000 full-time and part-time employees. Additionally, we use independent contractors and temporary personnel to supplement our workforce. Competition for qualified personnel is intense, particularly for software engineers, computer scientists, and other technical staff (including for artificial intelligence and machine learning technologies), and constrained labor markets have increased competition for personnel across other parts of our business.",
       "verdict": "unclear",
       "reason": "States the competition for staff, not harm to innovation or efficiency.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "9fec224b922a",
@@ -44,9 +44,9 @@
       "claim": "Ongoing Legal Proceedings and Regulatory Scrutiny: Amazon is involved in multiple legal proceedings, including significant patent infringement cases and antitrust allegations. These could result in substantial financial penalties and operational changes, impacting overall business performance.",
       "quote": "In April 2024, a jury found that Amazon infringed the asserted patents and awarded Kove $ 525 million in damages.",
       "around": "ices, Inc. in the United States District Court for the Northern District of Illinois. The complaint alleged, among other things, that Amazon S3 and DynamoDB infringe U.S. Patent Nos. 7,814,170; 7,103,640; and 7,233,978. The complaint sought an unspecified amount of damages, enhanced damages, attorneys’ fees, costs, interest, and injunctive relief. In April 2024, a jury found that Amazon infringed the asserted patents and awarded Kove $ 525 million in damages. In August 2024, the court awarded Kove $ 148 million in pre-judgment interest. In September 2024, we filed a notice of appeal. We disagree with the jury’s findings and will continue to defend ourselves vigorously in this matter.",
-      "verdict": "supports",
-      "reason": "States the $525M patent verdict.",
-      "user_checked": false
+      "verdict": "unclear",
+      "reason": "One patent verdict, not multiple ongoing cases or antitrust (user check).",
+      "user_checked": true
     },
     {
       "id": "09fa923fda6a",
@@ -70,7 +70,7 @@
       "around": "Our businesses are rapidly evolving and intensely competitive, and we have many competitors across geographies, including cross-border competition, and in different industries, including physical, e-commerce, and omnichannel retail, e-commerce services, web and infrastructure computing services, electronic devices, digital content, advertising, grocery, healthcare, communications, and transportation and logistics services. Some of our current and potential competitors have greater resources, longer histories, more custo",
       "verdict": "supports",
       "reason": "States intense competition across industries.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "6af017dfdfab",
@@ -106,7 +106,7 @@
       "around": "otherwise harm our business and reputation. We use third-party technology and systems for a variety of reasons, including, without limitation, artificial intelligence technologies, encryption and authentication technology, employee email and other communication technologies, content delivery to customers, back-office support, and other functions. Some of our systems have experienced past security incidents, and, although they did not have a material adverse effect on our operating results, there can be no assurance that future incidents will not have material adverse effects on our operations or financial results. Although we have developed systems and processes that are designed to protect customer data and prevent, detect, or mitigate such inciden",
       "verdict": "unclear",
       "reason": "States past incidents, no harm.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "e59762610a54",
@@ -142,7 +142,7 @@
       "around": "erve. While the computing requirements of these end markets are diverse, we address them with a unified underlying programmable architecture allowing us to support several multi-billion-dollar end markets with the same underlying technology by using a variety of software stacks developed either internally or by third-party developers and partners. The large and growing number of developers and installed base across our platforms strengthens our ecosystem and increases the value of our platform for our customers.",
       "verdict": "supports",
       "reason": "Says the developer base strengthens the ecosystem and its value: a network effect.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "ada4da0e3870",
@@ -166,7 +166,7 @@
       "around": "ssing performance of a chip, the “performance density” of a chip, the interconnect bandwidth of a chip, and the memory bandwidth of a chip. Under the current rules and geopolitical landscape, we are unable to create and deliver a competitive product for China’s data center market that receives approval from both the USG and the Chinese government. As of the end of fiscal year 2026, we were effectively foreclosed from competing in China's data center computing/compute market, and our effective foreclosure from the China market helped our competitors build larger developer and customer ecosystems to challenge us worldwide. Unless we are able to return with a product that meets the approval of both the USG and the Chinese government, our lost opportunity and the benefit to our competitors will have a material and advers",
       "verdict": "unclear",
       "reason": "States being shut out of China, but not that export controls are the cause.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "6e984e158103",
@@ -200,9 +200,9 @@
       "claim": "Export Controls and Regulatory Compliance: NVIDIA faces significant risks from complex export controls and regulatory compliance, particularly concerning AI technologies. These restrictions could limit market access, increase operational costs, and negatively impact revenue, especially in key markets like China.",
       "quote": "As a result of these requirements, we incurred a $4.5 billion charge in the first quarter of fiscal year 2026 associated with H20 for excess inventory and purchase obligations",
       "around": "In April 2025, the USG informed us that it requires a license for export to China (including Hong Kong and Macau) and D:5 countries, or to companies headquartered or with an ultimate parent therein, of our H20 integrated circuits and any other circuits achieving the H20’s memory bandwidth, interconnect bandwidth, or combination thereof. As a result of these requirements, we incurred a $4.5 billion charge in the first quarter of fiscal year 2026 associated with H20 for excess inventory and purchase obligations, as the demand for H20 products diminished. In August 2025, the USG granted licenses that would allow us to ship certain H20 products to certain China-based customers. We generated approximately $60 million in H20 revenue under those licenses. USG officials expressed an expectation that the USG will receive 15% or more of the revenue generated fr",
-      "verdict": "supports",
-      "reason": "States a $4.5B charge caused by export rules.",
-      "user_checked": false
+      "verdict": "unclear",
+      "reason": "\"These requirements\" never says export controls (user check).",
+      "user_checked": true
     },
     {
       "id": "a3b02d7f9ba3",
@@ -260,9 +260,9 @@
       "claim": "Dependency on Third-Party Suppliers: NVIDIA relies heavily on third-party suppliers for manufacturing, assembly, and testing of its semiconductor products. This dependency reduces control over product quality and delivery schedules, which could lead to significant mismatches between supply and demand, adversely affecting revenue and market share.",
       "quote": "These subcontractors assist with procuring components used in our systems, boards, and products.",
       "around": "s our control over product quantity and quality, manufacturing yields, and product delivery schedules and could harm our business. We depend on foundries to manufacture our semiconductor wafers using their fabrication equipment and techniques. We do not assemble, test, or package our products, but instead contract with independent subcontractors. These subcontractors assist with procuring components used in our systems, boards, and products. We face risks which have adversely affected or could adversely affect our ability to meet customer demand and scale our supply chain, negatively impact longer-term demand for our products and services, and adversely affect our business operations, gross margin, revenue and/or financial results, including: • lack of guaranteed supply of components",
-      "verdict": "unclear",
-      "reason": "Says subcontractors help with parts; no heavy reliance or harm.",
-      "user_checked": false
+      "verdict": "does not support",
+      "reason": "Subcontractors \"assist\"; no heavy reliance or harm (user check).",
+      "user_checked": true
     },
     {
       "id": "2783d245cdb5",
@@ -272,9 +272,9 @@
       "claim": "Market Competition and Demand Volatility: Intense competition in the semiconductor market, coupled with fluctuating demand driven by trends such as cryptocurrency mining, poses a risk to NVIDIA's market share and revenue stability. The inability to accurately forecast demand could lead to excess inventory or missed sales opportunities.",
       "quote": "The use of our GPUs for new, mercurial, or trendy applications, has impacted and can impact in the future, demand for our products",
       "around": "The use of our GPUs for new, mercurial, or trendy applications, has impacted and can impact in the future, demand for our products, including by leading to inconsistent spikes and drops in demand. For example, several years ago, our Gaming GPUs began to be used for mining digital currencies, such as Ethereum. It is difficult for us to estimate with any reasonable degree of precision the past or current impact of cryptocurrency mining, or forecast the future impact of cryptocu",
-      "verdict": "supports",
-      "reason": "States demand swings from trendy uses.",
-      "user_checked": false
+      "verdict": "unclear",
+      "reason": "Shows demand swings, nothing on competition (user check).",
+      "user_checked": true
     },
     {
       "id": "366bbd562881",
@@ -320,9 +320,9 @@
       "claim": "Pending Securities Litigation: NVIDIA is involved in ongoing securities litigation that could result in financial penalties or operational restrictions. The outcome of this litigation remains uncertain and could adversely affect the company's financial condition and reputation.",
       "quote": "The plaintiffs in the putative securities class action lawsuit … asserted that NVIDIA and certain NVIDIA executives violated Section 10(b) of the Securities Exchange Act of 1934",
       "around": "The plaintiffs in the putative securities class action lawsuit, captioned 4:18-cv-07669-HSG, initially filed on December 21, 2018 in the United States District Court for the Northern District of California, and titled In Re NVIDIA Corporation Securities Litigation, filed an amended complaint on May 13, 2020. The amended complaint asserted that NVIDIA and certain NVIDIA executives violated Section 10(b) of the Securities Exchange Act of 1934, as amended, or the Exchange Act, and SEC Rule 10b-5, by making materially false o",
-      "verdict": "unclear",
-      "reason": "States the accusation in the lawsuit, no harm to the company.",
-      "user_checked": false
+      "verdict": "supports",
+      "reason": "Shows the securities lawsuit, the same standard as review item 10 (user check).",
+      "user_checked": true
     },
     {
       "id": "bd971ac60549",
@@ -334,7 +334,7 @@
       "around": "We sell our products internationally, and we also have operations and conduct business internationally. Our semiconductor wafers are manufactured, assembled, tested and packaged by third parties located outside of the United States, and we generated 31% of our revenue in fiscal year 2026 from sales outside the United States. The market in China, where our offerings are limited by export controls, is highly competitive and we expect it to remain competitive going forward. The global nature of our business subjects us to a number of risks and uncertainties, which have had in the past and could in the future have a material adverse effect on our business, financial condi",
       "verdict": "unclear",
       "reason": "The size of foreign sales, not the risk.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "95f6c32f9395",
@@ -358,7 +358,7 @@
       "around": "ors to produce, distribute and sell alcohol products in the United States and also authorizes alcohol-licensed third parties to use certain of our trademarks and related intellectual property on alcohol beverages that contain Company beverage bases. Competitive products include all alcohol ready-to-drink beverages containing various alcohol bases. In many of the countries in which we do business, PepsiCo, Inc. is a primary competitor. Other significant competitors include, but are not limited to, Nestlé S.A., Keurig Dr Pepper Inc., Danone S.A., Suntory Beverage & Food Limited, Anheuser-Busch InBev, Kirin Holdings, Heineken N.V., Diageo plc and Red Bull GmbH. We also compete against numerous regional and local companies and, increasingly, against smaller companies that are devel",
       "verdict": "supports",
       "reason": "Names PepsiCo as a primary competitor.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "5916b59ae9fc",
@@ -370,7 +370,7 @@
       "around": "ontaining various alcohol bases. In many of the countries in which we do business, PepsiCo, Inc. is a primary competitor. Other significant competitors include, but are not limited to, Nestlé S.A., Keurig Dr Pepper Inc., Danone S.A., Suntory Beverage & Food Limited, Anheuser-Busch InBev, Kirin Holdings, Heineken N.V., Diageo plc and Red Bull GmbH. We also compete against numerous regional and local companies and, increasingly, against smaller companies that are developing microbrands and selling them directly to consumers through e-commerce retailers and other e-commerce platforms. In addition, in some markets, we compete against retailers that have developed their own store or private-label beverage brands.",
       "verdict": "supports",
       "reason": "Names microbrands as growing competition.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "b8959653b366",
@@ -430,7 +430,7 @@
       "around": "petitive environment in which we operate, including the names of certain of our significant competitors, refer to the heading “Competition” set forth in Part I, “Item 1. Business” of this report. Our ability to maintain or gain share of sales in the global market or in regional or local markets may be limited as a result of actions by competitors. Competitive pressures may cause the Company and our bottling partners to reduce prices we charge customers or may restrict our and our bottlers’ ability to increase prices, as may be necessary in response to commodity and other cost increases. Such pressures may also increase marketing costs along with in-store placement, slotting and other marketing fees. In addition, the rapid growth of e‑commerce may create additional consumer price deflation by, among other things, facilitating comparison shopping, and could pot",
       "verdict": "supports",
       "reason": "States pressure to cut prices or not raise them.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "a85e7208dee1",
@@ -466,7 +466,7 @@
       "around": "n which our products are sold have experienced, and could continue to experience, unfavorable changes in economic conditions, which could negatively affect the affordability of, and consumer demand for, our beverages, and certain markets in which our products are sold experienced high rates of inflation throughout 2025, which may continue in 2026. Under difficult economic conditions, consumers may seek to reduce discretionary spending by forgoing purchases of our products or by shifting away from our beverages to lower-priced products offered by other companies, including private-label brands, which could reduce our profitability and negatively affect our overall financial performance. In addition, the occurrence of global or regional health events, and any related governmental, private sector and individual consumer responses, could contribute to a recession, depression or global economic downturn.",
       "verdict": "supports",
       "reason": "States that consumers may cut purchases in hard times.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "5b5e11ad0cea",
@@ -490,7 +490,7 @@
       "around": "The home improvement industry includes a broad competitive landscape that continues to evolve. We compete with national and regional home improvement warehouse chains and lumber yards in most of the markets we serve. We also compete with traditional hardware, plumbing, electrical, drywall and home supply retailers and distributors, as well as paint stores, lumber yards, garden centers, and maintenance and repair organizations. In addition, we compete with general merchandise retailers, home goods specialty stores, warehouse clubs, online retailers, other speci",
       "verdict": "supports",
       "reason": "States competition with national and regional chains.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "aa681091cb1f",
@@ -610,7 +610,7 @@
       "around": "• Geopolitical Dynamics: Supply chain disruptions and geopolitical concerns over the last several years highlight the critical need for resilient global supply networks. In response, governments worldwide are co-investing in semiconductor industries to ensure domestic supply, creating new opportunities for semiconductor companies including Qnity. The production of semiconductors involves numerous intricate and precise manufacturing processes, which are often repeated as layers deposited on silicon wafers. For Qni",
       "verdict": "unclear",
       "reason": "General need for resilient supply; no effect on Qnity stated.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "01fd42b9c470",
@@ -622,7 +622,7 @@
       "around": "Sales to a limited number of large customers constitute a significant portion of our overall revenue, shipments, cash flows, collections and profitability. Our top ten customers accounted for 34%, 34% and 32% of our net sales in 2025, 2024 and 2023, respectively. We would have no or limited contractual recourse if our large customers decided to stop buying and using our products in their manufacturing processes with limited advance notice to us. The cancellation, reduction or deferral of purchases of our products by any one of these customers could meaningfully reduce our revenues. The loss of one or more",
       "verdict": "supports",
       "reason": "Top ten customers are about a third of sales.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "f8c2f76bec09",
@@ -634,7 +634,7 @@
       "around": "We do business globally in approximately 80 countries. The percentage of net sales generated by international operations, including U.S. exports, was approximately 88% of our total net sales for the year ended December 31, 2025. Regionally, Asia Pacific represented approximately 79% of our net sales for the year ended December 31, 2025. We expect that the percentage of our net sales derived from international operations will continue to be significant. Risks related to international operations that have adversely impacted and may continue to adversely impact our business",
       "verdict": "unclear",
       "reason": "The size of foreign sales, not the risk.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "737680d1c7bc",
@@ -742,7 +742,7 @@
       "around": "we have acquired. As oil and gas wells age, their production capacity may decline absent additional investment. However, the owners and operators of the oil and gas wells make all decisions as to investments in, and production from, those wells and our royalties are dependent upon decisions made by those owners and operators, among other factors. Accordingly, a significant portion of our revenues is reliant on the management and actions of third parties, over whom we have no control. Such third parties may not take actions or make decisions that will be beneficial to us, which could result in adverse effects on our financial results and performance. Our estimated proved developed producing (“PDP”) reserves are based on many assumptions that may prove to be inaccurate. Any inaccuracies in these estimates or underlying assumpti",
       "verdict": "supports",
       "reason": "States reliance on third parties it does not control.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "ac1cee506bcf",
@@ -754,7 +754,7 @@
       "around": "recently began implementing seismic response areas (“SRAs”) limiting the permitted capacity and use of certain saltwater disposal wells (“SWDs”) for the injection of produced water. For example, in January 2024, the Railroad Commission of Texas indefinitely suspended all deep oil and gas produced water injections in Culberson and Reeves counties. The implementation of SRAs could limit the volume of produced water disposed on the Company’s surface within the SRAs or, in certain cases, could direct additional volumes of produced water to SWDs on the Company’s surface outside of SRAs. These limitations and/or redirections may require TPWR to adapt its business plans and could affect TPWR’s financial performance. We continue to actively engage with the Texas Railroad Commission and evaluate the potential effect of SRAs on our produced water royalties. Our produced water desalination project creates risks related to invested cap",
       "verdict": "unclear",
       "reason": "States a limit on water volumes, no cost or financial harm.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "ace7cb14d622",
@@ -766,7 +766,7 @@
       "around": "truction of proprietary, personal and other information, or other disruption of business activities. Even without a direct breach of our systems, cybersecurity attacks on such third parties could adversely impact our business and reputation. In addition, certain cyber incidents, such as surveillance, may remain undetected for some period of time. While we utilize various systems, procedures and controls to mitigate exposure to cybersecurity attacks and prevent cybersecurity incidents, such systems, procedures and controls may be breached as a result of third-party action, employee error, third-party or employee malfeasance or otherwise. Globally, cybersecurity attacks are increasing in number, and the threat actors are increasingly organized and well financed, or at times supported by state actors. In addition, geopolitical tensions or conflicts may create a heightened risk of cyb",
       "verdict": "unclear",
       "reason": "Says its controls may be breached, no harm stated.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "f4d37ebf15a0",
@@ -802,7 +802,7 @@
       "around": "nd channels. We compete directly with all other major advertising platforms as well as publishers including: Google, Meta, Snapchat, TikTok, Pinterest, and X. To compete effectively, we will need to enable advertisers to identify the audiences they wish to reach effectively and be able to accurately show the value of their investment. In addition, our content licensing offerings face competition from other sources of information, including news, publishing, entertainment, and social media. Seasonality in Our Business We have historically seen seasonality in our business and financial results, with an increase in overall advertiser spending in the fourth quarter, due in large part to end-of-year advertiser spending, typically followed by a weaker first quarter. Intellectual Property",
       "verdict": "supports",
       "reason": "Names news and publishing as rivals for licensing.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "99aa6316a5e8",
@@ -838,7 +838,7 @@
       "around": "The size of our user base and their level of engagement are critical to our success. Our financial performance has been, and will continue to be, significantly determined by our success in growing and retaining our user base so that we add Redditors, and those Redditors become daily users—more specifically, DAUq. We define a user whom we can identify with a unique identifier who has visited a page on the Reddit website, www.reddit",
       "verdict": "supports",
       "reason": "States that user base and engagement are critical.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "4578e396bc46",
@@ -850,7 +850,7 @@
       "around": "We believe that sustained meaningful active Redditor growth is dependent on improving our products and services to demonstrate our value proposition to a larger, global audience and penetrating additional demographics, which we believe may take a considerable amount of time. If we are unable to increase our DAUq, or its growth rate, or if this metric declines, our products and services could be less attractive to potential new users, as well as to advertisers, which would harm our business, results of operations, financial condition, and prospects. If Redditors do not continue to contribute content or their contributions are not valuable or appealing to other Redditors, we may experience a decline in the number of Redditors accessing our products and services and in user engagement, which could result",
       "verdict": "supports",
       "reason": "States that falling DAUq makes it less attractive to advertisers.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "9a9b6566d308",
@@ -862,7 +862,7 @@
       "around": "We own or license a number of patents in the U.S. and foreign countries primarily covering our products. We have also developed many brand names and trademarks for our products. We consider the overall protection of our patents, trademarks, licenses and other intellectual property rights to be of material value and act to protect these rights from infringement. 3 In the pharmaceutical industry, the majority of an innovative product’s commercial val",
       "verdict": "unclear",
       "reason": "States that patents exist, not that they give an edge.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "7f76616c35f2",
@@ -922,7 +922,7 @@
       "around": "competitive products enter the market or clinical trial results for our competitors’ products affect the value proposition for our product. Any such delays or difficulties in clinical development could also potentially lead to a material impairment of our intangible assets, including the $19.1 billion of other intangible assets as of December 31, 2025. We cannot predict or reasonably estimate the impact of any potential long-term changes to the healthcare industry from global economic and political events, including any future pandemics. It is possible that changes in the healthcare system could impose additional burdens on clinical trials, which could increase the costs of sponsoring clinical",
       "verdict": "supports",
       "reason": "States that delays could impair $19.1B of intangibles.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "20ba941a2c3b",
@@ -1006,7 +1006,7 @@
       "around": "in more efficient operations and putting us at a competitive disadvantage. These risks may result in an adverse impact on our business, financial condition or results of operations. 31 Strategic, Business Development and Employee Attraction and Retention Risks We depend on several key products for most of our revenues, cash flows and earnings. We derive a majority of our revenue and earnings from several key products. We expect that Eliquis, Opdivo, Opdivo Qvantig, Orencia, Reblozyl and Yervoy will represent a significant percentage of our revenue, earnings and cash flows during the next few years. A reduction in revenue from any of these products due to loss of market exclusivity or other factors could adversely impact our earnings and cash flows. For addition",
       "verdict": "supports",
       "reason": "States that several key products are most of revenue.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "eaede0327a11",
@@ -1016,9 +1016,9 @@
       "claim": "Dependence on Key Products for Revenue: BMS relies heavily on a few key products for a significant portion of its revenues. Any decline in sales from these products due to competition, loss of exclusivity, or regulatory issues could materially impact financial performance.",
       "quote": "If we are unable to compete successfully against our competitors’ products in the marketplace, this could have a material negative impact on our revenues and earnings.",
       "around": "introduction of competitive products that treat diseases and conditions like those treated by our products and product candidates. Business combinations among our competitors and major third-party payers may also increase competition for our products. If we are unable to compete successfully against our competitors’ products in the marketplace, this could have a material negative impact on our revenues and earnings. We could experience difficulties, delays and disruptions in our supply chain as well as in the manufacturing, distribution and sale of our products.",
-      "verdict": "unclear",
-      "reason": "Harm from losing to rivals; not dependence on a few products.",
-      "user_checked": false
+      "verdict": "does not support",
+      "reason": "Nothing on dependence on a few products (user check).",
+      "user_checked": true
     },
     {
       "id": "5cd19d7e9527",
@@ -1030,7 +1030,7 @@
       "around": "In July 2025, an individual beneficial owner of CVRs filed a lawsuit against BMS in the Southern District of New York making similar allegations to the previously dismissed case. BMS moved to dismiss the complaint in September 2025. No trial dates have been scheduled in any of the above CVR Litigations. OTHER LITIGATION IRA Litigation On June 16, 2023, BMS filed a lawsuit against HHS and the Centers for Medicare & Medicaid Services, et al. , challenging the constitutionality of the drug-pricing program in the IRA. That program requires pharmaceutical companies, like BMS, under the threat of significant penalties, to sell certain of their medicines at government-dictated prices. In April 2024, the court denied BMS’s motion for summary judgment and granted the government’s cross-motion for summary judgment. BMS appealed to the United States Court of Appeals f",
       "verdict": "supports",
       "reason": "States the lawsuit against the IRA program.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "531e6aeb6df0",
@@ -1052,9 +1052,9 @@
       "claim": "High Indebtedness and Financial Flexibility: BMS's significant debt levels could limit its financial flexibility and ability to invest in growth opportunities. Increased interest expenses and potential downgrades in credit ratings could adversely affect operations.",
       "quote": "following the December 2023 announcements of previous acquisitions, Standard & Poor’s downgraded BMS’s long term-credit rating from A+ to A",
       "around": "acquisitions, increased the amount of our debt resulting in additional interest expense, and we may incur more debt to finance future acquisitions. Although we have recently taken measures to reduce our debt, this could reduce our financial flexibility to continue capital investments, develop new products and declare future dividends. For example, following the December 2023 announcements of previous acquisitions, Standard & Poor’s downgraded BMS’s long term-credit rating from A+ to A (with a stable long-term credit outlook).",
-      "verdict": "unclear",
-      "reason": "A past rating cut; nothing on limited flexibility.",
-      "user_checked": false
+      "verdict": "does not support",
+      "reason": "A past rating cut, with no mention of debt or flexibility (user check).",
+      "user_checked": true
     },
     {
       "id": "51ea0808ac1b",
@@ -1066,7 +1066,7 @@
       "around": "t indebtedness that could have negative consequences . Certain of our acquisitions, including most recently the Mirati, Karuna and RayzeBio acquisitions, increased the amount of our debt resulting in additional interest expense, and we may incur more debt to finance future acquisitions. Although we have recently taken measures to reduce our debt, this could reduce our financial flexibility to continue capital investments, develop new products and declare future dividends. For example, following the December 2023 announcements of previous acquisitions, Standard & Poor’s downgraded BMS’s long term-credit rating from A+ to A (with a stable long-term credit outlook).",
       "verdict": "unclear",
       "reason": "States less flexibility, but 'this' does not say debt is the cause.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "9c4eb4b204d7",
@@ -1150,7 +1150,7 @@
       "around": "ceived failure by us or the third-parties with whom we work to comply with such laws, regulations, standards, or contractual obligations could harm our business. We have legal, contractual and other applicable obligations regarding the protection and appropriate use of sensitive information that we and the third-parties with whom we work process. We are subject to a variety of federal, state, local and foreign laws, directives, regulations, and industry standards, relating to the collection, use, retention, security, disclosure, transfer and other processing of personal information. The regulatory framework for and users' expectations around privacy and security issues worldwide is rapidly evolving and as a result, implementation standards and enforcement practices are likely to remain uncertain for the foreseeable future resulting in possible significant operational costs for c",
       "verdict": "unclear",
       "reason": "Says the laws apply; no cost or harm.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "ae7c9bef6783",
@@ -1186,7 +1186,7 @@
       "around": "Risks Associated with our International Operations Our current operations are international in scope, and we plan further geographic expansion, creating a variety of operational challenges. A component of our growth strategy involves the further expansion of our operations and customer base internationally. Revenue, as determined based on the billing address of our customers, from regions outside of North America was 29% for the year ended December 31, 2025. Beyond North America, we now have sales presence internationally, including in Amsterdam, Dublin, London, Paris, Seoul, Singapore, Sydney, and Tokyo. We are continuing to adapt to and develop strategies to address international markets, but there is no guarantee that such efforts will have the desired effect. For example, we anticipate that we wil",
       "verdict": "unclear",
       "reason": "The size of foreign sales, not the risk.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "35dfeb75f72f",
@@ -1198,7 +1198,7 @@
       "around": "Our results of operations may vary based on the impact of unfavorable changes in our industry or the global economy on us or our customers and potential customers. Unfavorable conditions in the economy both in the United States and abroad, including conditions resulting from changes in gross domestic product growth in the United States or abroad, changes in trade policies, such as trade wars, tariffs or other trade restrictions or the threat of such actions, financial and credit market fluctuations, fluctuating inflation and interest rates, international trade relations, political turmoil, natural catastrophes, outbreaks of contagious diseases, warfare and terrorist attacks",
       "verdict": "supports",
       "reason": "States weaker economies could cut IT spending.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "d5e8a48a0396",
@@ -1270,7 +1270,7 @@
       "around": "In the normal course of our business, we obtain, are provided and have access to large amounts of personal data, including but not limited to credit and debit card information, personally identifiable information and other data from and about our guests, Team Members, and suppliers. A compromise or a breach in our systems, or another data security or privacy incident that results in the loss, unauthorized release, disclosure or acquisition of such data or information, or other sensitive data or information, or other internal or external cyber or data security threats, including but not limited to viruses, denial-of-service attacks, phishing attacks, social engineering attacks, ransomware attacks and other intentional or unintentional disruptions, could occur and have a material adverse effect on our operations and ability to operate, reputation, operating results and financial condition. The rapid evolution and increased",
       "verdict": "supports",
       "reason": "States the harm from a data breach.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "fc5626565bba",
@@ -1282,7 +1282,7 @@
       "around": "ember or supplier data, and could result in litigation or other regulatory action being brought against us and damages, monetary and other claims made by or on behalf of the payment card brands, guests, Team Members, shareholders, financial institutions and governmental agencies, or monetary demands or other extortion attempts from cybercriminals. Such events could give rise to substantial monetary damages and/or losses which are not covered, or in some instances fully covered, by our insurance policies and which could adversely affect our reputation, results of operations, financial condition and liquidity. Moreover, a data security or privacy incident could require that we expend 8 Table of Contents significant additional resources on mitigation efforts and to further upgrade the security and other measures that we employ to guard against, and respond to, such incidents. Food-safety issues and foodborne illnesses, whether actual or reported, or",
       "verdict": "unclear",
       "reason": "States losses, but 'such events' does not say cyber incidents.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "3ae76aaa71af",
@@ -1306,7 +1306,7 @@
       "around": "uppliers, either during growing, manufacturing, packaging, transportation, storage, preparation or service, have in the past significantly damaged the reputations and impacted the sales of companies in the food, food processing and manufacturing, grocery, convenience, quick service and “fast casual” restaurant sectors, and could affect us as well. Any instances of, or reports linking us to, such occurrences could damage the value of our brand and severely hurt sales of our prepared or other food products and possibly lead to product liability and personal injury claims, litigation (including class actions), government agency investigations and damages. In addition, guest preferences and store traffic could be adversely impacted by food-safety issues, health concerns or negative publicity about the consumption of our products or products we sell at",
       "verdict": "unclear",
       "reason": "States lost sales, but 'such occurrences' does not say food safety.",
-      "user_checked": false
+      "user_checked": true
     },
     {
       "id": "fe245a2f5ebf",
