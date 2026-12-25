@@ -828,6 +828,13 @@ class SecuritiesApartTests(unittest.TestCase):
         clear, unclear = self.apart(notes={"FairValueNote": note(("AvailableForSaleSecuritiesDebtSecuritiesNoncurrent", 90.0))})
         self.assertEqual((clear, unclear), (50.0, [("non-current securities given only in a note", 90.0, True)]))
 
+    def test_a_line_under_an_unlisted_tag_is_named_with_its_printed_amount(self):
+        for tag in ("DebtSecuritiesHeldToMaturityAmortizedCostAfterAllowanceForCreditLoss", "EquitySecuritiesFvNi",
+                    "DebtSecuritiesAvailableForSaleExcludingAccruedInterest", "exco:LongTermInvestmentsNet"):
+            with self.subTest(tag=tag):
+                clear, unclear = self.apart(other_assets=[(tag, 80.0)])
+                self.assertEqual((clear, [part[1:] for part in unclear]), (50.0, [(80.0, False)]))
+
     def test_no_clear_line_counts_nothing(self):
         found = securities_apart(balance_sheet(other_assets=[("LongTermInvestments", 80.0)]), PERIOD_END)
         self.assertIsNone(found.clear)
@@ -873,6 +880,53 @@ class MarketableSecuritiesTests(unittest.TestCase):
         tree = balance_sheet(current_assets=[("ShortTermInvestments", 50.0)],
                              notes={"SecuritiesNote": [("EquitySecuritiesWithoutReadilyDeterminableFairValueAmount", None,
                                                         {"duration": False, "members": {location: 40.0}})]})
+        self.assertEqual(values(tree, "marketable_securities"), [50.0])
+
+    def test_a_current_asset_whose_tag_names_securities_outright_counts(self):
+        for tag in ("DebtSecuritiesHeldToMaturityAmortizedCostAfterAllowanceForCreditLoss", "EquitySecuritiesFvNi",
+                    "DebtSecuritiesAvailableForSaleExcludingAccruedInterest"):
+            with self.subTest(tag=tag):
+                tree = balance_sheet(current_assets=[("ShortTermInvestments", 50.0), (tag, 90.0)])
+                self.assertEqual(values(tree, "marketable_securities"), [140.0])
+
+    def test_a_current_asset_that_only_may_be_securities_is_a_gap(self):
+        for tag in ("exco:SecuritiesAndOther", "EquitySecuritiesFvNiCost"):
+            with self.subTest(tag=tag):
+                self.assertIs(resolved(balance_sheet(current_assets=[(tag, 90.0)]), "marketable_securities").status,
+                              Status.GAP_AMBIGUOUS)
+
+    def test_an_asset_line_that_may_be_securities_makes_it_a_gap(self):
+        tree = balance_sheet(other_assets=[("DebtSecuritiesHeldToMaturityAmortizedCostAfterAllowanceForCreditLoss", 90.0)])
+        found = resolved(tree, "marketable_securities")
+        self.assertIs(found.status, Status.GAP_AMBIGUOUS)
+        self.assertIn("HeldToMaturity", found.reason)
+
+    def test_lines_that_only_speak_of_securities_change_nothing(self):
+        for line in ("CashCashEquivalentsAndShortTermInvestments", "RestrictedCashAndInvestmentsNoncurrent",
+                     "SecuritiesPurchasedUnderAgreementsToResell", "SecuritiesBorrowed",
+                     "EquitySecuritiesWithoutReadilyDeterminableFairValueAmount", "InvestmentsInAffiliates"):
+            with self.subTest(line=line):
+                tree = balance_sheet(current_assets=[("ShortTermInvestments", 50.0)], other_assets=[(line, 80.0)])
+                self.assertEqual(values(tree, "marketable_securities"), [50.0])
+
+    def test_an_unlisted_line_printed_as_nil_or_among_the_liabilities_changes_nothing(self):
+        nil = balance_sheet(current_assets=[("ShortTermInvestments", 50.0)], other_assets=[("EquitySecuritiesFvNi", 0.0)])
+        owed = balance_sheet(current_assets=[("ShortTermInvestments", 50.0)],
+                             other_liabilities=[("exco:SecuritiesSoldNotYetPurchased", 80.0)])
+        for tree in (nil, owed):
+            self.assertEqual(values(tree, "marketable_securities"), [50.0])
+
+    def test_a_total_over_the_securities_lines_is_not_one_more(self):
+        parts = [("MarketableSecuritiesNoncurrent", 60.0), ("ShortTermInvestments", 20.0)]
+        tree = balance_sheet(other_assets=parts + [("exco:TotalMarketableAndOtherSecurities", 80.0)],
+                             extra_calcs=[("exco:TotalMarketableAndOtherSecurities", name, 1.0) for name, _ in parts])
+        self.assertEqual(values(tree, "marketable_securities"), [80.0])
+
+    def test_a_number_of_shares_in_a_note_is_not_an_amount_of_securities(self):
+        location = ("us-gaap:BalanceSheetLocationAxis", "us-gaap:OtherNoncurrentAssetsMember")
+        tree = balance_sheet(current_assets=[("ShortTermInvestments", 50.0)],
+                             notes={"SecuritiesNote": [("exco:EquitySecuritiesHeldNumber", None,
+                                                        {"duration": False, "unit": "shares", "members": {location: 7.0}})]})
         self.assertEqual(values(tree, "marketable_securities"), [50.0])
 
     def test_none_printed_is_not_reported(self):

@@ -619,6 +619,14 @@ UNEXPLAINED_INVESTMENTS = ("LongTermInvestments", "OtherLongTermInvestments", "L
 NONCURRENT_SECURITY_WORDS = ("Marketable", "AvailableForSale", "HeldToMaturity", "DebtSecurities")
 PRIVATE_STAKE_WORDS = ("WithoutReadilyDeterminable", "EquityMethod", "NonMarketable", "Nonmarketable")
 NOT_HOLDING_WORDS = PRIVATE_STAKE_WORDS + ("Derivative",)  # collateral of derivatives is a claim, not securities held
+# Words that name marketable securities outright: such a line counts when it is a current asset.
+CLEAR_SECURITIES_WORDS = ("MarketableSecurities", "HeldToMaturity", "AvailableForSale", "DebtSecurities")
+# An asset line named by these words may be securities under a tag that MARKETABLE does not list.
+MAY_BE_SECURITIES_WORDS = ("Securities", "Marketable", "HeldToMaturity", "AvailableForSale", "ShortTermInvestment",
+                           "LongTermInvestment")
+# Unless its name says otherwise: a total with the cash, restricted, lent or borrowed against, owed, or left out.
+NOT_SECURITIES_WORDS = NOT_HOLDING_WORDS + ("Cash", "Restricted", "Resell", "Repurchase", "Borrowed", "Loaned",
+                                            "Collateral", "Receivable", "OtherThan")
 
 
 def _bs_first(tree: FilingTree, family, period: str) -> List[Line]:
@@ -1318,13 +1326,18 @@ def long_term_debt(tree: FilingTree, period: str) -> List[Candidate]:
 
 def marketable_securities(tree: FilingTree, period: str) -> List[Candidate]:
     """Current plus non-current marketable securities and short-term investments; a long-term investment line the
-    statements do not break down, or securities a note places in lines no statement shows, make it unknown."""
+    statements do not break down, a line that may be securities under another tag, or securities a note places in
+    lines no statement shows, make it unknown."""
     role = _role(tree, BS)
     lines = value_lines(role, period)
     unexplained = [line for line in lines if in_family(line, UNEXPLAINED_INVESTMENTS)]
     if unexplained:
         raise Unresolved(f"{local(unexplained[0].concept)}: a long-term investment line the statements do not break "
                          "down")
+    unlisted = _unlisted_securities(role, period)
+    if unlisted:
+        raise Unresolved(f"{local(unlisted[0].concept)} on the balance sheet may be marketable securities, and is not "
+                         "read as such")
     picked = _marketable_lines(role, period)
     in_notes = _noncurrent_securities_in_notes(tree, picked, period)
     if in_notes:
@@ -1336,11 +1349,40 @@ def marketable_securities(tree: FilingTree, period: str) -> List[Candidate]:
 
 
 def _marketable_lines(role: Role, period: str) -> List[Line]:
-    """The balance-sheet lines tagged and printed as marketable securities or short-term investments."""
-    picked = [line for line in value_lines(role, period) if in_family(line, MARKETABLE)
-              or (is_company(line.concept) and has_words(line.concept, ("MarketableSecurities",))
-                  and not has_words(line.concept, ("NonMarketable", "Nonmarketable")))]
-    return [line for line in picked if "non-marketable" not in (line_fact(line, period).row_label or "").lower()]
+    """The balance-sheet lines tagged and printed as marketable securities or short-term investments, and the current
+    assets whose tag names marketable securities outright."""
+    current = {line.concept for _, line in _calc_section(role, "us-gaap:AssetsCurrent")}
+
+    def is_marketable(line: Line) -> bool:
+        if in_family(line, MARKETABLE):
+            return True
+        if is_company(line.concept) and has_words(line.concept, ("MarketableSecurities",)):
+            return not has_words(line.concept, ("NonMarketable", "Nonmarketable"))
+        named = local(line.concept) == "EquitySecuritiesFvNi" or has_words(line.concept, CLEAR_SECURITIES_WORDS)
+        return bool(line.concept in current and named and not has_words(line.concept, NOT_SECURITIES_WORDS)
+                    and line_fact(line, period).value)
+
+    picked = [line for line in value_lines(role, period) if is_marketable(line)]
+    return [line for line in picked if not _printed_as_private(line, period)]
+
+
+def _printed_as_private(line: Line, period: str) -> bool:
+    return "non-marketable" in (line_fact(line, period).row_label or "").lower()
+
+
+def _unlisted_securities(role: Role, period: str) -> List[Line]:
+    """The printed asset lines that may be securities, and that neither MARKETABLE nor UNEXPLAINED_INVESTMENTS covers."""
+    covered = {line.concept for line in _marketable_lines(role, period)
+               + [line for line in value_lines(role, period) if in_family(line, UNEXPLAINED_INVESTMENTS)]}
+    covered |= {part.concept for concept in covered for _, part in _calc_section(role, concept)}
+    concepts = [line.concept for line in role.lines]
+    end = concepts.index("us-gaap:Assets") if "us-gaap:Assets" in concepts else 0
+    assets = {line.concept for _, line in _calc_section(role, "us-gaap:Assets")} or set(concepts[:end])
+    found = [line for line in value_lines(role, period) if line.concept in assets - covered
+             and has_words(line.concept, MAY_BE_SECURITIES_WORDS) and not has_words(line.concept, NOT_SECURITIES_WORDS)
+             and line_fact(line, period).value and not _printed_as_private(line, period)]
+    known = covered | {line.concept for line in found}  # a total over lines already named adds nothing
+    return [line for line in found if not known & {part.concept for _, part in _calc_section(role, line.concept)}]
 
 
 def _noncurrent_securities_in_notes(tree: FilingTree, on_sheet: List[Line], period: str) -> List[TreeFact]:
@@ -1349,7 +1391,7 @@ def _noncurrent_securities_in_notes(tree: FilingTree, on_sheet: List[Line], peri
     facts = [line_fact(line, period) for note_role in note_roles(tree) for line in value_lines(note_role, period)
              if has_words(line.concept, ("Noncurrent",)) and has_words(line.concept, NONCURRENT_SECURITY_WORDS)
              and line.concept not in printed]
-    return [fact for fact in facts if fact.value]
+    return [fact for fact in facts if fact.value and has_unit(fact, "USD")]
 
 
 def _securities_in_other_lines(tree: FilingTree, period: str) -> List[Tuple[str, TreeFact]]:
@@ -1360,7 +1402,7 @@ def _securities_in_other_lines(tree: FilingTree, period: str) -> List[Tuple[str,
         if not has_words(concept, ("Securities", "Marketable")) or has_words(concept, NOT_HOLDING_WORDS):
             continue
         for fact in facts:
-            if fact.period_end != period or fact.period_start is not None or not fact.value:
+            if fact.period_end != period or fact.period_start is not None or not fact.value or not has_unit(fact, "USD"):
                 continue
             for axis, member in fact.dimensions.items():
                 if "BalanceSheetLocation" in axis and has_words(member, ("Other", "Noncurrent", "LongTerm")):
@@ -1385,11 +1427,12 @@ def securities_apart(tree: FilingTree, period: str) -> SecuritiesApart:
         return SecuritiesApart(None, ())
     lines = _marketable_lines(role, period)
     clear = _summed("marketable_securities", role, lines, period, "the lines printed as marketable") if lines else None
+    unexplained = [line for line in value_lines(role, period) if in_family(line, UNEXPLAINED_INVESTMENTS)]
     unclear = [(_printed_name(line_fact(line, period)), line_fact(line, period).value, False)
-               for line in value_lines(role, period) if in_family(line, UNEXPLAINED_INVESTMENTS)]
+               for line in unexplained + _unlisted_securities(role, period)]
     places: Dict[str, float] = {}  # a note splits one amount by level or type: its largest part is a safe minimum
     for member, fact in _securities_in_other_lines(tree, period):
-        if not (unclear and has_words(member, ("Investments",))):  # that line is already named with its whole amount
+        if not (unexplained and has_words(member, ("Investments",))):  # that line is already named with its whole amount
             name = f"securities a note places in {_spaced(member.removesuffix('Member'))}"
             places[name] = max(places.get(name, 0.0), fact.value)
     in_notes = _noncurrent_securities_in_notes(tree, lines, period)
