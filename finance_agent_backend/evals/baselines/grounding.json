@@ -82,9 +82,9 @@
       "of": 127
     },
     "quotes": {
-      "supports": 41,
-      "fails": 10,
-      "unclear": 10
+      "supports": 39,
+      "fails": 11,
+      "unclear": 11
     }
   },
   "unseen": {
@@ -171,8 +171,8 @@
     },
     "quotes": {
       "supports": 29,
-      "fails": 6,
-      "unclear": 22
+      "fails": 8,
+      "unclear": 20
     }
   },
   "replaced": [
