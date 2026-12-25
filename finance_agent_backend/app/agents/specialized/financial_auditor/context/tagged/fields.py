@@ -572,10 +572,11 @@ DEBT = ("CommercialPaper", "ShortTermBorrowings", "DebtCurrent", "LongTermDebtCu
         "LongTermNotesPayable", "LongTermLoansPayable", "OtherLongTermDebtNoncurrent", "SecuredDebt", "UnsecuredDebt",
         "SeniorNotes", "ConvertibleNotesPayable", "ConvertibleDebtNoncurrent", "LongTermLineOfCredit",
         "SeniorLongTermNotes", "SecuredLongTermDebt", "UnsecuredLongTermDebt", "NotesPayable", "LoansPayable")
+# A liability line named by these words is debt, whoever defined the tag; "OtherThan" names everything but the debt.
 DEBT_WORDS = ("Debt", "Borrowing", "CommercialPaper", "NotesPayable", "LoansPayable", "NotesAndLoans")
 NOT_DEBT_WORDS = ("Interest", "Issuance", "Cost", "Discount", "Premium", "Reserve", "Asset", "Securities", "Investment",
                   "Receivable", "Gain", "Loss", "Extinguishment", "Retirement", "Guarantee", "Covenant", "Fair", "Rate",
-                  "Payments", "Proceeds", "Repayment", "Equity")
+                  "Payments", "Proceeds", "Repayment", "Equity", "OtherThan")
 CURRENT_WORDS = ("Current", "ShortTerm", "CommercialPaper")
 # Debt balances a note tags beside the statement families (a debt line hidden inside another balance-sheet line).
 DEBT_BALANCES = ("DebtInstrumentCarryingAmount", "DebtLongtermAndShorttermCombinedAmount", "LongTermDebtFairValue",
@@ -927,8 +928,7 @@ def _liability_lines(tree: FilingTree, period: str) -> Tuple[List[Line], List[Li
             return False
         if in_family(line, DEBT):
             return True
-        return (is_company(line.concept) and has_words(line.concept, DEBT_WORDS)
-                and not has_words(line.concept, NOT_DEBT_WORDS))
+        return has_words(line.concept, DEBT_WORDS) and not has_words(line.concept, NOT_DEBT_WORDS)
 
     printed = [line for line in value_lines(role, period) if is_debt(line)]
     segment_only = [line for line in role.lines if is_debt(line) and line_fact(line, period) is None
@@ -965,7 +965,8 @@ def _is_current(role: Role, line: Line, has_current: bool) -> bool:
 
 def _debt_tagged_anywhere(tree: FilingTree, period: str) -> List[str]:
     """The debt concepts the filing tags with a non-zero amount at the date, in any role or dimension (notes
-    included): debt that may sit inside another balance-sheet line. Credit-line capacity is not a debt amount."""
+    included): debt that may sit inside another balance-sheet line. Credit-line capacity is not a debt amount, nor is
+    anything not in dollars (a number of loans, a rate, a conversion price)."""
     found = []
     for concept, facts in tree.facts_by_concept.items():
         name = local(concept)
@@ -973,7 +974,7 @@ def _debt_tagged_anywhere(tree: FilingTree, period: str) -> List[str]:
                 or (is_company(concept) and has_words(concept, DEBT_WORDS) and not has_words(concept, NOT_DEBT_WORDS)))
         if not debt or has_words(concept, UNDRAWN_WORDS):
             continue
-        if any(f.period_start is None and f.period_end == period and f.value for f in facts):
+        if any(f.period_start is None and f.period_end == period and f.value and has_unit(f, "USD") for f in facts):
             found.append(name)
     return sorted(found)
 

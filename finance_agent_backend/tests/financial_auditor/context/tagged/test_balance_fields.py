@@ -555,6 +555,33 @@ class DebtTests(unittest.TestCase):
         for field in ("short_term_debt", "long_term_debt"):
             self.assertEqual(resolved(tree, field).value, 0.0)
 
+    def test_a_debt_tag_that_is_not_in_dollars_is_not_debt(self):
+        # The number of loans of a credit agreement, a rate, a conversion price per share.
+        tree = balance_sheet(other_liabilities=[("OtherLiabilitiesNoncurrent", 300.0)], notes={"CreditNote": [
+            ("exco:DebtInstrumentNumberOfLoans", 3.0, {**INSTANT, "unit": "exco:loan"}),
+            ("exco:DebtInstrumentStatedPercentage", 0.05, {**INSTANT, "unit": "xbrli:pure"}),
+            ("exco:DebtInstrumentConversionPrice", 92.3, {**INSTANT, "unit": "iso4217:USD/xbrli:shares"})]})
+        for field in ("short_term_debt", "long_term_debt"):
+            self.assertEqual(resolved(tree, field).value, 0.0)
+
+    def test_a_dollar_amount_beside_a_count_of_the_same_kind_is_still_a_gap(self):
+        tree = balance_sheet(other_liabilities=[("OtherLiabilitiesNoncurrent", 300.0)], notes={"CreditNote": [
+            ("exco:DebtInstrumentNumberOfLoans", 3.0, {**INSTANT, "unit": "exco:loan"}),
+            ("exco:BankBorrowings", 25.0, INSTANT)]})
+        self.assertTrue(resolved(tree, "long_term_debt").status.is_gap)
+
+    def test_a_standard_tag_outside_the_list_is_debt_by_its_words(self):
+        tree = balance_sheet(current_liabilities=[("AccountsPayableCurrent", 150.0), ("NotesPayableRelatedPartiesClassifiedCurrent", 20.0)],
+                             other_liabilities=[("ConvertibleLongTermNotesPayable", 980.0), ("OtherLiabilitiesNoncurrent", 40.0)])
+        self.assertEqual(values(tree, "short_term_debt"), [20.0])
+        self.assertEqual(values(tree, "long_term_debt"), [980.0])
+
+    def test_liabilities_other_than_debt_are_not_debt(self):
+        tree = balance_sheet(current_liabilities=[("DebtCurrent", 60.0)],
+                             other_liabilities=[("LongTermDebtNoncurrent", 800.0),
+                                                ("LiabilitiesOtherThanLongtermDebtNoncurrent", 130.0)])
+        self.assertEqual(values(tree, "long_term_debt"), [800.0])
+
     def test_no_current_debt_line_and_a_total_equal_to_the_noncurrent_line_means_none_is_current(self):
         tree = balance_sheet(other_liabilities=[("LongTermDebtNoncurrent", 800.0)],
                              notes={"DebtNote": note(("LongTermDebt", 800.0), ("LongTermDebtCurrent", 70.0))})
