@@ -649,6 +649,101 @@ class WholeDebtTests(unittest.TestCase):
                                           members={"LongTermDebt": {SEG_A: 300.0, SEG_B: 200.0}}))
 
 
+    def test_credit_lines_term_loans_and_bank_advances_are_debt(self):
+        for line in ("LineOfCredit", "AdvancesFromFederalHomeLoanBanks", "JuniorSubordinatedNotes",
+                     "exco:UnsecuredTermLoansNet", "exco:RevolvingCreditFacility", "exco:DebtNetOfIssuanceCost",
+                     "exco:DebtOfConsolidatedVariableInterestEntities"):
+            with self.subTest(line=line):
+                tree = balance_sheet(other_liabilities=[("SeniorNotes", 3000.0), (line, 1000.0)], classified=False)
+                self.assertEqual(whole_debt(tree, PERIOD_END).value / M, 4000.0)
+
+    def test_a_line_that_may_be_borrowing_leaves_it_unknown(self):
+        for line in ("exco:ConstructionLoans", "exco:MortgagesOnProperties", "LongTermDebtFairValue",
+                     "exco:DebtAndAccruedInterest"):
+            with self.subTest(line=line):
+                self.assert_unknown(balance_sheet(other_liabilities=self.ARMS + [(line, 1000.0)], classified=False))
+
+    def test_a_larger_debt_total_in_a_note_leaves_it_unknown(self):
+        def tagged(concept, value):
+            return balance_sheet(other_liabilities=self.ARMS, classified=False, notes={"N": note((concept, value))})
+        combined = "DebtLongtermAndShorttermCombinedAmount"
+        for concept, value in (("LongTermDebt", 2500.0), (combined, 2500.0), (combined, 1700.0)):
+            with self.subTest(concept=concept, value=value):
+                self.assert_unknown(tagged(concept, value))
+        # The principal before issuance costs, and long-term debt without the short-term borrowings.
+        for value in (2120.0, 1700.0):
+            self.assertEqual(whole_debt(tagged("LongTermDebt", value), PERIOD_END).value / M, 2100.0)
+
+
+class DebtTotalBesideItsPartsTests(unittest.TestCase):
+    """A printed total of the debt lines is never added to them."""
+
+    COMBINED = "DebtLongtermAndShorttermCombinedAmount"
+    PARTS = [("ShortTermBorrowings", 100.0), ("LongTermDebtNoncurrent", 900.0)]
+
+    def debt(self, tree):
+        return [resolved(tree, field).value for field in ("short_term_debt", "long_term_debt")]
+
+    def test_a_linked_total_leaves_the_parts(self):
+        for total in (self.COMBINED, "exco:TotalDebt"):
+            with self.subTest(total=total):
+                tree = balance_sheet(other_liabilities=self.PARTS + [(total, 1000.0)], classified=False,
+                                     extra_calcs=[(total, name, 1.0) for name, _ in self.PARTS])
+                self.assertEqual(self.debt(tree), [100.0 * M, 900.0 * M])
+
+    def test_a_linked_total_that_does_not_add_up_is_unknown(self):
+        tree = balance_sheet(other_liabilities=self.PARTS + [(self.COMBINED, 1300.0)], classified=False,
+                             extra_calcs=[(self.COMBINED, name, 1.0) for name, _ in self.PARTS])
+        self.assertEqual(self.debt(tree), [None, None])
+
+    def test_an_unlinked_total_is_unknown(self):
+        for total in (self.COMBINED, "exco:TotalDebt"):
+            with self.subTest(total=total):
+                self.assertEqual(self.debt(balance_sheet(
+                    other_liabilities=self.PARTS + [(total, 1000.0, {"counts_as": 0.0})], classified=False)), [None, None])
+
+    def test_a_combined_line_alone_gives_the_total_but_not_the_split(self):
+        tree = balance_sheet(other_liabilities=[(self.COMBINED, 1000.0)], classified=False,
+                             notes={"N": note(("LongTermDebt", 1000.0))})
+        self.assertEqual(self.debt(tree), [None, None])
+        self.assertEqual(whole_debt(tree, PERIOD_END).value / M, 1000.0)
+
+
+class BorrowingLineTests(unittest.TestCase):
+    """Borrowing on a balance sheet with current sections: read, or unknown, never left out without a word."""
+
+    def sheet(self, *lines, **options):
+        return balance_sheet(current_liabilities=[("LongTermDebtCurrent", 50.0)],
+                             other_liabilities=[("LongTermDebtNoncurrent", 900.0), *lines], **options)
+
+    def test_a_credit_line_is_long_term_debt(self):
+        self.assertEqual(values(self.sheet(("LineOfCredit", 700.0)), "long_term_debt"), [1600.0])
+
+    def test_current_debt_net_of_its_costs_is_read(self):
+        tree = balance_sheet(current_liabilities=[("exco:DebtCurrentNetOfIssuanceCost", 70.0)],
+                             other_liabilities=[("LongTermDebtNoncurrent", 900.0)])
+        self.assertEqual(values(tree, "short_term_debt"), [70.0])
+
+    def test_a_line_that_may_be_borrowing_makes_both_parts_unknown(self):
+        for field in ("short_term_debt", "long_term_debt"):
+            found = resolved(self.sheet(("exco:EquipmentLoans", 40.0)), field)
+            self.assertIs(found.status, Status.GAP_AMBIGUOUS)
+            self.assertIn("EquipmentLoans", found.reason)
+
+    def test_lines_that_only_speak_of_debt_change_nothing(self):
+        for line in ("exco:AccruedInterestOnDebt", "exco:LiabilitiesOtherThanLongTermDebt", "exco:LoanServicingLiability",
+                     "exco:DebtIssuanceCosts", "CustomerDepositsNoncurrent"):
+            with self.subTest(line=line):
+                self.assertEqual(values(self.sheet((line, 40.0)), "long_term_debt"), [900.0])
+
+    def test_an_unread_line_printed_as_nil_changes_nothing(self):
+        self.assertEqual(values(self.sheet(("exco:EquipmentLoans", 0.0)), "long_term_debt"), [900.0])
+
+    def test_loans_among_the_assets_are_not_borrowing(self):
+        tree = self.sheet(other_assets=[("exco:MortgageLoansHeld", 500.0)])
+        self.assertEqual(values(tree, "long_term_debt"), [900.0])
+
+
 class NamedLeaseLineTests(unittest.TestCase):
     """The filing says which balance-sheet line holds each part of its finance leases. Printed: short-term debt 100,
     long-term debt with leases 900; leases 30 within a year and 40 after it."""
