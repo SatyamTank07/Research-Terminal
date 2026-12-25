@@ -61,7 +61,7 @@ def _provenance(result: FieldResult, statement: str, fiscal_year: int, tree: Fil
         "concepts": list(chosen.concepts) if chosen else [],
     }
     if chosen is not None and chosen.source.value == "derived":  # not printed: say how it was computed
-        entry["derived"] = chosen.reason
+        entry["derived"] = chosen.provenance
     if result.review is not None:  # layers 5-6 ran on this pick
         entry.update(confidence=result.review.confidence, flag=result.review.flag,
                      decision=result.review.decision, confidence_ran=result.review.ran)
@@ -204,7 +204,7 @@ def add_debt_totals(result: ExtractionResult, trees: List[FilingTree]) -> None:
                     entry.update(status=Status.GAP_LOW_CONFIDENCE.value,
                                  reason="the other part of the debt could not be confirmed, so the split is unknown")
                     result.balance.get(year, {}).pop(name, None)
-            read = FieldResult("total_debt", period, total.value, Status.PICKED, total.reason, total)
+            read = FieldResult("total_debt", period, total.value, Status.PICKED, total.provenance, total)
             result.balance.setdefault(year, {})["total_debt"] = total.value / MILLION
             result.field_provenance[f"FY{year}.total_debt"] = _provenance(read, "balance_sheet", tree.fiscal_year, tree)
 

@@ -15,12 +15,17 @@ from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from app.agents.specialized.financial_auditor.context.tagged.definitions import FIELD_DEFINITIONS
-from app.agents.specialized.financial_auditor.context.tagged.options import STATEMENTS, FieldOptions, Option
+from app.agents.specialized.financial_auditor.context.tagged.options import FieldOptions, Option
 from app.services.ai_gateway import ChoiceAnswer, ChoiceQuestion, DecisionError, evaluate_choices
 from app.services.statement_tree import FilingTree
 
 logger = logging.getLogger("finance_agent.auditor.confidence")
 
+STATEMENTS: Tuple[Tuple[str, str], ...] = (
+    ("income_statement", "Income statement"),
+    ("balance_sheet", "Balance sheet"),
+    ("cash_flow", "Cash flow statement"),
+)
 # The smallest candidate window is 32k tokens: about 100k characters of text and questions leaves room for the answers.
 MAX_TEXT_CHARS = 100_000
 

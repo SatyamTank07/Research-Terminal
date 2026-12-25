@@ -1057,6 +1057,7 @@ def _lease_free(tree: FilingTree, lines: List[Line], all_lease_lines: int, curre
     value = sum(f.value for f in facts)
     notes = [f"{local(line.concept)} printed only by segment: the segments added up" for line in lines
              if line.concept in segment_facts]
+    cautions = []
     for line in lines if named else ():
         for lease in (_single(tree, part, period) for part, at in named.items() if at == local(line.concept)):
             value -= lease.value
@@ -1074,7 +1075,7 @@ def _lease_free(tree: FilingTree, lines: List[Line], all_lease_lines: int, curre
             options.append("FinanceLeaseLiabilityCurrent" if current else "FinanceLeaseLiabilityNoncurrent")
         lease = next((f for f in (_single(tree, concept, period) for concept in options) if f is not None), None)
         if lease is None:
-            notes.append(f"{local(line.concept)} includes finance leases; no lease amount tagged, used as printed")
+            cautions.append(f"{local(line.concept)} includes finance leases; no lease amount tagged, used as printed")
             continue
         value -= lease.value
         facts.append(lease)
@@ -1085,21 +1086,21 @@ def _lease_free(tree: FilingTree, lines: List[Line], all_lease_lines: int, curre
         source = Source.COMPANY_TAG
     reason = "; ".join(notes) or (", ".join(local(line.concept) for line in lines) if len(lines) > 1 else "")
     return from_facts(name, facts, value, source, reason,
-                      conflict=any(period in line.conflicts for line in lines), signs=signs)
+                      conflict=any(period in line.conflicts for line in lines), signs=signs, caution="; ".join(cautions))
 
 
-def _with_note(candidate: Optional[Candidate], note: str) -> Optional[Candidate]:
-    """The candidate with the note added to its reason, when it removed finance leases."""
+def _with_caution(candidate: Optional[Candidate], caution: str) -> Optional[Candidate]:
+    """The candidate with the caution added, when it removed finance leases."""
     if candidate is None or not any(has_words(f.concept, ("FinanceLeaseLiability",)) for f in candidate.facts):
         return candidate
-    return replace(candidate, reason="; ".join(r for r in (candidate.reason, note) if r))
+    return replace(candidate, caution="; ".join(text for text in (candidate.caution, caution) if text))
 
 
 def _check_leases(tree: FilingTree, found: List[Candidate], period: str) -> str:
     """The lease amounts taken out must add up among themselves (current + non-current = the whole, when all three are
     tagged). A disagreement with the leases the filing's own totals imply (debt with leases less `LongTermDebt`) is a
-    note, not a gap, up to LEASE_MISMATCH_LIMIT of the debt read: filers tag `LongTermDebt` for different amounts (the
-    note's total debt with the leases inside, the principal of the maturity table). Returns the note ("" when none)."""
+    caution, not a gap, up to LEASE_MISMATCH_LIMIT of the debt read: filers tag `LongTermDebt` for different amounts (the
+    note's total debt with the leases inside, the principal of the maturity table). Returns the caution ("" when none)."""
     removed = [f for c in found for f in c.facts if has_words(f.concept, ("FinanceLeaseLiability",))]
     if not removed:
         return ""
@@ -1147,9 +1148,9 @@ def _debt(tree: FilingTree, period: str) -> Tuple[Optional[Candidate], Optional[
     named = _named_lease_lines(tree, outermost(role, current) + outermost(role, noncurrent), period)
     short = _lease_free(tree, current, lease_lines, True, period, "short_term_debt", segment_facts, named)
     long = _lease_free(tree, noncurrent, lease_lines, False, period, "long_term_debt", segment_facts, named)
-    lease_note = _check_leases(tree, [c for c in (short, long) if c is not None], period)
-    if lease_note:
-        short, long = (_with_note(c, lease_note) for c in (short, long))
+    caution = _check_leases(tree, [c for c in (short, long) if c is not None], period)
+    if caution:
+        short, long = (_with_caution(c, caution) for c in (short, long))
     if long is None:
         if any(_tagged(tree, "LongTermDebtNoncurrent", period)):
             raise Unresolved("non-current debt is tagged but no balance-sheet line prints it")

@@ -26,17 +26,17 @@ from typing import Callable, Dict, List, Mapping, Optional, Set, Tuple
 from app.agents.shared.llm_call import complete_once, parse_json_content
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.financial_auditor.context.tagged.confidence import (
-    Confidence, amount_text, option_text, question_id, shared_text,
+    STATEMENTS, Confidence, amount_text, option_text, question_id, shared_text,
 )
 from app.agents.specialized.financial_auditor.context.tagged.definitions import FIELD_DEFINITIONS
 from app.agents.specialized.financial_auditor.context.tagged.fields import FIELD_ROLES
 from app.agents.specialized.financial_auditor.context.tagged.maths import (
     CheckResult, helper_values, identity_checks, tolerance,
 )
-from app.agents.specialized.financial_auditor.context.tagged.options import FieldOptions, Option, part_name, printed_on
+from app.agents.specialized.financial_auditor.context.tagged.options import FieldOptions, Option
 from app.agents.specialized.financial_auditor.context.tagged.resolve import FieldResult, Status
 from app.agents.specialized.financial_auditor.context.tagged.roles import Source, local
-from app.services.statement_tree import FilingTree
+from app.services.statement_tree import FilingTree, TreeFact
 
 logger = logging.getLogger("finance_agent.auditor.decide")
 
@@ -56,6 +56,17 @@ class Decision:
     reason: str  # the LLM's own words, for provenance only
 
 
+def printed_on(tree: FilingTree, fact: TreeFact) -> Optional[str]:
+    """The title of the shown statement that prints the fact's amount, None when only a note does."""
+    same = {other.chunk_id for other in tree.facts_by_concept.get(fact.concept, [])
+            if other.period_end == fact.period_end and other.value == fact.value and other.dimensions == fact.dimensions}
+    for kind, title in STATEMENTS:
+        chunks = tree.statement_tables.get(kind) or []
+        if chunks and chunks[0].chunk_id in same:
+            return title
+    return None
+
+
 def calculation_lines(tree: FilingTree, option: Option) -> List[str]:
     """One line per part of a calculated option ("+ Short-term debt: 219,930,000 (Balance sheet)"); none for a printed
     amount, or when the parts do not add up to the option's amount."""
@@ -64,9 +75,11 @@ def calculation_lines(tree: FilingTree, option: Option) -> List[str]:
         return []
     lines = []
     for sign, fact in candidate.parts:
+        members = ", ".join(local(member) for member in fact.dimensions.values())
+        name = (fact.row_label or local(fact.concept)) + (f" [{members}]" if members else "")
         place = printed_on(tree, fact) or f"a note, tagged {local(fact.concept)}"
         term = sign * fact.value
-        lines.append(f"{'-' if term < 0 else '+'} {part_name(fact)}: {amount_text(abs(term))} ({place})")
+        lines.append(f"{'-' if term < 0 else '+'} {name}: {amount_text(abs(term))} ({place})")
     return lines
 
 

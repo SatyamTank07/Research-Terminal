@@ -85,21 +85,21 @@ class CalculatedOptionTests(unittest.TestCase):
     def test_every_part_with_its_sign_name_amount_and_place(self):
         tree, _, options = self.setup()
         prompt = decision_prompt(tree, {self.DEBT: options[self.DEBT]})
-        self.assertIn("] Short-term debt + Current maturities - Finance leases (tagged FinanceLeaseLiabilityCurrent): "
-                      "70,000,000\n"
+        self.assertIn("(FinanceLeaseLiabilityCurrent): 70,000,000\n"
                       "    + Short-term debt: 20,000,000 (Balance sheet)\n"
                       "    + Current maturities: 60,000,000 (Balance sheet)\n"
                       "    - Finance leases: 10,000,000 (a note, tagged FinanceLeaseLiabilityCurrent)\n- [", prompt)
         self.assertIn(self.CALCULATED, prompt)
 
-    def test_neither_question_shows_our_own_notes(self):
+    def test_a_reviewer_sees_how_an_amount_was_read_and_never_our_doubt(self):
         tree, results, _ = self.setup()
-        chosen = replace(results[self.DEBT].chosen, reason="the debt totals imply other finance leases")
+        chosen = replace(results[self.DEBT].chosen, reason="current debt less its finance leases", caution="our own doubt")
         results[self.DEBT] = replace(results[self.DEBT], chosen=chosen)
         options = {self.DEBT: build_options(tree, results)[self.DEBT]}
         for shown in (decision_prompt(tree, options), str(questions_for(options))):
-            self.assertIn("Short-term debt + Current maturities - Finance leases", shown)
-            self.assertNotIn("imply", shown)
+            self.assertIn("current debt less its finance leases", shown)
+            self.assertNotIn("doubt", shown)
+        self.assertEqual(chosen.provenance, "current debt less its finance leases; our own doubt")
 
     def test_a_printed_amount_has_no_parts_and_the_prompt_says_nothing_of_calculations(self):
         tree, _, options = self.setup()

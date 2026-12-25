@@ -448,7 +448,8 @@ class DebtTests(unittest.TestCase):
         self.assertEqual(values(tree, "short_term_debt"), [59.0])
         self.assertEqual(values(tree, "long_term_debt"), [896.0])
         (candidate,) = candidates(tree, "long_term_debt", PERIOD_END)
-        self.assertIn("debt totals", candidate.reason)
+        self.assertIn("debt totals", candidate.caution)
+        self.assertNotIn("debt totals", candidate.reason)
 
     def test_debt_alone_tagged_as_principal_still_loses_the_leases(self):
         # LongTermDebt is the principal of the maturity table (955), not the carrying amount: the totals imply 5 of
@@ -476,7 +477,7 @@ class DebtTests(unittest.TestCase):
                              other_liabilities=[("LongTermDebtAndCapitalLeaseObligations", 900.0)])
         (candidate,) = candidates(tree, "long_term_debt", PERIOD_END)
         self.assertEqual(candidate.value / M, 900.0)
-        self.assertIn("lease", candidate.reason)
+        self.assertIn("no lease amount tagged", candidate.caution)
 
     def test_a_note_fact_repeating_a_balance_sheet_line_is_not_added_twice(self):
         tree = balance_sheet(current_liabilities=[("DebtCurrent", 60.0)],
