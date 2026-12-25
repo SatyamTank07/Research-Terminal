@@ -196,6 +196,7 @@ def describe_audit(audit: Mapping[str, Any]) -> Dict[str, Any]:
         "share_count_source": balance.get("share_count_source"),
         "net_cash_position": balance.get("net_cash_position"),
         "unreadable_debt": [name.replace("_", "-") for name in balance.get("unreadable_debt") or []],
+        **({"liquid_cash": "unknown"} if balance and balance.get("total_liquid_cash") is None else {}),
         "net_debt_to_ebitda_reading": solvency.get("net_debt_to_ebitda_interpretation"),
         "findings": [
             {"code": f.get("code"), "severity": f.get("severity"), "fiscal_year": f.get("fiscal_year"),

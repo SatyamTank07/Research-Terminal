@@ -6,7 +6,7 @@ are what the llm_fallback transcription may return (`context/transcribe.j2`).
 
 from typing import Any, Dict, List, Optional, Tuple
 
-from pydantic import AliasChoices, BaseModel, Field, field_validator, model_validator
+from pydantic import AliasChoices, BaseModel, Field, field_validator
 
 SHARE_SCALE_LIMIT = 100_000.0
 
@@ -133,11 +133,12 @@ class AnnualFinancialInput(BaseModel):
 
 
 class BalanceSheetInput(BaseModel):
-    """Balance sheet snapshot for the latest fiscal year ($ millions; shares in millions)."""
+    """Balance sheet snapshot for the latest fiscal year ($ millions; shares in millions). A line that could not be read
+    is None: what needs it is unknown, the rest of the audit still runs."""
 
     fiscal_year: int = Field(..., validation_alias=AliasChoices("fiscal_year", "year", "fy"))
-    cash_and_equivalents: float = Field(
-        ..., ge=0.0, validation_alias=AliasChoices("cash_and_equivalents", "cash", "cash_and_cash_equivalents"),
+    cash_and_equivalents: Optional[float] = Field(
+        None, ge=0.0, validation_alias=AliasChoices("cash_and_equivalents", "cash", "cash_and_cash_equivalents"),
     )
     marketable_securities: Optional[float] = Field(
         0.0, ge=0.0,
@@ -155,8 +156,8 @@ class BalanceSheetInput(BaseModel):
     long_term_debt: Optional[float] = Field(
         0.0, ge=0.0, validation_alias=AliasChoices("long_term_debt", "term_debt", "non_current_debt"),
     )
-    stockholders_equity: float = Field(
-        ..., description="Total stockholders' equity attributable to the parent (can be negative)",
+    stockholders_equity: Optional[float] = Field(
+        None, description="Total stockholders' equity attributable to the parent (can be negative)",
         validation_alias=AliasChoices("stockholders_equity", "shareholders_equity", "equity"),
     )
     noncontrolling_interests: Optional[float] = Field(None, validation_alias=AliasChoices("noncontrolling_interests"))
@@ -186,25 +187,16 @@ class BalanceSheetInput(BaseModel):
     def validate_shares(cls, v: Optional[float], info) -> Optional[float]:
         return _validate_share_scale(v, info.field_name)
 
-    @model_validator(mode="after")
-    def require_a_share_count(self) -> "BalanceSheetInput":
-        if self.weighted_diluted_shares is None and self.period_end_shares_outstanding is None:
-            raise ValueError(
-                "Provide weighted_diluted_shares (income statement, diluted weighted-average) and/or "
-                "period_end_shares_outstanding (balance sheet common stock caption), in MILLIONS."
-            )
-        return self
-
 
 class PriorBalanceSheetInput(BaseModel):
-    """Prior fiscal-year balance sheet used for average invested capital / equity / assets."""
+    """Prior fiscal-year balance sheet used for average invested capital / equity / assets; None: not readable."""
 
     fiscal_year: int = Field(..., validation_alias=AliasChoices("fiscal_year", "year", "fy"))
-    cash_and_equivalents: float = Field(..., ge=0.0)
+    cash_and_equivalents: Optional[float] = Field(None, ge=0.0)
     marketable_securities: Optional[float] = Field(0.0, ge=0.0)
-    short_term_debt: Optional[float] = Field(0.0, ge=0.0)  # None: not readable, as on BalanceSheetInput
+    short_term_debt: Optional[float] = Field(0.0, ge=0.0)
     long_term_debt: Optional[float] = Field(0.0, ge=0.0)
-    stockholders_equity: float
+    stockholders_equity: Optional[float] = None
     total_assets: Optional[float] = Field(None, ge=0.0)
 
     @field_validator("marketable_securities", mode="before")

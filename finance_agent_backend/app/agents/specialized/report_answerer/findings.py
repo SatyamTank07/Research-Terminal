@@ -61,7 +61,7 @@ def _add_audit(facts: FactList, audit: FinancialAuditOutput) -> None:
                         f"{finding.code.replace('_', ' ').lower()}{year} ({finding.severity} severity)")
     if not audit.forensic_findings:
         facts.add_words("audit_findings", "Audit findings", "no red flags were raised")
-    unreadable = [name.replace("_", "-") for name in audit.balance_sheet.unreadable_debt or []]
+    unreadable = audit.balance_sheet.unread_net_debt_lines
     if audit.balance_sheet.net_debt is None:
         lines = f" ({', '.join(unreadable)} could not be read or confirmed)" if unreadable else ""
         facts.add_words("net_debt_status", "Net debt", f"unknown{lines}")

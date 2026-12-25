@@ -39,6 +39,15 @@ class TestForecastBaseline(unittest.TestCase):
         self.assertEqual(b.steady_state_ronic, STEADY_STATE_RONIC_DEFAULT)
         self.assertIn("Total debt is unknown", " ".join(b.warnings))
 
+    def test_unknown_equity_leaves_no_base_roic_and_says_so(self):
+        audit = make_aapl_audit()
+        audit = audit.model_copy(update={"balance_sheet": audit.balance_sheet.model_copy(
+            update={"stockholders_equity": None})})
+        b = build_forecast_baseline(audit)
+        self.assertEqual((b.base_invested_capital, b.base_roic), (None, None))
+        self.assertEqual(b.steady_state_ronic, STEADY_STATE_RONIC_DEFAULT)
+        self.assertIn("Stockholders' equity is unknown", " ".join(b.warnings))
+
     def test_converts_auditor_percentages_once(self):
         b = build_forecast_baseline(make_aapl_audit())
         self.assertEqual(b.base_year, 2025)

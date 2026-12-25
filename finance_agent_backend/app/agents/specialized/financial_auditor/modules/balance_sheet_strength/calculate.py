@@ -23,14 +23,17 @@ def measure_balance_sheet(
     prior_balance_sheet: Optional[PriorBalanceSheetInput] = None,
 ) -> BalanceSheetResult:
     """Liquid cash, gross and net debt, and the share count per-share value is divided by."""
-    # Liquidity bridge
-    sec = balance_sheet.marketable_securities or 0.0
+    # Liquidity bridge. Securities of 0 beside a cash line are none reported; without one they were not read either.
+    cash, sec = balance_sheet.cash_and_equivalents, balance_sheet.marketable_securities or 0.0
+    if cash is None:
+        sec = sec or None
     st_debt, lt_debt = balance_sheet.short_term_debt, balance_sheet.long_term_debt
-    total_liquid = round(balance_sheet.cash_and_equivalents + sec, 2)
+    total_liquid = round(cash + sec, 2) if cash is not None else None
     unreadable = [name for name, value in (("short_term_debt", st_debt), ("long_term_debt", lt_debt)) if value is None]
     total_debt = net_debt = net_cash_pos = None  # a part that could not be read leaves the totals unknown
     if not unreadable:
         total_debt = round(st_debt + lt_debt, 2)
+    if total_debt is not None and total_liquid is not None:
         net_debt = round(total_debt - total_liquid, 2)
         net_cash_pos = bool(net_debt < 0)
 
@@ -44,12 +47,14 @@ def measure_balance_sheet(
             valuation_shares, share_source = wd, "weighted_average_diluted"
     elif wd is not None:
         valuation_shares, share_source = wd, "weighted_average_diluted"
-    else:
+    elif pe is not None:
         valuation_shares, share_source = pe, "period_end_basic_only"
+    else:
+        valuation_shares, share_source = None, "unknown"
 
     return BalanceSheetResult(
         fiscal_year=balance_sheet.fiscal_year,
-        cash_and_equivalents=balance_sheet.cash_and_equivalents,
+        cash_and_equivalents=cash,
         marketable_securities=sec,
         total_liquid_cash=total_liquid,
         short_term_debt=st_debt,
@@ -77,8 +82,10 @@ def _prior_total_debt(prior: Optional[PriorBalanceSheetInput]) -> Optional[float
     return round(prior.short_term_debt + prior.long_term_debt, 2)
 
 
-def classify_book_equity(equity: float) -> str:
+def classify_book_equity(equity: Optional[float]) -> str:
     """Positive book equity, or why equity-based ratios (ROIC, ROE, D/E) are suppressed."""
+    if equity is None:
+        return "unknown_book_equity"
     if equity < 0:
         logger.warning(
             f"classify_book_equity: Stockholders' equity is negative (${equity:,.1f}M). "
@@ -129,7 +136,7 @@ def measure_solvency(
 def screen_balance_sheet_strength(balance_sheet: Optional[BalanceSheetInput]) -> List[ForensicFinding]:
     """NEGATIVE_BOOK_EQUITY: liabilities exceed assets, so equity-based ratios mean nothing."""
     findings: List[ForensicFinding] = []
-    if balance_sheet is not None and balance_sheet.stockholders_equity < 0:
+    if balance_sheet is not None and (balance_sheet.stockholders_equity or 0.0) < 0:
         add_finding(findings, "NEGATIVE_BOOK_EQUITY", "high", balance_sheet.fiscal_year, "stockholders_equity",
             balance_sheet.stockholders_equity, 0.0,
             f"NEGATIVE BOOK EQUITY WARNING: Stockholders' equity is negative "

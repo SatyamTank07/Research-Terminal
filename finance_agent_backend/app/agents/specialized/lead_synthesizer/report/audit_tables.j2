@@ -27,7 +27,7 @@
 | Total debt{{ fe("total_debt", bs.fiscal_year, bs) }} | {{ m(bs.total_debt) }} |
 | Net debt (negative = net cash){{ fe("net_debt", bs.fiscal_year, bs) }} | {{ m(bs.net_debt) }} |
 | Stockholders' equity{{ fe("stockholders_equity", bs.fiscal_year, bs) }} | {{ m(bs.stockholders_equity) }} |
-| Valuation share count{{ fe("valuation_shares_outstanding", bs.fiscal_year, bs) }} | {{ n(bs.valuation_shares_outstanding) }}M ({{ bs.share_count_source }}) |
+| Valuation share count{{ fe("valuation_shares_outstanding", bs.fiscal_year, bs) }} | {% if bs.valuation_shares_outstanding is not none %}{{ n(bs.valuation_shares_outstanding) }}M ({{ bs.share_count_source }}){% else %}N/A{% endif %} |
 | Current ratio{{ fe("current_ratio", bs.fiscal_year, sv) }} | {{ n(sv.current_ratio, "{:.2f}x") }} |
 | EBITDA{{ fe("ebitda", bs.fiscal_year, sv) }} | {{ m(sv.ebitda) }} |
 | Net debt / EBITDA{{ fe("net_debt_to_ebitda", bs.fiscal_year, sv) }} | {{ n(sv.net_debt_to_ebitda, "{:.2f}x") }} |

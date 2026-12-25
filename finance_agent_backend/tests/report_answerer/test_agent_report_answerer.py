@@ -92,6 +92,12 @@ class TestAnswered(AnswerCase):
         reply = self.ask({"answer": "Net debt is {net_debt_status}."}, record=_record(outputs={"financial_audit": audit}))
         self.assertTrue(reply.content.startswith("Net debt is unknown (short-term-debt could not be read or confirmed)."))
 
+    def test_unknown_cash_is_named_as_the_reason_net_debt_is_unknown(self):
+        audit = audit_with_provenance()
+        audit.balance_sheet.net_debt, audit.balance_sheet.cash_and_equivalents = None, None
+        reply = self.ask({"answer": "Net debt is {net_debt_status}."}, record=_record(outputs={"financial_audit": audit}))
+        self.assertTrue(reply.content.startswith("Net debt is unknown (cash-and-equivalents could not be read or confirmed)."))
+
     def test_a_partly_answered_question_names_what_is_missing(self):
         reply = self.ask({"answer": "Revenue was {revenue_FY2025}.", "missing": "the CEO's pay"})
         self.assertIn("Not in the report: the CEO's pay.", reply.content)

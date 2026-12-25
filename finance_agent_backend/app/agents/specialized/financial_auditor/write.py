@@ -14,6 +14,7 @@ from app.agents.shared.facts import FactList, SlotResult, format_value, render_f
 from app.agents.shared.llm_call import parse_json_content
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.financial_auditor.facts import describe_audit
+from app.agents.specialized.financial_auditor.modules.balance_sheet_strength import BalanceSheetResult
 
 logger = logging.getLogger("finance_agent.agents.financial_auditor")
 
@@ -114,10 +115,15 @@ def code_summary(audit: Dict[str, Any]) -> str:
         + f"; revenue growth was {_pct(latest.get('revenue_growth_pct'))}."
     )
     current_ratio = solvency.get("current_ratio")
-    if bs["net_debt"] is None:
-        unreadable = ", ".join(name.replace("_", "-") for name in bs.get("unreadable_debt") or [])
+    unread = ", ".join(BalanceSheetResult.model_validate(bs).unread_net_debt_lines)
+    if bs["total_liquid_cash"] is None and bs["total_debt"] is not None:
+        debt = (f"Total debt was {_money(bs['total_debt'])}; liquid cash and net debt are unknown because {unread} could "
+                "not be read or confirmed.")
+    elif bs["total_liquid_cash"] is None:
+        debt = f"Liquid cash, total debt and net debt are unknown because {unread} could not be read or confirmed."
+    elif bs["net_debt"] is None:
         debt = (f"Liquid cash (cash plus marketable securities) was {_money(bs['total_liquid_cash'])}; total and net "
-                f"debt are unknown because {unreadable or 'a debt line'} could not be read or confirmed.")
+                f"debt are unknown because {unread or 'a debt line'} could not be read or confirmed.")
     else:
         position = "net cash" if bs["net_cash_position"] else "net debt"
         debt = (f"Liquid cash (cash plus marketable securities) was {_money(bs['total_liquid_cash'])} against total "

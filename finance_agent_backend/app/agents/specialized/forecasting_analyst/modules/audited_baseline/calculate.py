@@ -81,8 +81,12 @@ def build_forecast_baseline(audit: FinancialAuditOutput) -> ForecastBaseline:
         warnings.append("Operating income is not printed in the 10-K; the margin base uses operating income "
                         f"{'; '.join(derived)}.")
     total_debt = audit.balance_sheet.total_debt
-    invested = total_debt + audit.balance_sheet.stockholders_equity if total_debt is not None else None
-    if invested is None:
+    equity = audit.balance_sheet.stockholders_equity
+    invested = total_debt + equity if total_debt is not None and equity is not None else None
+    if equity is None:
+        warnings.append("Stockholders' equity is unknown (it could not be read or confirmed); no base ROIC, so the "
+                        "steady-state RONIC uses its default.")
+    elif invested is None:
         warnings.append("Total debt is unknown (a debt line could not be read or confirmed); no base ROIC, so the steady-state "
                         "RONIC uses its default.")
     base_margin = _capped(margin, MARGIN_FLOOR, 1.0, "Base operating margin", warnings)

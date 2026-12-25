@@ -241,7 +241,8 @@ def write_fallback_prose(
         out["earnings_quality_commentary"] = financial_audit.auditor_summary
         net_debt = financial_audit.balance_sheet.net_debt
         if net_debt is None:
-            debt_clause = "net debt is unknown (a debt line could not be read or confirmed). "
+            unread = "the cash line" if financial_audit.balance_sheet.cash_and_equivalents is None else "a debt line"
+            debt_clause = f"net debt is unknown ({unread} could not be read or confirmed). "
         elif net_debt > 0:
             debt_clause = f"net debt is {format_value(net_debt, 'usd_m')}. "
         else:

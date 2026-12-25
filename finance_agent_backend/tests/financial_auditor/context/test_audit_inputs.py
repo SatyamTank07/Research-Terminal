@@ -32,11 +32,11 @@ class TestInputGuards(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, "MILLIONS"):
             BalanceSheetInput.model_validate({**_balance(2025), "weighted_diluted_shares": 15_004_697.0})
 
-    def test_the_latest_balance_sheet_needs_a_share_count(self):
-        bs = _balance(2025)
-        del bs["weighted_diluted_shares"]
-        with self.assertRaisesRegex(ValidationError, "period_end_shares_outstanding"):
-            BalanceSheetInput.model_validate(bs)
+    def test_a_balance_sheet_line_that_was_not_read_is_none(self):
+        bs = BalanceSheetInput.model_validate({"fiscal_year": 2025})
+        self.assertEqual((bs.cash_and_equivalents, bs.stockholders_equity, bs.weighted_diluted_shares), (None, None, None))
+        prior = PriorBalanceSheetInput.model_validate({"fiscal_year": 2024})
+        self.assertEqual((prior.cash_and_equivalents, prior.stockholders_equity), (None, None))
 
     def test_missing_securities_count_as_zero_and_a_null_debt_line_is_unknown(self):
         bs = BalanceSheetInput.model_validate({**_balance(2025), "short_term_debt": None})

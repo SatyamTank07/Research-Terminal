@@ -50,7 +50,7 @@ class TestGapFillTranscribedInputs(unittest.TestCase):
 
     def test_invalid_llm_inputs_skip_the_gap_fill(self):
         args = _llm_args()
-        del args["balance_sheet"]["stockholders_equity"]
+        args["balance_sheet"]["stockholders_equity"] = "not a number"
         filled = gap_fill_transcribed_inputs(args, _tsla_extraction())
         self.assertFalse(filled["changed"])
         self.assertIsNone(filled["inputs"])

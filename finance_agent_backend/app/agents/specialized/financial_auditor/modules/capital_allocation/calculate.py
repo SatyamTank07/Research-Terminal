@@ -34,21 +34,24 @@ def measure_capital_returns(
     total_debt, total_liquid = balance.total_debt, balance.total_liquid_cash
     nopat = round(latest.operating_income * (1.0 - tax_rate), 2) if latest.operating_income is not None else None
     equity = balance.stockholders_equity
-    # Unknown debt leaves invested capital (and ROIC) unknown; ROE needs no debt.
-    invested_capital = round(total_debt + equity - total_liquid, 2) if total_debt is not None else None
-    gross_capital = total_debt + equity if total_debt is not None else None
+    # Unknown debt or equity leaves invested capital (and ROIC) unknown, unknown cash only the net one; ROE needs no debt.
+    gross_capital = total_debt + equity if total_debt is not None and equity is not None else None
+    invested_capital = (round(gross_capital - total_liquid, 2)
+                        if gross_capital is not None and total_liquid is not None else None)
     avg_equity = equity
     capital_basis: Literal["average", "ending"] = "ending"
     prior_debt = (prior_balance_sheet.short_term_debt + prior_balance_sheet.long_term_debt
                   if prior_balance_sheet is not None and prior_balance_sheet.short_term_debt is not None
                   and prior_balance_sheet.long_term_debt is not None else None)
-    if invested_capital is not None and prior_debt is not None:
-        prior_liquid = prior_balance_sheet.cash_and_equivalents + (prior_balance_sheet.marketable_securities or 0.0)
-        prior_ic = prior_debt + prior_balance_sheet.stockholders_equity - prior_liquid
-        if prior_ic > 0 and invested_capital > 0 and prior_balance_sheet.stockholders_equity > 0 and equity > 0:
+    prior_cash = prior_balance_sheet.cash_and_equivalents if prior_balance_sheet is not None else None
+    prior_equity = prior_balance_sheet.stockholders_equity if prior_balance_sheet is not None else None
+    if invested_capital is not None and None not in (prior_debt, prior_cash, prior_equity):
+        prior_liquid = prior_cash + (prior_balance_sheet.marketable_securities or 0.0)
+        prior_ic = prior_debt + prior_equity - prior_liquid
+        if prior_ic > 0 and invested_capital > 0 and prior_equity > 0 and equity > 0:
             invested_capital = round((invested_capital + prior_ic) / 2.0, 2)
-            gross_capital = (gross_capital + prior_debt + prior_balance_sheet.stockholders_equity) / 2.0
-            avg_equity = (equity + prior_balance_sheet.stockholders_equity) / 2.0
+            gross_capital = (gross_capital + prior_debt + prior_equity) / 2.0
+            avg_equity = (equity + prior_equity) / 2.0
             capital_basis = "average"
 
     roic_pct = roic_gross_pct = roe_pct = None
