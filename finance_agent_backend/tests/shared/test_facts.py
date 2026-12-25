@@ -242,6 +242,10 @@ class TestCounts(unittest.TestCase):
         self.assertEqual(self._counts("Management expects 10% to 12% growth.", (GUIDANCE,)).known_figures, 1)
         self.assertEqual(self._counts("Management expects 10% to 12% growth.").invented_figures, 1)
 
+    def test_a_figure_copied_from_the_prompt_is_not_invented_and_is_still_removed(self):
+        result = screen_and_fill("Fair value falls to $142.10.", _facts(), prompt="| WACC 9% | $142.10 |")
+        self.assertEqual((result.text, result.counts.known_figures, result.counts.invented_figures), ("", 1, 0))
+
     def test_an_unknown_slot_and_a_doubled_unit_have_their_own_cause(self):
         counts = self._counts("Growth was {growth_FY2031}. It moved {operating_margin_pct_change_FY2025} bps.")
         self.assertEqual((counts.unknown_slots, counts.other, counts.invented), (1, 1, 1))

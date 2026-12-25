@@ -63,7 +63,7 @@ def write_auditor_summary(
     text = raw.get("auditor_summary")
     if not isinstance(text, str) or not text.strip():
         return None
-    result = screen_fields({"auditor_summary": text}, facts, repair=repair or complete)["auditor_summary"]
+    result = screen_fields({"auditor_summary": text}, facts, repair=repair or complete, prompt=prompt)["auditor_summary"]
     if result.dropped:
         logger.warning(f"Auditor summary: removed {result.dropped} sentence(s) with a typed figure or unknown slot "
                        "after the repair call.")

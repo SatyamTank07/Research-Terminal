@@ -15,7 +15,7 @@ class ProseCounts(BaseModel):
     """Sentences one writer's model wrote, and those its screens removed, by cause."""
 
     sentences: int = Field(0, description="Sentences the model wrote")
-    known_figures: int = Field(0, description="Removed: typed a figure that is a fact of the run or stands in the filing text shown")
+    known_figures: int = Field(0, description="Removed: typed a figure that is a fact of the run or stands in what the model was shown")
     invented_figures: int = Field(0, description="Removed: typed a figure found in neither")
     unknown_slots: int = Field(0, description="Removed: named a slot that does not exist")
     other: int = Field(0, description="Removed for another reason, such as a unit written after a slot")

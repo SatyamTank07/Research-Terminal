@@ -100,7 +100,7 @@ def write_driver_rationales(prompt: WritePrompt, complete: Callable[[str], str])
     counts: List[ProseCounts] = []
     for key in WRITE_FIELDS:
         result = screen_and_fill(raw.get(key) if isinstance(raw.get(key), str) else None,
-                                 prompt.facts, prompt.quote_sources)
+                                 prompt.facts, prompt.quote_sources, prompt=prompt.text)
         if result.dropped:
             logger.warning(f"Forecast {key}: removed {result.dropped} sentence(s) with a typed figure or unknown slot.")
         if result.counts.sentences:

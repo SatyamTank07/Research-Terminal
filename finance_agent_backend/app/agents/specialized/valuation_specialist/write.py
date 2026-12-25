@@ -49,9 +49,8 @@ def write_valuation_summary(build: ValuationBuild, complete: Callable[[str], str
     facts = valuation_facts(build)
     counts: Optional[ProseCounts] = None
     try:
-        reply = complete(render_prompt("valuation_specialist", "write.j2", v=build,
-                                       facts_block=render_fact_block(facts)))
-        result = screen_and_fill(trim_to_complete_sentence(reply or ""), facts)
+        prompt = render_prompt("valuation_specialist", "write.j2", v=build, facts_block=render_fact_block(facts))
+        result = screen_and_fill(trim_to_complete_sentence(complete(prompt) or ""), facts, prompt=prompt)
         counts = result.counts if result.counts.sentences else None
         if result.dropped:
             logger.warning(f"Valuation commentary for {build.ticker}: removed {result.dropped} sentence(s) with a "
