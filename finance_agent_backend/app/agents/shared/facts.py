@@ -12,11 +12,13 @@ import logging
 import math
 import re
 import unicodedata
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, field, replace
 from typing import Callable, Dict, Hashable, Iterable, List, Literal, Mapping, Optional, Sequence, Tuple, Union
 
-from app.agents.shared.figures import contains_figure, states_figure, without_figures_of
+from app.agents.shared.figures import contains_figure, figures_are_known, states_figure, without_figures_of
 from app.agents.shared.llm_call import parse_json_content
+from app.agents.shared.prose_counts import ProseCounts, RemovalCause
 from app.agents.shared.quotes import MIN_QUOTE_WORDS, match_quote
 
 logger = logging.getLogger("finance_agent.agents.shared.facts")
@@ -205,6 +207,7 @@ class SlotResult:
     template: str  # the kept sentences in slot form (for a later writer's context)
     dropped: int  # sentences removed for an unknown slot or a figure outside a slot
     dropped_sentences: Tuple[str, ...] = ()  # the removed sentences, word for word (what a repair call rewrites)
+    counts: ProseCounts = field(default_factory=ProseCounts)  # as first screened; only `lost` knows of a repair
 
 
 # A sentence that opens with one of these leans on the sentence before it; when that one is removed, the connector
@@ -219,7 +222,7 @@ _BOLD_LABEL = re.compile(r"^(\*\*[^*]+\*\*\s*)")
 
 
 def screen_and_fill(
-    text: Optional[str], facts: FactList, quote_sources: Sequence[str] = (), grounded: bool = False,
+    text: Optional[str], facts: FactList, quote_sources: Sequence[str] = (), grounded: bool = False, prompt: str = "",
 ) -> SlotResult:
     """Keeps a sentence only if every slot names a known fact and every figure outside a slot sits inside a quoted
     phrase matching one of `quote_sources`; then fills the slots. Bullets and line structure are kept. A bold label
@@ -227,18 +230,22 @@ def screen_and_fill(
     after a removed one is dropped. With `grounded`, every sentence must also rest on a slot or on a matching
     quoted phrase, a quoted phrase of a few words must match a source even when it holds no figure, no figure may stand
     under another line's name or year (`mislabelled`), and a change needs a quote to have a cause: nothing the model merely knows, no invented quote and no
-    real figure with a wrong label gets through. A number may be typed only when a quote cited in the sentence holds it."""
+    real figure with a wrong label gets through. A number may be typed only when a quote cited in the sentence holds it.
+    `prompt`, what the model read, never changes what is kept: it only tells a copied figure from an invented one in the
+    counts."""
     if not text or not text.strip():
         return SlotResult("", "", 0)
     filled_lines: List[str] = []
     template_lines: List[str] = []
     removed: List[str] = []
+    written = 0
     for line in text.strip().split("\n"):
         prefix = _LINE_PREFIX.match(line).group(1)
         body = line[len(prefix):]
         kept: List[str] = []
         label, after_removed = "", False
         for sentence in split_sentences(body):
+            written += bool(sentence.strip())
             if not _sentence_passes(sentence, facts, quote_sources, grounded):
                 removed.append(sentence)
                 lead = _BOLD_LABEL.match(sentence)
@@ -259,9 +266,26 @@ def screen_and_fill(
         elif not body.strip():
             template_lines.append(line)
             filled_lines.append(line)
+    causes = Counter(_why_removed(sentence, facts, quote_sources, prompt) for sentence in removed)
     return SlotResult(
-        "\n".join(filled_lines).strip(), "\n".join(template_lines).strip(), len(removed), tuple(removed)
+        "\n".join(filled_lines).strip(), "\n".join(template_lines).strip(), len(removed), tuple(removed),
+        ProseCounts(sentences=written, lost=len(removed), **causes),
     )
+
+
+def _why_removed(sentence: str, facts: FactList, quote_sources: Sequence[str], prompt: str) -> RemovalCause:
+    """Why the screen removed a sentence. A typed figure is known when it is a fact's value or stands in what the model
+    was shown (filing text, or a table of the prompt without slots): it broke the format but made nothing up."""
+    if any(fact_id not in facts for _, fact_id, _ in SLOT.findall(sentence)):
+        return "unknown_slots"
+    typed = SLOT.sub(" ", sentence)
+    for match in _QUOTED.finditer(typed):
+        if quote_matches(match.group(1) or match.group(2), quote_sources):
+            typed = typed.replace(match.group(0), " ")
+    if not contains_figure(typed):
+        return "other"
+    shown = [format_fact(fact) for fact in facts] + list(quote_sources) + [prompt]
+    return "known_figures" if figures_are_known(typed, shown) else "invented_figures"
 
 
 def split_sentences(text: str) -> List[str]:
@@ -333,12 +357,13 @@ def screen_fields(
     repair: Optional[Callable[[str], str]] = None,
     clean: Optional[Callable[[str, str], str]] = None,
     grounded: bool = False,
+    prompt: str = "",
 ) -> Dict[str, SlotResult]:
     """Screens and fills several fields. When sentences are removed and `repair` is given, ONE repair call gets them
     back to rewrite with slots; each rewrite replaces its sentence and the field is screened again, so a rewrite
-    passes the same check (and `clean(key, text)`, e.g. date screens) as the first reply. `grounded` as in
-    `screen_and_fill`. Never raises."""
-    results = {key: screen_and_fill(text, facts, quote_sources, grounded) for key, text in texts.items()}
+    passes the same check (and `clean(key, text)`, e.g. date screens) as the first reply. `grounded` and
+    `prompt` as in `screen_and_fill`. Never raises."""
+    results = {key: screen_and_fill(text, facts, quote_sources, grounded, prompt) for key, text in texts.items()}
     removed = [(key, sentence) for key, result in results.items() for sentence in result.dropped_sentences]
     if not removed or repair is None:
         return results
@@ -352,17 +377,21 @@ def screen_fields(
         logger.warning(f"Slot repair call failed ({e!r}); first screen kept.")
         return results
     repaired: Dict[str, str] = {key: texts[key] or "" for key, _ in removed}
+    rescued: Counter = Counter()
     for (key, sentence), rewrite in zip(removed, rewrites):
         new = rewrite.strip() if isinstance(rewrite, str) else ""
         if _swaps_figure(sentence, new, facts):
             logger.warning("Slot repair: a rewrite put another figure in place of the typed one; the sentence is dropped.")
             continue
         repaired[key] = repaired[key].replace(sentence, new, 1)
+        alone = screen_and_fill(clean(key, new) if clean is not None else new, facts, quote_sources, grounded)
+        rescued[key] += bool(alone.text) and not alone.dropped
     for key, text in repaired.items():
         text = clean(key, text) if clean is not None else text
         second = screen_and_fill(text, facts, quote_sources, grounded)
         if second.text:
-            results[key] = second
+            first = results[key].counts
+            results[key] = replace(second, counts=first.model_copy(update={"lost": first.lost - rescued[key]}))
     return results
 
 

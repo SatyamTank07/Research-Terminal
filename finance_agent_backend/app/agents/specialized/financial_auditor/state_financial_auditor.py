@@ -4,6 +4,7 @@ from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from app.agents.shared.prose_counts import ProseCounts
 from app.agents.specialized.financial_auditor.findings import ForensicFinding
 from app.agents.specialized.financial_auditor.modules.balance_sheet_strength import BalanceSheetResult, SolvencyRatiosResult
 from app.agents.specialized.financial_auditor.modules.capital_allocation import YearCapitalIntensity, YearShareCount
@@ -108,5 +109,8 @@ class FinancialAuditOutput(BaseModel):
     )
     auditor_summary_slots: str = Field(
         "", description="The written summary in fact-slot form, for a later writer; empty when code wrote it"
+    )
+    prose_counts: Optional[ProseCounts] = Field(
+        None, description="What the screen removed from the model's summary; None when the model wrote nothing"
     )
     citations: List[Dict[str, Any]] = Field(default_factory=list)

@@ -8,6 +8,7 @@ from app.agents.shared.citations import CitationRegistry, SourceRef, strip_marke
 from app.agents.shared.facts import SLOT, FactList, fill_slots
 from app.agents.shared.figures import annotate_sentences, build_figure_index
 from app.agents.shared.prompts import render_prompt
+from app.agents.shared.prose_counts import ProseCounts
 from app.agents.specialized.lead_synthesizer.report_citations import (
     CITATIONS_FAILED_NOTE,
     EVIDENCE_NOTE,
@@ -108,6 +109,8 @@ def assemble_report(
     markdown: str,
     sources: List[SourceRef],
     prose_slots: Optional[Dict[str, str]] = None,
+    prose_counts: Optional[ProseCounts] = None,
+    dead_citations: Optional[int] = None,
 ) -> Final10KResearchReport:
     """The published output: the valuation headline (when the route valued), the thesis prose and the report."""
     val = dcf_valuation
@@ -126,8 +129,10 @@ def assemble_report(
         ),
         executive_summary=prose["executive_summary"],
         prose_slots=dict(prose_slots or {}),
+        prose_counts=prose_counts,
         synthesis_provenance=provenance,
         year_substituted=year_substituted,
         full_markdown_report=markdown,
         sources=sources,
+        dead_citations=dead_citations,
     )

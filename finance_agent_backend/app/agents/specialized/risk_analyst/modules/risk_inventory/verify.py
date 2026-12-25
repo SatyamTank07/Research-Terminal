@@ -85,6 +85,7 @@ class InventoryResult:
     absorbed: Dict[int, RiskItem]
     dropped_unverified: int
     quotes_rejected: int
+    quotes_verified: int = 0
 
 
 # ------------------------------------------------------------------
@@ -222,17 +223,22 @@ def coerce_category(category: Any, fallback_text: str) -> str:
 def verify_inventory(risks: Sequence[RiskItem], pool: Pool) -> InventoryResult:
     """Verifies each risk in place; a risk with no verified quote is dropped. Survivors then fold their duplicates."""
     verified: List[RiskItem] = []
-    dropped = rejected = 0
+    dropped = rejected = matched = 0
     for risk in risks:
         kept, misses = _verified_quotes(risk, pool)
         rejected += misses
+        matched += len(kept)
         if not kept:
             dropped += 1
             continue
-        _apply_screens(risk, kept, pool)
+        mitigation_quoted = risk.mitigation_evidence is not None
+        mitigation_found = _apply_screens(risk, kept, pool)
+        matched += mitigation_found
+        rejected += mitigation_quoted and not mitigation_found
         verified.append(risk)
     survivors, absorbed = merge_duplicates(verified)
-    return InventoryResult(survivors=survivors, absorbed=absorbed, dropped_unverified=dropped, quotes_rejected=rejected)
+    return InventoryResult(survivors=survivors, absorbed=absorbed, dropped_unverified=dropped, quotes_rejected=rejected,
+                           quotes_verified=matched)
 
 
 def verify_evidence(ev: Optional[RiskEvidence], pool: Pool) -> Optional[RiskEvidence]:
@@ -270,8 +276,9 @@ def _verified_quotes(risk: RiskItem, pool: Pool) -> Tuple[List[RiskEvidence], in
     return kept, rejected
 
 
-def _apply_screens(risk: RiskItem, kept: List[RiskEvidence], pool: Pool) -> None:
-    """Keeps only supported exposure and mitigation, caps the impact the quotes do not carry, re-derives severity."""
+def _apply_screens(risk: RiskItem, kept: List[RiskEvidence], pool: Pool) -> bool:
+    """Keeps only supported exposure and mitigation, caps the impact the quotes do not carry, re-derives severity. Returns
+    whether the mitigation quote is in the filing."""
     risk.evidence = kept
     chunk_texts = [pool[e.chunk_id]["content"] for e in kept]
 
@@ -313,6 +320,7 @@ def _apply_screens(risk: RiskItem, kept: List[RiskEvidence], pool: Pool) -> None
         risk.adjustments.append(_NOTE_BOILERPLATE)
 
     risk.severity = derive_severity(risk.likelihood, risk.impact)
+    return mitigation is not None
 
 
 def merge_duplicates(risks: List[RiskItem]) -> Tuple[List[RiskItem], Dict[int, RiskItem]]:

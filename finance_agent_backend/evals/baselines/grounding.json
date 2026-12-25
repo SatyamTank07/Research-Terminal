@@ -1,0 +1,182 @@
+{
+  "known": {
+    "companies": [
+      "AMZN",
+      "NVDA",
+      "KO",
+      "LOW",
+      "Q"
+    ],
+    "invented": {
+      "count": 4,
+      "of": 372
+    },
+    "evidence": {
+      "strategist": {
+        "claims": 47,
+        "claims_dropped": 28,
+        "quotes_verified": 19,
+        "quotes_not_in_filing": 0,
+        "quotes_off_topic": 27
+      },
+      "risk": {
+        "claims": 38,
+        "claims_dropped": 1,
+        "quotes_verified": 45,
+        "quotes_not_in_filing": 4,
+        "quotes_off_topic": 0
+      }
+    },
+    "prose": {
+      "auditor": {
+        "sentences": 82,
+        "known_figures": 5,
+        "invented_figures": 0,
+        "unknown_slots": 0,
+        "other": 4,
+        "baseless_claims": 0,
+        "lost": 5
+      },
+      "forecast": {
+        "sentences": 12,
+        "known_figures": 0,
+        "invented_figures": 0,
+        "unknown_slots": 0,
+        "other": 0,
+        "baseless_claims": 0,
+        "lost": 0
+      },
+      "valuation": {
+        "sentences": 52,
+        "known_figures": 0,
+        "invented_figures": 0,
+        "unknown_slots": 0,
+        "other": 0,
+        "baseless_claims": 0,
+        "lost": 0
+      },
+      "synthesizer": {
+        "sentences": 131,
+        "known_figures": 45,
+        "invented_figures": 0,
+        "unknown_slots": 0,
+        "other": 0,
+        "baseless_claims": 0,
+        "lost": 4
+      }
+    },
+    "citations": {
+      "shown": 123,
+      "dead": 0
+    },
+    "figures_printed": {
+      "count": 15,
+      "of": 15
+    },
+    "figure_texts": {
+      "checked": 15,
+      "of": 25
+    },
+    "unchecked_sentences": {
+      "count": 66,
+      "of": 127
+    },
+    "quotes": {
+      "supports": 41,
+      "fails": 10,
+      "unclear": 10
+    }
+  },
+  "unseen": {
+    "companies": [
+      "TPL",
+      "RDDT",
+      "BMY",
+      "DDOG",
+      "CASY"
+    ],
+    "invented": {
+      "count": 7,
+      "of": 367
+    },
+    "evidence": {
+      "strategist": {
+        "claims": 38,
+        "claims_dropped": 23,
+        "quotes_verified": 18,
+        "quotes_not_in_filing": 3,
+        "quotes_off_topic": 18
+      },
+      "risk": {
+        "claims": 34,
+        "claims_dropped": 2,
+        "quotes_verified": 44,
+        "quotes_not_in_filing": 3,
+        "quotes_off_topic": 0
+      }
+    },
+    "prose": {
+      "auditor": {
+        "sentences": 81,
+        "known_figures": 12,
+        "invented_figures": 0,
+        "unknown_slots": 1,
+        "other": 3,
+        "baseless_claims": 0,
+        "lost": 4
+      },
+      "valuation": {
+        "sentences": 37,
+        "known_figures": 0,
+        "invented_figures": 0,
+        "unknown_slots": 0,
+        "other": 0,
+        "baseless_claims": 0,
+        "lost": 0
+      },
+      "synthesizer": {
+        "sentences": 155,
+        "known_figures": 50,
+        "invented_figures": 0,
+        "unknown_slots": 0,
+        "other": 0,
+        "baseless_claims": 0,
+        "lost": 9
+      },
+      "forecast": {
+        "sentences": 8,
+        "known_figures": 0,
+        "invented_figures": 0,
+        "unknown_slots": 0,
+        "other": 0,
+        "baseless_claims": 0,
+        "lost": 0
+      }
+    },
+    "citations": {
+      "shown": 116,
+      "dead": 0
+    },
+    "figures_printed": {
+      "count": 14,
+      "of": 14
+    },
+    "figure_texts": {
+      "checked": 10,
+      "of": 16
+    },
+    "unchecked_sentences": {
+      "count": 84,
+      "of": 145
+    },
+    "quotes": {
+      "supports": 29,
+      "fails": 6,
+      "unclear": 22
+    }
+  },
+  "replaced": [
+    "PHM",
+    "OXY"
+  ]
+}

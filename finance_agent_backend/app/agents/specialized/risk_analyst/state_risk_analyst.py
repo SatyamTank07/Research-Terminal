@@ -32,6 +32,7 @@ class RiskDataQuality(BaseModel):
     risks_dropped_unverified: int = 0
     risks_merged: int = 0
     quotes_rejected: int = 0
+    quotes_verified: int = Field(0, description="Quotes found in the filing, before duplicates merge and the list is capped")
     quantified_disclosures: int = Field(0, description="Item 1A sentences stating a figure (code-extracted checklist)")
     quantified_uncovered: List[str] = Field(
         default_factory=list, description="Checklist sentences not cited by any verified risk"

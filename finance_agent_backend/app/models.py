@@ -140,6 +140,7 @@ class ResearchRun(Base):
     outputs = Column(JSON, nullable=False)
     prose_slots = Column(JSON, nullable=False, default=dict)  # the report's model-written prose, in fact-slot form
     notes = Column(JSON, nullable=False, default=list)  # what the run skipped, failed or applied
+    grounding = Column(JSON, nullable=True)  # what the checks removed (pipeline/grounding.py); null on older runs
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     __table_args__ = (Index("idx_runs_user_ticker_created", "user_id", "ticker", "created_at"),)

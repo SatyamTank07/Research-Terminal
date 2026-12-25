@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from typing import Annotated, Any, Dict, List, Optional, Tuple, TypedDict
 
 from app.agents.pipeline.contract import Conversation, RunContext, RunNote
+from app.agents.pipeline.grounding import RunGrounding
 
 
 def merge_outputs(current: Optional[Dict[str, Any]], update: Optional[Dict[str, Any]]) -> Dict[str, Any]:
@@ -28,3 +29,4 @@ class FinishedRun:
     outputs: Dict[str, Any]
     prose_slots: Dict[str, str] = field(default_factory=dict)
     notes: Tuple[str, ...] = ()
+    grounding: RunGrounding = field(default_factory=RunGrounding)  # what the checks removed on the way

@@ -220,6 +220,51 @@ class TestRepair(unittest.TestCase):
         self.assertIn("2. Two 5%.", prompt)
 
 
+class TestCounts(unittest.TestCase):
+    """What the first screen removed, by cause; a repair changes only `lost`."""
+
+    TEXTS = {"a": "Revenue reached $68.6B. Revenue reached $71.2B. Margins held.", "b": "Growth was {growth_FY2031}."}
+
+    def _counts(self, text, sources=()):
+        return screen_and_fill(text, _facts(), sources).counts
+
+    def test_a_right_figure_typed_by_hand_is_not_an_invented_one(self):
+        counts = self._counts("Revenue reached $68.6 billion. Margins were 31.2%. Revenue reached $71.2B. Margins held.")
+        self.assertEqual((counts.sentences, counts.known_figures, counts.invented_figures), (4, 2, 1))
+        self.assertEqual((counts.removed, counts.invented, counts.lost), (3, 1, 3))
+
+    def test_a_percent_never_stands_for_an_amount_and_one_wrong_figure_is_enough(self):
+        self.assertEqual(self._counts("Margins were 68.6%.").invented_figures, 1)
+        self.assertEqual(self._counts("Revenue rose from $60.0B to $71.2B.").invented_figures, 1)
+        self.assertEqual(self._counts("Margins were about eight percent.").invented_figures, 1)
+
+    def test_a_figure_from_the_filing_text_shown_is_known_without_quotation_marks(self):
+        self.assertEqual(self._counts("Management expects 10% to 12% growth.", (GUIDANCE,)).known_figures, 1)
+        self.assertEqual(self._counts("Management expects 10% to 12% growth.").invented_figures, 1)
+
+    def test_a_figure_copied_from_the_prompt_is_not_invented_and_is_still_removed(self):
+        result = screen_and_fill("Fair value falls to $142.10.", _facts(), prompt="| WACC 9% | $142.10 |")
+        self.assertEqual((result.text, result.counts.known_figures, result.counts.invented_figures), ("", 1, 0))
+
+    def test_an_unknown_slot_and_a_doubled_unit_have_their_own_cause(self):
+        counts = self._counts("Growth was {growth_FY2031}. It moved {operating_margin_pct_change_FY2025} bps.")
+        self.assertEqual((counts.unknown_slots, counts.other, counts.invented), (1, 1, 1))
+
+    def test_a_repair_lowers_only_the_lost_sentences(self):
+        rewrites = ["Revenue reached {revenue_FY2025}.", "", "Growth was strong."]
+        results = screen_fields(self.TEXTS, _facts(), repair=lambda p: json.dumps({"rewrites": rewrites}))
+        a, b = results["a"].counts, results["b"].counts
+        self.assertEqual((a.sentences, a.known_figures, a.invented_figures, a.lost), (3, 1, 1, 1))  # one blanked
+        self.assertEqual((b.sentences, b.unknown_slots, b.lost), (1, 1, 0))
+
+    def test_a_failed_repair_or_a_swapped_figure_leaves_every_removed_sentence_lost(self):
+        def fail(prompt):
+            raise RuntimeError("timeout")
+        self.assertEqual(screen_fields(self.TEXTS, _facts(), repair=fail)["a"].counts.lost, 2)
+        swapped = json.dumps({"rewrites": ["Revenue reached {revenue_FY2024}.", "", ""]})
+        self.assertEqual(screen_fields(self.TEXTS, _facts(), repair=lambda p: swapped)["a"].counts.lost, 2)
+
+
 class TestWordFacts(unittest.TestCase):
     """Ratings fill to their words; a quote's slot fills to its citation marker only."""
 

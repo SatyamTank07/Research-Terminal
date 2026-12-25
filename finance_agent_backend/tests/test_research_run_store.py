@@ -6,6 +6,7 @@ import uuid
 from dataclasses import replace
 from unittest.mock import patch
 
+from sqlalchemy import null
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.agents import MultiAgentOrchestrator
@@ -87,6 +88,8 @@ class TestRoundTrip(SavedRunCase):
                 year = run.context.fiscal_year
                 self.assertEqual(_fact_sources(saved.outputs, year), _fact_sources(produced, year))
                 self.assertEqual((saved.prose_slots, saved.notes), (run.prose_slots, run.notes))
+                self.assertEqual(saved.grounding, run.grounding)
+                self.assertIn("synthesizer", saved.grounding.prose)
 
     def test_the_saved_prose_is_in_slot_form(self):
         saved = store.load_run(self._save(_finished_run("dcf_aapl_2025_overrides")))
@@ -110,6 +113,12 @@ class TestSavingAndFinding(SavedRunCase):
     def test_a_failed_save_is_logged_and_returns_none(self):
         with self.assertLogs("finance_agent.services.research_runs", "ERROR"):
             self.assertIsNone(store.save_run(self._run(), self.user.id, self.conversation_id, "no-such-message"))
+
+    def test_a_run_saved_before_the_counts_were_kept_still_loads(self):
+        run_id = self._save(self._run())
+        self.db.get(ResearchRun, run_id).grounding = null()
+        self.db.commit()
+        self.assertIsNone(store.load_run(run_id).grounding)
 
     def test_a_run_that_no_longer_fits_the_schemas_counts_as_none(self):
         run_id = self._save(self._run())

@@ -337,8 +337,9 @@ class FinancialAuditorAgent:
         data = {
             "ticker": ticker,
             "fiscal_year": fiscal_year,
-            "auditor_summary": summary.text if summary else code_summary(audit),
+            "auditor_summary": (summary.text if summary else "") or code_summary(audit),
             "auditor_summary_slots": summary.template if summary else "",
+            "prose_counts": summary.counts if summary else None,
             "restatement_notes": restatement_notes,
             "citations": [c for c in proposal.citations if c["chunk_id"] in pool],
         }

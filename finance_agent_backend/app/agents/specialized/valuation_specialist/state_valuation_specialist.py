@@ -4,6 +4,7 @@ from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from app.agents.shared.prose_counts import ProseCounts
 from app.agents.specialized.valuation_specialist.modules.cost_of_capital.schema import WACCCalculationResult
 from app.agents.specialized.valuation_specialist.modules.market_implied_expectations.schema import ReverseDCFStatus
 from app.agents.specialized.valuation_specialist.modules.scenario_values.schema import ScenarioValuation
@@ -121,4 +122,7 @@ class DCFValuationOutput(ValuationBuild):
     )
     valuation_summary_slots: str = Field(
         "", description="The written commentary in fact-slot form, for a later writer; empty when the template wrote it"
+    )
+    prose_counts: Optional[ProseCounts] = Field(
+        None, description="What the screen removed from the model's commentary; None when the model wrote nothing"
     )

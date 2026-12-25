@@ -128,7 +128,7 @@ class ValuationSpecialistAgent:
             commentary = write_valuation_summary(build, lambda prompt: self._run_commentary_llm(prompt, callbacks))
         return DCFValuationOutput(
             **build.model_dump(), valuation_summary=commentary.text, valuation_summary_slots=commentary.slots,
-            commentary_source=commentary.source,
+            commentary_source=commentary.source, prose_counts=commentary.counts,
         )
 
     def _run_commentary_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:

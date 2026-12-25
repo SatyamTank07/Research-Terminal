@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 
 from app.agents.shared.facts import FactList, format_value, render_fact_block, screen_fields
 from app.agents.shared.prompts import render_prompt
+from app.agents.shared.prose_counts import ProseCounts, add_counts
 from app.agents.specialized.business_strategist.facts import strategy_facts
 from app.agents.specialized.business_strategist.state_business_strategist import BusinessMoatOutput
 from app.agents.specialized.financial_auditor.facts import audit_facts
@@ -73,6 +74,10 @@ def drop_sentences(text: str, pattern: re.Pattern) -> str:
         if kept:
             lines.append(prefix + kept)
     return "\n".join(lines).strip()
+
+
+def _count_sentences(text: str) -> int:
+    return sum(1 for line in text.split("\n") for s in _SENTENCE_BOUNDARY.split(line) if s.strip())
 
 
 def strip_layout(text: str) -> str:
@@ -163,11 +168,13 @@ def render_write_prompts(
 
 @dataclass(frozen=True)
 class ScreenedProse:
-    """The screened prose fields (slots filled), the same in slot form, and how many sentences were removed."""
+    """The screened prose fields (slots filled), the same in slot form, how many sentences are missing after the repair,
+    and what the first screen removed (None when the model wrote no prose)."""
 
     prose: Dict[str, Optional[str]]
     slots: Dict[str, str]
     removed: int
+    counts: Optional[ProseCounts] = None
 
 
 def screen_prose(
@@ -176,9 +183,11 @@ def screen_prose(
     quotes: Sequence[str],
     risk_audit: Optional[RiskAuditOutput],
     repair: Optional[Callable[[str], str]] = None,
+    prompt: str = "",
 ) -> ScreenedProse:
     """Keeps only verified prose: no layout, no invented dates, no typed or unknown figures, no baseless YoY claims.
-    Sentences removed for a typed figure or an unknown slot get one repair call (`repair`) across all fields."""
+    Sentences removed for a typed figure or an unknown slot get one repair call (`repair`) across all fields. `prompt` as in
+    `screen_and_fill`."""
     no_risk_baseline = risk_audit is not None and risk_audit.disclosure_changes is None
 
     def clean(key: str, text: str) -> str:
@@ -187,15 +196,19 @@ def screen_prose(
             text = drop_sentences(text, _YOY_CLAIM)
         return text
 
-    texts = {key: clean(key, raw[key]) for key in PROSE_FIELDS if isinstance(raw.get(key), str) and raw[key].strip()}
-    results = screen_fields(texts, facts, quotes, repair=repair, clean=clean)
+    written = {key: raw[key] for key in PROSE_FIELDS if isinstance(raw.get(key), str) and raw[key].strip()}
+    texts = {key: clean(key, text) for key, text in written.items()}
+    baseless = sum(_count_sentences(strip_layout(text)) - _count_sentences(texts[key]) for key, text in written.items())
+    results = screen_fields(texts, facts, quotes, repair=repair, clean=clean, prompt=prompt)
     prose: Dict[str, Optional[str]] = {key: (results[key].text or None) if key in results else None
                                        for key in PROSE_FIELDS}
     slots = {key: result.template for key, result in results.items() if result.text}
     removed_total = sum(result.dropped for result in results.values())
     if removed_total:
         logger.warning(f"Synthesis: removed {removed_total} sentence(s) with a typed figure or unknown slot.")
-    return ScreenedProse(prose, slots, removed_total)
+    counts = add_counts([*(result.counts for result in results.values()),
+                         ProseCounts(sentences=baseless, baseless_claims=baseless, lost=baseless)]) if written else None
+    return ScreenedProse(prose, slots, removed_total, counts)
 
 
 def write_fallback_prose(

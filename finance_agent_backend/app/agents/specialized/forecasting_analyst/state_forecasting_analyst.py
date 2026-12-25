@@ -1,9 +1,10 @@
 """Output schemas of the Forecasting Analyst: every number is code-built."""
 
-from typing import Any, Dict, List, Literal
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from app.agents.shared.prose_counts import ProseCounts
 from app.agents.specialized.forecasting_analyst.modules.audited_baseline import ForecastBaseline
 from app.agents.specialized.forecasting_analyst.modules.forecast_consistency import ForecastDiagnostics
 from app.agents.specialized.forecasting_analyst.modules.free_cash_flow_schedule import ForecastYearResult
@@ -52,6 +53,9 @@ class ForecastOutput(BaseModel):
     rationale_slots: Dict[str, str] = Field(
         default_factory=dict,
         description="Model-written rationale fields in fact-slot form, for a later writer; a code-written field is absent",
+    )
+    prose_counts: Optional[ProseCounts] = Field(
+        None, description="What the screen removed from the model's rationales; None when the model wrote nothing"
     )
     citations: List[Dict[str, Any]] = Field(default_factory=list)
 

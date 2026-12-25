@@ -107,7 +107,7 @@ class TestVerifyInventory(unittest.TestCase):
         invented = _risk("Power grid", [("c1", "an invented sentence about power grids")])
         result = verify_inventory([kept, invented], POOL)
         self.assertEqual([r.risk_title for r in result.survivors], ["Customer concentration"])
-        self.assertEqual((result.dropped_unverified, result.quotes_rejected), (1, 2))
+        self.assertEqual((result.dropped_unverified, result.quotes_rejected, result.quotes_verified), (1, 2, 1))
         self.assertEqual(len(kept.evidence), 1)
 
     def test_unsupported_exposure_and_mitigation_are_removed(self):
@@ -120,6 +120,13 @@ class TestVerifyInventory(unittest.TestCase):
             "Quantified exposure removed: its figures do not appear in the cited filing text.",
             "Mitigation removed: no verified filing quote supports it.",
         ])
+
+    def test_a_mitigation_quote_is_counted_like_any_other(self):
+        for quote, counted in ((CUSTOMER_QUOTE, (0, 2)), ("We hold ten-year contracts with everyone", (1, 1))):
+            risk = _risk("Customer concentration", [("c1", CUSTOMER_QUOTE)], mitigating_factors="Long-term contracts")
+            risk.mitigation_evidence = RiskEvidence(chunk_id="c1", quote=quote)
+            result = verify_inventory([risk], POOL)
+            self.assertEqual((result.quotes_rejected, result.quotes_verified), counted)
 
     def test_legal_matter_only_outside_item_1a_is_capped_at_medium(self):
         risk = _risk("Patent lawsuit", [("c2", "We are party to a patent lawsuit in Texas")],

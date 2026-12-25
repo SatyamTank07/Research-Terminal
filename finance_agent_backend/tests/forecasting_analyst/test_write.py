@@ -76,6 +76,8 @@ class TestWriteDriverRationales(unittest.TestCase):
         self.assertEqual(result.texts["margin_rationale"], "Margins reach 33.0%.")
         self.assertEqual(result.slots["margin_rationale"], "Margins reach {forecast_operating_margin_FY2028}.")
         self.assertEqual(result.citations, [{"chunk_id": "c1"}])
+        self.assertEqual((result.counts.sentences, result.counts.known_figures, result.counts.invented_figures),
+                         (4, 1, 1))  # 33.0% is the forecast's own margin, 40% was a rejected proposal
 
     def test_a_guidance_figure_is_kept_only_inside_a_quote_that_matches_the_guidance(self):
         reply = {
