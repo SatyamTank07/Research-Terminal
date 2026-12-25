@@ -299,6 +299,10 @@ class TestForecastSpec(unittest.TestCase):
         self.assertEqual(update["notes"][0].kind, "skipped")
         self.assertIn("the filing does not print operating income (FY", update["notes"][0].message)
 
+        audit.data_quality.field_provenance["FY2025.operating_income"]["status"] = "gap: low confidence"
+        update = asyncio.run(make_agent_node(AGENT)(state))
+        self.assertIn("operating income could not be read or confirmed from the filing (FY", update["notes"][0].message)
+
         audit.data_quality.field_provenance.clear()  # e.g. a transcribed audit: no "not reported" status
         update = asyncio.run(make_agent_node(AGENT)(state))
         self.assertIn("operating income is not available (FY", update["notes"][0].message)

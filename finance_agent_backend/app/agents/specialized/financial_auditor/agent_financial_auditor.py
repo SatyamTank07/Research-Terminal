@@ -38,12 +38,15 @@ from app.agents.specialized.financial_auditor.context import (
     build_statement_grids,
     canonical_inputs,
     check_audit_window,
+    drop_invalid_values,
     extract_audit_inputs,
     fetch_debt_note_tables,
     fetch_supporting_tables,
     fetch_footnote_tables,
     fetch_statement_tables,
     gap_fill_transcribed_inputs,
+    inputs_are_valid,
+    keep_with_gaps,
     render_transcription_prompt,
     resolve_audit_window,
     validate_audit_inputs,
@@ -371,19 +374,28 @@ class FinancialAuditorAgent:
         fiscal_year: int,
         target_years: List[int],
     ) -> Tuple[Optional[ExtractionResult], Optional[StatementIntegrity]]:
-        """One extractor for the whole filing, never mixed field by field: the tagged extraction when it gives a
-        usable audit, else the names extractor over the fetched tables when that does. When neither is usable the
-        audit is transcribed, gap-filled from the tagged result when there is one."""
+        """One extractor for the whole filing, never mixed field by field: the tagged extraction when it is complete,
+        else the names extractor over the fetched tables when that is, else the tagged extraction with each unread line
+        as a named gap. Without two years of tagged revenue the audit is transcribed, gap-filled from the tagged result
+        when there is one."""
         tagged = FinancialAuditorAgent._extract_tagged(ticker, fiscal_year, target_years)
+        if tagged is not None:
+            drop_invalid_values(tagged)
         tagged_integrity = assess_statement_integrity(tagged) if tagged is not None else None
         if tagged_integrity is not None and tagged_integrity.is_usable:
             return tagged, tagged_integrity
         names, names_integrity = FinancialAuditorAgent._extract_names(
             tables, debt_notes, supporting, ticker, fiscal_year, target_years)
-        if names_integrity is not None and names_integrity.is_usable:
+        if names_integrity is not None and names_integrity.is_usable and (tagged is None or inputs_are_valid(names)):
             if tagged is not None:
                 logger.info(f"Tagged extraction for {ticker} FY{fiscal_year} is not usable; names extractor used.")
             return names, names_integrity
+        kept = keep_with_gaps(tagged, target_years) if tagged is not None else None
+        if kept is not None:
+            kept_integrity = assess_statement_integrity(kept)
+            if kept_integrity.is_usable:
+                logger.info(f"Tagged extraction for {ticker} FY{fiscal_year} kept with gaps: {kept.missing_fields}.")
+                return kept, kept_integrity
         if tagged is not None:
             return tagged, tagged_integrity
         return names, names_integrity

@@ -23,6 +23,8 @@ _CORRECTION_MODELS = {
 }
 # Inputs are in $ millions; a table in thousands prints the same value x 1,000.
 _TABLE_SCALES = (1.0, 1000.0)
+# Omitted from the inputs these mean "none reported", which a correction may replace; an explicit None is a gap.
+_ZERO_WHEN_OMITTED = ("marketable_securities", "short_term_debt", "long_term_debt")
 
 
 def cites_figure(value: float, text: str) -> bool:
@@ -73,7 +75,8 @@ def apply_input_corrections(
     corrections: Optional[List[InputCorrection]],
 ) -> Dict[str, Any]:
     """
-    Applies cited corrections to extracted audit inputs (deep-copied).
+    Applies cited corrections to extracted audit inputs (deep-copied). A correction replaces a value; it never fills a
+    line that is missing: the figure may be printed and still belong to another line.
 
     Returns {"inputs": corrected kwargs, "applied": [...], "rejected": [...]}.
     """
@@ -94,6 +97,10 @@ def apply_input_corrections(
             rejected.append({**corr.model_dump(), "rejection": f"no {corr.target} record for FY{corr.fiscal_year}"})
             continue
         previous = record.get(corr.field)
+        none_reported = corr.field in _ZERO_WHEN_OMITTED and corr.field not in record
+        if previous is None and not none_reported:
+            rejected.append({**corr.model_dump(), "rejection": "the line is missing from the inputs; a correction cannot fill it"})
+            continue
         record[corr.field] = corr.value
         applied.append({**corr.model_dump(), "previous_value": previous})
     return {"inputs": inputs, "applied": applied, "rejected": rejected}

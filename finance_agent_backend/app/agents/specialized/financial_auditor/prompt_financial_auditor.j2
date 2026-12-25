@@ -13,7 +13,7 @@ Code screens every proposal: a correction or adjustment whose value is not print
 </operating_context>
 
 <protocol>
-1. Verify the audit inputs against the statement tables. Only if an input contradicts a table row, propose a correction with `reason` and the `source_chunk_id` of the table that prints the right value. Do not "correct" values that match.
+1. Verify the audit inputs against the statement tables. Only if an input contradicts a table row, propose a correction with `reason` and the `source_chunk_id` of the table that prints the right value. Do not "correct" values that match, and never propose a value for a line that is missing from the inputs: it stays missing.
 2. Identify NON-RECURRING or NON-CORE items that distort reported earnings, from the statements and the footnote tables:
    - Gains/losses on asset sales or investments, impairments, restructuring, litigation settlements.
    - Tax valuation-allowance releases or one-time tax benefits (affects = "net_income").

@@ -28,6 +28,26 @@ class TestApplyInputCorrections(unittest.TestCase):
         self.assertEqual(inputs["balance_sheet"]["marketable_securities"], 0.0)
         self.assertEqual(out["applied"][0]["previous_value"], 0.0)
 
+    def test_a_missing_line_is_never_filled(self):
+        inputs = _tsla_inputs()
+        del inputs["annual_financials"][-1]["operating_income"]
+        inputs["balance_sheet"]["short_term_debt"] = None  # unreadable, not "none reported"
+        out = apply_input_corrections(inputs, [
+            InputCorrection(target="annual", fiscal_year=2025, field="operating_income", value=5277.0, reason="x"),
+            InputCorrection(target="balance_sheet", fiscal_year=2025, field="short_term_debt", value=1.0, reason="x"),
+        ])
+        self.assertEqual((out["applied"], out["inputs"]), ([], inputs))
+        self.assertEqual({r["rejection"] for r in out["rejected"]},
+                         {"the line is missing from the inputs; a correction cannot fill it"})
+
+    def test_debt_that_was_omitted_as_none_reported_can_be_corrected(self):
+        inputs = _tsla_inputs()
+        inputs["balance_sheet"].pop("short_term_debt", None)
+        out = apply_input_corrections(inputs, [
+            InputCorrection(target="balance_sheet", fiscal_year=2025, field="short_term_debt", value=1.0, reason="x"),
+        ])
+        self.assertEqual(out["inputs"]["balance_sheet"]["short_term_debt"], 1.0)
+
     def test_an_unknown_field_is_rejected(self):
         out = apply_input_corrections(_tsla_inputs(), [
             InputCorrection(target="balance_sheet", fiscal_year=2025, field="not_a_field", value=1.0, reason="x"),

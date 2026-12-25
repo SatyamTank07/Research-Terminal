@@ -1,9 +1,12 @@
 """What the integrity review records: identity checks, completeness, usability, data quality and input corrections."""
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 from pydantic import BaseModel, Field
+
+from app.agents.specialized.financial_auditor.context.extract import REQUIRED_ANNUAL_FIELDS, REQUIRED_BALANCE_FIELDS
+from app.agents.specialized.financial_auditor.context.gaps import NOT_REPORTED, gap_status
 
 ExtractionMode = Literal["deterministic", "llm_fallback"]
 
@@ -56,6 +59,22 @@ class AuditDataQuality(BaseModel):
             if key.endswith(f".{field}") and entry.get("derived"):
                 notes.append(f"{key.split('.', 1)[0]}: {entry['derived']}")
         return notes
+
+    def required_gaps(self) -> List[Tuple[int, str, str]]:
+        """(fiscal year, line, why) of each line an audit normally has and this one could not read. A line the filing
+        does not print is no gap; a transcribed audit has the model's copy instead."""
+        if self.extraction_mode != "deterministic":
+            return []
+        gaps = []
+        for entry in self.missing_fields:
+            year, _, line = entry.partition(".")
+            field = line.removeprefix("balance_sheet.").split(" ")[0]
+            if field not in (*REQUIRED_ANNUAL_FIELDS, *REQUIRED_BALANCE_FIELDS, "share_count"):
+                continue
+            status = gap_status(self.field_provenance, int(year.removeprefix("FY")), field)
+            if status != NOT_REPORTED:
+                gaps.append((int(year.removeprefix("FY")), field, status))
+        return gaps
 
 
 class InputCorrection(BaseModel):

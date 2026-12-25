@@ -105,6 +105,18 @@ def _tagged_tsla(filing_year=2025):
     return result
 
 
+def _without(extraction, year, *fields):
+    """The extraction after its maths, position or confidence step left `fields` of `year` as gaps."""
+    for name in fields:
+        extraction.annual[year].pop(name, None)
+        extraction.balance[year].pop(name, None)
+        extraction.field_provenance[f"FY{year}.{name}"] = {"status": "gap: low confidence", "filing_year": 2025}
+        if name in ("weighted_diluted_shares",):
+            extraction.annual[year].pop("diluted_weighted_shares", None)
+    extraction.years = []
+    return extraction
+
+
 def _run(reply=None, tables=None, footnotes=(), transcription=None, judge_error=None, write=WRITE_REPLY,
          debt_notes=(), tagged=NO_TAGGED_FILING, **audit_kwargs):
     """Runs the agent with fetched tables and mocked LLM calls; returns (output, judge, transcription, write mocks).
@@ -386,13 +398,76 @@ class TestExtractorChoice(unittest.TestCase):
         transcribe.assert_not_called()
 
     def test_when_neither_is_usable_the_transcription_is_gap_filled_from_the_tagged_result(self):
-        unusable = _tagged_tsla()
-        unusable.years = []
+        unusable = _without(_tagged_tsla(), 2025, "revenue")
         result, _, transcribe, _ = _run(tagged=unusable, tables=_unparsable_tables(),
                                         transcription=MINIMAL_TRANSCRIPTION)
         transcribe.assert_called_once()
         self.assertEqual(result.data_quality.extraction_mode, "llm_fallback")
         self.assertEqual(result.data_quality.extractor, "tagged")
+
+    def test_one_unread_line_is_a_named_gap_and_the_rest_of_the_audit_stands(self):
+        full, _, _, _ = _run(tagged=_tagged_tsla())
+        tagged = _without(_tagged_tsla(), 2025, "operating_income")
+        result, _, transcribe, _ = _run(tagged=tagged, tables=_unparsable_tables())
+
+        transcribe.assert_not_called()  # the model never copies what the filing's tags already gave
+        self.assertEqual((result.data_quality.extraction_mode, result.data_quality.extractor), ("deterministic", "tagged"))
+        latest, expected = result.multi_year_history[-1], full.multi_year_history[-1]
+        self.assertIsNone(latest.operating_income)
+        for line in ("revenue", "net_income", "operating_cash_flow", "free_cash_flow"):
+            self.assertEqual(getattr(latest, line), getattr(expected, line))
+        self.assertEqual(result.balance_sheet, full.balance_sheet)
+        self.assertIn("FY2025.operating_income", result.data_quality.missing_fields)
+        finding = next(f for f in result.forensic_findings if f.metric == "unread_operating_income")
+        self.assertEqual(finding.message, "DATA QUALITY: FY2025 operating income could not be read or confirmed from the "
+                         "filing (low confidence); every figure that needs it is shown as not available.")
+
+    def test_no_cash_flow_line_and_no_share_count_still_give_an_audit(self):
+        tagged = _without(_tagged_tsla(), 2025, "operating_cash_flow", "weighted_diluted_shares",
+                          "period_end_shares_outstanding")
+        result, _, transcribe, _ = _run(tagged=tagged, tables=_unparsable_tables())
+        transcribe.assert_not_called()
+        self.assertEqual((result.multi_year_history[-1].free_cash_flow, result.balance_sheet.valuation_shares_outstanding),
+                         (None, None))
+        self.assertIsNotNone(result.multi_year_history[-1].operating_income)
+        self.assertEqual({f.metric for f in result.forensic_findings if f.metric.startswith("unread_")},
+                         {"unread_operating_cash_flow", "unread_share_count"})
+
+    def test_no_profit_line_and_no_balance_sheet_still_give_a_partial_audit(self):
+        tagged = _without(_tagged_tsla(), 2025, "operating_income", "net_income")
+        tagged = _without(tagged, 2025, *list(tagged.balance[2025]))
+        result, _, transcribe, _ = _run(tagged=tagged, tables=_unparsable_tables())
+        transcribe.assert_not_called()
+        self.assertIsNotNone(result.multi_year_history[-1].free_cash_flow)
+        self.assertEqual((result.balance_sheet.total_liquid_cash, result.balance_sheet.net_debt), (None, None))
+        self.assertEqual(result.profitability_and_return_ratios.equity_status, "unknown_book_equity")
+
+    def test_a_complete_names_result_is_preferred_over_gaps(self):
+        result, _, _, _ = _run(tagged=_without(_tagged_tsla(), 2025, "operating_income"))
+        self.assertEqual(result.data_quality.extractor, "names")
+        self.assertIsNotNone(result.multi_year_history[-1].operating_income)
+
+    def test_an_invalid_value_becomes_a_gap_and_does_not_reject_the_audit(self):
+        tagged = _tagged_tsla()
+        for values, name in ((tagged.annual, "diluted_weighted_shares"), (tagged.balance, "weighted_diluted_shares")):
+            values[2025][name] *= 1_000_000
+        result, _, transcribe, _ = _run(tagged=tagged)
+        transcribe.assert_not_called()
+        self.assertEqual(result.data_quality.extractor, "tagged")
+        self.assertIsNone(result.balance_sheet.weighted_diluted_shares)
+        self.assertEqual(result.balance_sheet.share_count_source, "period_end_basic_only")
+        entry = result.data_quality.field_provenance["FY2025.weighted_diluted_shares"]
+        self.assertEqual(entry["status"], "gap: invalid value")
+        self.assertIn("thousands or raw units", entry["reason"])
+
+    def test_the_judge_cannot_fill_a_gap(self):
+        tables = _unparsable_tables()
+        cited = tables["balance_sheet"][0]["chunk_id"]
+        reply = _reply(corrections=[{"target": "annual", "fiscal_year": 2025, "field": "operating_income", "value": 0.0,
+                                     "reason": "pre-tax profit", "source_chunk_id": cited}])
+        result, _, _, _ = _run(reply, tables=tables, tagged=_without(_tagged_tsla(), 2025, "operating_income"))
+        self.assertIsNone(result.multi_year_history[-1].operating_income)
+        self.assertIn("a correction cannot fill it", " ".join(result.data_quality.reconciliation_log))
 
     def test_the_transcription_has_no_extractor(self):
         result, _, _, _ = _run(ticker="XYZ", tables=_unparsable_tables(), transcription=MINIMAL_TRANSCRIPTION)
