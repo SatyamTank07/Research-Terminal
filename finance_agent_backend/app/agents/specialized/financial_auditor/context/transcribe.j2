@@ -2,16 +2,18 @@ Transcribe the audit inputs of {{ ticker | upper }} for fiscal years {{ audit_ye
 The statements could not be machine-parsed{% if extraction_json %} completely (partial diagnostics below){% endif %}, so you are the transcriber: copy figures, never compute them.
 
 Rules:
-1. Units: 10-K tables are usually in $ millions — pass figures as shown (e.g. 416,161 -> 416161.0). Divide by 1,000 only when the table states "(in thousands)". Share counts must be in MILLIONS.
+1. Copy every figure exactly as printed, share counts included (416,161 -> 416161). Never convert units and never compute: code reads each table's unit and checks that your figure is printed in that statement for that year.
 2. When filings disagree on a year, use the newest filing's figure.
 3. Transcribe EVERY line item that exists in the tables — none are optional when present:
    - annual_financials, one record per fiscal year in the window: fiscal_year, revenue, cost_of_revenue and/or gross_profit, operating_expenses, operating_income, pretax_income, income_tax_expense (negative for a benefit), net_income (ATTRIBUTABLE to common stockholders), net_income_total (consolidated), operating_cash_flow, capital_expenditures (POSITIVE), depreciation_amortization, stock_based_compensation, deferred_income_taxes, diluted_weighted_shares; and from the balance sheets: accounts_receivable, inventories, accounts_payable, total_assets, period_end_shares_outstanding (from the common stock caption).
-   - balance_sheet (latest year): fiscal_year, cash_and_equivalents, marketable_securities = SUM of every short-term investment and non-current marketable securities line, short_term_debt (current portion of debt / commercial paper), long_term_debt, stockholders_equity, noncontrolling_interests, weighted_diluted_shares, period_end_shares_outstanding, current_assets, current_liabilities, total_assets.
+   - balance_sheet (latest year): fiscal_year, cash_and_equivalents, marketable_securities (every short-term investment and non-current marketable securities line), short_term_debt (current portion of debt / commercial paper), long_term_debt, stockholders_equity, noncontrolling_interests, weighted_diluted_shares, period_end_shares_outstanding, current_assets, current_liabilities, total_assets.
    - prior_balance_sheet: the prior-year column of the same balance sheet, same fields.
-4. Leave out a field the tables do not show; never guess it.
+   When marketable_securities, short_term_debt or long_term_debt is printed on several lines, give the list of the printed figures, e.g. [1200, 350]; never their sum.
+4. Leave out a field the tables do not show, or show as a dash; never guess it and never write 0 for it.
+5. Take the balance sheet fields from the consolidated balance sheet itself, never from a side table (assets held for sale, a segment, a parent-only statement).
 
 Respond with ONLY a JSON object, numbers without thousands separators (1234.5, never 1,234.5):
-{"annual_financials": [{"fiscal_year": 2025, "revenue": 0.0, "...": 0.0}], "balance_sheet": {"fiscal_year": 2025, "...": 0.0}, "prior_balance_sheet": {"fiscal_year": 2024, "...": 0.0}}
+{"annual_financials": [{"fiscal_year": 2025, "revenue": 1234, "...": 1234}], "balance_sheet": {"fiscal_year": 2025, "...": 1234}, "prior_balance_sheet": {"fiscal_year": 2024, "...": 1234}}
 {% if extraction_json %}
 
 [PARTIAL EXTRACTION DIAGNOSTICS]

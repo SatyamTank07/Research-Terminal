@@ -5,8 +5,8 @@ Validates:
 2. Deterministic mode: parsed statements produce the baseline audit when the judge proposes nothing, or fails.
 3. Cited proposals: corrections and one-offs printed in a shown table are applied and logged; the rest are rejected.
 4. The judge reads the target statements and the footnote tables, each with its chunk id.
-5. LLM fallback: the transcription is gap-filled from parsed rows, or used alone when nothing parsed.
-6. No statement tables, or an invalid transcription: the agent fails.
+5. LLM fallback: the model's copy, confirmed in the printed tables, completes the parsed rows.
+6. No statement tables, or no confirmed revenue: the agent fails.
 7. The tagged extraction is read first; the names extractor reads the whole filing when the target filing has no
    tagged facts or the tagged extraction fails.
 """
@@ -60,24 +60,15 @@ CREDITS = {"fiscal_year": 2025, "label": "Automotive regulatory credits", "amoun
 RESTRUCTURING_NOTE = {"chunk_id": "tsla-restructuring", "item": "Item 8", "sub_section": "Restructuring",
                       "table_markdown": "| Restructuring and other | 684 | 447 |"}
 
+# The copy as the model writes it: figures as printed in the fixture's tables.
 TSLA_TRANSCRIPTION = {
     "annual_financials": [
-        {"fiscal_year": 2024, "revenue": 97690.0, "operating_income": 7076.0, "net_income": 7091.0,
-         "operating_cash_flow": 14923.0, "capital_expenditures": 11342.0},
-        {"fiscal_year": 2025, "revenue": 94827.0, "operating_income": 4355.0, "net_income": 3794.0,
-         "operating_cash_flow": 14747.0, "capital_expenditures": 8527.0},
+        {"fiscal_year": 2024, "revenue": 97690, "operating_income": 7076, "net_income": 7091, "total_assets": 122070},
+        {"fiscal_year": 2025, "revenue": 94827, "operating_income": 4355, "net_income": 3794,
+         "operating_cash_flow": 14747, "capital_expenditures": 8527, "total_assets": 137806},
     ],
-    "balance_sheet": {"fiscal_year": 2025, "cash_and_equivalents": 16513.0, "marketable_securities": 0.0,
-                      "short_term_debt": 1640.0, "long_term_debt": 6736.0,
-                      "stockholders_equity": 82137.0, "weighted_diluted_shares": 3528.0},
-}
-MINIMAL_TRANSCRIPTION = {
-    "annual_financials": [
-        {"fiscal_year": 2025, "revenue": 1000.0, "operating_income": 200.0, "net_income": 150.0,
-         "operating_cash_flow": 180.0, "capital_expenditures": 40.0},
-    ],
-    "balance_sheet": {"fiscal_year": 2025, "cash_and_equivalents": 100.0, "stockholders_equity": 500.0,
-                      "period_end_shares_outstanding": 50.0},
+    "balance_sheet": {"fiscal_year": 2025, "cash_and_equivalents": 16513, "short_term_debt": 1640, "long_term_debt": 6736,
+                      "stockholders_equity": 82137, "weighted_diluted_shares": 3528, "total_assets": 137806},
 }
 
 
@@ -89,9 +80,18 @@ WRITE_REPLY = json.dumps({"auditor_summary": SUMMARY_SLOTS})
 
 
 def _unparsable_tables():
-    """Statement tables without an income statement: nothing can be parsed, so the audit is transcribed."""
+    """Statement tables without an income statement: the names extractor reads nothing."""
     tables = tsla_payloads()
     tables["income_statement"] = []
+    return tables
+
+
+def _unnamed_revenue_tables():
+    """Statement tables whose revenue line has a name the parser does not know, so the model copies them."""
+    tables = tsla_payloads()
+    for table in tables["income_statement"]:
+        table["table_markdown"] = table["table_markdown"].replace("| Total revenues |", "| Billings |").replace(
+            "| Revenues |", "| Billings by line |")
     return tables
 
 
@@ -312,46 +312,41 @@ class TestJudgeEvidence(unittest.TestCase):
 
 
 class TestLlmFallback(unittest.TestCase):
-    def test_the_transcription_is_gap_filled_from_parsed_rows(self):
-        partial = tsla_payloads()
-        partial["cash_flow"] = []  # cash flow statement unavailable -> deterministic mode impossible
-
-        result, judge, transcribe, _ = _run(tables=partial, transcription=TSLA_TRANSCRIPTION)
+    def test_the_copy_completes_the_parsed_statements(self):
+        full, _, _, _ = _run()
+        result, judge, transcribe, _ = _run(tables=_unnamed_revenue_tables(), transcription=TSLA_TRANSCRIPTION)
 
         self.assertIn("[INCOME_STATEMENT — FY2025 10-K] [chunk:tsla-is]", transcribe.call_args.args[0])
-        self.assertNotIn("[CASH_FLOW", transcribe.call_args.args[0])
         dq = result.data_quality
-        self.assertEqual(dq.extraction_mode, "llm_fallback")
-        self.assertEqual(result.balance_sheet.marketable_securities, 27546.0)
-        self.assertEqual(result.balance_sheet.net_debt, -35683.0)
-        self.assertEqual(result.balance_sheet.valuation_shares_outstanding, 3751.0)
-        self.assertEqual(result.multi_year_history[-1].gross_profit, 17094.0)
-        self.assertAlmostEqual(result.profitability_and_return_ratios.effective_tax_rate_pct, 26.96, places=2)
-        self.assertEqual(result.profitability_and_return_ratios.capital_basis, "average")
-        log = " ".join(dq.reconciliation_log)
-        self.assertIn("Gap-filled FY2025.balance_sheet.marketable_securities", log)
-        self.assertIn("Added FY2024 prior balance sheet", log)
-        self.assertIn("transcribed baseline retained", log)
-        self.assertIn("FY2025.operating_cash_flow", dq.missing_fields)
+        self.assertEqual((dq.extraction_mode, dq.extractor), ("llm_fallback", "model"))
+        self.assertEqual([y.fiscal_year for y in result.multi_year_history], [2024, 2025])
+        self.assertEqual(result.multi_year_history[-1].revenue, 94827.0)
+        self.assertEqual(result.balance_sheet.net_debt, full.balance_sheet.net_debt)  # the parsed lines stand
+        self.assertEqual(dq.field_provenance["FY2025.revenue"]["labels"], ["Billings"])
+        self.assertEqual(dq.missing_fields, [])
         self.assertIn("DATA_QUALITY", {f.code for f in result.forensic_findings})
+        self.assertIn("transcribed baseline retained", " ".join(dq.reconciliation_log))
         self.assertIn("EXTRACTION MODE: llm_fallback", judge.call_args.args[0])
 
-    def test_without_any_parse_the_transcription_is_the_audit_input(self):
-        result, _, _, _ = _run(ticker="XYZ", tables=_unparsable_tables(), transcription=MINIMAL_TRANSCRIPTION)
-
-        self.assertEqual(result.data_quality.extraction_mode, "llm_fallback")
-        self.assertIsNone(result.data_quality.completeness_score)
-        self.assertEqual(result.balance_sheet.share_count_source, "period_end_basic_only")
-        self.assertEqual(result.balance_sheet.net_debt, -100.0)
+    def test_a_statement_that_was_not_fetched_is_a_named_gap_whatever_the_model_writes(self):
+        tables = _unnamed_revenue_tables()
+        tables["cash_flow"] = []
+        result, _, transcribe, _ = _run(tables=tables, transcription=TSLA_TRANSCRIPTION)
+        self.assertNotIn("[CASH_FLOW", transcribe.call_args.args[0])
+        self.assertIsNone(result.multi_year_history[-1].operating_cash_flow)
+        self.assertIn("FY2025.operating_cash_flow", result.data_quality.missing_fields)
+        self.assertIn("unread_operating_cash_flow", {f.metric for f in result.forensic_findings})
+        self.assertIsNotNone(result.multi_year_history[-1].operating_income)
 
     def test_the_transcription_covers_the_whole_audit_window(self):
-        _, _, transcribe, _ = _run(tables=_unparsable_tables(), transcription=MINIMAL_TRANSCRIPTION,
-                                available_fiscal_years=[2025, 2024, 2023, 2022, 2021])
+        _, _, transcribe, _ = _run(tables=_unnamed_revenue_tables(), transcription=TSLA_TRANSCRIPTION,
+                                   available_fiscal_years=[2025, 2024, 2023, 2022, 2021])
         self.assertIn("for fiscal years 2021, 2022, 2023, 2024, 2025", transcribe.call_args.args[0])
 
-    def test_an_invalid_transcription_fails_the_audit(self):
-        with self.assertRaisesRegex(ValueError, "not valid audit inputs"):
-            _run(tables=_unparsable_tables(), transcription={"annual_financials": []})
+    def test_a_copy_without_confirmed_revenue_fails_the_audit(self):
+        for tables, reply in ((_unparsable_tables(), TSLA_TRANSCRIPTION), (_unnamed_revenue_tables(), {"annual_financials": []})):
+            with self.assertRaisesRegex(ValueError, "no revenue for FY2024 and FY2025"):
+                _run(tables=tables, transcription=reply)
 
     def test_no_statement_tables_fail_the_audit_before_any_llm_call(self):
         with self.assertRaisesRegex(ValueError, "No Item 8 statement tables"):
@@ -397,13 +392,15 @@ class TestExtractorChoice(unittest.TestCase):
         self.assertEqual(result.data_quality.extraction_mode, "deterministic")
         transcribe.assert_not_called()
 
-    def test_when_neither_is_usable_the_transcription_is_gap_filled_from_the_tagged_result(self):
-        unusable = _without(_tagged_tsla(), 2025, "revenue")
-        result, _, transcribe, _ = _run(tagged=unusable, tables=_unparsable_tables(),
-                                        transcription=MINIMAL_TRANSCRIPTION)
+    def test_when_neither_is_usable_the_copy_completes_the_tagged_result(self):
+        unusable = _without(_tagged_tsla(), 2025, "revenue", "short_term_debt")
+        reply = copy.deepcopy(TSLA_TRANSCRIPTION)
+        reply["balance_sheet"]["short_term_debt"] = 0
+        result, _, transcribe, _ = _run(tagged=unusable, tables=_unnamed_revenue_tables(), transcription=reply)
         transcribe.assert_called_once()
-        self.assertEqual(result.data_quality.extraction_mode, "llm_fallback")
-        self.assertEqual(result.data_quality.extractor, "tagged")
+        self.assertEqual((result.data_quality.extraction_mode, result.data_quality.extractor), ("llm_fallback", "model"))
+        self.assertEqual(result.multi_year_history[-1].revenue, 94827.0)
+        self.assertIsNone(result.balance_sheet.net_debt)  # an unread debt line stays unknown, never $0
 
     def test_one_unread_line_is_a_named_gap_and_the_rest_of_the_audit_stands(self):
         full, _, _, _ = _run(tagged=_tagged_tsla())
@@ -468,10 +465,6 @@ class TestExtractorChoice(unittest.TestCase):
         result, _, _, _ = _run(reply, tables=tables, tagged=_without(_tagged_tsla(), 2025, "operating_income"))
         self.assertIsNone(result.multi_year_history[-1].operating_income)
         self.assertIn("a correction cannot fill it", " ".join(result.data_quality.reconciliation_log))
-
-    def test_the_transcription_has_no_extractor(self):
-        result, _, _, _ = _run(ticker="XYZ", tables=_unparsable_tables(), transcription=MINIMAL_TRANSCRIPTION)
-        self.assertIsNone(result.data_quality.extractor)
 
 
 if __name__ == "__main__":

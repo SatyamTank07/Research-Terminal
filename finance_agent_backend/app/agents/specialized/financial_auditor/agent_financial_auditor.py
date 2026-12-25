@@ -6,7 +6,8 @@ Deterministic-first audit of 10-K financial statements (Item 8):
    prior filings), parses them, maps line items with generic US-GAAP synonyms, checks accounting identities and
    computes a baseline audit — no LLM involved.
 2. When the statements cannot be parsed (llm_fallback), one transcription call copies the inputs from the fetched
-   tables; any line item the parser did find fills the gaps it left, and every override is logged.
+   tables. Code confirms each copied figure in the printed statement and applies the table's unit; a figure that fails is
+   a named gap, and a line the parser did find keeps the parsed value.
 3. One tool-free judge call reads the statements, the footnote tables and the baseline, and proposes cited input
    corrections, one-off adjustments and restatement notes. Each module's verify screens them, and the audit is
    re-run on what survives.
@@ -18,8 +19,6 @@ The final artifact's numbers always come from code.
 
 import logging
 from typing import Any, Dict, List, Optional, Tuple
-
-from pydantic import ValidationError
 
 from app.agents.pipeline.contract import RunContext, StatusLine, Upstream
 from app.agents.shared.llm_call import complete_json, parse_json_content
@@ -36,15 +35,14 @@ from app.agents.specialized.financial_auditor.context import (
     PriorBalanceSheetInput,
     build_note_grids,
     build_statement_grids,
-    canonical_inputs,
     check_audit_window,
+    check_copied_statements,
     drop_invalid_values,
     extract_audit_inputs,
     fetch_debt_note_tables,
     fetch_supporting_tables,
     fetch_footnote_tables,
     fetch_statement_tables,
-    gap_fill_transcribed_inputs,
     inputs_are_valid,
     keep_with_gaps,
     render_transcription_prompt,
@@ -286,9 +284,11 @@ class FinancialAuditorAgent:
         inputs, baseline = self._deterministic_baseline(extraction, integrity, ticker, fiscal_year)
         mode = "deterministic" if baseline is not None else "llm_fallback"
         if baseline is None:
-            inputs, baseline = self._transcribed_baseline(
-                tables, extraction, integrity, ticker, target_years, log, callbacks
+            extraction, integrity = self._copied_statements(
+                tables, extraction, integrity, ticker, fiscal_year, target_years, log, callbacks
             )
+            inputs = extraction.to_tool_kwargs()
+            baseline = build_audit_from_inputs(inputs)
         logger.info(
             f"FinancialAuditor {ticker} FY{fiscal_year}: mode={mode}, "
             f"completeness={integrity.completeness_score if integrity else None}"
@@ -302,7 +302,7 @@ class FinancialAuditorAgent:
             ticker=ticker,
             fiscal_year=fiscal_year,
             extraction_mode=mode,
-            audit_years=extraction.years if mode == "deterministic" else target_years,
+            audit_years=extraction.years,
             available_fiscal_years=available_fiscal_years,
             inputs=inputs,
             baseline=baseline,
@@ -376,8 +376,8 @@ class FinancialAuditorAgent:
     ) -> Tuple[Optional[ExtractionResult], Optional[StatementIntegrity]]:
         """One extractor for the whole filing, never mixed field by field: the tagged extraction when it is complete,
         else the names extractor over the fetched tables when that is, else the tagged extraction with each unread line
-        as a named gap. Without two years of tagged revenue the audit is transcribed, gap-filled from the tagged result
-        when there is one."""
+        as a named gap. Without two years of tagged revenue a model copies the statements, and completes the tagged
+        result when there is one."""
         tagged = FinancialAuditorAgent._extract_tagged(ticker, fiscal_year, target_years)
         if tagged is not None:
             drop_invalid_values(tagged)
@@ -450,18 +450,19 @@ class FinancialAuditorAgent:
             logger.warning(f"Baseline audit failed for {ticker} FY{fiscal_year}: {e}")
             return None, None
 
-    def _transcribed_baseline(
+    def _copied_statements(
         self,
         tables: Dict[str, List[Dict[str, Any]]],
         extraction: Optional[ExtractionResult],
         integrity: Optional[StatementIntegrity],
         ticker: str,
+        fiscal_year: int,
         target_years: List[int],
         log: List[str],
         callbacks: Optional[List[Any]],
-    ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
-        """llm_fallback: the transcribed inputs (gap-filled from parsed rows) and their audit; raises when the
-        transcription is not a valid audit input."""
+    ) -> Tuple[ExtractionResult, StatementIntegrity]:
+        """llm_fallback: the statements the model copied, each figure confirmed in the printed tables; raises when
+        they do not carry an audit."""
         prompt = render_transcription_prompt(
             ticker=ticker,
             audit_years=target_years,
@@ -471,17 +472,14 @@ class FinancialAuditorAgent:
             ),
         )
         transcribed = parse_json_content(self._run_transcription_llm(prompt, callbacks))
-        if extraction is not None:
-            filled = gap_fill_transcribed_inputs(transcribed, extraction)
-            log.extend(filled["log"])
-            if filled["inputs"] is None:
-                raise ValueError(f"The transcribed statements are not valid audit inputs: {' '.join(filled['log'])}")
-            transcribed = filled["inputs"]
-        try:
-            inputs = canonical_inputs(transcribed)
-        except (KeyError, TypeError, ValidationError) as e:
-            raise ValueError(f"The transcribed statements are not valid audit inputs: {e!r}") from e
-        return inputs, build_audit_from_inputs(inputs)
+        kept = check_copied_statements(
+            transcribed, tables, extraction, fiscal_year, target_years, log,
+            parsed_balance_failed=integrity is not None and any(c.get("critical") for c in integrity.failed_identity_checks),
+        )
+        if kept is None:
+            raise ValueError(f"The statements could not be read: no revenue for FY{fiscal_year - 1} and FY{fiscal_year} that "
+                             f"is printed in the income statement. {' '.join(log)}")
+        return kept, assess_statement_integrity(kept)
 
     # ------------------------------------------------------------------
     # LLM calls

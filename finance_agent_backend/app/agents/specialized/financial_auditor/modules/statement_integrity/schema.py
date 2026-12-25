@@ -30,8 +30,9 @@ class AuditDataQuality(BaseModel):
     extraction_mode: ExtractionMode = Field(
         ..., description="deterministic = Python-parsed statements; llm_fallback = LLM-transcribed inputs"
     )
-    extractor: Optional[Literal["tagged", "names"]] = Field(
-        None, description="tagged = read from the filing's iXBRL facts; names = matched by printed row names"
+    extractor: Optional[Literal["tagged", "names", "model"]] = Field(
+        None, description="tagged = read from the filing's iXBRL facts; names = matched by printed row names; "
+                          "model = copied by the model, each figure confirmed in the printed statements"
     )
     completeness_score: Optional[float] = Field(
         None, description="Share of institutionally expected latest-year line items that were found (0-1)"
@@ -62,8 +63,8 @@ class AuditDataQuality(BaseModel):
 
     def required_gaps(self) -> List[Tuple[int, str, str]]:
         """(fiscal year, line, why) of each line an audit normally has and this one could not read. A line the filing
-        does not print is no gap; a transcribed audit has the model's copy instead."""
-        if self.extraction_mode != "deterministic":
+        does not print is no gap."""
+        if self.extraction_mode != "deterministic" and self.extractor != "model":  # an older saved audit
             return []
         gaps = []
         for entry in self.missing_fields:

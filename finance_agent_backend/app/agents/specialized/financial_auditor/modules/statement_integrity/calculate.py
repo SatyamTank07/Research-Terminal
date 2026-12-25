@@ -203,7 +203,7 @@ def flag_data_quality(dq: AuditDataQuality) -> List[ForensicFinding]:
     if dq.extraction_mode == "llm_fallback":
         findings.append(ForensicFinding(
             code="DATA_QUALITY", severity="info", metric="extraction_mode", threshold=None,
-            message="DATA QUALITY: Statements were not machine-parsed; inputs were transcribed by the LLM "
-                    "and gap-filled where parsed values existed. Verify key figures against the filing.",
+            message="DATA QUALITY: Statements were not machine-parsed; a model copied the inputs and each figure was "
+                    "confirmed in the printed statements. Verify key figures against the filing.",
         ))
     return findings
