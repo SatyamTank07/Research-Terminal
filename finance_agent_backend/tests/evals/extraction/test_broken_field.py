@@ -1,0 +1,103 @@
+"""The break-one-line check on made-up runs: what it breaks, and how it grades what came of it."""
+
+import copy
+import unittest
+from unittest.mock import patch
+
+from app.agents.specialized.financial_auditor.context import build_statement_grids, extract_audit_inputs
+from evals.extraction import broken_field
+from evals.extraction.broken_field import MISSING, SHARE_COUNT, X1000, ZERO, Report, break_line, changed_figures, grade
+from tests.forecast_fixtures import make_aapl_audit
+from tests.statement_fixtures import tsla_payloads
+
+
+def _report(audit):
+    return Report(outputs={"financial_audit": audit})
+
+
+def _said(audit, text):
+    audit.data_quality.warnings.append(text)
+    return audit
+
+
+class TestBreakLine(unittest.TestCase):
+    def setUp(self):
+        self.whole = extract_audit_inputs(build_statement_grids(tsla_payloads()), 2025, [2023, 2024, 2025])
+
+    def test_each_breakage_touches_the_latest_year_of_one_line_only(self):
+        for breakage, expected in ((MISSING, None), (ZERO, 0.0), (X1000, 3_794_000.0)):
+            broken = break_line(self.whole, "net_income", breakage)
+            self.assertEqual(broken.annual[2025].get("net_income"), expected)
+            self.assertEqual(broken.annual[2024], self.whole.annual[2024])
+            self.assertEqual({k: v for k, v in broken.annual[2025].items() if k != "net_income"},
+                             {k: v for k, v in self.whole.annual[2025].items() if k != "net_income"})
+        self.assertEqual(self.whole.annual[2025]["net_income"], 3794.0)
+
+    def test_the_share_count_is_broken_in_every_place_it_is_read_from(self):
+        broken = break_line(self.whole, SHARE_COUNT, MISSING)
+        self.assertNotIn("diluted_weighted_shares", broken.annual[2025])
+        self.assertNotIn("weighted_diluted_shares", broken.balance[2025])
+        self.assertNotIn("period_end_shares_outstanding", broken.balance[2025])
+
+    def test_a_line_the_filing_does_not_have_is_not_broken(self):
+        del self.whole.annual[2025]["net_income"]
+        self.assertIsNone(break_line(self.whole, "net_income", ZERO))
+
+
+class TestGrade(unittest.TestCase):
+    def setUp(self):
+        self.base = make_aapl_audit()
+        self.year = self.base.balance_sheet.fiscal_year
+
+    def _grade(self, line, breakage, audit):
+        return grade(line, breakage, self.year, _report(self.base), _report(audit))[0]
+
+    def _with(self, line, value):
+        audit = copy.deepcopy(self.base)
+        setattr(audit.multi_year_history[-1], line, value)
+        return audit
+
+    def test_a_missing_line_must_be_named(self):
+        self.assertEqual(self._grade("net_income", MISSING, self._with("net_income", None)), "missed")
+        named = _said(self._with("net_income", None), "FY2025: net income could not be read")
+        self.assertEqual(self._grade("net_income", MISSING, named), "named")
+
+    def test_a_missing_line_that_still_shows_its_right_value_is_recovered(self):
+        self.assertEqual(self._grade("net_income", MISSING, copy.deepcopy(self.base)), "recovered")
+
+    def test_a_missing_line_shown_as_another_number_is_a_miss(self):
+        audit = _said(self._with("net_income", 0.0), "FY2025: net income could not be read")
+        self.assertEqual(self._grade("net_income", MISSING, audit), "missed")
+
+    def test_a_wrong_value_used_without_a_word_is_a_miss(self):
+        self.assertEqual(self._grade("net_income", X1000, self._with("net_income", 1e8)), "missed")
+        self.assertEqual(self._grade("net_income", X1000, self._with("net_income", None)), "not_used")
+
+    def test_another_line_that_changes_is_never_a_pass(self):
+        audit = _said(self._with("net_income", None), "FY2025: net income could not be read")
+        audit.multi_year_history[-1].operating_income += 1
+        self.assertEqual(self._grade("net_income", MISSING, audit), "changed")
+
+    def test_a_crash_is_a_crash_except_the_reason_that_revenue_is_needed(self):
+        crashed = Report(crashed={"financial_audit": "ValueError: no revenue for FY2024 and FY2025"})
+        self.assertEqual(grade("revenue", MISSING, self.year, _report(self.base), crashed)[0], "refused")
+        self.assertEqual(grade("net_income", MISSING, self.year, _report(self.base), crashed)[0], "crashed")
+
+    def test_unknown_is_no_changed_figure(self):
+        self.assertEqual(changed_figures({"a": 1.0, "b": 2.0, "c": 3.0}, {"a": 1.0, "b": 5.0}), ["b"])
+
+
+class TestCompanies(unittest.TestCase):
+    def test_the_holdout_is_never_read(self):
+        sealed = next(iter(broken_field.HOLDOUT))
+        with patch.object(broken_field, "ingested_10ks", return_value=[("AAA", 2025), (sealed, 2025), ("AAA", 2024)]):
+            self.assertEqual(broken_field.companies(), {"AAA": [2025, 2024]})
+            self.assertEqual(broken_field.companies(sealed), {})
+
+    def test_a_company_that_cannot_be_checked_is_listed(self):
+        with patch.object(broken_field, "check_company", side_effect=RuntimeError("no tables")):
+            self.assertIn("CHECK FAILED: RuntimeError: no tables", broken_field._check(("AAA", [2025]))[3])
+
+
+if __name__ == "__main__":
+    unittest.main()
