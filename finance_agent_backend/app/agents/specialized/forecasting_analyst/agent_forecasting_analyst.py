@@ -303,8 +303,12 @@ def forecast_cash_flows(run: RunContext, upstream: Upstream) -> ForecastOutput:
             "project; the valuation is skipped with it."
         )
     if not years_with_capex(audit.multi_year_history):
-        raise AgentSkipped("Forecast skipped: capital expenditures could not be read or confirmed for any audited year, so "
-                           "there is no reinvestment to project; the valuation is skipped with it.")
+        statuses = {audit.data_quality.field_provenance.get(f"FY{y.fiscal_year}.capital_expenditures", {}).get("status")
+                    for y in audit.multi_year_history}
+        reason = ("the filing does not print capital expenditures" if statuses == {"not reported"}
+                  else "capital expenditures could not be read or confirmed for any audited year")
+        raise AgentSkipped(f"Forecast skipped: {reason}, so there is no reinvestment to project; the valuation is skipped "
+                           "with it.")
     return ForecastingAnalystAgent().forecast(
         ticker=run.ticker,
         fiscal_year=run.fiscal_year,

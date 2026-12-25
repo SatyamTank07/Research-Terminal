@@ -175,7 +175,7 @@ _Market inputs_: risk-free rate, equity risk premium and beta{{ inputs }}
 {% set bridge = cite.field("net_debt") if val.net_debt is not none else "" %}
 {% if bridge %}
 
-_Debt, cash and share count from the audited balance sheet_{{ bridge }}
+_Debt{{ "," if val.diluted_shares is not none else " and" }} cash{{ " and share count" if val.diluted_shares is not none else "" }} from the audited balance sheet_{{ bridge }}
 {% endif %}
 {% if val.scenario_table_markdown %}
 

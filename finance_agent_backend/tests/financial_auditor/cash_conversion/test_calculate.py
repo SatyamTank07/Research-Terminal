@@ -44,6 +44,13 @@ class TestCashConversion(unittest.TestCase):
         message = next(f.message for f in findings if f.code == "SBC_INTENSITY")
         self.assertTrue(message.endswith("of operating income."), message)
 
+    def test_sbc_intensity_names_no_share_of_an_unknown_operating_income(self):
+        for ebit in (None, -2.0):
+            _, findings = _audit([_year(2025, sbc=20.0).model_copy(update={"operating_income": ebit})])
+            message = next(f.message for f in findings if f.code == "SBC_INTENSITY")
+            self.assertIn("of operating cash flow", message)
+            self.assertNotIn("operating income", message)
+
     def test_sbc_ratios_are_suppressed_when_the_base_is_not_positive(self):
         rows, _ = _audit([_year(2025, ocf=-5.0, ebit=-2.0, sbc=4.0)])
         self.assertIsNone(rows[0].sbc_to_ocf_pct)

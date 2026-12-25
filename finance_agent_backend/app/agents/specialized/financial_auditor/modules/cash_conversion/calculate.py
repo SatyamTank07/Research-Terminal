@@ -94,8 +94,9 @@ def screen_cash_conversion(
         ):
             add_finding(findings, "SBC_INTENSITY", "medium", yr, "sbc_to_ocf_pct", q.sbc_to_ocf_pct, SBC_TO_OCF_THRESHOLD_PCT,
                 f"STOCK-BASED COMPENSATION INTENSITY (FY{yr}): SBC of ${q.stock_based_compensation:,.1f}M equals "
-                f"{q.sbc_to_ocf_pct:.1f}% of operating cash flow and "
-                f"{q.sbc_to_operating_income_pct or 0.0:.1f}% of operating income"
+                f"{q.sbc_to_ocf_pct:.1f}% of operating cash flow"
+                + (f" and {q.sbc_to_operating_income_pct:.1f}% of operating income"
+                   if q.sbc_to_operating_income_pct is not None else "")
                 + (f"; SBC-adjusted FCF is ${q.sbc_adjusted_fcf:,.1f}M." if q.sbc_adjusted_fcf is not None else "."))
 
         if q.sloan_accruals_ratio_pct is not None and q.sloan_accruals_ratio_pct > SLOAN_ACCRUALS_THRESHOLD_PCT:

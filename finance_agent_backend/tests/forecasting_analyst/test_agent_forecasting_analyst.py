@@ -329,6 +329,11 @@ class TestForecastSpec(unittest.TestCase):
         self.assertEqual(update["notes"][0].kind, "skipped")
         self.assertIn("capital expenditures could not be read", update["notes"][0].message)
 
+        for year in audit.multi_year_history:
+            audit.data_quality.field_provenance[f"FY{year.fiscal_year}.capital_expenditures"] = {"status": "not reported"}
+        update = asyncio.run(make_agent_node(AGENT)(state))
+        self.assertIn("the filing does not print capital expenditures", update["notes"][0].message)
+
     def test_failure_is_recorded_not_raised(self):
         from app.agents.pipeline.node import make_agent_node
         from app.agents.specialized.forecasting_analyst import AGENT
