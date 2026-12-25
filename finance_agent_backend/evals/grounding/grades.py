@@ -2,6 +2,10 @@
 
 Code already checked that every quote is in the filing. Whether it proves the claim takes a reader. An entry is known by
 its company, claim and quote, so a grade survives re-runs and is asked for once.
+
+A quote supports its claim only when the quote alone states the claim's specific main point; a missing side detail is
+fine. Not enough: a size without the risk ("62% of revenue"), a lawsuit without the harm, "highly competitive" when the
+claim names who, or "such events" without saying which.
 """
 
 import hashlib
@@ -103,7 +107,8 @@ def grade_quotes(entries: Sequence[Entry], sheet: Dict[str, List[Entry]]) -> Quo
 
 
 def for_the_user(sheet: Dict[str, List[Entry]], count: int = SAMPLE) -> List[Entry]:
-    """What a second reader checks: every quote not graded as support, and a fixed random sample of those that are."""
-    graded = [entry for entry in sheet["quotes"] if entry["verdict"] is not None]
+    """What a second reader checks, out of the quotes they have not seen yet: every one not graded as support, and a fixed
+    random sample of those that are."""
+    graded = [entry for entry in sheet["quotes"] if entry["verdict"] is not None and not entry["user_checked"]]
     good = [entry for entry in graded if entry["verdict"] == "supports"]
     return [e for e in graded if e["verdict"] != "supports"] + random.Random(SEED).sample(good, min(count, len(good)))

@@ -122,8 +122,10 @@ class TestGradingSheet(FolderCase):
             grade_quotes(quotes, {"quotes": [{**quotes[0], "verdict": "suports"}], "sentences": []})
 
     def test_the_user_sees_every_doubt_and_a_sample_of_the_rest(self):
-        entries = [{"id": str(n), "verdict": "supports"} for n in range(50)]
-        entries += [{"id": "x", "verdict": "unclear"}, {"id": "y", "verdict": "does not support"}, {"id": "z", "verdict": None}]
+        entries = [{"id": str(n), "verdict": "supports", "user_checked": False} for n in range(50)]
+        entries += [{"id": "x", "verdict": "unclear", "user_checked": False}, {"id": "z", "verdict": None, "user_checked": False},
+                    {"id": "y", "verdict": "does not support", "user_checked": False},
+                    {"id": "seen", "verdict": "unclear", "user_checked": True}]
         picked = for_the_user({"quotes": entries, "sentences": []})
         self.assertEqual(([e["id"] for e in picked[:2]], len(picked)), (["x", "y"], 22))
         self.assertEqual(picked, for_the_user({"quotes": entries, "sentences": []}))
