@@ -29,7 +29,14 @@ class TestPrintedFigures(unittest.TestCase):
         for text in ("| Net sales | 416,161 |", "| Net sales | 416,161,000 |", "| Net sales | $416,161,000,000 |"):
             self.assertTrue(printed_in(416_161.0, text), text)
         self.assertTrue(printed_in(-250.4, "| Other | (250.4) |"))
+        self.assertTrue(printed_in(4_500.0, "a $4.5 billion charge"))
         self.assertFalse(printed_in(416_161.0, "| Net sales | 391,035 |"))
+
+    def test_a_near_number_or_another_row_does_not_count(self):
+        self.assertFalse(printed_in(12.3, "See Note 12"))
+        table = "| Net sales | 500 |\n| Cost of  sales | 300 |"
+        self.assertTrue(printed_in(300.0, table, "Cost of sales"))
+        self.assertFalse(printed_in(500.0, table, "Cost of sales"))
 
     def test_only_a_figure_read_from_one_row_is_checked_against_its_table(self):
         audit = audit_read_from(revenue=["Net sales"], operating_income=["Products", "Services"])
@@ -98,6 +105,14 @@ class TestTotals(unittest.TestCase):
         self.assertEqual(worse_than(now, before), [])
         before["invented"]["count"] = 1
         self.assertEqual(worse_than(now, before), ["invented: 3.3% -> 10.0%"])
+
+    def test_worse_quotes_or_citations_are_reported_and_a_half_graded_sheet_is_not_compared(self):
+        before = to_baseline(self._two(), QuoteGrades(supports=9, fails=1))
+        now = to_baseline(self._two(), QuoteGrades(supports=5, unclear=5))
+        now["citations"]["dead"] = 13
+        self.assertEqual(worse_than(now, before), ["dead citations: 7.7% -> 100.0%",
+                                                   "quotes that do not support their claim: 10.0% -> 50.0%"])
+        self.assertEqual(len(worse_than({**now, "ungraded": 2}, before)), 1)
 
 
 if __name__ == "__main__":

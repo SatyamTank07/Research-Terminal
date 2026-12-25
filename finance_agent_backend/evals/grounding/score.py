@@ -152,6 +152,13 @@ def rates(baseline: Mapping[str, Any]) -> Dict[str, float]:
     for writer, p in baseline["prose"].items():
         counts = ProseCounts(**p)
         found[f"{writer} sentences removed"] = share(counts.removed, counts.sentences)
+    printed, quotes = baseline["figures_printed"], baseline["quotes"]
+    graded = quotes["supports"] + quotes["fails"] + quotes["unclear"]
+    found["dead citations"] = share(baseline["citations"]["dead"], baseline["citations"]["shown"])
+    found["cited figures not in their table"] = share(printed["of"] - printed["count"], printed["of"])
+    found["sentences no check looks at"] = share(baseline["unchecked_sentences"]["count"], baseline["unchecked_sentences"]["of"])
+    if not baseline.get("ungraded"):  # a half-graded sheet has no share yet
+        found["quotes that do not support their claim"] = share(graded - quotes["supports"], graded)
     return {name: rate for name, rate in found.items() if rate is not None}
 
 

@@ -11,7 +11,7 @@ import httpx2
 from app.agents.shared.llm_call import complete_once
 from app.services import ai_gateway
 from app.services.ai_gateway import ChoiceQuestion, DecisionError, embeddings, evaluate_choices
-from evals.grounding.gateway import NOWHERE, KeptPosts
+from evals.grounding.gateway import NOWHERE, REPORT, KeptPosts
 
 REPLY = {"id": "1", "object": "chat.completion", "created": 1, "model": "m",
          "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "kept words"}}],
@@ -45,7 +45,7 @@ class TestKeptPosts(unittest.TestCase):
                 embeddings().embed_query("hello")
             with self.assertRaises(DecisionError):
                 evaluate_choices("jev", "text", [ChoiceQuestion("q", "?", (("a", "A"), ("b", "B")))])
-        self.assertEqual((self.sent, posts.unpaid_calls, posts.complete), ([], 3, False))
+        self.assertEqual((self.sent, posts.unpaid_calls, posts.complete()), ([], 3, False))
         self.assertIn("openai/gpt-4o-mini", posts.unpaid)
 
     def test_a_dry_run_has_no_real_address_or_key_even_if_nothing_is_caught(self):
@@ -59,7 +59,7 @@ class TestKeptPosts(unittest.TestCase):
         paid = KeptPosts(pay=True, cache_dir=self.folder)
         with paid.installed():
             self.assertEqual(complete_once("m", "hello"), "kept words")
-        self.assertEqual((len(self.sent), paid.called, paid.complete), (1, 1, True))
+        self.assertEqual((len(self.sent), paid.called, paid.complete()), (1, 1, True))
         dry = KeptPosts(cache_dir=self.folder)
         with dry.installed():
             self.assertEqual(complete_once("m", "hello"), "kept words")
@@ -72,7 +72,17 @@ class TestKeptPosts(unittest.TestCase):
         posts = KeptPosts(pay=True, cache_dir=self.folder)
         with posts.installed(), self.assertRaises(Exception):
             complete_once("m", "hello")
-        self.assertEqual((posts.complete, list(self.folder.iterdir()), json.dumps(dict(posts.errors))), (False, [], '{"400": 1}'))
+        self.assertEqual((posts.complete(), list(self.folder.iterdir()), json.dumps(dict(posts.errors))), (False, [], '{"400": 1}'))
+
+    def test_a_failed_call_counts_against_its_own_report_only_unless_it_names_none(self):
+        self.status = 400
+        posts = KeptPosts(pay=True, cache_dir=self.folder)
+        with posts.installed():
+            for report, prompt in (("KO", "one"), ("", "two")):
+                REPORT.set(report)
+                with self.assertRaises(Exception):
+                    complete_once("m", prompt)
+                self.assertEqual((posts.complete("KO"), posts.complete("LOW")), (False, bool(report)))
 
 
 if __name__ == "__main__":

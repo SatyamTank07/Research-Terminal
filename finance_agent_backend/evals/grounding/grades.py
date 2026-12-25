@@ -27,10 +27,11 @@ Entry = Dict[str, Any]
 
 
 def kept_quotes(report: StoredReport, chunk_text: ChunkText) -> List[Entry]:
-    """Every kept quote with the claim it supports. A claim that is only the quote itself needs no grade and is left out."""
+    """Every kept quote with the claim it supports. A claim that is only the quote itself needs no grade and is left out;
+    under a title that says more than the quote, it is still a claim."""
     entries: Dict[str, Entry] = {}
     for agent, about, claim, chunk_id, quote in _claims(report):
-        if "".join(quote.split()) in "".join(claim.split()):  # filings print "75 %" where a claim says "75%"
+        if _bare(claim) == _bare(quote):
             continue
         key = _key(report.ticker, claim, quote)
         entries.setdefault(key, {
@@ -61,6 +62,12 @@ def _claims(report: StoredReport) -> Iterator[Tuple[str, str, str, str, str]]:
                 yield "risk", "risk", f"{item.risk_title}: {item.risk_summary}", e.chunk_id, e.quote
             if item.mitigation_evidence is not None and item.mitigating_factors:
                 yield "risk", "mitigation", item.mitigating_factors, item.mitigation_evidence.chunk_id, item.mitigation_evidence.quote
+
+
+def _bare(text: str) -> str:
+    """The words alone, without the frame code puts around a quote it shows as the claim. Filings print "75 %" where a
+    claim says "75%"."""
+    return "".join(text.removeprefix("Filing states:").split()).strip('"“”.')
 
 
 def _key(*parts: str) -> str:

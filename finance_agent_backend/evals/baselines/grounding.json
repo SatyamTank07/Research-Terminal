@@ -8,7 +8,7 @@
       "Q"
     ],
     "invented": {
-      "count": 5,
+      "count": 4,
       "of": 372
     },
     "evidence": {
@@ -57,8 +57,8 @@
       },
       "synthesizer": {
         "sentences": 131,
-        "known_figures": 44,
-        "invented_figures": 1,
+        "known_figures": 45,
+        "invented_figures": 0,
         "unknown_slots": 0,
         "other": 0,
         "baseless_claims": 0,
@@ -82,9 +82,9 @@
       "of": 127
     },
     "quotes": {
-      "supports": 40,
+      "supports": 41,
       "fails": 10,
-      "unclear": 9
+      "unclear": 10
     }
   },
   "unseen": {
@@ -96,7 +96,7 @@
       "CASY"
     ],
     "invented": {
-      "count": 10,
+      "count": 7,
       "of": 367
     },
     "evidence": {
@@ -136,8 +136,8 @@
       },
       "synthesizer": {
         "sentences": 155,
-        "known_figures": 47,
-        "invented_figures": 3,
+        "known_figures": 50,
+        "invented_figures": 0,
         "unknown_slots": 0,
         "other": 0,
         "baseless_claims": 0,

@@ -1391,6 +1391,30 @@
       "verdict": "supports",
       "reason": "Legal changes can hurt, though tax isn't named.",
       "user_checked": true
+    },
+    {
+      "id": "9b31df895ea1",
+      "ticker": "KO",
+      "agent": "risk",
+      "about": "risk",
+      "claim": "Bottler Dependency Risk: For the year ended December 31, 2025, one bottler accounted for 10% of our net operating revenues, which are reflected in our EMEA and Asia Pacific operating segments.",
+      "quote": "For the year ended December 31, 2025, one bottler accounted for 10% of our net operating revenues, which are reflected in our EMEA and Asia Pacific operating segments.",
+      "around": "We rely on our bottling partners for a significant portion of our business. If we are unable to maintain good relationships with our bottling partners, our business could suffer. We generate a significant portion of our net operating revenues by selling concentrates and syrups to independent bottling partners. For the year ended December 31, 2025, one bottler accounted for 10% of our net operating revenues, which are reflected in our EMEA and Asia Pacific operating segments. As independent companies, our bottling partners, some of which are publicly traded companies, make their own business decisions that may not always align with our interests. In addition, some of our bottling partners have the right to manufacture or distribute their own products or certain products of other beverage companies. If we are unable to",
+      "verdict": "supports",
+      "reason": "One bottler is 10% of revenue: the dependency itself.",
+      "user_checked": false
+    },
+    {
+      "id": "84415fd9d074",
+      "ticker": "KO",
+      "agent": "risk",
+      "about": "risk",
+      "claim": "Foreign Currency Exchange Risk: In 2025, we derived $28.8 billion of net operating revenues from operations outside the United States.",
+      "quote": "In 2025, we derived $28.8 billion of net operating revenues from operations outside the United States.",
+      "around": "We earn revenues, pay expenses, own assets and incur liabilities in countries using many currencies other than the U.S. dollar. In 2025, we derived $28.8 billion of net operating revenues from operations outside the United States. Because our consolidated financial statements are presented in U.S. dollars, we must translate revenues, income and expenses, as well as assets and liabilities, into U.S. dollars at exchange rates in effect during or at the end of each reporting period. Therefore, increases or decreases in the value of the U.S. dollar against other currencies affe",
+      "verdict": "unclear",
+      "reason": "The size of foreign sales, not the currency risk.",
+      "user_checked": false
     }
   ],
   "sentences": [

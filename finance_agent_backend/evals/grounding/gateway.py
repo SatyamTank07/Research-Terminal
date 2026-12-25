@@ -8,12 +8,13 @@ catch, the call then fails instead of being paid for.
 """
 
 import contextlib
+import contextvars
 import hashlib
 import json
 import threading
 from collections import Counter
 from pathlib import Path
-from typing import Callable, Iterator, Set
+from typing import Callable, Dict, Iterator, Set
 from unittest.mock import patch
 
 import httpx2  # the client library the OpenAI SDK sends with
@@ -23,6 +24,7 @@ from evals.grounding.reports import CACHE_DIR
 
 CHARS_PER_TOKEN = 4
 NOWHERE = {"base_url": "http://127.0.0.1:9/v1", "api_key": "dry-run"}  # port 9 answers nothing
+REPORT: contextvars.ContextVar[str] = contextvars.ContextVar("report", default="")  # whose report the call is for
 NOT_PAID = 402  # the SDK does not retry it, and the agents take their fallback as on any failed call
 
 
@@ -36,14 +38,15 @@ class KeptPosts:
         self.called = 0
         self.unpaid: Counter = Counter()  # model -> input characters
         self.unpaid_calls = 0
-        self.failed: Set[str] = set()  # calls with no good reply, retries included
+        self.unpaid_reports: Set[str] = set()
+        self.failed: Dict[str, str] = {}  # call with no good reply, retries included -> the report it was for
         self.errors: Counter = Counter()
         self._lock = threading.Lock()
 
-    @property
-    def complete(self) -> bool:
-        """Every call of the runs so far had a real reply."""
-        return not self.unpaid_calls and not self.failed
+    def complete(self, report: str = "") -> bool:
+        """Every call made for `report` had a real reply. A missing reply that names no report counts against all."""
+        missing = self.unpaid_reports | set(self.failed.values())
+        return report not in missing and "" not in missing
 
     @contextlib.contextmanager
     def installed(self) -> Iterator["KeptPosts"]:
@@ -72,6 +75,7 @@ class KeptPosts:
         if not self.pay:
             with self._lock:
                 self.unpaid_calls += 1
+                self.unpaid_reports.add(REPORT.get())
                 self.unpaid[_model(body)] += len(body)
             return httpx2.Response(NOT_PAID, json={"error": {"message": "dry run: this call is not paid for"}}, request=request)
         try:
@@ -87,12 +91,12 @@ class KeptPosts:
         path.write_bytes(response.content)
         with self._lock:
             self.called += 1
-            self.failed.discard(key)
+            self.failed.pop(key, None)
         return response
 
     def _fail(self, key: str, why: str) -> None:
         with self._lock:
-            self.failed.add(key)
+            self.failed[key] = REPORT.get()
             self.errors[why] += 1
 
     def describe(self) -> str:

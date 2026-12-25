@@ -1,6 +1,7 @@
 """The runner around the scorer: the draw, the kept day and quotes, what is saved, and the grading sheet."""
 
 import json
+import logging
 import tempfile
 import unittest
 from datetime import date
@@ -14,7 +15,7 @@ from app.agents.specialized.business_strategist.evidence import StrategyEvidence
 from app.agents.specialized.valuation_specialist import context as valuation_context
 from evals.grounding import produce as producer
 from evals.grounding import run as runner
-from evals.grounding.companies import KNOWN, OPENED, draw_unseen, unseen_companies
+from evals.grounding.companies import DRAWN, KNOWN, OPENED, unseen_companies
 from evals.grounding.gateway import KeptPosts
 from evals.grounding.grades import _around, add_to_sheet, for_the_user, grade_quotes, kept_quotes, read_sheet, sampled_sentences
 from evals.grounding.reports import StoredReport, load_report, save_report
@@ -35,14 +36,11 @@ class FolderCase(unittest.TestCase):
 
 
 class TestCompanies(unittest.TestCase):
-    def test_the_draw_repeats_and_never_holds_an_excluded_company(self):
-        order = draw_unseen(["A", "B", "C", "D"], {"C"})
-        self.assertEqual((order, sorted(order)), (draw_unseen(["D", "B", "A", "C"], {"C"}), ["A", "B", "D"]))
-
     def test_no_sealed_opened_or_tuned_on_company_is_unseen(self):
         used = OPENED | set(KNOWN) | scope_tickers("holdout") | scope_tickers("eval") | scope_tickers("dev")
         self.assertEqual(set(unseen_companies()) & used, set())
-        self.assertGreaterEqual(len(unseen_companies()), runner.UNSEEN)
+        self.assertEqual(len(set(DRAWN)), len(DRAWN))
+        self.assertGreaterEqual(len(DRAWN), runner.UNSEEN)
 
     def test_an_incomplete_company_is_replaced_by_the_next_one_drawn(self):
         reports = {"B": stored("B", financial_audit=None)}
@@ -72,10 +70,22 @@ class TestProduce(FolderCase):
         with patch.object(producer, "_run", lambda ticker, trace: run), \
                 patch.object(producer, "kept_day", lambda pay: tempfile.TemporaryDirectory()), \
                 patch.object(producer, "save_report", lambda run: saved.append(run) or run):
-            self.assertEqual(producer.produce(["KO"], KeptPosts()), [run])
+            self.assertEqual(producer.produce(["KO"], KeptPosts()), ([run], {}))
             broken = KeptPosts()
-            broken.unpaid_calls = 1
-            self.assertEqual((producer.produce(["KO"], broken), len(saved)), ([], 1))
+            broken.unpaid_reports.add("KO")
+            self.assertEqual((producer.produce(["KO"], broken), len(saved)), (([], {"KO": "a call got no reply"}), 1))
+
+    def test_one_failed_company_does_not_cost_the_others_their_report(self):
+        run = FinishedRun(context=make_run_context(), outputs={})
+
+        def one(ticker, trace):
+            if ticker == "KO":
+                raise RuntimeError("no filing")
+            return run
+
+        with patch.object(producer, "_run", one), patch.object(producer, "save_report", lambda run: run), \
+                patch.object(producer, "kept_day", lambda pay: tempfile.TemporaryDirectory()):
+            self.assertEqual(producer.produce(["KO", "LOW"], KeptPosts()), ([run], {"KO": "no filing"}))
 
     def test_a_saved_report_comes_back_the_same(self):
         run = FinishedRun(context=make_run_context(), outputs={"financial_audit": mock_audit(), "forecast": None},
@@ -84,6 +94,19 @@ class TestProduce(FolderCase):
         self.assertEqual((report.outputs["financial_audit"], report.grounding, report.notes), (mock_audit(), run.grounding, ("n",)))
         self.assertIn("forecast", producer.missing_outputs(report))
         self.assertIsNone(load_report("NONE", self.folder))
+
+
+class TestRunner(unittest.TestCase):
+    def test_a_rerun_that_kept_nothing_scores_nothing_and_saves_no_baseline(self):
+        app_logs = logging.getLogger("finance_agent")
+        self.addCleanup(app_logs.setLevel, app_logs.level)  # the runner silences it
+        argv = ["run", "--rerun", "--save-baseline"]
+        with patch("sys.argv", argv), patch.object(runner, "groups", lambda: ({"known": ["KO"]}, [])), \
+                patch.object(runner, "run_missing", lambda tickers, pay, rerun: ["KO"]), \
+                patch.object(runner, "report_groups") as scored, patch.object(runner, "BASELINE") as baseline:
+            self.assertEqual(runner.main(), 1)
+        scored.assert_not_called()
+        baseline.write_text.assert_not_called()
 
 
 class TestGradingSheet(FolderCase):
@@ -101,6 +124,13 @@ class TestGradingSheet(FolderCase):
         quotes = kept_quotes(self._report(), lambda chunk_id: "Before. customers rarely leave us. After.")
         self.assertEqual([q["about"] for q in quotes], ["primary_moat", "risk", "risk", "risk"])
         self.assertEqual(quotes[0]["around"], "Before. customers rarely leave us. After.")
+
+    def test_a_risk_that_only_repeats_its_quote_is_still_a_claim_by_its_title(self):
+        risk = mock_risk()
+        first = risk.identified_risks[0]
+        first.risk_summary = first.evidence[0].quote
+        ids = [q["quote"] for q in kept_quotes(stored(risk_audit=risk), lambda chunk_id: "")]
+        self.assertIn(first.evidence[0].quote, ids)
 
     def test_a_quote_with_skipped_words_is_shown_where_it_starts(self):
         text = "x" * 900 + " sales fell in the year because of prices."

@@ -1,9 +1,10 @@
 """Checks on what a report kept, made by code: is a cited figure printed in its table, which model-written texts hold a
 figure no check looks at, and which report sentences rest on nothing checked."""
 
+import math
 import re
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, Iterator, List, Tuple
+from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
 
 from app.agents.shared.citations import CitationRegistry
 from app.agents.shared.facts import SLOT, Fact, FactList, has_support, split_sentences
@@ -14,7 +15,7 @@ from evals.grounding.reports import StoredReport
 
 ChunkText = Callable[[str], str]
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
-_TABLE_SCALES = (1.0, 1e3, 1e6)  # facts are in millions; tables print millions, thousands or single units
+_SCALES = (1e-3, 1.0, 1e3, 1e6)  # facts are in millions; filings print billions, millions, thousands or single units
 
 
 @dataclass(frozen=True)
@@ -33,11 +34,19 @@ class FigureText:
     checked: bool
 
 
-def printed_in(value: float, text: str) -> bool:
-    """True when a table prints `value` (in millions), whatever its scale. Signs are ignored: tables use brackets."""
-    numbers = [(float(m.replace(",", "")), len(m.partition(".")[2])) for m in _NUMBER.findall(text)]
-    return any(abs(number - abs(value) * scale) <= 0.5 * 10 ** -decimals + 1e-9 * abs(number)
-               for scale in _TABLE_SCALES for number, decimals in numbers)
+def printed_in(value: float, text: str, row: Optional[str] = None) -> bool:
+    """True when `text` prints exactly `value` (in millions), whatever its scale; with `row`, only in the table row of
+    that name. The value was read from there, so nothing is rounded: a near number is another number. Signs are
+    ignored: tables use brackets."""
+    if row is not None:
+        rows = (line.strip().strip("|").partition("|") for line in text.split("\n") if line.strip().startswith("|"))
+        text = "\n".join(cells for name, _, cells in rows if _squeeze(name) == _squeeze(row))
+    numbers = [float(m.replace(",", "")) for m in _NUMBER.findall(text)]
+    return any(math.isclose(number, abs(value) * scale, rel_tol=1e-9) for scale in _SCALES for number in numbers)
+
+
+def _squeeze(text: str) -> str:
+    return " ".join(text.split()).lower()
 
 
 def figure_citations(report: StoredReport, chunk_text: ChunkText) -> List[FigureCitation]:
@@ -52,7 +61,8 @@ def figure_citations(report: StoredReport, chunk_text: ChunkText) -> List[Figure
             continue
         spec = citer._fact_spec(fact.source)
         if spec is not None:
-            printed = any(printed_in(fact.value, chunk_text(chunk_id)) for chunk_id in spec.chunk_ids)
+            row = _provenance(fact, report)["labels"][0] if fact.source[0] == "field" else None
+            printed = any(printed_in(fact.value, chunk_text(chunk_id), row) for chunk_id in spec.chunk_ids)
             found.append(FigureCitation(fact.id, fact.value, printed))
     return found
 
@@ -64,9 +74,13 @@ def _is_one_row(fact: Fact, report: StoredReport) -> bool:
         return True
     if fact.source[0] != "field":
         return False
-    provenance = report.outputs["financial_audit"].data_quality.field_provenance or {}
-    entry = provenance.get(f"FY{fact.source[2] or report.fiscal_year}.{fact.source[1]}") or {}
+    entry = _provenance(fact, report)
     return entry.get("status") == "picked" and len(entry.get("labels") or []) == 1
+
+
+def _provenance(fact: Fact, report: StoredReport) -> Dict[str, Any]:
+    fields = report.outputs["financial_audit"].data_quality.field_provenance or {}
+    return fields.get(f"FY{fact.source[2] or report.fiscal_year}.{fact.source[1]}") or {}
 
 
 def figure_texts(report: StoredReport) -> List[FigureText]:

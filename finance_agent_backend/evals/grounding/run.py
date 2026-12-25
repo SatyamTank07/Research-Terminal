@@ -47,25 +47,27 @@ def groups() -> Tuple[Dict[str, List[str]], List[str]]:
     return {"known": list(KNOWN), "unseen": unseen}, replaced
 
 
-def run_missing(tickers: Sequence[str], pay: bool, rerun: bool) -> None:
+def run_missing(tickers: Sequence[str], pay: bool, rerun: bool) -> List[str]:
+    """Runs the reports not on disk yet (all of them with `rerun`); returns the companies that gave none."""
     todo = [ticker for ticker in tickers if rerun or load_report(ticker) is None]
     if not todo:
-        return
+        return []
     posts, before = KeptPosts(pay=pay), balance()
-    kept = produce(todo, posts)
+    kept, lost = produce(todo, posts)
     print(f"Reports to run: {', '.join(todo)}\nCalls: {posts.describe()}")
     if not pay:
         print(f"Balance: ${before:.2f}")
-        return
+        return list(lost)
     after = balance()
     print(f"Spent ${before - after:.3f}, balance ${after:.2f}")
-    if not kept:
-        print("No report was kept, because a call got no reply. Run the same command again: only failed calls are paid.")
+    for ticker, why in lost.items():
+        print(f"{ticker} was not kept: {why}. Run the same command again: only the missing calls are paid.")
     for report in kept:
         if missing_outputs(report):
             print(f"{report.ticker} is incomplete, without {', '.join(missing_outputs(report))}: {' '.join(report.notes)}")
     if is_langfuse_configured():
         flush_langfuse()
+    return list(lost)
 
 
 def main() -> int:
@@ -83,7 +85,10 @@ def main() -> int:
         sets = {name: [t for t in tickers if t == args.only.upper()] for name, tickers in sets.items()}
         if not any(sets.values()):
             parser.error(f"{args.only} is not one of the companies")
-    run_missing([ticker for tickers in sets.values() for ticker in tickers], args.pay, args.rerun)
+    lost = run_missing([ticker for tickers in sets.values() for ticker in tickers], args.pay, args.rerun)
+    if args.rerun and lost:
+        print(f"\nNothing is scored: the reports on disk for {', '.join(lost)} are from before this run.")
+        return 1
     if not args.only:  # a company just found incomplete has its next one in the draw
         sets, replaced = groups()
     if replaced:
@@ -119,7 +124,9 @@ def report_groups(stored: Dict[str, List[StoredReport]], chunk_text: ChunkText) 
         grades = grade_quotes([q for r in reports for q in kept_quotes(r, chunk_text)], sheet)
         print(f"\n== {name} companies ==\n" + "\n".join(describe(total, grades)))
         found[name] = {**to_baseline(total, grades), "ungraded": grades.waiting}
-        if name in before and before[name]["companies"] == total.tickers:
+        if name in before and before[name]["companies"] != total.tickers:
+            print(f"  not compared with the baseline, which holds {', '.join(before[name]['companies'])}")
+        elif name in before:
             worse = worse_than(found[name], before[name])
             print("  against the baseline: " + ("; ".join(worse) if worse else "no rate is worse"))
     return found

@@ -7,7 +7,7 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Sequence
+from typing import Any, Dict, Iterator, List, Sequence, Tuple, Union
 from unittest.mock import patch
 
 from app.agents import MultiAgentOrchestrator
@@ -17,7 +17,7 @@ from app.agents.specialized.supervisor import SupervisorAgent, SupervisorExtract
 from app.agents.specialized.valuation_specialist import context as valuation_context
 from app.services.research_run_store import OUTPUT_SCHEMAS
 from evals.chat.tracing import traced
-from evals.grounding.gateway import KeptPosts
+from evals.grounding.gateway import REPORT, KeptPosts
 from evals.grounding.reports import CACHE_DIR, StoredReport, save_report
 
 logger = logging.getLogger("evals.grounding")
@@ -60,14 +60,33 @@ def kept_day(pay: bool, folder: Path = CACHE_DIR) -> Iterator[None]:
         yield
 
 
-def produce(tickers: Sequence[str], posts: KeptPosts) -> List[StoredReport]:
-    """One full report per company. They are kept only when every call got a reply: a report written around a failed call
-    says nothing about the model. The replies themselves are kept, so trying again pays only for what failed."""
+def produce(tickers: Sequence[str], posts: KeptPosts) -> Tuple[List[StoredReport], Dict[str, str]]:
+    """One full report per company: those kept, and why each other one was not. A report is kept only when every call made
+    for it got a reply: one written around a failed call says nothing about the model. The replies themselves are kept,
+    so trying again pays only for what failed."""
     labels = SupervisorExtraction(kind="new_analysis", topic="whole_company")  # routing has its own evals
     with kept_day(posts.pay), posts.installed(), patch.object(SupervisorAgent, "_extract_with_llm", return_value=labels), \
             ThreadPoolExecutor(WORKERS) as pool:
-        runs = list(pool.map(lambda ticker: _run(ticker, posts.pay), tickers))
-    return [save_report(run) for run in runs] if posts.complete else []
+        runs = list(pool.map(lambda ticker: _attempt(ticker, posts.pay), tickers))
+    kept: List[StoredReport] = []
+    lost: Dict[str, str] = {}
+    for ticker, run in zip(tickers, runs):
+        if isinstance(run, Exception):
+            lost[ticker] = str(run) or type(run).__name__
+        elif not posts.complete(ticker):
+            lost[ticker] = "a call got no reply"
+        else:
+            kept.append(save_report(run))
+    return kept, lost
+
+
+def _attempt(ticker: str, trace: bool) -> Union[FinishedRun, Exception]:
+    REPORT.set(ticker)
+    try:
+        return _run(ticker, trace)
+    except Exception as e:  # one company's failure must not cost the others their paid reports
+        logger.warning("%s: %r", ticker, e)
+        return e
 
 
 def _run(ticker: str, trace: bool) -> FinishedRun:
