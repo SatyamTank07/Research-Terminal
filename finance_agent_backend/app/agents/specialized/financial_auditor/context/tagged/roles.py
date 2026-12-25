@@ -28,7 +28,8 @@ class Source(Enum):
 @dataclass(frozen=True)
 class Candidate:
     """A value a role found for a field and period, with the facts behind it. `signs`: how each fact enters a
-    calculated value (1 added, -1 subtracted), in the order of `facts`; empty when every fact is added."""
+    calculated value (1 added, -1 subtracted), in the order of `facts`; empty when every fact is added. `reason` is our
+    own note, for provenance; `row` names the printed row of a value that has no fact."""
 
     field: str
     value: float
@@ -38,6 +39,7 @@ class Candidate:
     reason: str = ""
     conflict: bool = False  # the line itself was tagged twice with different values
     signs: Tuple[float, ...] = ()
+    row: str = ""
 
     @property
     def concepts(self) -> Tuple[str, ...]:

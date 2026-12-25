@@ -298,7 +298,7 @@ def _table_read(tree: FilingTree, role: FieldRole, period: str, chunks: Sequence
                 if round(value) not in seen:
                     seen.add(round(value))
                     out.append(Candidate(role.name, value, decimals, (), Source.TABLE,
-                                         f'read from the printed table, row "{row.label}"'))
+                                         f'read from the printed table, row "{row.label}"', row=row.label))
         if out:
             return out
     return []

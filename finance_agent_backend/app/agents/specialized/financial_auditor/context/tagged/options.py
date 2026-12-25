@@ -4,6 +4,10 @@ For every (field, period) the resolver picked, the options are our pick, the can
 nearest printed rows above and below our line under the same parent in the statement, and "none of these". Options
 with equal values (within the facts' rounding) are one option carrying every label. Gaps and "not reported" fields get
 no options: there is nothing to check.
+
+A label holds only what the filing says: the printed row name, or for a calculated amount the names of its parts and how
+they add up. Our own notes on how a value was found stay in its provenance: a reader who sees them judges the notes, not
+the amount.
 """
 
 from dataclasses import dataclass
@@ -12,11 +16,17 @@ from typing import Dict, List, Optional, Tuple
 from app.agents.specialized.financial_auditor.context.tagged.fields import FIELD_ROLES
 from app.agents.specialized.financial_auditor.context.tagged.maths import tolerance
 from app.agents.specialized.financial_auditor.context.tagged.resolve import FieldResult, Status
-from app.agents.specialized.financial_auditor.context.tagged.roles import Candidate, Source, is_company
-from app.services.statement_tree import FilingTree, Line, Role
+from app.agents.specialized.financial_auditor.context.tagged.roles import Candidate, Source, is_company, local
+from app.services.statement_tree import FilingTree, Line, Role, TreeFact
 
 NEIGHBOURS = 2  # printed rows above and below our line
 NONE_LABEL = "none of these"
+NOT_PRINTED = "no such line printed"  # a zero read from the absence of a line
+STATEMENTS: Tuple[Tuple[str, str], ...] = (  # the statements a reviewer is shown
+    ("income_statement", "Income statement"),
+    ("balance_sheet", "Balance sheet"),
+    ("cash_flow", "Cash flow statement"),
+)
 _LAST = 10 ** 9  # a candidate with no line in the statement sorts after the statement's rows
 
 
@@ -62,15 +72,48 @@ def _parent_children(role: Role, line: Line) -> List[Line]:
     return role.roots
 
 
-def _label(candidate: Candidate, line: Optional[Line]) -> str:
-    if candidate.source in (Source.SUM, Source.DERIVED, Source.TABLE) and candidate.reason:
-        return candidate.reason
+def printed_on(tree: FilingTree, fact: TreeFact) -> Optional[str]:
+    """The title of the shown statement that prints the fact's amount, None when only a note does."""
+    same = {other.chunk_id for other in tree.facts_by_concept.get(fact.concept, [])
+            if other.period_end == fact.period_end and other.value == fact.value and other.dimensions == fact.dimensions}
+    for kind, title in STATEMENTS:
+        chunks = tree.statement_tables.get(kind) or []
+        if chunks and chunks[0].chunk_id in same:
+            return title
+    return None
+
+
+def part_name(fact: TreeFact) -> str:
+    """The printed row name of one part, else its tag, with the segment or class it belongs to."""
+    members = ", ".join(local(member) for member in fact.dimensions.values())
+    return (fact.row_label or local(fact.concept)) + (f" [{members}]" if members else "")
+
+
+def _calculation(tree: FilingTree, candidate: Candidate) -> str:
+    """ "Long-term debt - Finance (tagged FinanceLeaseLiability)": the parts by name, each with the sign it enters with.
+    A part from a note carries its tag, because a note's row name can mean little without the note."""
+    words: List[str] = []
+    for sign, fact in candidate.parts:
+        name = part_name(fact)
+        if fact.row_label and printed_on(tree, fact) is None:
+            name += f" (tagged {local(fact.concept)})"
+        words.append(f"{'-' if sign * fact.value < 0 else '+'} {name}")
+    return " ".join(words).removeprefix("+ ")
+
+
+def _label(tree: FilingTree, candidate: Candidate, line: Optional[Line]) -> str:
+    if candidate.row:
+        return candidate.row
+    if candidate.source in (Source.SUM, Source.DERIVED):
+        calculated = _calculation(tree, candidate)
+        if calculated or candidate.value == 0:
+            return calculated or NOT_PRINTED
     for fact in candidate.facts:
         if fact.row_label:
             return fact.row_label
     if line is not None:
         return line.label or line.local
-    return candidate.concepts[0].split(":", 1)[-1] if candidate.concepts else candidate.reason
+    return local(candidate.concepts[0]) if candidate.concepts else candidate.field
 
 
 def _row_candidate(field: str, line: Line, period: str) -> Optional[Candidate]:
@@ -105,7 +148,7 @@ def _same(a: Candidate, b: Candidate) -> bool:
     return abs(a.value - b.value) <= tolerance([a.decimals, b.decimals]) + 1e-9
 
 
-def _field_options(role: Role, result: FieldResult) -> FieldOptions:
+def _field_options(tree: FilingTree, role: Role, result: FieldResult) -> FieldOptions:
     ours = result.chosen
     line = _line_of(role, ours)
     pool: List[Tuple[Candidate, bool]] = [(ours, True)] + [(c, False) for c in result.rejected]
@@ -115,7 +158,7 @@ def _field_options(role: Role, result: FieldResult) -> FieldOptions:
 
     merged: List[List] = []  # [candidate, labels, is_ours]
     for candidate, is_ours in pool:
-        label = _label(candidate, _line_of(role, candidate))
+        label = _label(tree, candidate, _line_of(role, candidate))
         group = next((g for g in merged if _same(g[0], candidate)), None)
         if group is None:
             merged.append([candidate, [label], is_ours])
@@ -142,5 +185,5 @@ def build_options(tree: FilingTree, results: Dict[Tuple[str, str], FieldResult]
         role = tree.statement_role(FIELD_ROLES[result.field].statement)
         if role is None:
             continue
-        out[key] = _field_options(role, result)
+        out[key] = _field_options(tree, role, result)
     return out
