@@ -68,23 +68,23 @@ class AnnualFinancialInput(BaseModel):
             "income_tax_expense", "provision_for_income_taxes", "tax_expense", "income_tax_provision",
         ),
     )
-    net_income: float = Field(
-        ..., description="Net income attributable to common shareholders",
+    net_income: Optional[float] = Field(
+        None, description="Net income attributable to common shareholders",
         validation_alias=AliasChoices("net_income", "net_income_attributable", "net_earnings", "net_profit"),
     )
     net_income_total: Optional[float] = Field(
         None, description="Consolidated net income including noncontrolling interests",
         validation_alias=AliasChoices("net_income_total", "consolidated_net_income"),
     )
-    operating_cash_flow: float = Field(
-        ..., description="Net cash provided by operating activities",
+    operating_cash_flow: Optional[float] = Field(
+        None, description="Net cash provided by operating activities",
         validation_alias=AliasChoices(
             "operating_cash_flow", "cash_from_operations", "operating_activities_cash_flow",
             "cash_provided_by_operating_activities", "net_cash_provided_by_operating_activities",
         ),
     )
-    capital_expenditures: float = Field(
-        ..., description="Purchases of PP&E as a POSITIVE magnitude",
+    capital_expenditures: Optional[float] = Field(
+        None, description="Purchases of PP&E as a POSITIVE magnitude",
         validation_alias=AliasChoices(
             "capital_expenditures", "capex", "payments_for_acquisition_of_property_plant_and_equipment",
             "purchases_of_property_and_equipment", "additions_to_property_plant_and_equipment",
@@ -117,7 +117,9 @@ class AnnualFinancialInput(BaseModel):
 
     @field_validator("capital_expenditures")
     @classmethod
-    def validate_capex_positive(cls, v: float) -> float:
+    def validate_capex_positive(cls, v: Optional[float]) -> Optional[float]:
+        if v is None:
+            return None
         if v < 0:
             raise ValueError(
                 f"capital_expenditures ({v:,.2f}) must be passed as a positive magnitude "

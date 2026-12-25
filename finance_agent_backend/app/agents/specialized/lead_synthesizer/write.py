@@ -247,10 +247,11 @@ def write_fallback_prose(
             debt_clause = f"net debt is {format_value(net_debt, 'usd_m')}. "
         else:
             debt_clause = f"net cash is {format_value(-net_debt, 'usd_m')}. "
+        fcf_clause = ("unknown free cash flow (a cash flow line could not be read or confirmed)" if latest.free_cash_flow is None
+                      else f"free cash flow of {format_value(latest.free_cash_flow, 'usd_m')}")
         out["pillar_2_financial_durability"] = (
             f"FY{latest.fiscal_year} revenue was {format_value(latest.revenue, 'usd_m')} with an operating margin of "
-            f"{format_value(latest.operating_margin_pct, 'pct')} and free cash flow of "
-            f"{format_value(latest.free_cash_flow, 'usd_m')}; "
+            f"{format_value(latest.operating_margin_pct, 'pct')} and {fcf_clause}; "
             f"{debt_clause}{len(serious)} high/medium forensic finding(s) were flagged."
         ) if latest.operating_margin_pct is not None else financial_audit.auditor_summary
         out["cash_flow_balance_sheet_commentary"] = (

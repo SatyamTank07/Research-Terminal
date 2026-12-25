@@ -33,12 +33,12 @@ class ProfitabilityRatiosResult(BaseModel):
     roe_pct: Optional[float] = None
     latest_gross_margin_pct: Optional[float] = None
     latest_operating_margin_pct: Optional[float] = None
-    latest_net_margin_pct: float
+    latest_net_margin_pct: Optional[float] = None
 
 
 class YearEarningsQuality(BaseModel):
     fiscal_year: int
-    accruals: float = Field(..., description="Net income minus operating cash flow")
+    accruals: Optional[float] = Field(None, description="Net income minus operating cash flow")
     sloan_accruals_ratio_pct: Optional[float] = None
     stock_based_compensation: Optional[float] = None
     sbc_to_ocf_pct: Optional[float] = None
@@ -54,8 +54,8 @@ class YearEarningsQuality(BaseModel):
     adjustments_pct_of_operating_income: Optional[float] = None
     normalized_operating_income: Optional[float] = None
     normalized_operating_margin_pct: Optional[float] = None
-    normalized_net_income: float
-    normalized_net_margin_pct: float
+    normalized_net_income: Optional[float] = None
+    normalized_net_margin_pct: Optional[float] = None
 
 
 class FinancialAuditResult(BaseModel):

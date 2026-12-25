@@ -32,6 +32,12 @@ class TestInputGuards(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, "MILLIONS"):
             BalanceSheetInput.model_validate({**_balance(2025), "weighted_diluted_shares": 15_004_697.0})
 
+    def test_only_revenue_is_required_of_an_audited_year(self):
+        year = AnnualFinancialInput.model_validate({"fiscal_year": 2025, "revenue": 100.0, "capital_expenditures": None})
+        self.assertEqual((year.net_income, year.operating_cash_flow, year.capital_expenditures), (None, None, None))
+        with self.assertRaises(ValidationError):
+            AnnualFinancialInput.model_validate({"fiscal_year": 2025, "net_income": 5.0})
+
     def test_a_balance_sheet_line_that_was_not_read_is_none(self):
         bs = BalanceSheetInput.model_validate({"fiscal_year": 2025})
         self.assertEqual((bs.cash_and_equivalents, bs.stockholders_equity, bs.weighted_diluted_shares), (None, None, None))

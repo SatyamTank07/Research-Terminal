@@ -982,6 +982,43 @@ class TestUnreadBalanceSheetLines(unittest.TestCase):
         self.assertIn("Liquid cash, total debt and net debt are unknown because cash-and-equivalents, short-term-debt, "
                       "long-term-debt could not be read", summary)
 
+    def _audit_with_gap(self, field, offset):
+        inputs = _tsla_fy2025_inputs()
+        inputs["annual_financials"][offset][field] = None
+        return build_audit_from_inputs(inputs)
+
+    def test_an_unread_income_or_cash_flow_line_empties_only_what_needs_it(self):
+        needs = {
+            "net_income": {"net_income", "net_margin_pct", "fcf_conversion_pct"},
+            "operating_cash_flow": {"operating_cash_flow", "free_cash_flow", "fcf_conversion_pct", "fcf_growth_pct"},
+            "capital_expenditures": {"capital_expenditures", "free_cash_flow", "fcf_conversion_pct", "fcf_growth_pct"},
+        }
+        full = self._audit()["multi_year_history"]
+        for field, emptied in needs.items():
+            for offset in (-1, -2):  # the newest year, and the year before
+                with self.subTest(field=field, year=offset):
+                    audit = self._audit_with_gap(field, offset)
+                    changed = {(y, k) for y, (before, after) in enumerate(zip(full, audit["multi_year_history"]))
+                               for k in before if before[k] != after[k]}
+                    gap_year = len(full) + offset
+                    self.assertLessEqual({k for y, k in changed if y == gap_year}, emptied)
+                    self.assertLessEqual({k for y, k in changed if y != gap_year}, {"fcf_growth_pct"})
+                    self.assertTrue(all(audit["multi_year_history"][y][k] is None for y, k in changed))
+                    self.assertEqual(audit["balance_sheet"], self._audit()["balance_sheet"])
+                    if offset == -1:
+                        self.assertIn("n/a", code_summary(audit))
+
+    def test_no_income_or_cash_flow_line_but_revenue_still_gives_an_audit(self):
+        inputs = _tsla_fy2025_inputs()
+        inputs["annual_financials"] = [{"fiscal_year": y["fiscal_year"], "revenue": y["revenue"]}
+                                       for y in inputs["annual_financials"]]
+        audit = build_audit_from_inputs(inputs)
+        latest = audit["multi_year_history"][-1]
+        self.assertIsNotNone(latest["revenue_growth_pct"])
+        self.assertEqual((latest["net_income"], latest["free_cash_flow"]), (None, None))
+        self.assertIsNone(audit["profitability_and_return_ratios"]["roe_pct"])
+        self.assertIsNotNone(audit["balance_sheet"]["net_debt"])
+
     def test_an_unread_prior_line_uses_ending_capital(self):
         inputs = _tsla_fy2025_inputs()
         inputs["prior_balance_sheet"]["cash_and_equivalents"] = None

@@ -305,6 +305,26 @@ class TestForecastSpec(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "needs operating income"):
             build_forecast_baseline(audit)
 
+    def test_an_unread_base_year_capex_is_not_called_the_latest_year(self):
+        audit = make_aapl_audit()
+        audit.multi_year_history[-1].capital_expenditures = None
+        forecast = make_forecast_output(audit=audit)
+        self.assertIn("2-year audited level (latest year not readable", forecast.reinvestment_rationale)
+        self.assertTrue(all(value is not None for value in forecast.projected_fcfs))
+
+    def test_skips_when_no_year_has_readable_capex(self):
+        from app.agents.pipeline.node import make_agent_node
+        from app.agents.specialized.forecasting_analyst import AGENT
+        from tests.pipeline.fixtures import make_run_context
+
+        audit = make_aapl_audit()
+        for year in audit.multi_year_history:
+            year.capital_expenditures = None
+        state = {"run": SimpleNamespace(run_context=make_run_context()), "outputs": {"financial_audit": audit}}
+        update = asyncio.run(make_agent_node(AGENT)(state))
+        self.assertEqual(update["notes"][0].kind, "skipped")
+        self.assertIn("capital expenditures could not be read", update["notes"][0].message)
+
     def test_failure_is_recorded_not_raised(self):
         from app.agents.pipeline.node import make_agent_node
         from app.agents.specialized.forecasting_analyst import AGENT

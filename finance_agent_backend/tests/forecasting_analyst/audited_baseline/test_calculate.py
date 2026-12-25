@@ -39,6 +39,23 @@ class TestForecastBaseline(unittest.TestCase):
         self.assertEqual(b.steady_state_ronic, STEADY_STATE_RONIC_DEFAULT)
         self.assertIn("Total debt is unknown", " ".join(b.warnings))
 
+    def test_a_year_without_readable_capex_is_left_out_of_the_intensity(self):
+        audit = make_aapl_audit()
+        newest = audit.multi_year_history[-1]
+        newest.capital_expenditures = newest.free_cash_flow = None
+        b = build_forecast_baseline(audit)
+        self.assertEqual((b.capex_years, b.latest_capex_pct_of_revenue), (2, None))
+        self.assertIn("Capital expenditures could not be read or confirmed for FY2025; CapEx intensity uses FY2023, FY2024.",
+                      b.warnings)
+
+
+    def test_no_readable_capex_in_any_year_is_refused(self):
+        audit = make_aapl_audit()
+        for year in audit.multi_year_history:
+            year.capital_expenditures = None
+        with self.assertRaisesRegex(ValueError, "needs capital expenditures"):
+            build_forecast_baseline(audit)
+
     def test_unknown_equity_leaves_no_base_roic_and_says_so(self):
         audit = make_aapl_audit()
         audit = audit.model_copy(update={"balance_sheet": audit.balance_sheet.model_copy(

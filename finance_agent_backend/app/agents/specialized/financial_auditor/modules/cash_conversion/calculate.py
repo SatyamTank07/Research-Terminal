@@ -30,7 +30,8 @@ def measure_cash_conversion(
     for f in sorted(annual_financials, key=lambda x: x.fiscal_year):
         h = hist_map[f.fiscal_year]
         ni_for_accruals = f.net_income_total if f.net_income_total is not None else f.net_income
-        accruals = round(ni_for_accruals - f.operating_cash_flow, 2)
+        ocf = f.operating_cash_flow
+        accruals = round(ni_for_accruals - ocf, 2) if ni_for_accruals is not None and ocf is not None else None
         ta_prev = prev.total_assets if prev is not None else prior_total_assets
         avg_ta = None
         if f.total_assets is not None:
@@ -41,10 +42,10 @@ def measure_cash_conversion(
             accruals=accruals,
             sloan_accruals_ratio_pct=pct_of(accruals, avg_ta),
             stock_based_compensation=sbc,
-            sbc_to_ocf_pct=pct_of(sbc, f.operating_cash_flow) if f.operating_cash_flow > 0 else None,
+            sbc_to_ocf_pct=pct_of(sbc, ocf) if ocf is not None and ocf > 0 else None,
             sbc_to_operating_income_pct=(pct_of(sbc, f.operating_income)
                                          if f.operating_income is not None and f.operating_income > 0 else None),
-            sbc_adjusted_fcf=round(h.free_cash_flow - sbc, 2) if sbc is not None else None,
+            sbc_adjusted_fcf=round(h.free_cash_flow - sbc, 2) if sbc is not None and h.free_cash_flow is not None else None,
         ))
         prev = f
     return rows
@@ -67,8 +68,12 @@ def screen_cash_conversion(
                 f"{ocf_g:.2f}% (${prev.operating_cash_flow:,.1f}M -> ${cur.operating_cash_flow:,.1f}M), indicating "
                 f"accrual expansion, non-operating gains, or tax/working-capital cash timing outflows.")
 
-    profitable = [h for h in history if h.net_income > 0 and h.fcf_conversion_pct is not None]
-    if len(profitable) >= 2 and all(h.fcf_conversion_pct < FCF_CONVERSION_WEAK_PCT for h in profitable):
+    # The two findings on every year need every year's lines: an unread year could be the exception.
+    ni_and_ocf_known = all(h.net_income is not None and h.operating_cash_flow is not None for h in history)
+    fcf_known = all(h.free_cash_flow is not None for h in history)
+    profitable = [h for h in history if (h.net_income or 0.0) > 0 and h.fcf_conversion_pct is not None]
+    if ni_and_ocf_known and fcf_known and len(profitable) >= 2 and all(
+            h.fcf_conversion_pct < FCF_CONVERSION_WEAK_PCT for h in profitable):
         avg_conv = sum(h.fcf_conversion_pct for h in profitable) / len(profitable)
         add_finding(findings, "WEAK_CASH_CONVERSION", "medium", history[-1].fiscal_year, "avg_fcf_conversion_pct", avg_conv,
             FCF_CONVERSION_WEAK_PCT,
@@ -76,7 +81,7 @@ def screen_cash_conversion(
             f"weak (< {FCF_CONVERSION_WEAK_PCT:.0f}%) across all reported years with positive earnings (averaging {avg_conv:.1f}%), "
             f"signaling high capital intensity or poor earnings-to-cash realization.")
 
-    if len(history) >= 2 and all(h.operating_cash_flow < h.net_income for h in history):
+    if ni_and_ocf_known and len(history) >= 2 and all(h.operating_cash_flow < h.net_income for h in history):
         add_finding(findings, "CHRONIC_ACCRUAL_DEFICIT", "high", history[-1].fiscal_year, "ocf_below_net_income_years",
             float(len(history)), None,
             "CHRONIC ACCRUAL DEFICIT: Operating cash flow was strictly lower than net income in every "
@@ -90,8 +95,8 @@ def screen_cash_conversion(
             add_finding(findings, "SBC_INTENSITY", "medium", yr, "sbc_to_ocf_pct", q.sbc_to_ocf_pct, SBC_TO_OCF_THRESHOLD_PCT,
                 f"STOCK-BASED COMPENSATION INTENSITY (FY{yr}): SBC of ${q.stock_based_compensation:,.1f}M equals "
                 f"{q.sbc_to_ocf_pct:.1f}% of operating cash flow and "
-                f"{q.sbc_to_operating_income_pct or 0.0:.1f}% of operating income; SBC-adjusted FCF is "
-                f"${q.sbc_adjusted_fcf:,.1f}M.")
+                f"{q.sbc_to_operating_income_pct or 0.0:.1f}% of operating income"
+                + (f"; SBC-adjusted FCF is ${q.sbc_adjusted_fcf:,.1f}M." if q.sbc_adjusted_fcf is not None else "."))
 
         if q.sloan_accruals_ratio_pct is not None and q.sloan_accruals_ratio_pct > SLOAN_ACCRUALS_THRESHOLD_PCT:
             add_finding(findings, "HIGH_ACCRUALS", "medium", yr, "sloan_accruals_ratio_pct", q.sloan_accruals_ratio_pct,

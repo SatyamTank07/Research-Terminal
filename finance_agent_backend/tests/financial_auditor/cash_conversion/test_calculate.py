@@ -32,6 +32,18 @@ class TestCashConversion(unittest.TestCase):
         rows, _ = _audit([_year(2025, ocf=25.0, capex=5.0, sbc=4.0)])
         self.assertEqual((rows[0].sbc_adjusted_fcf, rows[0].sbc_to_ocf_pct), (16.0, 16.0))
 
+    def test_a_finding_on_every_year_is_not_raised_when_a_year_is_unread(self):
+        weak = [_year(fy, ni=30.0, ocf=20.0, capex=15.0) for fy in (2023, 2024, 2025)]
+        self.assertLessEqual({"WEAK_CASH_CONVERSION", "CHRONIC_ACCRUAL_DEFICIT"}, {f.code for f in _audit(weak)[1]})
+        for field in ("net_income", "operating_cash_flow"):
+            unread = [*weak[:1], weak[1].model_copy(update={field: None}), weak[2]]
+            self.assertEqual({f.code for f in _audit(unread)[1]} & {"WEAK_CASH_CONVERSION", "CHRONIC_ACCRUAL_DEFICIT"}, set())
+
+    def test_sbc_intensity_stands_without_a_known_free_cash_flow(self):
+        _, findings = _audit([_year(2025, sbc=20.0).model_copy(update={"capital_expenditures": None})])
+        message = next(f.message for f in findings if f.code == "SBC_INTENSITY")
+        self.assertTrue(message.endswith("of operating income."), message)
+
     def test_sbc_ratios_are_suppressed_when_the_base_is_not_positive(self):
         rows, _ = _audit([_year(2025, ocf=-5.0, ebit=-2.0, sbc=4.0)])
         self.assertIsNone(rows[0].sbc_to_ocf_pct)

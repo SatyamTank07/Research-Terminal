@@ -60,7 +60,8 @@ def measure_capital_returns(
             roic_pct = round(nopat / invested_capital * 100.0, 2)
         if gross_capital is not None and gross_capital > 0 and nopat is not None:
             roic_gross_pct = round(nopat / gross_capital * 100.0, 2)
-        roe_pct = round(latest.net_income / avg_equity * 100.0, 2)
+        if latest.net_income is not None:
+            roe_pct = round(latest.net_income / avg_equity * 100.0, 2)
 
     return CapitalReturns(
         nopat=nopat,
@@ -86,15 +87,15 @@ def measure_capital_intensity(
         ocf_chg = capex_chg = fcf_chg = from_capex = None
         if prev is not None:
             prev_h = hist_map[prev.fiscal_year]
-            ocf_chg = round(f.operating_cash_flow - prev.operating_cash_flow, 2)
-            capex_chg = round(f.capital_expenditures - prev.capital_expenditures, 2)
-            fcf_chg = round(h.free_cash_flow - prev_h.free_cash_flow, 2)
+            ocf_chg = _change(f.operating_cash_flow, prev.operating_cash_flow)
+            capex_chg = _change(f.capital_expenditures, prev.capital_expenditures)
+            fcf_chg = _change(h.free_cash_flow, prev_h.free_cash_flow)
             from_capex = pct_of(-capex_chg, fcf_chg) if fcf_chg else None
         rows.append(YearCapitalIntensity(
             fiscal_year=f.fiscal_year,
             capex_to_revenue_pct=pct_of(f.capital_expenditures, rev),
             capex_to_depreciation=round(f.capital_expenditures / f.depreciation_amortization, 2)
-            if f.depreciation_amortization else None,
+            if f.depreciation_amortization and f.capital_expenditures is not None else None,
             ocf_change=ocf_chg,
             capex_change=capex_chg,
             fcf_change=fcf_chg,
@@ -102,6 +103,10 @@ def measure_capital_intensity(
         ))
         prev = f
     return rows
+
+
+def _change(current: Optional[float], prior: Optional[float]) -> Optional[float]:
+    return round(current - prior, 2) if current is not None and prior is not None else None
 
 
 def measure_share_count(annual_financials: List[AnnualFinancialInput]) -> List[YearShareCount]:

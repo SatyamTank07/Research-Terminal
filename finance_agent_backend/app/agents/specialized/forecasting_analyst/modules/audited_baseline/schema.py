@@ -31,7 +31,7 @@ class ForecastBaseline(BaseModel):
         ..., description="Starting (year-1) CapEx intensity: recency-weighted (1:2:3) average of the audited years"
     )
     capex_average_pct_of_revenue: float = Field(..., description="Simple average CapEx intensity, same years")
-    latest_capex_pct_of_revenue: float = Field(..., description="Base-year CapEx / revenue")
+    latest_capex_pct_of_revenue: Optional[float] = Field(None, description="Base-year CapEx / revenue; None when not readable")
     capex_years: int
     da_pct_of_revenue: float
     da_source: Literal["reported", "ebitda_bridge", "capex_parity_proxy"]

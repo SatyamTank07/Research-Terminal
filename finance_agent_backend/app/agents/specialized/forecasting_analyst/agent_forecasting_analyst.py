@@ -38,6 +38,7 @@ from app.agents.specialized.forecasting_analyst.modules.audited_baseline import 
     ForecastBaseline,
     build_forecast_baseline,
     render_history_table,
+    years_with_capex,
     years_without_operating_income,
 )
 from app.agents.specialized.forecasting_analyst.modules.forecast_consistency import compute_diagnostics
@@ -297,6 +298,9 @@ def forecast_cash_flows(run: RunContext, upstream: Upstream) -> ForecastOutput:
             f"Forecast skipped: {reason} (FY{', FY'.join(map(str, missing))}), so there is no operating margin to "
             "project; the valuation is skipped with it."
         )
+    if not years_with_capex(audit.multi_year_history):
+        raise AgentSkipped("Forecast skipped: capital expenditures could not be read or confirmed for any audited year, so "
+                           "there is no reinvestment to project; the valuation is skipped with it.")
     return ForecastingAnalystAgent().forecast(
         ticker=run.ticker,
         fiscal_year=run.fiscal_year,
