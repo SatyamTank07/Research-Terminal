@@ -15,7 +15,7 @@ from app.agents.shared.llm_call import complete_once
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.financial_auditor.state_financial_auditor import FinancialAuditOutput
 from app.agents.specialized.forecasting_analyst.state_forecasting_analyst import ForecastOutput
-from app.agents.specialized.valuation_specialist.assemble import assemble_enterprise_value_only, assemble_valuation
+from app.agents.specialized.valuation_specialist.assemble import assemble_valuation, assemble_without_per_share_value
 from app.agents.specialized.valuation_specialist.context import MarketInputs, balance_sheet_date, market_inputs
 from app.agents.specialized.valuation_specialist.modules import (
     cost_of_capital,
@@ -55,18 +55,19 @@ def build_valuation(
     )
     value_inputs = intrinsic_value.gather_intrinsic_value_inputs(
         financial_audit, forecast, market, valuation_date, balance_sheet_date)
-    debt_unknown = financial_audit.balance_sheet.net_debt is None
+    balance = financial_audit.balance_sheet
+    debt_unknown = balance.net_debt is None
     if debt_unknown:  # the enterprise value does not depend on net debt; the bridge built on this 0 is dropped
         value_inputs = dataclasses.replace(value_inputs, net_debt=0.0)
     intrinsic = intrinsic_value.estimate_intrinsic_value(value_inputs, capital, terminal_growth_rate)
-    if debt_unknown:
-        build = assemble_enterprise_value_only(
+    if debt_unknown or balance.valuation_shares_outstanding is None:
+        build = assemble_without_per_share_value(
             ticker=ticker, fiscal_year=fiscal_year, valuation_date=valuation_date,
             terminal_growth_rate=terminal_growth_rate, market=market, price=price, capital=capital,
-            intrinsic=intrinsic, unreadable_debt=financial_audit.balance_sheet.unreadable_debt,
+            intrinsic=intrinsic, net_debt_unknown=debt_unknown, unread_net_debt_lines=balance.unread_net_debt_lines,
         )
-        logger.info(f"build_valuation {build.ticker} FY{fiscal_year}: net debt unknown; enterprise value "
-                    f"${build.enterprise_value:,.0f}M only at WACC {capital.wacc_audit.wacc_pct:.2f}%")
+        logger.info(f"build_valuation {build.ticker} FY{fiscal_year}: {build.per_share_gap}; enterprise value "
+                    f"${build.enterprise_value:,.0f}M at WACC {capital.wacc_audit.wacc_pct:.2f}%, no per-share value")
         return build
     scenarios = scenario_values.value_scenarios(forecast, intrinsic, capital, price)
     implied = market_implied_expectations.solve_market_implied_expectations(forecast, intrinsic, capital, price)
@@ -122,7 +123,7 @@ class ValuationSpecialistAgent:
             balance_sheet_date=balance_sheet_date,
         )
 
-        if build.implied_fair_value_per_share is None:  # enterprise value only: nothing for the commentary call
+        if build.implied_fair_value_per_share is None:  # no per-share value: nothing for the commentary call
             commentary = template_commentary(build)
         else:
             commentary = write_valuation_summary(build, lambda prompt: self._run_commentary_llm(prompt, callbacks))
@@ -170,7 +171,7 @@ def summarize_valuation(val: Optional[DCFValuationOutput]) -> StatusLine:
     rate = (f"Discounted at {val.wacc_audit.wacc_pct:.2f}% "
             f"({'user override' if val.wacc_audit.wacc_source == 'user_override' else 'CAPM WACC'}); ")
     if val.implied_fair_value_per_share is None:
-        return rate + f"enterprise value ${val.enterprise_value:,.0f}M (net debt unknown: no per-share value)", None
+        return rate + f"enterprise value ${val.enterprise_value:,.0f}M ({val.per_share_gap}: no per-share value)", None
     message = rate + f"base-case DCF fair value ${val.implied_fair_value_per_share:.2f}/share"
     if val.bear_fair_value is not None and val.bull_fair_value is not None:
         message += f" (bear ${val.bear_fair_value:.2f} - bull ${val.bull_fair_value:.2f})"

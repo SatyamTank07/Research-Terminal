@@ -73,6 +73,8 @@ def _add_forecast(facts: FactList, forecast: ForecastOutput) -> None:
 
 def _add_valuation(facts: FactList, valuation: DCFValuationOutput) -> None:
     facts.add_words("valuation_stance", "Valuation stance", valuation.valuation_stance)
+    if valuation.per_share_gap:
+        facts.add_words("fair_value_status", "Fair value per share and stance", f"not stated ({valuation.per_share_gap})")
     facts.add_words("discount_rate_basis", "How the discount rate was set",
                     WACC_SOURCES.get(valuation.wacc_audit.wacc_source))
 

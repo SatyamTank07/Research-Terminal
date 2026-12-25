@@ -14,13 +14,19 @@ from app.agents.specialized.valuation_specialist.modules.valuation_stance import
 from app.agents.specialized.valuation_specialist.state_valuation_specialist import ValuationBuild, ValuationDataQuality
 
 
-def debt_unknown_note(unreadable_debt: List[str]) -> str:
-    lines = ", ".join(name.replace("_", "-") for name in unreadable_debt) or "a debt line"
+def unknown_bridge_note(unread_net_debt_lines: List[str], *, net_debt_unknown: bool, shares_unknown: bool) -> str:
+    """Why the valuation stops before a per-share value, naming the lines the audit could not read."""
+    dropped = "no per-share fair value, valuation stance, scenarios, sensitivity grids or reverse DCF."
+    if not net_debt_unknown:
+        return ("The share count is unknown (neither the weighted diluted nor the period-end count could be read or confirmed "
+                f"from the 10-K), so the equity value is not divided per share: {dropped}")
+    lines = ", ".join(unread_net_debt_lines) or "a debt line"
+    also = " The share count is unknown too." if shares_unknown else ""
     return (f"Net debt is unknown ({lines} could not be read or confirmed from the 10-K), so the enterprise value is not bridged "
-            "to equity: no per-share fair value, valuation stance, scenarios, sensitivity grids or reverse DCF.")
+            f"to equity: {dropped}{also}")
 
 
-def assemble_enterprise_value_only(
+def assemble_without_per_share_value(
     *,
     ticker: str,
     fiscal_year: int,
@@ -30,12 +36,15 @@ def assemble_enterprise_value_only(
     price: Optional[float],
     capital: CostOfCapital,
     intrinsic: IntrinsicValue,
-    unreadable_debt: List[str],
+    net_debt_unknown: bool,
+    unread_net_debt_lines: List[str],
 ) -> ValuationBuild:
-    """The base-case enterprise value alone, when net debt is unknown: every equity-side figure is None and the
-    bridge, grids, scenarios and reverse DCF are left out with the reason (never computed on a guessed net debt)."""
+    """The base case as far as the audited lines carry it: the enterprise value alone when net debt is unknown, up to
+    the total equity value when only the share count is. Grids, scenarios and the reverse DCF are left out with the
+    reason, never computed on a guess."""
     dcf = intrinsic.dcf
-    note = debt_unknown_note(unreadable_debt)
+    note = unknown_bridge_note(unread_net_debt_lines, net_debt_unknown=net_debt_unknown,
+                               shares_unknown=dcf.diluted_shares is None)
     return ValuationBuild(
         ticker=ticker.upper(),
         fiscal_year=fiscal_year,
@@ -56,16 +65,18 @@ def assemble_enterprise_value_only(
         pv_terminal_value=dcf.pv_terminal_value,
         terminal_value_pct_of_ev=dcf.terminal_value_pct_of_ev,
         enterprise_value=dcf.enterprise_value,
-        net_debt=None,
+        net_debt=None if net_debt_unknown else dcf.net_debt,
         noncontrolling_interests=dcf.noncontrolling_interests,
-        equity_value=None,
+        equity_value=None if net_debt_unknown else dcf.equity_value,
         diluted_shares=dcf.diluted_shares,
         implied_fair_value_per_share=None,
         current_share_price=price,
         implied_ev_ebitda=intrinsic.implied_ev_ebitda,
-        reverse_dcf_status="debt_unknown",
-        reverse_dcf_summary="Not run: net debt is unknown, so there is no equity value to compare with the price.",
-        equity_bridge_markdown=f"_{note}_",
+        reverse_dcf_status="debt_unknown" if net_debt_unknown else "shares_unknown",
+        reverse_dcf_summary=("Not run: net debt is unknown, so there is no equity value to compare with the price."
+                             if net_debt_unknown else
+                             "Not run: the share count is unknown, so there is no per-share value to compare with the price."),
+        equity_bridge_markdown=f"_{note}_" if net_debt_unknown else f"{dcf.equity_bridge_markdown}\n\n_{note}_",
         data_quality=ValuationDataQuality(
             market_data_source=market.market_data_source,
             share_price_source=market.share_price_source if price is not None else "unavailable",

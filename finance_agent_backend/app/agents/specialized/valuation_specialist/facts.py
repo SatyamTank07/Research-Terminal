@@ -3,7 +3,8 @@
 Valuation figures are stated at the valuation date, so their ids carry no fiscal year (`enterprise_value`,
 `fair_value_per_share`); ids the audit or forecast also use a concept for (terminal growth, net debt) take a `dcf_`
 prefix so a merged list never holds one id with two meanings. A figure the build left empty is never offered: in
-the enterprise-value-only case (net debt unknown) there is no equity, per-share, scenario or market fact.
+with net debt unknown there is no equity, per-share, scenario or market fact, and with the share count unknown the
+equity value is the last one.
 The sensitivity grids are not facts: the commentary describes them in words. Each fact carries the source the
 report already cites for that figure.
 """

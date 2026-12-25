@@ -271,10 +271,15 @@ def write_fallback_prose(
     if dcf_valuation is not None:
         v = dcf_valuation
         out["valuation_commentary"] = v.valuation_summary
-        if v.implied_fair_value_per_share is None:
+        if v.net_debt is None:
             valuation_line = (
-                f"The base-case DCF enterprise value is {format_value(v.enterprise_value, 'usd_m')}; net debt is unknown (a debt line "
-                "could not be read or confirmed), so no per-share fair value or stance is stated."
+                f"The base-case DCF enterprise value is {format_value(v.enterprise_value, 'usd_m')}; net debt is unknown (a debt or "
+                "cash line could not be read or confirmed), so no per-share fair value or stance is stated."
+            )
+        elif v.implied_fair_value_per_share is None:
+            valuation_line = (
+                f"The base-case DCF equity value is {format_value(v.equity_value, 'usd_m')}; the share count is unknown (it could not "
+                "be read or confirmed), so no per-share fair value or stance is stated."
             )
         elif v.current_share_price is not None:
             valuation_line = (

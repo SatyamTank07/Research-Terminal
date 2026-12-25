@@ -73,7 +73,8 @@ def value_point(case: DCFCase, rate: float, g: float) -> Optional[DCFPoint]:
     equity = ev * (1.0 + rate) ** case.roll_forward_years - (net_debt + noncontrolling_interests) * case.claims_roll_factor
     return DCFPoint(
         tv_fcf=tv_fcf, pv_fcfs=pv_fcfs, tv=tv, pv_tv=pv_tv, ev=ev,
-        equity_bs=equity_bs, equity=equity, per_share=equity / case.diluted_shares,
+        equity_bs=equity_bs, equity=equity,
+        per_share=equity / case.diluted_shares if case.diluted_shares is not None else None,
     )
 
 
@@ -152,7 +153,7 @@ def calculate_dcf(
     wacc: float,
     terminal_growth_rate: float,
     net_debt: float,
-    diluted_shares: float,
+    diluted_shares: Optional[float],
     mid_year_convention: bool = True,
     *,
     terminal_nopat: Optional[float] = None,
@@ -184,7 +185,7 @@ def calculate_dcf(
         Equity = EV - net debt - noncontrolling interests at the balance-sheet date. To state it at the
         valuation date, EV rolls forward at the discount rate and net debt / NCI at the risk-free rate
         (cash earns, and debt accrues, roughly the risk-free rate; zero when Rf is not given).
-        net_debt is NEGATIVE for a net cash surplus.
+        net_debt is NEGATIVE for a net cash surplus. Without a share count (None) there is no per-share value.
 
     Raises:
         ValueError: If inputs violate finite number checks or economic boundary conditions.
@@ -202,7 +203,7 @@ def calculate_dcf(
     wacc = _validate_finite_float(wacc, "wacc")
     terminal_growth_rate = _validate_finite_float(terminal_growth_rate, "terminal_growth_rate")
     net_debt = _validate_finite_float(net_debt, "net_debt")
-    diluted_shares = _validate_finite_float(diluted_shares, "diluted_shares")
+    diluted_shares = _optional_finite(diluted_shares, "diluted_shares")
     noncontrolling_interests = _validate_finite_float(noncontrolling_interests or 0.0, "noncontrolling_interests")
     roll_forward_years = max(0.0, _validate_finite_float(roll_forward_years or 0.0, "roll_forward_years"))
     terminal_nopat = _optional_finite(terminal_nopat, "terminal_nopat")
@@ -222,7 +223,7 @@ def calculate_dcf(
     if wacc > MAX_WACC_RATE:
         raise ValueError(f"WACC ({wacc * 100:.1f}%) is unrealistically high (maximum allowed is 50.0%).")
 
-    if diluted_shares <= 0:
+    if diluted_shares is not None and diluted_shares <= 0:
         raise ValueError(f"diluted_shares must be strictly positive (> 0), got: {diluted_shares}")
 
     if terminal_growth_rate >= wacc:
@@ -356,8 +357,8 @@ def calculate_dcf(
         roll_forward_factor=round(roll_factor, 6),
         claims_roll_forward_factor=round(claims_roll_factor, 6),
         equity_value=round(base.equity, 2),
-        diluted_shares=round(diluted_shares, 2),
-        fair_value_per_share=round(base.per_share, 2),
+        diluted_shares=round(diluted_shares, 2) if diluted_shares is not None else None,
+        fair_value_per_share=round(base.per_share, 2) if base.per_share is not None else None,
         wacc=round(wacc, 4),
         terminal_growth_rate=round(terminal_growth_rate, 4),
         forecast_years_count=num_years,
@@ -370,7 +371,7 @@ def calculate_dcf(
 
     logger.info(
         f"calculate_dcf: EV=${result.enterprise_value:,.2f}M | "
-        f"EqVal=${result.equity_value:,.2f}M | FairValue=${result.fair_value_per_share:.2f}/share "
+        f"EqVal=${result.equity_value:,.2f}M | FairValue={result.fair_value_per_share}/share "
         f"(WACC={wacc*100:.1f}%, g={terminal_growth_rate*100:.1f}%, TV%={result.terminal_value_pct_of_ev}%, {convention_label})"
     )
 

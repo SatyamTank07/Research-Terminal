@@ -27,7 +27,7 @@ class DCFCase:
     noncontrolling_interests: float
     roll_forward_years: float
     claims_roll_factor: float         # (1 + Rf) ^ years, applied to net debt and NCI
-    diluted_shares: float
+    diluted_shares: Optional[float]   # None: unknown, so there is no per-share value
 
 
 @dataclass(frozen=True)
@@ -41,7 +41,7 @@ class DCFPoint:
     ev: float
     equity_bs: float
     equity: float
-    per_share: float
+    per_share: Optional[float]
 
 
 @dataclass(frozen=True)
@@ -51,7 +51,7 @@ class DCFTerms:
     wacc: float
     terminal_growth_rate: float
     net_debt: float
-    diluted_shares: float
+    diluted_shares: Optional[float]
     ronic: Optional[float]
     noncontrolling_interests: float
     roll_forward_years: float
@@ -83,8 +83,8 @@ class DCFValue:
     roll_forward_factor: float                  # (1 + WACC) ^ years, applied to enterprise value
     claims_roll_forward_factor: float           # (1 + Rf) ^ years, applied to net debt and NCI
     equity_value: float                         # at the valuation date
-    diluted_shares: float
-    fair_value_per_share: float
+    diluted_shares: Optional[float]
+    fair_value_per_share: Optional[float]
     wacc: float
     terminal_growth_rate: float
     forecast_years_count: int
@@ -104,7 +104,7 @@ class IntrinsicValueInputs:
     forecast_diagnostics: Optional["ForecastDiagnostics"]
     net_debt: float
     noncontrolling_interests: float
-    diluted_shares: float
+    diluted_shares: Optional[float]
     base_ebitda: Optional[float]
     balance_sheet_date: Optional[date]
     valuation_date: date
