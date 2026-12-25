@@ -33,6 +33,7 @@ from app.agents.pipeline.contract import AgentSkipped, RunContext, Upstream
 from app.agents.specialized.financial_auditor import agent_financial_auditor as auditor
 from app.agents.specialized.financial_auditor import audit_financial_statements
 from app.agents.specialized.financial_auditor.context import ExtractionResult, resolve_audit_window
+from app.agents.specialized.financial_auditor.context.extract import DEBT_FIELDS, NO_DEBT_ROW
 from app.agents.specialized.financial_auditor.context.gaps import INVALID_VALUE
 from app.agents.specialized.forecasting_analyst import agent_forecasting_analyst as forecaster
 from app.agents.specialized.forecasting_analyst.context import MdnaSection
@@ -109,8 +110,11 @@ def break_line(extraction: ExtractionResult, line: str, breakage: str) -> Option
     if not hit:
         return None
     if breakage in (MISSING, NAMES_MISSING):
-        for name in names if breakage == MISSING else ():  # the row names leave no record of a line they miss
-            broken.field_provenance[f"FY{year}.{name}"] = {"status": "gap: broken on purpose", "filing_year": year}
+        for name in names:
+            if breakage == MISSING:
+                broken.field_provenance[f"FY{year}.{name}"] = {"status": "gap: broken on purpose", "filing_year": year}
+            elif name in DEBT_FIELDS:  # the row names say when they find no debt row, and leave no record of another line
+                broken.field_provenance[f"FY{year}.{name}"] = {"status": NO_DEBT_ROW, "filing_year": year, "labels": []}
         if line in (*auditor_required(), SHARE_COUNT):
             broken.years = []  # what the extraction itself does with a year that misses a required line
     return broken
@@ -138,7 +142,7 @@ class Company:
         self.fetched = {name: getattr(auditor, name)(ticker, year, self.years) for name in (
             "fetch_statement_tables", "fetch_debt_note_tables", "fetch_supporting_tables")}
         self.tagged = auditor.extract_tagged(ticker, year, window, layers=auditor.TAGGED_LAYERS, llm=cached(), cache_dir=CACHE_DIR)
-        self.names = auditor.FinancialAuditorAgent._extract_names(*self.fetched.values(), ticker, year, window)[0]
+        self.names = auditor.FinancialAuditorAgent._extract_names(*self.fetched.values(), ticker, year, window, self.tagged)[0]
 
     @contextmanager
     def replayed(self, reading: ExtractionResult) -> Iterator[None]:

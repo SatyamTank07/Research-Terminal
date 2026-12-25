@@ -13,9 +13,11 @@ Validates:
 
 import re
 import unittest
+from unittest.mock import patch
 
-from app.agents.specialized.financial_auditor.agent_financial_auditor import build_audit_from_inputs
+from app.agents.specialized.financial_auditor.agent_financial_auditor import FinancialAuditorAgent, build_audit_from_inputs
 from app.agents.specialized.financial_auditor.context.extract import (
+    ExtractionResult,
     INCOME_STATEMENT_SYNONYMS,
     build_note_grids,
     build_statement_grids,
@@ -228,7 +230,7 @@ class TestLayoutVariants(unittest.TestCase):
 
     def test_02_debt_without_total_liabilities_row(self):
         bs = self.result.to_balance_sheet_input()
-        self.assertEqual(bs["short_term_debt"], 0.0)
+        self.assertIsNone(bs["short_term_debt"])  # no row found: unknown, not 0
         self.assertEqual(bs["long_term_debt"], 65648.0)  # lease liabilities are not debt
         self.assertEqual(bs["marketable_securities"], 36219.0)
         self.assertEqual(bs["period_end_shares_outstanding"], 10731.0)  # ascending columns -> FY2025 second
@@ -257,6 +259,61 @@ def _amzn_style(debt_notes, filing_year=2025):
     return extract_audit_inputs(build_statement_grids(payloads), 2025, [2023, 2024, 2025], debt_notes=notes)
 
 
+class TestDebtWithoutARow(unittest.TestCase):
+    """No debt row in the balance sheet: a named gap, unless the filing's tags report none."""
+
+    ENTRY = "FY2025.balance_sheet.short_term_debt"
+
+    def settled(self, status=None, value=None, tagged=True):
+        """The reading with no current debt row, after the tags' word on it."""
+        tags = ExtractionResult(fiscal_year=2025, extractor="tagged")
+        tags.balance[2025] = {} if value is None else {"short_term_debt": value}
+        tags.field_provenance["FY2025.short_term_debt"] = {"status": status}
+        result = _amzn_style([])
+        result.settle_missing_debt_rows(tags if tagged else None)
+        return result
+
+    def test_it_is_a_named_gap_without_tags_or_when_they_do_not_report_none(self):
+        for case in ({"tagged": False}, {"status": "gap: ambiguous"}, {"status": "picked", "value": 700.0}, {}):
+            result = self.settled(**case)
+            self.assertIsNone(result.to_balance_sheet_input()["short_term_debt"], case)  # never the tags' 700
+            self.assertEqual(result.to_balance_sheet_input()["long_term_debt"], 65648.0)
+            self.assertIn(self.ENTRY, result.missing_fields)
+            self.assertTrue(any("no short-term-debt row was found" in w for w in result.warnings))
+            self.assertIsNone(build_audit_from_inputs(result.to_tool_kwargs())["balance_sheet"]["net_debt"])
+
+    def test_it_is_zero_when_the_tags_report_none(self):
+        for case in ({"status": "picked", "value": 0.0}, {"status": "not reported"}):
+            result = self.settled(**case)
+            self.assertEqual(result.to_balance_sheet_input()["short_term_debt"], 0.0)
+            self.assertNotIn(self.ENTRY, result.missing_fields)
+            self.assertIsNone(result.to_prior_balance_sheet_input()["short_term_debt"])  # the tags spoke of 2025 only
+
+    def test_a_printed_dash_is_none_reported(self):
+        printed = AMZN_STYLE_BALANCE.replace("| Total current liabilities", "| Short-term debt | — |  | — |\n| Total current liabilities")
+        payloads = {"balance_sheet": [{"chunk_id": "bs", "fiscal_year": 2025, "table_markdown": printed}]}
+        result = extract_audit_inputs(build_statement_grids(payloads), 2025, [2024, 2025])
+        self.assertEqual((result.unreadable_debt(2025), result.balance[2025]["short_term_debt"]), ([], 0.0))
+
+    def test_the_agent_asks_the_tags_it_has_read(self):
+        tables = {"income_statement": [{"chunk_id": "is", "fiscal_year": 2025, "table_markdown": AMZN_STYLE_INCOME}],
+                  "balance_sheet": [{"chunk_id": "bs", "fiscal_year": 2025, "table_markdown": AMZN_STYLE_BALANCE}]}
+        tags = ExtractionResult(fiscal_year=2025, extractor="tagged")
+        tags.field_provenance["FY2025.short_term_debt"] = {"status": "not reported", "filing_year": 2025}
+        with patch.object(FinancialAuditorAgent, "_extract_tagged", return_value=tags):
+            reading, _ = FinancialAuditorAgent._parse(tables, [], [], "TEST", 2025, [2024, 2025])
+        self.assertEqual((reading.extractor, reading.unreadable_debt(2025)), ("names", []))
+
+    def test_an_older_filings_row_does_not_stand_in_for_the_newest_filing(self):
+        older = AMZN_STYLE_BALANCE.replace("| Total current liabilities", "| Short-term debt | 900 |  | 900 |\n| Total current liabilities")
+        self.assertNotEqual(older, AMZN_STYLE_BALANCE)
+        payloads = {"balance_sheet": [{"chunk_id": "new", "fiscal_year": 2025, "table_markdown": AMZN_STYLE_BALANCE},
+                                      {"chunk_id": "old", "fiscal_year": 2024, "table_markdown": older}]}
+        result = extract_audit_inputs(build_statement_grids(payloads), 2025, [2024, 2025])
+        self.assertEqual(result.unreadable_debt(2025), ["short_term_debt"])
+        self.assertFalse([d for d in result.cross_filing_differences if d["field"] == "short_term_debt"])
+
+
 class TestCurrentDebtFromTheDebtNote(unittest.TestCase):
     """A balance sheet with no current debt row takes the current portion of long-term debt from its debt note."""
 
@@ -274,8 +331,8 @@ class TestCurrentDebtFromTheDebtNote(unittest.TestCase):
     def test_02_a_note_that_does_not_tie_out_adds_nothing(self):
         other = AMZN_DEBT_NOTE.replace("$ 65,648", "$ 60,000").replace("$ 52,623", "$ 50,000")
         result = _amzn_style([other])
-        self.assertEqual(result.balance[2025]["short_term_debt"], 0.0)
-        self.assertEqual(result.balance[2024]["short_term_debt"], 0.0)
+        self.assertEqual(result.unreadable_debt(2025), ["short_term_debt"])
+        self.assertEqual(result.unreadable_debt(2024), ["short_term_debt"])
 
     def test_03_the_tying_note_is_found_among_other_tables(self):
         leases = "| | 2025 | 2024 |\n| :--- | :--- | :--- |\n| Current portion of long-term debt | 71 | 113 |\n" \
@@ -283,7 +340,7 @@ class TestCurrentDebtFromTheDebtNote(unittest.TestCase):
         self.assertEqual(_amzn_style([leases, AMZN_DEBT_NOTE]).balance[2025]["short_term_debt"], 2748.0)
 
     def test_04_a_note_from_another_filing_is_not_used(self):
-        self.assertEqual(_amzn_style([AMZN_DEBT_NOTE], filing_year=2024).balance[2025]["short_term_debt"], 0.0)
+        self.assertEqual(_amzn_style([AMZN_DEBT_NOTE], filing_year=2024).unreadable_debt(2025), ["short_term_debt"])
 
     def test_05_a_balance_sheet_current_debt_row_is_kept(self):
         notes = build_note_grids([{"chunk_id": "note", "fiscal_year": 2025, "table_markdown": AMZN_DEBT_NOTE}])

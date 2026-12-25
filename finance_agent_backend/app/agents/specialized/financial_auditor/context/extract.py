@@ -61,6 +61,7 @@ def window_fields(operating_income_printed: bool = True) -> List[str]:
         return list(REQUIRED_ANNUAL_FIELDS)
     return [f for f in REQUIRED_ANNUAL_FIELDS if f != "operating_income"]
 DEBT_FIELDS = ["short_term_debt", "long_term_debt"]
+NO_DEBT_ROW = "gap: no row found"  # the row names match no debt line: a name they do not know, or no debt
 REQUIRED_BALANCE_FIELDS = ["cash_and_equivalents", "stockholders_equity"]
 SHARE_COUNT_FIELDS = ["weighted_diluted_shares", "period_end_shares_outstanding"]
 
@@ -384,9 +385,9 @@ class ExtractionResult:
         return self._mark_unreadable_debt(record, prior_year)
 
     def _is_gap(self, year: int, name: str) -> bool:
-        """The tagged extraction says the line is there but unread; the names extractor leaves no such record."""
-        status = self.field_provenance.get(f"FY{year}.{name}", {}).get("status")
-        return self.extractor == "tagged" and str(status or "").startswith("gap")
+        """The extraction says the line could not be read. The names extractor says so of debt only; any other line it
+        does not find leaves no record."""
+        return str(self.field_provenance.get(f"FY{year}.{name}", {}).get("status") or "").startswith("gap")
 
     def _mark_securities_apart(self, record: Dict[str, Any], year: int) -> None:
         """Securities that could not be read whole: the clear lines count, every other amount is named."""
@@ -397,8 +398,7 @@ class ExtractionResult:
         record["uncounted_securities"] = entry.get("not_counted") or [{"label": "marketable securities"}]
 
     def unreadable_debt(self, year: int) -> List[str]:
-        """Debt lines of `year` that could not be read (a gap, not "none reported"). The names extractor cannot tell
-        the two apart, so it reports none and a missing line stays 0 as before."""
+        """Debt lines of `year` that could not be read (a gap, not "none reported")."""
         return [k for k in DEBT_FIELDS if self.balance.get(year, {}).get(k) is None and self._is_gap(year, k)]
 
     def _mark_unreadable_debt(self, record: Dict[str, Any], year: int) -> Dict[str, Any]:
@@ -409,6 +409,26 @@ class ExtractionResult:
         if unread and total is not None:  # only the split is unknown: the debt lines were read together
             record["total_debt"] = total
         return record
+
+    def settle_missing_debt_rows(self, tagged: Optional["ExtractionResult"]) -> None:
+        """Decides each debt line the row names did not find: none reported (0) when the filing's own tags say there is
+        none, else a named gap. The tags only confirm a zero here, an amount is never taken over from them."""
+        for key, entry in self.field_provenance.items():
+            year, _, name = key.removeprefix("FY").partition(".")
+            if entry.get("status") != NO_DEBT_ROW:
+                continue
+            if tagged is not None and tagged.reports_none(int(year), name):
+                self.balance[int(year)][name] = 0.0
+                entry.update(status="not reported", reason="no row found, and the filing's tags report none")
+            elif int(year) == self.fiscal_year:
+                self.missing_fields.append(f"FY{year}.balance_sheet.{name}")
+                self.warnings.append(f"FY{year}: no {name.replace('_', '-')} row was found and no tag confirms that there is "
+                                     "none; total and net debt are unknown, not counted as $0.")
+
+    def reports_none(self, year: int, name: str) -> bool:
+        """The line was read as zero, or the filing does not report it."""
+        status = self.field_provenance.get(f"FY{year}.{name}", {}).get("status")
+        return status == "not reported" or (status == "picked" and self.balance.get(year, {}).get(name) == 0)
 
     def to_tool_kwargs(self) -> Dict[str, Any]:
         """Keyword arguments for `build_audit_from_inputs` (validated into Pydantic models by the caller)."""
@@ -815,6 +835,20 @@ def _record(
         "chunk_id": grid.chunk_id,
         "filing_year": grid.filing_year,
     }
+
+
+def _open_debt_without_a_row(result: ExtractionResult, balance: Dict[int, Dict[str, float]]) -> None:
+    """A debt line summed over no row at all is a gap, not $0. The newest filing decides: an older one's row for the same
+    year may be a line the newer one shows elsewhere."""
+    for year, values in balance.items():
+        for name in DEBT_FIELDS:
+            entry = result.field_provenance.get(f"FY{year}.{name}")
+            if entry is None or entry["labels"]:
+                continue
+            values.pop(name, None)
+            entry["status"] = NO_DEBT_ROW
+            result.cross_filing_differences = [
+                d for d in result.cross_filing_differences if (d["fiscal_year"], d["field"]) != (year, name)]
 
 
 def _is_share_roll_forward(grid: StatementGrid) -> bool:
@@ -1262,6 +1296,7 @@ def extract_audit_inputs(
                     _record(target, result.field_provenance, result.cross_filing_differences,
                             year, fname, value, source, grid, statement)
 
+    _open_debt_without_a_row(result, balance)
     _reconcile_share_counts(result, annual, balance, candidate_years, statements)
     # A note without a unit caption shares its filing's statements' unit (the income statement's first).
     statement_divisors: Dict[Optional[int], float] = {}

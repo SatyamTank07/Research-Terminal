@@ -363,7 +363,7 @@ class FinancialAuditorAgent:
             if tagged_integrity.is_usable:
                 return tagged, tagged_integrity
         names, names_integrity = FinancialAuditorAgent._extract_names(
-            tables, debt_notes, supporting, ticker, fiscal_year, target_years)
+            tables, debt_notes, supporting, ticker, fiscal_year, target_years, tagged)
         if names is not None:
             if names_integrity.is_usable and inputs_are_valid(names):
                 if tagged is not None:
@@ -396,7 +396,9 @@ class FinancialAuditorAgent:
         ticker: str,
         fiscal_year: int,
         target_years: List[int],
+        tagged: Optional[ExtractionResult] = None,
     ) -> Tuple[Optional[ExtractionResult], Optional[StatementIntegrity]]:
+        """The row-names reading; `tagged` only confirms that a debt line no row was found for is really none."""
         if not tables.get("income_statement"):
             return None, None
         try:
@@ -404,6 +406,7 @@ class FinancialAuditorAgent:
                 build_statement_grids(tables), fiscal_year, target_years, debt_notes=build_note_grids(debt_notes),
                 supporting_notes=build_note_grids(supporting),
             )
+            parsed.settle_missing_debt_rows(tagged)
             return parsed, assess_statement_integrity(parsed)
         except Exception as e:
             logger.warning(f"Statement extraction failed for {ticker} FY{fiscal_year}: {e}")
