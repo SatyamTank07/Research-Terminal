@@ -1,7 +1,7 @@
 """The audit inputs every module reads: annual line items, the latest and prior balance sheets, and the window guards.
 
-All dollar amounts in $ millions, shares in millions, CapEx as a positive magnitude. The field names and aliases
-are what the llm_fallback transcription may return (`context/transcribe.j2`).
+All dollar amounts in $ millions, shares in millions, CapEx as a positive magnitude. The field names are
+the ones the extraction writes and a cited correction may name.
 """
 
 from typing import Any, Dict, List, Optional, Tuple
@@ -238,7 +238,7 @@ def check_audit_window(
 def validate_audit_inputs(
     inputs: Dict[str, Any],
 ) -> Tuple[List[AnnualFinancialInput], BalanceSheetInput, Optional[PriorBalanceSheetInput]]:
-    """Validates plain-dict audit inputs (extraction or LLM transcription) into the input models."""
+    """Validates plain-dict audit inputs (the extraction, with any corrections) into the input models."""
     prior = inputs.get("prior_balance_sheet")
     return (
         [AnnualFinancialInput.model_validate(r) for r in inputs["annual_financials"]],

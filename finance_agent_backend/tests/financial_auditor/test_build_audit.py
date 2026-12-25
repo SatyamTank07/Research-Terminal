@@ -24,7 +24,7 @@ from app.agents.specialized.financial_auditor.write import code_summary
 
 
 class TestBuildAudit(unittest.TestCase):
-    """The whole deterministic audit on real filings, guards and the transcription tool."""
+    """The whole deterministic audit on real filings, and its guards."""
 
     def test_01_apple_fy2025_audit(self):
         """

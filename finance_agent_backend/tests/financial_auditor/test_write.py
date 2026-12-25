@@ -22,7 +22,7 @@ def _tsla_audit():
 
 def _prompt(log=("Normalized FY2025 operating_income: removed 'Automotive regulatory credits' (1,993.0M)",)):
     audit = _tsla_audit()
-    return render_write_prompt(ticker="tsla", fiscal_year=2025, extraction_mode="deterministic", audit=audit,
+    return render_write_prompt(ticker="tsla", fiscal_year=2025, audit=audit,
                                facts=audit_facts(audit), reconciliation_log=list(log),
                                restatement_notes=["FY2024 revenue was reclassified."])
 

@@ -15,8 +15,8 @@ def _report(audit):
     return Report(outputs={"financial_audit": audit})
 
 
-def _said(audit, text):
-    audit.data_quality.warnings.append(text)
+def _named(audit, line):
+    audit.data_quality.missing_fields.append(f"FY{audit.balance_sheet.fiscal_year}.{line}")
     return audit
 
 
@@ -59,14 +59,14 @@ class TestGrade(unittest.TestCase):
 
     def test_a_missing_line_must_be_named(self):
         self.assertEqual(self._grade("net_income", MISSING, self._with("net_income", None)), "missed")
-        named = _said(self._with("net_income", None), "FY2025: net income could not be read")
+        named = _named(self._with("net_income", None), "net_income")
         self.assertEqual(self._grade("net_income", MISSING, named), "named")
 
     def test_a_missing_line_that_still_shows_its_right_value_is_recovered(self):
         self.assertEqual(self._grade("net_income", MISSING, copy.deepcopy(self.base)), "recovered")
 
     def test_a_missing_line_shown_as_another_number_is_a_miss(self):
-        audit = _said(self._with("net_income", 0.0), "FY2025: net income could not be read")
+        audit = _named(self._with("net_income", 0.0), "net_income")
         self.assertEqual(self._grade("net_income", MISSING, audit), "missed")
 
     def test_a_wrong_value_used_without_a_word_is_a_miss(self):
@@ -74,12 +74,34 @@ class TestGrade(unittest.TestCase):
         self.assertEqual(self._grade("net_income", X1000, self._with("net_income", None)), "not_used")
 
     def test_another_line_that_changes_is_never_a_pass(self):
-        audit = _said(self._with("net_income", None), "FY2025: net income could not be read")
+        audit = _named(self._with("net_income", None), "net_income")
         audit.multi_year_history[-1].operating_income += 1
         self.assertEqual(self._grade("net_income", MISSING, audit), "changed")
 
+    def test_another_line_or_year_that_is_lost_is_never_a_pass(self):
+        audit = _named(self._with("net_income", None), "net_income")
+        audit.multi_year_history[-1].operating_income = None
+        self.assertEqual(self._grade("net_income", MISSING, audit), "changed")
+        audit = _named(self._with("net_income", None), "net_income")
+        del audit.multi_year_history[0]
+        self.assertEqual(self._grade("net_income", MISSING, audit), "changed")
+
+    def test_naming_another_line_or_mentioning_this_one_is_not_naming_it(self):
+        self.assertEqual(self._grade("net_income", MISSING, _named(self._with("net_income", None), "operating_income")), "missed")
+        audit = self._with("net_income", None)
+        audit.data_quality.warnings.append("operating cash flow is compared with net income")
+        self.assertEqual(self._grade("net_income", MISSING, audit), "missed")
+
+    def test_the_zero_securities_placeholder_may_go_with_the_cash_figure(self):
+        self.base.balance_sheet.marketable_securities = 0.0
+        audit = _named(copy.deepcopy(self.base), "balance_sheet.cash_and_equivalents")
+        audit.balance_sheet.cash_and_equivalents = audit.balance_sheet.marketable_securities = None
+        self.assertEqual(self._grade("cash_and_equivalents", MISSING, audit), "named")
+        self.base.balance_sheet.marketable_securities = 5.0
+        self.assertEqual(self._grade("cash_and_equivalents", MISSING, audit), "changed")
+
     def test_a_crash_is_a_crash_except_the_reason_that_revenue_is_needed(self):
-        crashed = Report(crashed={"financial_audit": "ValueError: no revenue for FY2024 and FY2025"})
+        crashed = Report(crashed={"financial_audit": "ValueError: tagged: no revenue for both FY2024 and FY2025"})
         self.assertEqual(grade("revenue", MISSING, self.year, _report(self.base), crashed)[0], "refused")
         self.assertEqual(grade("net_income", MISSING, self.year, _report(self.base), crashed)[0], "crashed")
 

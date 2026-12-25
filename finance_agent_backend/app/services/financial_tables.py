@@ -117,11 +117,11 @@ def parse_value_token(cell: str):
 def _find_scale_divisor(text: str) -> Optional[float]:
     """The divisor that turns the first unit `text` names into $ millions, or None when it names none."""
     # The first unit the caption names is the table's: "In millions, except number of shares, which are reflected
-    # in thousands" states values in millions. "($000's omitted)" is the same as "in thousands".
-    first = re.search(r"\bin (thousands|millions|billions)\b|(?<![\d,.])000['’‘]?s?\s+omitted\b", text.lower())
+    # in thousands" states values in millions.
+    first = re.search(r"\bin (thousands|millions|billions)\b", text.lower())
     if first is None:
         return None
-    return {"thousands": 1000.0, "millions": 1.0, "billions": 0.001}[first.group(1) or "thousands"]
+    return {"thousands": 1000.0, "millions": 1.0, "billions": 0.001}[first.group(1)]
 
 
 def _detect_scale_divisor(table_text: str, intro_text: str = "") -> float:

@@ -27,10 +27,6 @@ from app.agents.specialized.financial_auditor.context.gaps import (
     inputs_are_valid,
     keep_with_gaps,
 )
-from app.agents.specialized.financial_auditor.context.transcribe import (
-    check_copied_statements,
-    render_transcription_prompt,
-)
 
 __all__ = [
     "AnnualFinancialInput",
@@ -41,7 +37,6 @@ __all__ = [
     "build_note_grids",
     "build_statement_grids",
     "check_audit_window",
-    "check_copied_statements",
     "drop_invalid_values",
     "extract_audit_inputs",
     "fetch_debt_note_tables",
@@ -50,7 +45,6 @@ __all__ = [
     "fetch_supporting_tables",
     "inputs_are_valid",
     "keep_with_gaps",
-    "render_transcription_prompt",
     "resolve_audit_window",
     "validate_audit_inputs",
 ]

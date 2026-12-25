@@ -1,19 +1,18 @@
 """What one unreadable or wrong line costs a report: breaks one line at a time on every company whose audit is complete
 today, and runs the audit, forecast, valuation and report again. No call is ever paid: every agent takes its fallback.
 
-Three breakages of the latest year's line, put into the tagged values after the extraction's own checks:
+Three breakages of the latest year's line, put into the extracted values after the extraction's own checks:
   missing  the line could not be read
   zero     it was read as 0
   x1000    it was read in the wrong unit
-and the same zero and x1000 in the model's copy of the statements, where such errors come from.
+and "names missing": the same missing line in a filing without tags, read by its row names. Each run uses one extractor
+alone; a complete reading by the other would stand in for the broken line and hide what the gap does.
 
-A run passes when nothing crashes, the broken line is named or its wrong value is not used, and no other line changes. A
+A run passes when nothing crashes, the broken line itself is named as a gap or its wrong value is not used, and every
+other line of every year still shows the same value: one that changes, disappears or loses its year fails the run. A
 wrong value that is used without a word is a miss, and is counted. Figures that need a missing line and become another
-number instead of unknown are listed. The row-names extractor is switched off: a complete reading by it would stand in for
-the broken line and hide what the gap does.
-
-When revenue itself is missing the model copies the statements; it is given a correct copy here, so that path is run
-too. A company whose audit has a gap today is not broken further: what its report gives is listed.
+number instead of unknown are listed. A company whose audit has a gap today is not broken further: what its report gives
+is listed.
 
 The holdout is left out and never read. Usage (inside the backend container):
     docker exec finance_agent python -m evals.extraction.broken_field [--ticker KO] [--show changed|missed|crashed]
@@ -21,21 +20,20 @@ The holdout is left out and never read. Usage (inside the backend container):
 
 import argparse
 import copy
-import json
 import logging
 import multiprocessing
 from collections import Counter
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any, Dict, Iterator, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
 from unittest.mock import patch
 
 from app.agents.pipeline.contract import AgentSkipped, RunContext, Upstream
 from app.agents.specialized.financial_auditor import agent_financial_auditor as auditor
 from app.agents.specialized.financial_auditor import audit_financial_statements
 from app.agents.specialized.financial_auditor.context import ExtractionResult, resolve_audit_window
-from app.agents.specialized.financial_auditor.context import transcribe
+from app.agents.specialized.financial_auditor.context.gaps import INVALID_VALUE
 from app.agents.specialized.forecasting_analyst import agent_forecasting_analyst as forecaster
 from app.agents.specialized.forecasting_analyst.context import MdnaSection
 from app.agents.specialized.lead_synthesizer.agent_lead_synthesizer import LeadSynthesizerAgent
@@ -48,7 +46,7 @@ from evals.grounding.gateway import KeptPosts
 from evals.ingest_eval_set import HOLDOUT
 
 WORKERS = 4
-MISSING, ZERO, X1000 = "missing", "zero", "x1000"
+MISSING, ZERO, X1000, NAMES_MISSING = "missing", "zero", "x1000", "names missing"
 SHARE_COUNT = "share_count"
 SHARE_FIELDS = ("diluted_weighted_shares", "weighted_diluted_shares", "period_end_shares_outstanding")
 FIELDS = ("revenue", "cost_of_revenue", "operating_income", "pretax_income", "income_tax_expense", "net_income",
@@ -104,14 +102,14 @@ def break_line(extraction: ExtractionResult, line: str, breakage: str) -> Option
             if not values.get(name):
                 continue
             hit = True
-            if breakage == MISSING:
+            if breakage in (MISSING, NAMES_MISSING):
                 del values[name]
             else:
                 values[name] = 0.0 if breakage == ZERO else values[name] * 1000.0
     if not hit:
         return None
-    if breakage == MISSING:
-        for name in names:
+    if breakage in (MISSING, NAMES_MISSING):
+        for name in names if breakage == MISSING else ():  # the row names leave no record of a line they miss
             broken.field_provenance[f"FY{year}.{name}"] = {"status": "gap: broken on purpose", "filing_year": year}
         if line in (*auditor_required(), SHARE_COUNT):
             broken.years = []  # what the extraction itself does with a year that misses a required line
@@ -140,21 +138,28 @@ class Company:
         self.fetched = {name: getattr(auditor, name)(ticker, year, self.years) for name in (
             "fetch_statement_tables", "fetch_debt_note_tables", "fetch_supporting_tables")}
         self.tagged = auditor.extract_tagged(ticker, year, window, layers=auditor.TAGGED_LAYERS, llm=cached(), cache_dir=CACHE_DIR)
-
-        self.copied = correct_copy(self)
+        self.names = auditor.FinancialAuditorAgent._extract_names(*self.fetched.values(), ticker, year, window)[0]
 
     @contextmanager
-    def replayed(self, tagged: ExtractionResult) -> Iterator[None]:
-        with patch.object(auditor, "extract_tagged", lambda *a, **k: copy.deepcopy(tagged)), \
-                patch.object(auditor.FinancialAuditorAgent, "_extract_names", lambda *a: (None, None)), \
-                patch.object(auditor.FinancialAuditorAgent, "_run_transcription_llm", lambda *a: json.dumps(self.copied)), \
+    def replayed(self, reading: ExtractionResult) -> Iterator[None]:
+        def tagged(*args: Any) -> Optional[ExtractionResult]:
+            return copy.deepcopy(reading) if reading.extractor == "tagged" else None
+
+        def names(*args: Any) -> Tuple[Optional[ExtractionResult], Any]:
+            if reading.extractor == "tagged":
+                return None, None
+            own = copy.deepcopy(reading)
+            return own, auditor.assess_statement_integrity(own)
+
+        with patch.object(auditor.FinancialAuditorAgent, "_extract_tagged", tagged), \
+                patch.object(auditor.FinancialAuditorAgent, "_extract_names", names), \
                 patch.object(auditor, "fetch_footnote_tables", lambda *a: []), \
                 patch.multiple(auditor, **{name: (lambda *a, _v=v: _v) for name, v in self.fetched.items()}), \
                 patch.object(forecaster, "read_mdna_section", lambda *a: MdnaSection(chunks=(), located_by="no_context")):
             yield
 
-    def report(self, tagged: ExtractionResult) -> Report:
-        """The audit, forecast, valuation and report over `tagged`; a crash in one step is kept and ends the run."""
+    def report(self, reading: ExtractionResult) -> Report:
+        """The audit, forecast, valuation and report over `reading`; a crash in one step is kept and ends the run."""
         result = Report()
         steps = {
             "financial_audit": lambda: audit_financial_statements(self.run, Upstream({}, frozenset())),
@@ -168,7 +173,7 @@ class Company:
                 financial_audit=result.outputs["financial_audit"], forecast=result.outputs.get("forecast"),
                 dcf_valuation=result.outputs.get("dcf_valuation")),
         }
-        with self.replayed(tagged):
+        with self.replayed(reading):
             for name, step in steps.items():
                 if name == "dcf_valuation" and "forecast" not in result.outputs:
                     continue
@@ -219,13 +224,16 @@ def changed_figures(before: Dict[str, float], after: Dict[str, float]) -> List[s
             if path in after and abs(after[path] - value) > 1e-6 * max(1.0, abs(value))]
 
 
-def said_about(report: Report, base: Report) -> List[str]:
-    """What the broken run says about its data that the whole one does not."""
-    def words(r: Report) -> List[str]:
-        audit = r.outputs["financial_audit"]
-        return [*audit.data_quality.warnings, *(f.message for f in audit.forensic_findings if f.code == "DATA_QUALITY")]
-    known = set(words(base))
-    return [w for w in words(report) if w not in known]
+def named_lines(audit: Any) -> Set[str]:
+    """The latest year's lines the audit itself names as unread, refused or removed by a failed check."""
+    dq, year = audit.data_quality, audit.balance_sheet.fiscal_year
+    named = {line for y, line, _ in dq.required_gaps() if y == year} | set(audit.balance_sheet.unreadable_debt)
+    named |= {key.partition(".")[2] for key, entry in dq.field_provenance.items()
+              if key.startswith(f"FY{year}.") and entry.get("status") == INVALID_VALUE}
+    for check in dq.identity_checks:
+        if check.get("status") == "failed":
+            named.update(check.get("removed_fields") or [])
+    return named
 
 
 def grade(line: str, breakage: str, year: int, base: Report, report: Report) -> Tuple[str, str]:
@@ -237,13 +245,15 @@ def grade(line: str, breakage: str, year: int, base: Report, report: Report) -> 
     audit = report.outputs["financial_audit"]
     before, after = shown_lines(base.outputs["financial_audit"]), shown_lines(audit)
     needs = {"revenue": ("revenue", "cost_of_revenue")}.get(line, (line,))  # gross profit is worked out from revenue
-    other = [f"FY{y} {name}" for (y, name), value in after.items()
-             if name not in needs and value is not None and before.get((y, name)) != value]
+    other = [f"FY{y} {name}" + (" lost" if after.get((y, name)) is None else "") for (y, name), value in before.items()
+             if not (y == year and name in needs) and value is not None and after.get((y, name)) != value]
+    if after.get((year, "cash_and_equivalents")) is None and before.get((year, "marketable_securities")) == 0.0:
+        other = [o for o in other if o != f"FY{year} marketable_securities lost"]  # $0 is only shown beside a cash figure
     if other:
         return "changed", ", ".join(other)
-    said = " ".join([*said_about(report, base), *audit.balance_sheet.unreadable_debt]).lower().replace("_", " ")
-    named = line.replace("_", " ") in said
-    if breakage == MISSING:
+    names = SHARE_FIELDS + (SHARE_COUNT,) if line == SHARE_COUNT else (line,)
+    named = bool((named_lines(audit) - named_lines(base.outputs["financial_audit"])) & set(names))
+    if breakage in (MISSING, NAMES_MISSING):
         shown = after.get((year, line))
         if shown is not None:  # read from another place in the filing: right, or a miss
             right = shown == before.get((year, line))
@@ -274,10 +284,11 @@ def check_company(ticker: str, years: List[int]) -> Tuple[List[Outcome], Counter
     logging.disable(logging.CRITICAL)
     with KeptPosts(pay=False).installed():  # refuses every call that is not on disk
         company = Company(ticker, years)
+        by_names = check_names(company)
         base = company.report(company.tagged)
         audit = base.outputs.get("financial_audit")
         if audit is None or audit.data_quality.extractor != "tagged" or audit.data_quality.required_gaps():
-            return [], Counter(), describe(base)
+            return by_names, Counter(), describe(base)
         if base.crashed:
             raise RuntimeError(f"the whole report crashes: {base.crashed}")
         outcomes, moved = [], Counter()
@@ -293,60 +304,23 @@ def check_company(ticker: str, years: List[int]) -> Tuple[List[Outcome], Counter
                 if breakage == MISSING and verdict in ("named", "not_shown", "missed"):
                     moved.update((line, path.split("[")[0] + path.partition("]")[2])
                                  for path in changed_figures(whole, figures(report.outputs["financial_audit"])))
-        return outcomes + check_copy(company), moved, ""
+        return outcomes + by_names, moved, ""
 
 
-# ----------------------------------------------------------------------
-# The model's copy
-# ----------------------------------------------------------------------
-def correct_copy(company: Company) -> Dict[str, Any]:
-    """The reply of a model that copies every tagged figure the statements print, in printed units."""
-    tables = transcribe._read_tables(company.fetched["fetch_statement_tables"])
-    records = {}
-    for year in company.window:
-        record: Dict[str, Any] = {"fiscal_year": year}
-        for name, statement in transcribe._STATEMENT_OF.items():
-            values = company.tagged.balance if statement == transcribe.BALANCE else company.tagged.annual
-            value = values.get(year, {}).get(name)
-            own = [t for t in tables if t.statement == statement]
-            units = (1.0, 1e3, 1e6) if name in transcribe._SHARES else {t.divisor for t in own}
-            printed = next((value * unit for unit in units for t in own
-                            if value and t.find(value * unit, year, in_captions=name == "period_end_shares_outstanding")), None)
-            if printed is not None:
-                record[name] = printed
-        records[year] = record
-    latest = company.run.fiscal_year
-    return {"annual_financials": list(records.values()), "balance_sheet": dict(records[latest]),
-            "prior_balance_sheet": dict(records.get(latest - 1, {"fiscal_year": latest - 1}))}
-
-
-def check_copy(company: Company) -> List[Outcome]:
-    """Zero and x1000 in one line of a correct copy: the wrong value must never be used, and no other line may change."""
-    reply, year = company.copied, company.run.fiscal_year
-
-    def read(raw: Dict[str, Any]) -> Optional[ExtractionResult]:
-        return transcribe.check_copied_statements(raw, company.fetched["fetch_statement_tables"], None, year, company.window, [])
-
-    whole, outcomes = read(reply), []
-    if whole is None:
+def check_names(company: Company) -> List[Outcome]:
+    """Every line missing from the row-names reading, when that reading alone gives a complete audit."""
+    if company.names is None:
         return []
-    for name, statement in transcribe._STATEMENT_OF.items():
-        section = "balance" if statement == transcribe.BALANCE else "annual"
-        right = getattr(whole, section).get(year, {}).get(name)
-        if right is None:
-            continue
-        for breakage, factor in ((ZERO, 0.0), (X1000, 1000.0)):
-            broken = copy.deepcopy(reply)
-            for record in (broken["annual_financials"][company.window.index(year)], broken["balance_sheet"]):
-                if name in record:
-                    record[name] *= factor
-            result = read(broken)
-            used = getattr(result, section).get(year, {}).get(name) if result is not None else None
-            if result is None:
-                verdict = "refused" if name == "revenue" else "crashed"
-            else:
-                verdict = "not_used" if used is None else "named" if used == right else "missed"
-            outcomes.append(Outcome(company.ticker, name, f"copy {breakage}", verdict, "" if used is None else f"{used:,.2f}"))
+    base = company.report(company.names)
+    audit = base.outputs.get("financial_audit")
+    if audit is None or audit.data_quality.required_gaps() or base.crashed:
+        return []
+    outcomes = []
+    for line in FIELDS:
+        broken = break_line(company.names, line, NAMES_MISSING)
+        if broken is not None:
+            verdict, detail = grade(line, NAMES_MISSING, company.run.fiscal_year, base, company.report(broken))
+            outcomes.append(Outcome(company.ticker, line, NAMES_MISSING, verdict, detail))
     return outcomes
 
 
@@ -373,8 +347,8 @@ def _check(item: Tuple[str, List[int]]) -> Result:
 
 def print_results(results: List[Result], show: Optional[str]) -> None:
     outcomes = [o for _, found, _, _ in results for o in found]
-    checked = {o.ticker for o in outcomes}
-    print(f"{len(checked)} companies with a complete tagged audit, {len(outcomes)} broken runs, nothing paid.")
+    tagged, names = ({o.ticker for o in outcomes if (o.breakage == NAMES_MISSING) == by} for by in (False, True))
+    print(f"{len(tagged)} companies with a complete tagged audit, {len(names)} by row names, {len(outcomes)} broken runs, nothing paid.")
     print("Not broken further (the tags alone give no complete audit; the row names may, and are off here):")
     for ticker, _, _, note in results:
         if note:
@@ -383,7 +357,7 @@ def print_results(results: List[Result], show: Optional[str]) -> None:
     counts: Dict[Tuple[str, str], Counter] = {}
     for o in outcomes:
         counts.setdefault((o.breakage, o.line), Counter())[o.verdict] += 1
-    order = {b: i for i, b in enumerate((MISSING, ZERO, X1000, "copy zero", "copy x1000"))}
+    order = {b: i for i, b in enumerate((MISSING, NAMES_MISSING, ZERO, X1000))}
     rows = [[breakage, line, *(str(c[v] or "") for v in verdicts)]
             for (breakage, line), c in sorted(counts.items(), key=lambda kv: order[kv[0][0]])]
     print_table(["breakage", "line", *verdicts], rows)

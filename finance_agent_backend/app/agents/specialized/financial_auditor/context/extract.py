@@ -310,7 +310,7 @@ class ExtractionResult:
     """Deterministically extracted audit inputs with provenance, missing fields and cross-filing differences."""
 
     fiscal_year: int
-    extractor: str = "names"  # "tagged": the filing's iXBRL facts (context/tagged); "model": context/transcribe.py
+    extractor: str = "names"  # "tagged" when read from the filing's iXBRL facts (context/tagged)
     years: List[int] = field(default_factory=list)
     annual: Dict[int, Dict[str, float]] = field(default_factory=dict)
     balance: Dict[int, Dict[str, float]] = field(default_factory=dict)
@@ -328,10 +328,6 @@ class ExtractionResult:
     def to_annual_inputs(self) -> List[Dict[str, Any]]:
         """Builds `AnnualFinancialInput`-compatible dicts for the contiguous audit window."""
         return self._annual_records(self.years)
-
-    def to_annual_inputs_all_years(self) -> List[Dict[str, Any]]:
-        """Annual records for every year any parsed statement reported (used to gap-fill LLM inputs)."""
-        return self._annual_records(sorted(self.annual))
 
     def _annual_records(self, years: List[int]) -> List[Dict[str, Any]]:
         out = []
@@ -386,7 +382,7 @@ class ExtractionResult:
     def unreadable_debt(self, year: int) -> List[str]:
         """Debt lines of `year` that could not be read (a gap, not "none reported"). The names extractor cannot tell
         the two apart, so it reports none and a missing line stays 0 as before."""
-        if self.extractor == "names":
+        if self.extractor != "tagged":
             return []
         return [k for k in DEBT_FIELDS if self.balance.get(year, {}).get(k) is None
                 and str(self.field_provenance.get(f"FY{year}.{k}", {}).get("status", "")).startswith("gap")]
@@ -435,12 +431,6 @@ def _scaled(grid: StatementGrid, value: float) -> float:
     return round(value / grid.scale_divisor, 4) if grid.scale_divisor else value
 
 
-def states_millions(grid: StatementGrid) -> bool:
-    """Whether the table itself says "in millions" (a divisor of 1 alone can also mean that it names no unit)."""
-    table = " ".join([grid.title or "", grid.intro, *grid.column_heads]).lower()
-    return bool(re.search(r"\bin millions\b", table))
-
-
 def _share_unit(grid: StatementGrid, label: str = "", head: str = "") -> Tuple[str, Optional[float]]:
     """How a share count's unit is known, with its divisor to millions: "stated" for shares (the row, the column, or
     the title, the sentence above the table and the label column's head: "shares in thousands"), "except" (the table
@@ -481,13 +471,6 @@ def _table_shares(grid: StatementGrid, value: float, label: str = "", head: str 
     """A share count read from a table, in millions (`_share_readings`), or None when no unit makes it a count."""
     readings = _share_readings(grid, value, label, head)
     return readings[0] if readings else None
-
-
-def copied_shares(grid: StatementGrid, value: float, label: str) -> Optional[float]:
-    """A printed share count in millions: the likeliest reading of a million shares or more. A table that excepts share
-    counts from its unit and still prints them in it ("in millions, except per share data") is read in its unit last."""
-    readings = [*_share_readings(grid, value, label), round(value / grid.scale_divisor, 6)]
-    return next((r for r in readings if MIN_MOVED_SHARE_COUNT_MILLIONS <= r <= MAX_SHARE_COUNT_MILLIONS), None)
 
 
 def _is_per_share_amount(row: StatementRow) -> bool:

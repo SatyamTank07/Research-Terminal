@@ -47,11 +47,6 @@ class TestFinancialTableParsing(unittest.TestCase):
         self.assertEqual(scale("(in thousands, except per share data)"), 1000.0)
         self.assertEqual(scale("Amounts in millions except per share amounts; shares in thousands"), 1.0)
         self.assertEqual(scale("(in billions)"), 0.001)
-        for caption in ("(000's omitted, except per share data)", "($000’s omitted)", "(000s omitted)", "($000 omitted)"):
-            with self.subTest(caption=caption):
-                self.assertEqual(scale(caption), 1000.0)
-        self.assertEqual(scale("(in millions, 000's omitted from share counts)"), 1.0)
-        self.assertEqual(scale("Year ended; 5,000 omitted"), 1.0)
         self.assertEqual(scale("Year ended"), 1.0)
 
     def test_01e_the_unit_is_read_from_the_table_not_from_the_text_before_it(self):

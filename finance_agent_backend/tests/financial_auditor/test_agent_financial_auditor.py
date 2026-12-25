@@ -5,14 +5,15 @@ Validates:
 2. Deterministic mode: parsed statements produce the baseline audit when the judge proposes nothing, or fails.
 3. Cited proposals: corrections and one-offs printed in a shown table are applied and logged; the rest are rejected.
 4. The judge reads the target statements and the footnote tables, each with its chunk id.
-5. LLM fallback: the model's copy, confirmed in the printed tables, completes the parsed rows.
-6. No statement tables, or no confirmed revenue: the agent fails.
+5. One unread line is a named gap, in a tagged filing and in one read by its row names.
+6. No statement tables, no revenue, or a balance sheet that does not balance: the agent fails with the reason.
 7. The tagged extraction is read first; the names extractor reads the whole filing when the target filing has no
    tagged facts or the tagged extraction fails.
 """
 
 import copy
 import json
+import re
 import unittest
 from unittest.mock import patch
 
@@ -60,17 +61,6 @@ CREDITS = {"fiscal_year": 2025, "label": "Automotive regulatory credits", "amoun
 RESTRUCTURING_NOTE = {"chunk_id": "tsla-restructuring", "item": "Item 8", "sub_section": "Restructuring",
                       "table_markdown": "| Restructuring and other | 684 | 447 |"}
 
-# The copy as the model writes it: figures as printed in the fixture's tables.
-TSLA_TRANSCRIPTION = {
-    "annual_financials": [
-        {"fiscal_year": 2024, "revenue": 97690, "operating_income": 7076, "net_income": 7091, "total_assets": 122070},
-        {"fiscal_year": 2025, "revenue": 94827, "operating_income": 4355, "net_income": 3794,
-         "operating_cash_flow": 14747, "capital_expenditures": 8527, "total_assets": 137806},
-    ],
-    "balance_sheet": {"fiscal_year": 2025, "cash_and_equivalents": 16513, "short_term_debt": 1640, "long_term_debt": 6736,
-                      "stockholders_equity": 82137, "weighted_diluted_shares": 3528, "total_assets": 137806},
-}
-
 
 def _reply(**fields):
     return json.dumps({"restatement_notes": [], **fields})
@@ -87,7 +77,7 @@ def _unparsable_tables():
 
 
 def _unnamed_revenue_tables():
-    """Statement tables whose revenue line has a name the parser does not know, so the model copies them."""
+    """Statement tables whose revenue line has a name the parser does not know."""
     tables = tsla_payloads()
     for table in tables["income_statement"]:
         table["table_markdown"] = table["table_markdown"].replace("| Total revenues |", "| Billings |").replace(
@@ -117,9 +107,9 @@ def _without(extraction, year, *fields):
     return extraction
 
 
-def _run(reply=None, tables=None, footnotes=(), transcription=None, judge_error=None, write=WRITE_REPLY,
+def _run(reply=None, tables=None, footnotes=(), judge_error=None, write=WRITE_REPLY,
          debt_notes=(), tagged=NO_TAGGED_FILING, **audit_kwargs):
-    """Runs the agent with fetched tables and mocked LLM calls; returns (output, judge, transcription, write mocks).
+    """Runs the agent with fetched tables and mocked LLM calls; returns (output, judge, write mocks).
     `tagged` is the tagged extraction's result, or an exception it raises (default: the filing has no tagged facts)."""
     judge_kwargs = {"side_effect": judge_error} if judge_error else {"return_value": reply or _reply()}
     tagged_kwargs = {"side_effect": tagged} if isinstance(tagged, Exception) else {"return_value": tagged}
@@ -129,13 +119,11 @@ def _run(reply=None, tables=None, footnotes=(), transcription=None, judge_error=
             patch(DEBT_NOTES, return_value=list(debt_notes)), \
             patch(SUPPORTING, return_value=[]), \
             patch.object(FinancialAuditorAgent, "_run_judgement_llm", **judge_kwargs) as judge, \
-            patch.object(FinancialAuditorAgent, "_run_transcription_llm",
-                         return_value=json.dumps(transcription or {})) as transcribe, \
             patch.object(FinancialAuditorAgent, "_run_write_llm", return_value=write) as writer:
         output = FinancialAuditorAgent().audit(
             ticker=audit_kwargs.pop("ticker", "tsla"), fiscal_year=2025, **audit_kwargs
         )
-    return output, judge, transcribe, writer
+    return output, judge, writer
 
 
 class TestPromptAndCalls(unittest.TestCase):
@@ -163,21 +151,14 @@ class TestPromptAndCalls(unittest.TestCase):
         self.assertEqual(complete.call_args.kwargs["max_tokens"], 2_000)
         self.assertEqual(complete.call_args.kwargs["max_retries"], LLM_MAX_RETRIES)
 
-    def test_the_transcription_is_one_json_call_without_the_judge_prompt(self):
-        with patch(COMPLETE, return_value="{}") as complete:
-            FinancialAuditorAgent()._run_transcription_llm("tables", None)
-        self.assertEqual(complete.call_args.kwargs["max_tokens"], 4_000)
-        self.assertNotIn("system_prompt", complete.call_args.kwargs)
-
 
 class TestDeterministicMode(unittest.TestCase):
     def test_parsed_statements_give_the_baseline_when_the_judge_proposes_nothing(self):
-        result, _, transcribe, _ = _run()
+        result, _, _ = _run()
 
         self.assertIsInstance(result, FinancialAuditOutput)
         self.assertEqual(result.ticker, "TSLA")
         self.assertEqual([h.fiscal_year for h in result.multi_year_history], [2023, 2024, 2025])
-        transcribe.assert_not_called()
 
         bs = result.balance_sheet
         self.assertEqual(bs.marketable_securities, 27546.0)
@@ -205,7 +186,7 @@ class TestDeterministicMode(unittest.TestCase):
         self.assertEqual(result.auditor_summary, SUMMARY)
 
     def test_a_failed_judge_call_keeps_the_baseline_and_the_write_step_is_told(self):
-        result, _, _, writer = _run(judge_error=RuntimeError("API timeout"))
+        result, _, writer = _run(judge_error=RuntimeError("API timeout"))
         self.assertEqual(result.data_quality.extraction_mode, "deterministic")
         self.assertEqual(result.balance_sheet.net_debt, -35683.0)
         self.assertEqual(result.data_quality.reconciliation_log, [JUDGE_FAILED_NOTE])  # not "no refinement requested"
@@ -213,14 +194,14 @@ class TestDeterministicMode(unittest.TestCase):
         self.assertEqual(result.auditor_summary, SUMMARY)
 
     def test_the_judges_restatement_notes_replace_the_code_notes(self):
-        result, _, _, writer = _run(_reply(restatement_notes=["FY2024 revenue was reclassified."]))
+        result, _, writer = _run(_reply(restatement_notes=["FY2024 revenue was reclassified."]))
         self.assertEqual(result.restatement_notes, ["FY2024 revenue was reclassified."])
         self.assertIn("- FY2024 revenue was reclassified.", writer.call_args.args[0])
 
 
 class TestWriteStep(unittest.TestCase):
     def test_the_summary_is_written_over_the_audit_after_the_screens(self):
-        result, _, _, writer = _run(_reply(normalization_adjustments=[CREDITS]))
+        result, _, writer = _run(_reply(normalization_adjustments=[CREDITS]))
         prompt = writer.call_args.args[0]
         self.assertTrue(prompt.startswith("Write the auditor summary for the TSLA FY2025 audit"))
         self.assertIn("Normalized FY2025 operating_income: removed 'Automotive regulatory credits'", prompt)
@@ -231,19 +212,19 @@ class TestWriteStep(unittest.TestCase):
         self.assertEqual(result.auditor_summary_slots, SUMMARY_SLOTS)
 
     def test_a_rejected_one_off_reaches_the_write_step_as_rejected(self):
-        _, _, _, writer = _run(_reply(normalization_adjustments=[{**CREDITS, "source_chunk_id": None}]))
+        _, _, writer = _run(_reply(normalization_adjustments=[{**CREDITS, "source_chunk_id": None}]))
         self.assertIn("- Rejected normalization FY2025 'Automotive regulatory credits': no source table cited.",
                       writer.call_args.args[0])
 
     def test_sentences_with_typed_figures_or_unknown_slots_are_removed(self):
         reply = json.dumps({"auditor_summary": "**Earnings Quality** Net income was {net_income_FY2025}. ROIC hit "
                                                "87.3%. Margin was {invented_margin_FY2025}."})
-        result, _, _, _ = _run(write=reply)
+        result, _, _ = _run(write=reply)
         self.assertEqual(result.auditor_summary, "**Earnings Quality** Net income was $3.8B.")
         self.assertEqual(result.auditor_summary_slots, "**Earnings Quality** Net income was {net_income_FY2025}.")
 
     def test_an_empty_write_reply_takes_the_code_summary(self):
-        result, _, _, _ = _run(write="{}")
+        result, _, _ = _run(write="{}")
         self.assertEqual([p.split("**")[1] for p in result.auditor_summary.split("\n\n")], list(SUMMARY_LABELS))
         self.assertIn("net cash position of $35.7B", result.auditor_summary)
         self.assertEqual(result.auditor_summary_slots, "")
@@ -251,7 +232,7 @@ class TestWriteStep(unittest.TestCase):
 
 class TestCitedProposals(unittest.TestCase):
     def test_cited_corrections_and_one_offs_are_applied_and_logged(self):
-        result, _, _, _ = _run(_reply(
+        result, _, _ = _run(_reply(
             normalization_adjustments=[CREDITS],
             corrections=[{"target": "balance_sheet", "fiscal_year": 2025, "field": "current_liabilities",
                           "value": 31714.0, "reason": "Confirmed against balance sheet", "source_chunk_id": "tsla-bs"}],
@@ -268,7 +249,7 @@ class TestCitedProposals(unittest.TestCase):
         self.assertEqual(len(materiality), 1)
 
     def test_a_one_off_whose_amount_the_cited_table_does_not_print_is_rejected(self):
-        result, _, _, _ = _run(_reply(normalization_adjustments=[{**CREDITS, "amount": 2500.0}]))
+        result, _, _ = _run(_reply(normalization_adjustments=[{**CREDITS, "amount": 2500.0}]))
 
         fy25 = result.earnings_quality[-1]
         self.assertEqual(fy25.adjustments, [])
@@ -279,7 +260,7 @@ class TestCitedProposals(unittest.TestCase):
     def test_a_one_off_cited_from_a_footnote_table_is_accepted(self):
         restructuring = {"fiscal_year": 2025, "label": "Restructuring and other", "amount": 684.0,
                          "direction": "depressed_reported_earnings", "source_chunk_id": "tsla-restructuring"}
-        result, judge, _, _ = _run(_reply(normalization_adjustments=[restructuring]), footnotes=[RESTRUCTURING_NOTE])
+        result, judge, _ = _run(_reply(normalization_adjustments=[restructuring]), footnotes=[RESTRUCTURING_NOTE])
 
         self.assertEqual(result.earnings_quality[-1].normalized_operating_income, 4355.0 + 684.0)
         query = judge.call_args.args[0]
@@ -287,7 +268,7 @@ class TestCitedProposals(unittest.TestCase):
         self.assertIn("[STATEMENT TABLE: INCOME_STATEMENT] [chunk:tsla-is]", query)
 
     def test_malformed_proposals_are_counted_and_unshown_citations_dropped(self):
-        result, _, _, _ = _run(_reply(
+        result, _, _ = _run(_reply(
             normalization_adjustments=[{"label": "no year"}],
             citations=[{"chunk_id": "tsla-is"}, {"chunk_id": "invented"}],
         ))
@@ -307,46 +288,41 @@ class TestJudgeEvidence(unittest.TestCase):
         self.assertEqual(footnotes.call_args.args, ("TSLA", 2025, {"tsla-is", "tsla-bs", "tsla-cf"}))
 
     def test_without_footnotes_the_judge_is_told_so(self):
-        _, judge, _, _ = _run()
+        _, judge, _ = _run()
         self.assertIn("No footnote tables on one-off items were found", judge.call_args.args[0])
 
 
-class TestLlmFallback(unittest.TestCase):
-    def test_the_copy_completes_the_parsed_statements(self):
-        full, _, _, _ = _run()
-        result, judge, transcribe, _ = _run(tables=_unnamed_revenue_tables(), transcription=TSLA_TRANSCRIPTION)
+class TestUnreadableStatements(unittest.TestCase):
+    def test_without_two_years_of_revenue_the_audit_fails_with_the_reason_before_any_llm_call(self):
+        for tables, tagged, reason in (
+            (_unnamed_revenue_tables(), NO_TAGGED_FILING, r"names: no revenue for both FY2024 and FY2025"),
+            (_unparsable_tables(), NO_TAGGED_FILING, r"no income statement was found"),
+            (_unparsable_tables(), _without(_tagged_tsla(), 2025, "revenue"), r"tagged: no revenue for both FY2024"),
+        ):
+            with self.subTest(reason=reason), patch(COMPLETE) as complete:
+                with self.assertRaisesRegex(ValueError, reason):
+                    _run(tables=tables, tagged=tagged)
+                complete.assert_not_called()
 
-        self.assertIn("[INCOME_STATEMENT — FY2025 10-K] [chunk:tsla-is]", transcribe.call_args.args[0])
-        dq = result.data_quality
-        self.assertEqual((dq.extraction_mode, dq.extractor), ("llm_fallback", "model"))
-        self.assertEqual([y.fiscal_year for y in result.multi_year_history], [2024, 2025])
-        self.assertEqual(result.multi_year_history[-1].revenue, 94827.0)
-        self.assertEqual(result.balance_sheet.net_debt, full.balance_sheet.net_debt)  # the parsed lines stand
-        self.assertEqual(dq.field_provenance["FY2025.revenue"]["labels"], ["Billings"])
-        self.assertEqual(dq.missing_fields, [])
-        self.assertIn("DATA_QUALITY", {f.code for f in result.forensic_findings})
-        self.assertIn("transcribed baseline retained", " ".join(dq.reconciliation_log))
-        self.assertIn("EXTRACTION MODE: llm_fallback", judge.call_args.args[0])
+    def test_a_balance_sheet_that_does_not_balance_is_named_as_the_reason(self):
+        tables = tsla_payloads()
+        for table in tables["balance_sheet"]:
+            table["table_markdown"] = re.sub(r"(\| Total assets \|[^\n]*?)137,806", r"\g<1>187,806", table["table_markdown"])
+        with self.assertRaisesRegex(ValueError, "names: failed check FY2025 balance sheet: total assets"):
+            _run(tables=tables)
 
-    def test_a_statement_that_was_not_fetched_is_a_named_gap_whatever_the_model_writes(self):
-        tables = _unnamed_revenue_tables()
+    def test_a_filing_without_tags_keeps_its_audit_when_one_line_cannot_be_read(self):
+        full, _, _ = _run()
+        tables = tsla_payloads()
         tables["cash_flow"] = []
-        result, _, transcribe, _ = _run(tables=tables, transcription=TSLA_TRANSCRIPTION)
-        self.assertNotIn("[CASH_FLOW", transcribe.call_args.args[0])
-        self.assertIsNone(result.multi_year_history[-1].operating_cash_flow)
-        self.assertIn("FY2025.operating_cash_flow", result.data_quality.missing_fields)
-        self.assertIn("unread_operating_cash_flow", {f.metric for f in result.forensic_findings})
-        self.assertIsNotNone(result.multi_year_history[-1].operating_income)
-
-    def test_the_transcription_covers_the_whole_audit_window(self):
-        _, _, transcribe, _ = _run(tables=_unnamed_revenue_tables(), transcription=TSLA_TRANSCRIPTION,
-                                   available_fiscal_years=[2025, 2024, 2023, 2022, 2021])
-        self.assertIn("for fiscal years 2021, 2022, 2023, 2024, 2025", transcribe.call_args.args[0])
-
-    def test_a_copy_without_confirmed_revenue_fails_the_audit(self):
-        for tables, reply in ((_unparsable_tables(), TSLA_TRANSCRIPTION), (_unnamed_revenue_tables(), {"annual_financials": []})):
-            with self.assertRaisesRegex(ValueError, "no revenue for FY2024 and FY2025"):
-                _run(tables=tables, transcription=reply)
+        result, _, _ = _run(tables=tables)
+        latest = result.multi_year_history[-1]
+        self.assertEqual(result.data_quality.extractor, "names")
+        self.assertEqual((latest.operating_cash_flow, latest.free_cash_flow), (None, None))
+        self.assertEqual(latest.operating_income, full.multi_year_history[-1].operating_income)
+        self.assertEqual(result.balance_sheet, full.balance_sheet)
+        self.assertLessEqual({"unread_operating_cash_flow", "unread_capital_expenditures"},
+                             {f.metric for f in result.forensic_findings})
 
     def test_no_statement_tables_fail_the_audit_before_any_llm_call(self):
         with self.assertRaisesRegex(ValueError, "No Item 8 statement tables"):
@@ -356,10 +332,9 @@ class TestLlmFallback(unittest.TestCase):
 class TestExtractorChoice(unittest.TestCase):
     def test_the_tagged_extraction_is_the_audit_input_when_the_filing_has_tagged_facts(self):
         with patch(NAMES) as names:
-            result, _, transcribe, _ = _run(tagged=_tagged_tsla())
+            result, _, _ = _run(tagged=_tagged_tsla())
 
         names.assert_not_called()
-        transcribe.assert_not_called()
         self.assertEqual(result.data_quality.extractor, "tagged")
         self.assertEqual(result.data_quality.extraction_mode, "deterministic")
         self.assertEqual(result.balance_sheet.net_debt, -35683.0)
@@ -372,42 +347,30 @@ class TestExtractorChoice(unittest.TestCase):
         self.assertEqual(TAGGED_LAYERS, 6)
 
     def test_without_tagged_facts_the_names_extractor_reads_the_filing(self):
-        result, _, _, _ = _run()
+        result, _, _ = _run()
         self.assertEqual(result.data_quality.extractor, "names")
         self.assertEqual(result.balance_sheet.net_debt, -35683.0)
 
     def test_a_window_read_only_from_older_filings_is_not_used(self):
-        result, _, _, _ = _run(tagged=_tagged_tsla(filing_year=2024))
+        result, _, _ = _run(tagged=_tagged_tsla(filing_year=2024))
         self.assertEqual(result.data_quality.extractor, "names")
 
     def test_a_failed_tagged_extraction_falls_back_to_the_names_extractor(self):
-        result, _, _, _ = _run(tagged=RuntimeError("database unavailable"))
+        result, _, _ = _run(tagged=RuntimeError("database unavailable"))
         self.assertEqual(result.data_quality.extractor, "names")
 
     def test_an_unusable_tagged_extraction_falls_back_to_the_names_extractor(self):
         unusable = _tagged_tsla()
         unusable.years = []  # e.g. the tagged window is empty
-        result, _, transcribe, _ = _run(tagged=unusable)
+        result, _, _ = _run(tagged=unusable)
         self.assertEqual(result.data_quality.extractor, "names")
         self.assertEqual(result.data_quality.extraction_mode, "deterministic")
-        transcribe.assert_not_called()
-
-    def test_when_neither_is_usable_the_copy_completes_the_tagged_result(self):
-        unusable = _without(_tagged_tsla(), 2025, "revenue", "short_term_debt")
-        reply = copy.deepcopy(TSLA_TRANSCRIPTION)
-        reply["balance_sheet"]["short_term_debt"] = 0
-        result, _, transcribe, _ = _run(tagged=unusable, tables=_unnamed_revenue_tables(), transcription=reply)
-        transcribe.assert_called_once()
-        self.assertEqual((result.data_quality.extraction_mode, result.data_quality.extractor), ("llm_fallback", "model"))
-        self.assertEqual(result.multi_year_history[-1].revenue, 94827.0)
-        self.assertIsNone(result.balance_sheet.net_debt)  # an unread debt line stays unknown, never $0
 
     def test_one_unread_line_is_a_named_gap_and_the_rest_of_the_audit_stands(self):
-        full, _, _, _ = _run(tagged=_tagged_tsla())
+        full, _, _ = _run(tagged=_tagged_tsla())
         tagged = _without(_tagged_tsla(), 2025, "operating_income")
-        result, _, transcribe, _ = _run(tagged=tagged, tables=_unparsable_tables())
+        result, _, _ = _run(tagged=tagged, tables=_unparsable_tables())
 
-        transcribe.assert_not_called()  # the model never copies what the filing's tags already gave
         self.assertEqual((result.data_quality.extraction_mode, result.data_quality.extractor), ("deterministic", "tagged"))
         latest, expected = result.multi_year_history[-1], full.multi_year_history[-1]
         self.assertIsNone(latest.operating_income)
@@ -422,8 +385,7 @@ class TestExtractorChoice(unittest.TestCase):
     def test_no_cash_flow_line_and_no_share_count_still_give_an_audit(self):
         tagged = _without(_tagged_tsla(), 2025, "operating_cash_flow", "weighted_diluted_shares",
                           "period_end_shares_outstanding")
-        result, _, transcribe, _ = _run(tagged=tagged, tables=_unparsable_tables())
-        transcribe.assert_not_called()
+        result, _, _ = _run(tagged=tagged, tables=_unparsable_tables())
         self.assertEqual((result.multi_year_history[-1].free_cash_flow, result.balance_sheet.valuation_shares_outstanding),
                          (None, None))
         self.assertIsNotNone(result.multi_year_history[-1].operating_income)
@@ -433,14 +395,13 @@ class TestExtractorChoice(unittest.TestCase):
     def test_no_profit_line_and_no_balance_sheet_still_give_a_partial_audit(self):
         tagged = _without(_tagged_tsla(), 2025, "operating_income", "net_income")
         tagged = _without(tagged, 2025, *list(tagged.balance[2025]))
-        result, _, transcribe, _ = _run(tagged=tagged, tables=_unparsable_tables())
-        transcribe.assert_not_called()
+        result, _, _ = _run(tagged=tagged, tables=_unparsable_tables())
         self.assertIsNotNone(result.multi_year_history[-1].free_cash_flow)
         self.assertEqual((result.balance_sheet.total_liquid_cash, result.balance_sheet.net_debt), (None, None))
         self.assertEqual(result.profitability_and_return_ratios.equity_status, "unknown_book_equity")
 
     def test_a_complete_names_result_is_preferred_over_gaps(self):
-        result, _, _, _ = _run(tagged=_without(_tagged_tsla(), 2025, "operating_income"))
+        result, _, _ = _run(tagged=_without(_tagged_tsla(), 2025, "operating_income"))
         self.assertEqual(result.data_quality.extractor, "names")
         self.assertIsNotNone(result.multi_year_history[-1].operating_income)
 
@@ -448,8 +409,7 @@ class TestExtractorChoice(unittest.TestCase):
         tagged = _tagged_tsla()
         for values, name in ((tagged.annual, "diluted_weighted_shares"), (tagged.balance, "weighted_diluted_shares")):
             values[2025][name] *= 1_000_000
-        result, _, transcribe, _ = _run(tagged=tagged)
-        transcribe.assert_not_called()
+        result, _, _ = _run(tagged=tagged)
         self.assertEqual(result.data_quality.extractor, "tagged")
         self.assertIsNone(result.balance_sheet.weighted_diluted_shares)
         self.assertEqual(result.balance_sheet.share_count_source, "period_end_basic_only")
@@ -462,7 +422,7 @@ class TestExtractorChoice(unittest.TestCase):
         cited = tables["balance_sheet"][0]["chunk_id"]
         reply = _reply(corrections=[{"target": "annual", "fiscal_year": 2025, "field": "operating_income", "value": 0.0,
                                      "reason": "pre-tax profit", "source_chunk_id": cited}])
-        result, _, _, _ = _run(reply, tables=tables, tagged=_without(_tagged_tsla(), 2025, "operating_income"))
+        result, _, _ = _run(reply, tables=tables, tagged=_without(_tagged_tsla(), 2025, "operating_income"))
         self.assertIsNone(result.multi_year_history[-1].operating_income)
         self.assertIn("a correction cannot fill it", " ".join(result.data_quality.reconciliation_log))
 

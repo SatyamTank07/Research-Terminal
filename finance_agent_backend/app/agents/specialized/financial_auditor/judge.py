@@ -75,26 +75,21 @@ def render_judge_prompt(
     *,
     ticker: str,
     fiscal_year: int,
-    extraction_mode: str,
     audit_years: List[int],
     available_fiscal_years: Optional[List[int]],
     inputs: Dict[str, Any],
     baseline: Dict[str, Any],
-    extraction: Optional[ExtractionResult],
-    integrity: Optional[StatementIntegrity],
+    extraction: ExtractionResult,
+    integrity: StatementIntegrity,
     evidence: JudgeEvidence,
 ) -> str:
     return render_prompt(
         "financial_auditor", "prompt_financial_auditor_query.j2",
         ticker=ticker,
         fiscal_year=fiscal_year,
-        extraction_mode=extraction_mode,
         audit_years=audit_years,
         available_years_str=", ".join(map(str, sorted(available_fiscal_years))) if available_fiscal_years else None,
-        extraction_json=(
-            json.dumps(summarize_for_judge(extraction, integrity), default=str)
-            if extraction is not None and integrity is not None else None
-        ),
+        extraction_json=json.dumps(summarize_for_judge(extraction, integrity), default=str),
         inputs_json=json.dumps(inputs, default=str),
         baseline_json=json.dumps(baseline, default=str),
         statements=evidence.statements,

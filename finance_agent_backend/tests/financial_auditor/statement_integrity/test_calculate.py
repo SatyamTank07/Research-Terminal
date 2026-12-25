@@ -4,6 +4,7 @@ import unittest
 
 from app.agents.specialized.financial_auditor.context import build_statement_grids, extract_audit_inputs
 from app.agents.specialized.financial_auditor.modules.statement_integrity import (
+    AuditDataQuality,
     assess_statement_integrity,
     flag_data_quality,
     note_restatements,
@@ -78,14 +79,9 @@ class TestRestatementNotes(unittest.TestCase):
 
 
 class TestDataQuality(unittest.TestCase):
-    def test_no_statements_means_llm_transcribed_inputs(self):
-        dq = record_data_quality(None, None, "llm_fallback", ["log"])
-        self.assertIsNone(dq.completeness_score)
-        self.assertEqual(dq.warnings, ["Primary statements could not be retrieved or parsed; inputs transcribed by the LLM."])
-
     def test_a_failed_critical_identity_is_a_high_data_quality_finding(self):
         extraction = _broken_balance_sheet()
-        dq = record_data_quality(extraction, assess_statement_integrity(extraction), "deterministic", [])
+        dq = record_data_quality(extraction, assess_statement_integrity(extraction), [])
         findings = flag_data_quality(dq)
         self.assertEqual({(f.code, f.severity) for f in findings}, {("DATA_QUALITY", "high")})
         self.assertIn("Identity check failed", findings[0].message)
@@ -96,18 +92,18 @@ class TestDataQuality(unittest.TestCase):
             "name": "FY2025 cash flow: change in cash = the three flows", "covers": "cash flow", "status": "failed",
             "critical": False, "lhs": 90.0, "rhs": 50.0, "difference_pct": 44.44,
             "removed_fields": ["operating_cash_flow"]}]
-        dq = record_data_quality(extraction, assess_statement_integrity(extraction), "deterministic", [])
+        dq = record_data_quality(extraction, assess_statement_integrity(extraction), [])
         finding = flag_data_quality(dq)[0]
         self.assertEqual(finding.severity, "medium")
         self.assertTrue(finding.message.endswith("Tagged value not used: operating cash flow."), finding.message)
 
-    def test_llm_transcription_is_flagged_for_verification(self):
-        dq = record_data_quality(None, None, "llm_fallback", [])
-        self.assertEqual([(f.severity, f.metric) for f in flag_data_quality(dq)], [("info", "extraction_mode")])
+    def test_an_older_saved_audit_a_model_transcribed_still_loads_and_names_no_gap(self):
+        dq = AuditDataQuality.model_validate({"extraction_mode": "llm_fallback", "missing_fields": ["FY2025.net_income"]})
+        self.assertEqual(flag_data_quality(dq), [])
 
     def test_clean_deterministic_statements_raise_no_data_quality_finding(self):
         extraction = _extract(tsla_payloads())
-        dq = record_data_quality(extraction, assess_statement_integrity(extraction), "deterministic", [])
+        dq = record_data_quality(extraction, assess_statement_integrity(extraction), [])
         self.assertEqual(flag_data_quality(dq), [])
 
 

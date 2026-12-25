@@ -100,9 +100,8 @@ def assemble_audit(
     *,
     audit: Dict[str, Any],
     log: List[str],
-    extraction: Optional[ExtractionResult],
-    integrity: Optional[StatementIntegrity],
-    extraction_mode: str,
+    extraction: ExtractionResult,
+    integrity: StatementIntegrity,
     prefetched_tables: Optional[Dict[str, List[Dict[str, Any]]]],
 ) -> Dict[str, Any]:
     """Overlays the authoritative deterministic audit, data-quality record, tables and restatements."""
@@ -110,7 +109,7 @@ def assemble_audit(
         if key in audit:
             data[key] = audit[key]
 
-    dq = record_data_quality(extraction, integrity, extraction_mode, log)
+    dq = record_data_quality(extraction, integrity, log)
     data["data_quality"] = dq.model_dump()
     if "forensic_findings" in data:
         data["forensic_findings"] = merge_data_quality_findings(data["forensic_findings"], dq)
@@ -124,7 +123,7 @@ def assemble_audit(
         if tables.get(statement):
             data[field] = tables[statement]
 
-    if not data.get("restatement_notes") and extraction is not None:
+    if not data.get("restatement_notes"):
         data["restatement_notes"] = note_restatements(extraction, prefetched_tables)
 
     data["citations"] = merge_citations(data.get("citations") or [], prefetched_tables)

@@ -154,19 +154,9 @@ def note_restatements(
 
 
 def record_data_quality(
-    extraction: Optional[ExtractionResult],
-    integrity: Optional[StatementIntegrity],
-    mode: str,
-    log: List[str],
+    extraction: ExtractionResult, integrity: StatementIntegrity, log: List[str],
 ) -> AuditDataQuality:
-    if extraction is None or integrity is None:
-        return AuditDataQuality(
-            extraction_mode=mode,
-            reconciliation_log=log,
-            warnings=["Primary statements could not be retrieved or parsed; inputs transcribed by the LLM."],
-        )
     return AuditDataQuality(
-        extraction_mode=mode,
         extractor=extraction.extractor,
         completeness_score=integrity.completeness_score,
         missing_fields=extraction.missing_fields,
@@ -183,7 +173,7 @@ def _words(fields: List[str]) -> str:
 
 
 def flag_data_quality(dq: AuditDataQuality) -> List[ForensicFinding]:
-    """DATA_QUALITY findings: each failed identity check, each required line left as a gap, and LLM-transcribed inputs."""
+    """DATA_QUALITY findings: each failed identity check and each required line left as a gap."""
     findings: List[ForensicFinding] = []
     for check in dq.identity_checks:
         if check.get("status") == "failed":
@@ -199,11 +189,5 @@ def flag_data_quality(dq: AuditDataQuality) -> List[ForensicFinding]:
             code="DATA_QUALITY", severity="medium", fiscal_year=year, metric=f"unread_{field}",
             message=f"DATA QUALITY: FY{year} {field.replace('_', ' ')} could not be read or confirmed from the filing "
                     f"({status}); every figure that needs it is shown as not available.",
-        ))
-    if dq.extraction_mode == "llm_fallback":
-        findings.append(ForensicFinding(
-            code="DATA_QUALITY", severity="info", metric="extraction_mode", threshold=None,
-            message="DATA QUALITY: Statements were not machine-parsed; a model copied the inputs and each figure was "
-                    "confirmed in the printed statements. Verify key figures against the filing.",
         ))
     return findings

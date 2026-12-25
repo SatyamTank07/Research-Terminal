@@ -1,4 +1,4 @@
-"""A tagged extraction with an unread line: the line becomes a named gap and every other value is kept.
+"""An extraction with an unread line: the line becomes a named gap and every other value is kept.
 
 Runs only when neither extractor gives a complete audit; a complete extraction never changes here. An audit needs the
 revenue of the target year and the year before (every margin divides by it, and one year shows no trend). Any other line
