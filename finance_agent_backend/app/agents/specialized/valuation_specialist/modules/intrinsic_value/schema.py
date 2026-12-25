@@ -53,7 +53,7 @@ class DCFTerms:
     net_debt: float
     diluted_shares: Optional[float]
     ronic: Optional[float]
-    noncontrolling_interests: float
+    noncontrolling_interests: Optional[float]   # None: not read, so nothing is subtracted
     roll_forward_years: float
     risk_free_rate: float
     mid_year_convention: bool = True
@@ -77,7 +77,7 @@ class DCFValue:
     implied_terminal_ev_ebitda: Optional[float]
     implied_terminal_ev_nopat: Optional[float]
     net_debt: float                             # negative = net cash surplus
-    noncontrolling_interests: float
+    noncontrolling_interests: Optional[float]
     equity_value_at_balance_sheet_date: float
     roll_forward_years: float
     roll_forward_factor: float                  # (1 + WACC) ^ years, applied to enterprise value
@@ -103,12 +103,13 @@ class IntrinsicValueInputs:
     final_year: Optional["ForecastYear"]
     forecast_diagnostics: Optional["ForecastDiagnostics"]
     net_debt: float
-    noncontrolling_interests: float
+    noncontrolling_interests: Optional[float]   # None: not read
     diluted_shares: Optional[float]
     base_ebitda: Optional[float]
     balance_sheet_date: Optional[date]
     valuation_date: date
     risk_free_rate: float
+    warnings: Tuple[str, ...] = ()              # what the audited bridge items leave out
 
 
 @dataclass(frozen=True)
@@ -121,4 +122,4 @@ class IntrinsicValue:
     terminal_nopat: Optional[float]             # final-year NOPAT re-taxed at the marginal rate
     balance_sheet_date: Optional[date]
     implied_ev_ebitda: Optional[float]          # EV / audited base-year EBITDA
-    warnings: Tuple[str, ...]                   # roll-forward, terminal RONIC, DCF sanity, in that order
+    warnings: Tuple[str, ...]                   # bridge items, roll-forward, terminal RONIC, DCF sanity, in that order

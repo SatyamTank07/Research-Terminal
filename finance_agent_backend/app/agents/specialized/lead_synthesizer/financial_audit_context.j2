@@ -24,6 +24,10 @@ VERIFIED TABLE F — Forensic Findings (severity-ranked):
 
 - Auditor Summary:
 {{ fa.auditor_summary_slots or fa.auditor_summary }}
+{% if fa.not_read %}
+
+{{ fa.not_read }}
+{% endif %}
 {% if fa.income_statement_markdown_table %}
 
 Income Statement Table:

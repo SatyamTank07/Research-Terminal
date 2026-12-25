@@ -33,6 +33,7 @@ from app.agents.pipeline.contract import AgentSkipped, RunContext, Upstream
 from app.agents.specialized.financial_auditor import agent_financial_auditor as auditor
 from app.agents.specialized.financial_auditor import audit_financial_statements
 from app.agents.specialized.financial_auditor.context import ExtractionResult, resolve_audit_window
+from app.agents.specialized.financial_auditor.context.extract import NO_ROW, SUMMED_FIELDS
 from app.agents.specialized.financial_auditor.context.gaps import INVALID_VALUE
 from app.agents.specialized.forecasting_analyst import agent_forecasting_analyst as forecaster
 from app.agents.specialized.forecasting_analyst.context import MdnaSection
@@ -54,7 +55,7 @@ FIELDS = ("revenue", "cost_of_revenue", "operating_income", "pretax_income", "in
           "marketable_securities", "short_term_debt", "long_term_debt", "stockholders_equity", "total_assets", SHARE_COUNT)
 # Lines an audit must name when they are unknown; the others are optional and shown as not available.
 NAMED = ("operating_income", "net_income", "operating_cash_flow", "capital_expenditures", "cash_and_equivalents",
-         "stockholders_equity", "short_term_debt", "long_term_debt", SHARE_COUNT)
+         "stockholders_equity", "marketable_securities", "short_term_debt", "long_term_debt", SHARE_COUNT)
 # The input lines as the finished audit shows them, by the name of the line they show.
 SHOWN = {
     "revenue": "revenue", "gross_profit": "cost_of_revenue", "operating_income": "operating_income",
@@ -109,8 +110,11 @@ def break_line(extraction: ExtractionResult, line: str, breakage: str) -> Option
     if not hit:
         return None
     if breakage in (MISSING, NAMES_MISSING):
-        for name in names if breakage == MISSING else ():  # the row names leave no record of a line they miss
-            broken.field_provenance[f"FY{year}.{name}"] = {"status": "gap: broken on purpose", "filing_year": year}
+        for name in names:
+            if breakage == MISSING:
+                broken.field_provenance[f"FY{year}.{name}"] = {"status": "gap: broken on purpose", "filing_year": year}
+            elif name in SUMMED_FIELDS:  # the row names say when these have no row, and leave no record of another line
+                broken.field_provenance[f"FY{year}.{name}"] = {"status": NO_ROW, "filing_year": year, "labels": []}
         if line in (*auditor_required(), SHARE_COUNT):
             broken.years = []  # what the extraction itself does with a year that misses a required line
     return broken
@@ -138,7 +142,7 @@ class Company:
         self.fetched = {name: getattr(auditor, name)(ticker, year, self.years) for name in (
             "fetch_statement_tables", "fetch_debt_note_tables", "fetch_supporting_tables")}
         self.tagged = auditor.extract_tagged(ticker, year, window, layers=auditor.TAGGED_LAYERS, llm=cached(), cache_dir=CACHE_DIR)
-        self.names = auditor.FinancialAuditorAgent._extract_names(*self.fetched.values(), ticker, year, window)[0]
+        self.names = auditor.FinancialAuditorAgent._extract_names(*self.fetched.values(), ticker, year, window, self.tagged)[0]
 
     @contextmanager
     def replayed(self, reading: ExtractionResult) -> Iterator[None]:
@@ -228,6 +232,8 @@ def named_lines(audit: Any) -> Set[str]:
     """The latest year's lines the audit itself names as unread, refused or removed by a failed check."""
     dq, year = audit.data_quality, audit.balance_sheet.fiscal_year
     named = {line for y, line, _ in dq.required_gaps() if y == year} | set(audit.balance_sheet.unreadable_debt)
+    if audit.balance_sheet.uncounted_securities:
+        named.add("marketable_securities")
     named |= {key.partition(".")[2] for key, entry in dq.field_provenance.items()
               if key.startswith(f"FY{year}.") and entry.get("status") == INVALID_VALUE}
     for check in dq.identity_checks:

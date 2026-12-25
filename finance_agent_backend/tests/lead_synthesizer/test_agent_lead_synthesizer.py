@@ -62,6 +62,15 @@ class TestAgentLeadSynthesizer(unittest.TestCase):
         self.assertIn("ResearchSynthesisPayload", prompt)
         self.assertIn("Prose only", prompt)
 
+    def test_the_report_names_what_was_not_read_once_whoever_wrote_the_prose(self):
+        audit, said = mock_audit(), "**Not Read** We could not read net income (FY2025)."
+        audit.not_read = said
+        for llm in (mock_llm(FULL_PROSE), failing_llm()):
+            for route in ("full_10k_report", "financial_audit_only"):
+                md = self._synth(llm, financial_audit=audit, query_type=route).full_markdown_report
+                self.assertEqual(md.count(f"\n\n{said}\n\n"), 1, route)
+        self.assertNotIn("Not Read", self._full(mock_llm(FULL_PROSE)).full_markdown_report)
+
     def test_02_full_report_is_code_assembled_with_verbatim_tables(self):
         dcf, risk, forecast = mock_dcf(), mock_risk(), mock_forecast()
         report = self._full(mock_llm(FULL_PROSE))

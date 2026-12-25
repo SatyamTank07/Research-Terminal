@@ -4,7 +4,8 @@ from app.agents.specialized.valuation_specialist.modules.intrinsic_value.schema 
 
 
 def render_equity_bridge(
-    case: DCFCase, point: DCFPoint, *, discounting_convention: str, roll_forward_factor: float, claims_rate: float
+    case: DCFCase, point: DCFPoint, *, discounting_convention: str, roll_forward_factor: float, claims_rate: float,
+    nci_unread: bool = False,
 ) -> str:
     net_debt, nci = case.net_debt, case.noncontrolling_interests
     lines = [
@@ -14,7 +15,7 @@ def render_equity_bridge(
         f"| PV of terminal value ({case.terminal_method}) | ${point.pv_tv:,.1f}M |",
         f"| **Enterprise value** | **${point.ev:,.1f}M** |",
         f"| {'Plus: net cash' if net_debt < 0 else 'Less: net debt'} | ${abs(net_debt):,.1f}M |",
-        f"| Less: noncontrolling interests | ${nci:,.1f}M |",
+        f"| Less: noncontrolling interests | {'not read, not subtracted' if nci_unread else f'${nci:,.1f}M'} |",
         f"| Equity value at balance-sheet date | ${point.equity_bs:,.1f}M |",
     ]
     if case.roll_forward_years > 0:

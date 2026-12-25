@@ -46,6 +46,20 @@ class TestBalanceSheet(unittest.TestCase):
         self.assertEqual(measure_balance_sheet(_bs(), prior).prior_total_debt, 50.0)
 
 
+class TestSecuritiesNotCounted(unittest.TestCase):
+    PART = {"label": "Long-term investments", "amount": 80.0}
+
+    def test_the_clear_securities_count_and_the_rest_is_named(self):
+        balance = measure_balance_sheet(_bs(uncounted_securities=[self.PART]))
+        self.assertEqual((balance.marketable_securities, balance.net_debt), (20.0, 20.0))
+        self.assertEqual(balance.securities_not_counted, "Long-term investments ($80.0M)")
+
+    def test_securities_with_nothing_to_count_are_not_shown_as_none(self):
+        inputs = _bs(uncounted_securities=[self.PART]).model_copy(update={"marketable_securities": 0.0})
+        balance = measure_balance_sheet(inputs)
+        self.assertEqual((balance.marketable_securities, balance.total_liquid_cash, balance.net_debt), (None, 30.0, 40.0))
+
+
 class TestSolvency(unittest.TestCase):
     def test_leverage_is_net_debt_over_ebitda(self):
         latest, year = _latest(da=10.0)
@@ -101,6 +115,24 @@ class TestUnreadableDebt(unittest.TestCase):
         prior = PriorBalanceSheetInput(fiscal_year=2024, cash_and_equivalents=10.0, short_term_debt=None,
                                        long_term_debt=50.0, stockholders_equity=90.0)
         self.assertIsNone(measure_balance_sheet(_bs_debt(10.0, 60.0), prior).prior_total_debt)
+
+
+class TestDebtTotalWithoutItsSplit(unittest.TestCase):
+    def test_total_and_net_debt_and_their_ratios_are_known(self):
+        inputs = _bs_debt(None, None).model_copy(update={"total_debt": 70.0})
+        prior = PriorBalanceSheetInput(fiscal_year=2024, cash_and_equivalents=10.0, short_term_debt=None,
+                                       long_term_debt=None, total_debt=65.0, stockholders_equity=90.0)
+        balance = measure_balance_sheet(inputs, prior)
+        self.assertEqual((balance.total_debt, balance.prior_total_debt, balance.net_debt), (70.0, 65.0, 20.0))
+        self.assertEqual((balance.short_term_debt, balance.long_term_debt), (None, None))
+        self.assertEqual(balance.unreadable_debt, ["short_term_debt", "long_term_debt"])
+        self.assertEqual(balance.unread_net_debt_lines, [])  # nothing net debt needs is unread
+        latest, year = _latest()
+        self.assertEqual(measure_solvency(balance, latest, year, "positive_book_equity").total_debt_to_equity, 0.7)
+
+    def test_the_parts_win_when_both_are_read(self):
+        inputs = _bs_debt(10.0, 60.0).model_copy(update={"total_debt": 99.0})
+        self.assertEqual(measure_balance_sheet(inputs).total_debt, 70.0)
 
 
 class TestNegativeBookEquity(unittest.TestCase):

@@ -134,6 +134,29 @@ class AnnualFinancialInput(BaseModel):
         return _validate_share_scale(v, info.field_name)
 
 
+class UncountedSecurities(BaseModel):
+    """An amount that may hold marketable securities the filing does not show apart: named, never added to cash."""
+
+    label: str
+    amount: Optional[float] = None  # $ millions; None: no amount could be read
+    at_least: bool = False
+
+    @property
+    def words(self) -> str:
+        if self.amount is None:
+            return self.label
+        return f"{self.label} ({'at least ' if self.at_least else ''}${self.amount:,.1f}M)"
+
+
+def name_uncounted(securities: List[UncountedSecurities]) -> str:
+    return ", ".join(part.words for part in securities)
+
+
+def _sum_debt(short: Optional[float], long: Optional[float], total: Optional[float]) -> Optional[float]:
+    """Short plus long, or the total read without the split when one of them is unknown (None: unknown too)."""
+    return total if short is None or long is None else short + long
+
+
 class BalanceSheetInput(BaseModel):
     """Balance sheet snapshot for the latest fiscal year ($ millions; shares in millions). A line that could not be read
     is None: what needs it is unknown, the rest of the audit still runs."""
@@ -147,6 +170,8 @@ class BalanceSheetInput(BaseModel):
         description="Current + non-current liquid marketable securities / short-term investments",
         validation_alias=AliasChoices("marketable_securities", "short_term_investments", "liquid_investments"),
     )
+    # Set when the securities could not be read whole: `marketable_securities` then holds only the lines that are clear.
+    uncounted_securities: List[UncountedSecurities] = Field(default_factory=list)
     # Debt: an omitted line is none reported (0); None is a line the extraction could not read (total debt unknown).
     short_term_debt: Optional[float] = Field(
         0.0, ge=0.0,
@@ -158,11 +183,15 @@ class BalanceSheetInput(BaseModel):
     long_term_debt: Optional[float] = Field(
         0.0, ge=0.0, validation_alias=AliasChoices("long_term_debt", "term_debt", "non_current_debt"),
     )
+    total_debt: Optional[float] = Field(
+        None, ge=0.0, description="All debt lines together, given only when the short / long split could not be read",
+    )
     stockholders_equity: Optional[float] = Field(
         None, description="Total stockholders' equity attributable to the parent (can be negative)",
         validation_alias=AliasChoices("stockholders_equity", "shareholders_equity", "equity"),
     )
     noncontrolling_interests: Optional[float] = Field(None, validation_alias=AliasChoices("noncontrolling_interests"))
+    unread_noncontrolling_interests: bool = False  # the filing has them, their amount could not be read or confirmed
     weighted_diluted_shares: Optional[float] = Field(
         None, description="Latest-year weighted-average diluted shares (millions)",
         validation_alias=AliasChoices("weighted_diluted_shares", "diluted_weighted_shares", "diluted_shares"),
@@ -178,6 +207,10 @@ class BalanceSheetInput(BaseModel):
         None, ge=0.0, validation_alias=AliasChoices("current_liabilities", "total_current_liabilities"),
     )
     total_assets: Optional[float] = Field(None, ge=0.0, validation_alias=AliasChoices("total_assets"))
+
+    @property
+    def whole_debt(self) -> Optional[float]:
+        return _sum_debt(self.short_term_debt, self.long_term_debt, self.total_debt)
 
     @field_validator("marketable_securities", mode="before")
     @classmethod
@@ -198,8 +231,13 @@ class PriorBalanceSheetInput(BaseModel):
     marketable_securities: Optional[float] = Field(0.0, ge=0.0)
     short_term_debt: Optional[float] = Field(0.0, ge=0.0)
     long_term_debt: Optional[float] = Field(0.0, ge=0.0)
+    total_debt: Optional[float] = Field(None, ge=0.0)  # given only when the split could not be read
     stockholders_equity: Optional[float] = None
     total_assets: Optional[float] = Field(None, ge=0.0)
+
+    @property
+    def whole_debt(self) -> Optional[float]:
+        return _sum_debt(self.short_term_debt, self.long_term_debt, self.total_debt)
 
     @field_validator("marketable_securities", mode="before")
     @classmethod

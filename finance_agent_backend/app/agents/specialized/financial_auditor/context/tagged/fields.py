@@ -572,14 +572,27 @@ DEBT = ("CommercialPaper", "ShortTermBorrowings", "DebtCurrent", "LongTermDebtCu
         "LongTermNotesPayable", "LongTermLoansPayable", "OtherLongTermDebtNoncurrent", "SecuredDebt", "UnsecuredDebt",
         "SeniorNotes", "ConvertibleNotesPayable", "ConvertibleDebtNoncurrent", "LongTermLineOfCredit",
         "SeniorLongTermNotes", "SecuredLongTermDebt", "UnsecuredLongTermDebt", "NotesPayable", "LoansPayable")
+# A liability line named by these words is debt, whoever defined the tag; "OtherThan" names everything but the debt.
 DEBT_WORDS = ("Debt", "Borrowing", "CommercialPaper", "NotesPayable", "LoansPayable", "NotesAndLoans")
 NOT_DEBT_WORDS = ("Interest", "Issuance", "Cost", "Discount", "Premium", "Reserve", "Asset", "Securities", "Investment",
                   "Receivable", "Gain", "Loss", "Extinguishment", "Retirement", "Guarantee", "Covenant", "Fair", "Rate",
-                  "Payments", "Proceeds", "Repayment", "Equity")
+                  "Payments", "Proceeds", "Repayment", "Equity", "OtherThan")
+# More words that make a printed liability line debt (in a note they also name limits, fees and terms).
+LINE_DEBT_WORDS = ("LineOfCredit", "LinesOfCredit", "CreditFacilit", "Revolving", "TermLoan", "SeniorNotes",
+                   "SubordinatedNotes", "ConvertibleNotes", "Debenture", "HomeLoanBank")
+# Words of a liability line that may be borrowing: one that is not read as debt leaves the debt unknown.
+MAY_BE_DEBT_WORDS = DEBT_WORDS + LINE_DEBT_WORDS + ("Loan", "Notes", "Bond", "Mortgage")
+NEVER_BORROWED_WORDS = NOT_DEBT_WORDS + ("Servicing", "Commitment", "Derivative", "Customer", "Escrow", "Deposit",
+                                         "Warrant")
+# Parts of a name that hold a NOT_DEBT word and say nothing against debt: what the amount is net of, who owes it, its
+# kind of rate or security.
+DEBT_QUALIFIERS = re.compile(r"NetOf.*|VariableInterestEntit(y|ies)|AssetBacked|Corporate|(Fixed|Floating|Variable)Rate")
+# Parts that make the amount something else than the plain balance (measured at fair value, interest included).
+MIXED_DEBT = re.compile(r"(At|Of)?FairValue.*|(And|Including)(Accrued)?Interest.*")
 CURRENT_WORDS = ("Current", "ShortTerm", "CommercialPaper")
 # Debt balances a note tags beside the statement families (a debt line hidden inside another balance-sheet line).
 DEBT_BALANCES = ("DebtInstrumentCarryingAmount", "DebtLongtermAndShorttermCombinedAmount", "LongTermDebtFairValue",
-                 "DebtInstrumentFairValue", "LineOfCredit")
+                 "DebtInstrumentFairValue", "LineOfCredit", "AdvancesFromFederalHomeLoanBanks", "JuniorSubordinatedNotes")
 # The balance-sheet totals a "no debt" reading is anchored on (the year must be printed to say it has no debt).
 LIABILITY_TOTALS = ("Liabilities", "LiabilitiesAndStockholdersEquity")
 # Words of credit-line amounts that are available, not borrowed.
@@ -589,6 +602,9 @@ LEASE_PARTS = ("FinanceLeaseLiabilityCurrent", "FinanceLeaseLiabilityNoncurrent"
 # Largest disagreement, as a share of the debt read, between the removed finance leases and the leases the filing's
 # own debt totals imply that is written down as a note instead of a gap (leases are a small part of most debt).
 LEASE_MISMATCH_LIMIT = 0.02
+# Largest share by which a debt total tagged in a note may differ from the sum of the balance sheet's debt lines (the
+# note often gives the principal, before discounts and issuance costs).
+DEBT_MISMATCH_LIMIT = 0.02
 CURRENT_DEBT_PARTS = ("LongTermDebtCurrent", "ShortTermBorrowings", "CommercialPaper", "OtherShortTermBorrowings")
 MARKETABLE = ("MarketableSecuritiesCurrent", "ShortTermInvestments", "OtherShortTermInvestments",
               "AvailableForSaleSecuritiesDebtSecuritiesCurrent", "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent",
@@ -602,6 +618,15 @@ UNEXPLAINED_INVESTMENTS = ("LongTermInvestments", "OtherLongTermInvestments", "L
                            "OtherInvestments", "Investments")
 NONCURRENT_SECURITY_WORDS = ("Marketable", "AvailableForSale", "HeldToMaturity", "DebtSecurities")
 PRIVATE_STAKE_WORDS = ("WithoutReadilyDeterminable", "EquityMethod", "NonMarketable", "Nonmarketable")
+NOT_HOLDING_WORDS = PRIVATE_STAKE_WORDS + ("Derivative",)  # collateral of derivatives is a claim, not securities held
+# Words that name marketable securities outright: such a line counts when it is a current asset.
+CLEAR_SECURITIES_WORDS = ("MarketableSecurities", "HeldToMaturity", "AvailableForSale", "DebtSecurities")
+# An asset line named by these words may be securities under a tag that MARKETABLE does not list.
+MAY_BE_SECURITIES_WORDS = ("Securities", "Marketable", "HeldToMaturity", "AvailableForSale", "ShortTermInvestment",
+                           "LongTermInvestment")
+# Unless its name says otherwise: a total with the cash, restricted, lent or borrowed against, owed, or left out.
+NOT_SECURITIES_WORDS = NOT_HOLDING_WORDS + ("Cash", "Restricted", "Resell", "Repurchase", "Borrowed", "Loaned",
+                                            "Collateral", "Receivable", "OtherThan")
 
 
 def _bs_first(tree: FilingTree, family, period: str) -> List[Line]:
@@ -911,9 +936,19 @@ def noncontrolling_interests(tree: FilingTree, period: str) -> List[Candidate]:
                        "no minority interests: no line, total equity is the parent's")]
 
 
+def _names_debt(concept: str, words: Tuple[str, ...] = DEBT_WORDS) -> bool:
+    name = DEBT_QUALIFIERS.sub("", local(concept))
+    return has_words(name, words) and not has_words(name, NOT_DEBT_WORDS)
+
+
+def _may_name_debt(concept: str) -> bool:
+    name = MIXED_DEBT.sub("", DEBT_QUALIFIERS.sub("", local(concept)))
+    return has_words(name, MAY_BE_DEBT_WORDS) and not has_words(name, NEVER_BORROWED_WORDS)
+
+
 def _liability_lines(tree: FilingTree, period: str) -> Tuple[List[Line], List[Line], bool]:
     """(lines, segment-only lines) of debt on the balance sheet's liability side, and whether it has a current
-    section."""
+    section. Raises `Unresolved` when another line there may be borrowing: the debt read would leave it out."""
     role = _role(tree, BS)
     if role is None:
         return [], [], False
@@ -925,14 +960,23 @@ def _liability_lines(tree: FilingTree, period: str) -> Tuple[List[Line], List[Li
     def is_debt(line: Line) -> bool:
         if line.concept in equity_side or line.concept in assets_side:
             return False
-        if in_family(line, DEBT):
-            return True
-        return (is_company(line.concept) and has_words(line.concept, DEBT_WORDS)
-                and not has_words(line.concept, NOT_DEBT_WORDS))
+        return in_family(line, DEBT) or _names_debt(line.concept, DEBT_WORDS + LINE_DEBT_WORDS)
 
     printed = [line for line in value_lines(role, period) if is_debt(line)]
     segment_only = [line for line in role.lines if is_debt(line) and line_fact(line, period) is None
                     and any(period in by_period for by_period in line.members.values())]
+    read = {line.concept for line in printed + segment_only}
+    inside = {line.concept for concept in read for _, line in _calc_section(role, concept)}
+    concepts = [line.concept for line in role.lines]
+    start = concepts.index("us-gaap:Assets") + 1 if "us-gaap:Assets" in concepts else 0
+    for line in role.lines[start:]:
+        if (line.concept in read | inside | equity_side | assets_side or not _may_name_debt(line.concept)
+                or read & {part.concept for _, part in _calc_section(role, line.concept)}):  # a total over the debt read
+            continue
+        fact = line_fact(line, period)
+        amounts = [fact] if fact is not None else [f[period] for f in line.members.values() if period in f]
+        if any(amount.value for amount in amounts):
+            raise Unresolved(f"{local(line.concept)} on the balance sheet may be borrowing, and is not read as debt")
     has_current = role.line("us-gaap:LiabilitiesCurrent") is not None
     return printed, segment_only, has_current
 
@@ -963,17 +1007,44 @@ def _is_current(role: Role, line: Line, has_current: bool) -> bool:
     return has_words(line.concept, CURRENT_WORDS) and not has_words(line.concept, ("Noncurrent",))
 
 
+def _without_totals(role: Role, lines: List[Line], has_current: bool, period: str) -> List[Line]:
+    """The debt lines without a printed total over both current and non-current ones, so that no part is counted twice.
+    Raises `Unresolved` when such a total does not add up, is not linked to its parts, or stands alone where the
+    balance sheet does not say what part of it is current."""
+    out = list(lines)
+    for line in lines:
+        inside = {part.concept for _, part in _calc_section(role, line.concept)}
+        parts = [other for other in lines if other.concept in inside]
+        if len({_is_current(role, part, has_current) for part in parts}) == 2:
+            if not _adds_up(role, line, period):
+                raise Unresolved(f"{local(line.concept)} is a total of debt lines that do not add up to it")
+            out.remove(line)
+    for line in outermost(role, out):
+        if not has_current and has_words(line.concept, ("ShortTerm",)) and has_words(line.concept, ("LongTerm",)):
+            raise Unresolved(f"{local(line.concept)} holds short-term and long-term debt in one amount")
+        others = [line_fact(other, period) for other in outermost(role, out) if other is not line]
+        fact = line_fact(line, period)
+        if len(others) < 2 or fact is None or any(other is None for other in others):
+            continue
+        if (abs(fact.value - sum(other.value for other in others)) <= tolerance([f.decimals for f in [fact] + others])
+                and not _in_a_sum_that_holds(role, line, period)):
+            raise Unresolved(f"{local(line.concept)} looks like the total of the other debt lines, and the filing "
+                             "does not link it to them")
+    return out
+
+
 def _debt_tagged_anywhere(tree: FilingTree, period: str) -> List[str]:
     """The debt concepts the filing tags with a non-zero amount at the date, in any role or dimension (notes
-    included): debt that may sit inside another balance-sheet line. Credit-line capacity is not a debt amount."""
+    included): debt that may sit inside another balance-sheet line. Credit-line capacity is not a debt amount, nor is
+    anything not in dollars (a number of loans, a rate, a conversion price)."""
     found = []
     for concept, facts in tree.facts_by_concept.items():
         name = local(concept)
         debt = (name in DEBT + DEBT_BALANCES
-                or (is_company(concept) and has_words(concept, DEBT_WORDS) and not has_words(concept, NOT_DEBT_WORDS)))
+                or (is_company(concept) and _names_debt(concept)))
         if not debt or has_words(concept, UNDRAWN_WORDS):
             continue
-        if any(f.period_start is None and f.period_end == period and f.value for f in facts):
+        if any(f.period_start is None and f.period_end == period and f.value and has_unit(f, "USD") for f in facts):
             found.append(name)
     return sorted(found)
 
@@ -1055,6 +1126,7 @@ def _lease_free(tree: FilingTree, lines: List[Line], all_lease_lines: int, curre
     value = sum(f.value for f in facts)
     notes = [f"{local(line.concept)} printed only by segment: the segments added up" for line in lines
              if line.concept in segment_facts]
+    cautions = []
     for line in lines if named else ():
         for lease in (_single(tree, part, period) for part, at in named.items() if at == local(line.concept)):
             value -= lease.value
@@ -1072,7 +1144,7 @@ def _lease_free(tree: FilingTree, lines: List[Line], all_lease_lines: int, curre
             options.append("FinanceLeaseLiabilityCurrent" if current else "FinanceLeaseLiabilityNoncurrent")
         lease = next((f for f in (_single(tree, concept, period) for concept in options) if f is not None), None)
         if lease is None:
-            notes.append(f"{local(line.concept)} includes finance leases; no lease amount tagged, used as printed")
+            cautions.append(f"{local(line.concept)} includes finance leases; no lease amount tagged, used as printed")
             continue
         value -= lease.value
         facts.append(lease)
@@ -1083,21 +1155,21 @@ def _lease_free(tree: FilingTree, lines: List[Line], all_lease_lines: int, curre
         source = Source.COMPANY_TAG
     reason = "; ".join(notes) or (", ".join(local(line.concept) for line in lines) if len(lines) > 1 else "")
     return from_facts(name, facts, value, source, reason,
-                      conflict=any(period in line.conflicts for line in lines), signs=signs)
+                      conflict=any(period in line.conflicts for line in lines), signs=signs, caution="; ".join(cautions))
 
 
-def _with_note(candidate: Optional[Candidate], note: str) -> Optional[Candidate]:
-    """The candidate with the note added to its reason, when it removed finance leases."""
+def _with_caution(candidate: Optional[Candidate], caution: str) -> Optional[Candidate]:
+    """The candidate with the caution added, when it removed finance leases."""
     if candidate is None or not any(has_words(f.concept, ("FinanceLeaseLiability",)) for f in candidate.facts):
         return candidate
-    return replace(candidate, reason="; ".join(r for r in (candidate.reason, note) if r))
+    return replace(candidate, caution="; ".join(text for text in (candidate.caution, caution) if text))
 
 
 def _check_leases(tree: FilingTree, found: List[Candidate], period: str) -> str:
     """The lease amounts taken out must add up among themselves (current + non-current = the whole, when all three are
     tagged). A disagreement with the leases the filing's own totals imply (debt with leases less `LongTermDebt`) is a
-    note, not a gap, up to LEASE_MISMATCH_LIMIT of the debt read: filers tag `LongTermDebt` for different amounts (the
-    note's total debt with the leases inside, the principal of the maturity table). Returns the note ("" when none)."""
+    caution, not a gap, up to LEASE_MISMATCH_LIMIT of the debt read: filers tag `LongTermDebt` for different amounts (the
+    note's total debt with the leases inside, the principal of the maturity table). Returns the caution ("" when none)."""
     removed = [f for c in found for f in c.facts if has_words(f.concept, ("FinanceLeaseLiability",))]
     if not removed:
         return ""
@@ -1139,15 +1211,16 @@ def _debt(tree: FilingTree, period: str) -> Tuple[Optional[Candidate], Optional[
         reason = "no debt line on the balance sheet and no debt tagged anywhere in the filing"
         return (from_facts("short_term_debt", [anchor], 0.0, Source.DERIVED, reason),
                 from_facts("long_term_debt", [anchor], 0.0, Source.DERIVED, reason))
+    printed = _without_totals(role, printed, has_current, period)
     current = [line for line in printed if _is_current(role, line, has_current)]
     noncurrent = [line for line in printed if line not in current]
     lease_lines = sum(has_words(line.concept, LEASE_WORDS) for line in outermost(role, printed))
     named = _named_lease_lines(tree, outermost(role, current) + outermost(role, noncurrent), period)
     short = _lease_free(tree, current, lease_lines, True, period, "short_term_debt", segment_facts, named)
     long = _lease_free(tree, noncurrent, lease_lines, False, period, "long_term_debt", segment_facts, named)
-    lease_note = _check_leases(tree, [c for c in (short, long) if c is not None], period)
-    if lease_note:
-        short, long = (_with_note(c, lease_note) for c in (short, long))
+    caution = _check_leases(tree, [c for c in (short, long) if c is not None], period)
+    if caution:
+        short, long = (_with_caution(c, caution) for c in (short, long))
     if long is None:
         if any(_tagged(tree, "LongTermDebtNoncurrent", period)):
             raise Unresolved("non-current debt is tagged but no balance-sheet line prints it")
@@ -1158,6 +1231,69 @@ def _debt(tree: FilingTree, period: str) -> Tuple[Optional[Candidate], Optional[
         if short is None:
             raise Unresolved("no current debt line and no current part tagged")
     return short, long
+
+
+def whole_debt(tree: FilingTree, period: str) -> Candidate:
+    """All borrowings of a balance sheet with no current section: the sum of its debt lines, whatever part of each is
+    due within a year. Raises `Unresolved` unless every line is read whole, each is a term of a printed total its
+    printed terms add up to (no subtotal is counted beside its parts), no other liability line may be borrowing
+    (`_liability_lines`), and the filing tags no debt part that the sheet does not print and no other debt total."""
+    printed, segment_only, has_current = _liability_lines(tree, period)
+    role = _role(tree, BS)
+    if has_current or not printed or segment_only:
+        raise Unresolved("not a balance sheet without a current section that prints its debt lines")
+    lines = outermost(role, printed)
+    unproven = [local(line.concept) for line in lines if not _in_a_sum_that_holds(role, line, period)]
+    if unproven or any(period in line.conflicts or line_fact(line, period).value < 0 for line in lines):
+        raise Unresolved("the balance sheet's debt lines are not proven whole: " + ", ".join(unproven or ["a line's amount"]))
+    current = [line for line in lines if _is_current(role, line, has_current)]
+    noncurrent = [line for line in lines if line not in current]
+    lease_lines = sum(has_words(line.concept, LEASE_WORDS) for line in lines)
+    named = _named_lease_lines(tree, lines, period)
+    short = _lease_free(tree, current, lease_lines, True, period, "total_debt", named=named)
+    long = _lease_free(tree, noncurrent, lease_lines, False, period, "total_debt", named=named)
+    parts = [part for part in (short, long) if part is not None]
+    cautions = [*(part.caution for part in parts), _check_leases(tree, parts, period)]
+    on_sheet = [_is_current(role, line, has_current) for line in printed]  # a subtotal's own parts count as printed
+    if all(on_sheet) and any(_tagged(tree, "LongTermDebtNoncurrent", period)):
+        raise Unresolved("non-current debt is tagged but no balance-sheet line prints it")
+    unprinted = _current_from_tags(tree, long, period) if not any(on_sheet) else None
+    if unprinted is not None and unprinted.value:
+        raise Unresolved("current debt is tagged, and the balance sheet does not say whether its debt lines hold it")
+    _check_tagged_totals(tree, sum(line_fact(line, period).value for line in lines), period)
+    signed = [pair for part in parts for pair in part.parts]
+    return from_facts("total_debt", [fact for _, fact in signed], sum(part.value for part in parts), Source.SUM,
+                      "the sum of the balance sheet's debt lines", signs=[sign for sign, _ in signed],
+                      caution="; ".join(text for text in cautions if text))
+
+
+def _check_tagged_totals(tree: FilingTree, printed: float, period: str) -> None:
+    """The debt totals tagged in the notes must not contradict the balance sheet's debt lines: `LongTermDebt` may leave
+    out short-term borrowings, so only more than the lines is a contradiction; the combined amount must match."""
+    room = DEBT_MISMATCH_LIMIT * abs(printed)
+    for concept, both_ways in (("LongTermDebt", False), ("DebtLongtermAndShorttermCombinedAmount", True)):
+        for fact in _tagged(tree, concept, period):
+            gap = fact.value - printed
+            if gap > room or (both_ways and -gap > room):
+                raise Unresolved(f"the tagged {concept} does not match the sum of the balance sheet's debt lines")
+
+
+def _adds_up(role: Role, parent: Line, period: str) -> bool:
+    """The terms printed for the period add up to the printed total."""
+    total = line_fact(parent, period)
+    found = [(weight, role.line(child)) for weight, child in calc_children(role, parent.concept)]
+    terms = [(weight, line_fact(child, period)) for weight, child in found if child is not None]
+    terms = [(weight, fact) for weight, fact in terms if fact is not None]
+    if total is None or not terms:
+        return False
+    gap = abs(sum(weight * fact.value for weight, fact in terms) - total.value)
+    return gap <= tolerance([total.decimals] + [fact.decimals for _, fact in terms])
+
+
+def _in_a_sum_that_holds(role: Role, line: Line, period: str) -> bool:
+    """The line is a term of a printed total that the terms printed for the period add up to."""
+    return any(line.concept in {child for _, child in calc_children(role, parent.concept)}
+               and _adds_up(role, parent, period) for parent in role.lines)
 
 
 def _current_from_tags(tree: FilingTree, long: Candidate, period: str) -> Optional[Candidate]:
@@ -1191,42 +1327,132 @@ def long_term_debt(tree: FilingTree, period: str) -> List[Candidate]:
 
 def marketable_securities(tree: FilingTree, period: str) -> List[Candidate]:
     """Current plus non-current marketable securities and short-term investments; a long-term investment line the
-    statements do not break down, or securities a note places in lines no statement shows, make it unknown."""
+    statements do not break down, a line that may be securities under another tag, or securities a note places in
+    lines no statement shows, make it unknown."""
     role = _role(tree, BS)
     lines = value_lines(role, period)
     unexplained = [line for line in lines if in_family(line, UNEXPLAINED_INVESTMENTS)]
     if unexplained:
         raise Unresolved(f"{local(unexplained[0].concept)}: a long-term investment line the statements do not break "
                          "down")
-    picked = [line for line in lines if in_family(line, MARKETABLE)
-              or (is_company(line.concept) and has_words(line.concept, ("MarketableSecurities",))
-                  and not has_words(line.concept, ("NonMarketable", "Nonmarketable")))]
-    picked = [line for line in picked if "non-marketable" not in (line_fact(line, period).row_label or "").lower()]
-    on_sheet = {line.concept for line in picked}
-    for note_role in note_roles(tree):
-        for line in value_lines(note_role, period):
-            if (has_words(line.concept, ("Noncurrent",)) and has_words(line.concept, NONCURRENT_SECURITY_WORDS)
-                    and line.concept not in on_sheet and line_fact(line, period).value):
-                raise Unresolved(f"a note places securities ({local(line.concept)}) in lines no statement shows")
+    unlisted = _unlisted_securities(role, period)
+    if unlisted:
+        raise Unresolved(f"{local(unlisted[0].concept)} on the balance sheet may be marketable securities, and is not "
+                         "read as such")
+    picked = _marketable_lines(role, period)
+    in_notes = _noncurrent_securities_in_notes(tree, picked, period)
+    if in_notes:
+        raise Unresolved(f"a note places securities ({local(in_notes[0].concept)}) in lines no statement shows")
     located = _securities_in_other_lines(tree, period)
     if located:
-        raise Unresolved(f"securities ({located}) sit inside other balance-sheet lines")
+        raise Unresolved(f"securities ({local(located[0][1].concept)}) sit inside other balance-sheet lines")
     return distinct([_summed("marketable_securities", role, picked, period)]) if picked else []
 
 
-def _securities_in_other_lines(tree: FilingTree, period: str) -> Optional[str]:
-    """A marketable security fact a note locates (balance-sheet location member) inside an "other" or non-current
-    line rather than a marketable-securities line; private stakes and equity-method stakes are out anyway."""
+def _marketable_lines(role: Role, period: str) -> List[Line]:
+    """The balance-sheet lines tagged and printed as marketable securities or short-term investments, and the current
+    assets whose tag names marketable securities outright."""
+    current = {line.concept for _, line in _calc_section(role, "us-gaap:AssetsCurrent")}
+
+    def is_marketable(line: Line) -> bool:
+        if in_family(line, MARKETABLE):
+            return True
+        if is_company(line.concept) and has_words(line.concept, ("MarketableSecurities",)):
+            return not has_words(line.concept, ("NonMarketable", "Nonmarketable"))
+        named = local(line.concept) == "EquitySecuritiesFvNi" or has_words(line.concept, CLEAR_SECURITIES_WORDS)
+        return bool(line.concept in current and named and not has_words(line.concept, NOT_SECURITIES_WORDS)
+                    and line_fact(line, period).value)
+
+    picked = [line for line in value_lines(role, period) if is_marketable(line)]
+    return [line for line in picked if not _printed_as_private(line, period)]
+
+
+def _printed_as_private(line: Line, period: str) -> bool:
+    return "non-marketable" in (line_fact(line, period).row_label or "").lower()
+
+
+def _unlisted_securities(role: Role, period: str) -> List[Line]:
+    """The printed asset lines that may be securities, and that neither MARKETABLE nor UNEXPLAINED_INVESTMENTS covers."""
+    covered = {line.concept for line in _marketable_lines(role, period)
+               + [line for line in value_lines(role, period) if in_family(line, UNEXPLAINED_INVESTMENTS)]}
+    covered |= {part.concept for concept in covered for _, part in _calc_section(role, concept)}
+    concepts = [line.concept for line in role.lines]
+    end = concepts.index("us-gaap:Assets") if "us-gaap:Assets" in concepts else 0
+    assets = {line.concept for _, line in _calc_section(role, "us-gaap:Assets")} or set(concepts[:end])
+    found = [line for line in value_lines(role, period) if line.concept in assets - covered
+             and has_words(line.concept, MAY_BE_SECURITIES_WORDS) and not has_words(line.concept, NOT_SECURITIES_WORDS)
+             and line_fact(line, period).value and not _printed_as_private(line, period)]
+    known = covered | {line.concept for line in found}  # a total over lines already named adds nothing
+    return [line for line in found if not known & {part.concept for _, part in _calc_section(role, line.concept)}]
+
+
+def _noncurrent_securities_in_notes(tree: FilingTree, on_sheet: List[Line], period: str) -> List[TreeFact]:
+    """Non-current securities only a note gives an amount for."""
+    printed = {line.concept for line in on_sheet}
+    facts = [line_fact(line, period) for note_role in note_roles(tree) for line in value_lines(note_role, period)
+             if has_words(line.concept, ("Noncurrent",)) and has_words(line.concept, NONCURRENT_SECURITY_WORDS)
+             and line.concept not in printed]
+    return [fact for fact in facts if fact.value and has_unit(fact, "USD")]
+
+
+def _securities_in_other_lines(tree: FilingTree, period: str) -> List[Tuple[str, TreeFact]]:
+    """(balance-sheet location member, fact) of each marketable security a note locates inside an "other" or
+    non-current line rather than a marketable-securities line; private and equity-method stakes are out anyway."""
+    found = []
     for concept, facts in tree.facts_by_concept.items():
-        if not has_words(concept, ("Securities", "Marketable")) or has_words(concept, PRIVATE_STAKE_WORDS):
+        if not has_words(concept, ("Securities", "Marketable")) or has_words(concept, NOT_HOLDING_WORDS):
             continue
         for fact in facts:
-            if fact.period_end != period or fact.period_start is not None or not fact.value:
+            if fact.period_end != period or fact.period_start is not None or not fact.value or not has_unit(fact, "USD"):
                 continue
             for axis, member in fact.dimensions.items():
                 if "BalanceSheetLocation" in axis and has_words(member, ("Other", "Noncurrent", "LongTerm")):
-                    return local(concept)
-    return None
+                    found.append((local(member), fact))
+    return found
+
+
+@dataclass(frozen=True)
+class SecuritiesApart:
+    """The securities of a balance sheet whose whole amount cannot be read: `clear`, the lines printed as marketable
+    added up (None when there is none, or one cannot be read), and `unclear`, (words, amount, whether it is a minimum)
+    of each amount that may hold more of them."""
+
+    clear: Optional[Candidate]
+    unclear: Tuple[Tuple[str, float, bool], ...]
+
+
+def securities_apart(tree: FilingTree, period: str) -> SecuritiesApart:
+    """What `marketable_securities` found, line by line, when it calls the field unknown."""
+    role = _role(tree, BS)
+    if role is None:
+        return SecuritiesApart(None, ())
+    lines = _marketable_lines(role, period)
+    clear = _summed("marketable_securities", role, lines, period, "the lines printed as marketable") if lines else None
+    unexplained = [line for line in value_lines(role, period) if in_family(line, UNEXPLAINED_INVESTMENTS)]
+    unclear = [(_printed_name(line_fact(line, period)), line_fact(line, period).value, False)
+               for line in unexplained + _unlisted_securities(role, period)]
+    places: Dict[str, float] = {}  # a note splits one amount by level or type: its largest part is a safe minimum
+    for member, fact in _securities_in_other_lines(tree, period):
+        if not (unexplained and has_words(member, ("Investments",))):  # that line is already named with its whole amount
+            name = f"securities a note places in {_spaced(member.removesuffix('Member'))}"
+            places[name] = max(places.get(name, 0.0), fact.value)
+    in_notes = _noncurrent_securities_in_notes(tree, lines, period)
+    if in_notes and not unclear and not places:
+        places["non-current securities given only in a note"] = max(fact.value for fact in in_notes)
+    unclear += [(name, value, True) for name, value in places.items()]
+    if clear is not None and (clear.value < 0 or any(period in line.conflicts for line in lines)):
+        clear = None
+    return SecuritiesApart(clear, tuple(part for part in unclear if part[1] > 0))
+
+
+def _spaced(name: str) -> str:
+    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", name).lower()
+
+
+def _printed_name(fact: TreeFact) -> str:
+    """The row's printed name without its note reference, else the tag's name in words."""
+    printed = re.sub(r"\s*\((?:see )?notes?\b[^)]*\)", "", fact.row_label or "", flags=re.IGNORECASE).strip()
+    return printed or _spaced(local(fact.concept))
 
 
 # ------------------------------------------------------------------------------------------------------------------

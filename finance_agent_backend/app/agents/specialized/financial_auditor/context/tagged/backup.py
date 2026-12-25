@@ -232,11 +232,12 @@ def _operating_from_pretax(tree: FilingTree, period: str) -> List[Candidate]:
     value = pretax_fact.value - sum(sign * fact.value for sign, fact in removed)
     names = ", ".join(_name(fact) for _, fact in removed) or "none"
     reason = f"derived from pre-tax income (removed: {names})"
+    caution = ""
     if _equity_income_elsewhere(tree, [fact for _, fact in removed]):
-        reason += ("; the filing reports equity-method income that is not a line of its own here, so it may still be "
+        caution = ("the filing reports equity-method income that is not a line of its own here, so it may still be "
                    "inside operating income")
     return [from_facts("operating_income", [pretax_fact] + [fact for _, fact in removed], value, Source.DERIVED,
-                       reason, signs=[1.0] + [-sign for sign, _ in removed])]
+                       reason, signs=[1.0] + [-sign for sign, _ in removed], caution=caution)]
 
 
 def _name(fact: TreeFact) -> str:

@@ -189,13 +189,19 @@ def describe_audit(audit: Mapping[str, Any]) -> Dict[str, Any]:
     balance = audit.get("balance_sheet") or {}
     returns = audit.get("profitability_and_return_ratios") or {}
     solvency = audit.get("solvency_and_liquidity_ratios") or {}
+    unread_debt = [name.replace("_", "-") for name in balance.get("unreadable_debt") or []]
+    split_only = bool(unread_debt) and balance.get("total_debt") is not None
     return {
         "capital_basis": returns.get("capital_basis"),
         "tax_rate_source": returns.get("tax_rate_source"),
         "equity_status": returns.get("equity_status"),
         "share_count_source": balance.get("share_count_source"),
         "net_cash_position": balance.get("net_cash_position"),
-        "unreadable_debt": [name.replace("_", "-") for name in balance.get("unreadable_debt") or []],
+        "unreadable_debt": [] if split_only else unread_debt,
+        **({"securities_left_out_of_liquid_cash": [part["label"] for part in balance["uncounted_securities"]]}
+           if balance.get("uncounted_securities") else {}),
+        **({"noncontrolling_interests": "not read"} if balance.get("unread_noncontrolling_interests") else {}),
+        **({"debt_split": "unknown; total debt is known"} if split_only else {}),
         **({"liquid_cash": "unknown"} if balance and balance.get("total_liquid_cash") is None else {}),
         "net_debt_to_ebitda_reading": solvency.get("net_debt_to_ebitda_interpretation"),
         "findings": [

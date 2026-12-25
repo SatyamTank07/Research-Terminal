@@ -93,7 +93,7 @@ def dcf_fair_value_per_share(
     *,
     terminal_nopat: Optional[float] = None,
     ronic: Optional[float] = None,
-    noncontrolling_interests: float = 0.0,
+    noncontrolling_interests: Optional[float] = 0.0,
     roll_forward_years: float = 0.0,
     risk_free_rate: Optional[float] = None,
     mid_year_convention: bool = True,
@@ -159,7 +159,7 @@ def calculate_dcf(
     terminal_nopat: Optional[float] = None,
     ronic: Optional[float] = None,
     terminal_ebitda: Optional[float] = None,
-    noncontrolling_interests: float = 0.0,
+    noncontrolling_interests: Optional[float] = 0.0,
     roll_forward_years: float = 0.0,
     risk_free_rate: Optional[float] = None,
 ) -> DCFValue:
@@ -204,6 +204,7 @@ def calculate_dcf(
     terminal_growth_rate = _validate_finite_float(terminal_growth_rate, "terminal_growth_rate")
     net_debt = _validate_finite_float(net_debt, "net_debt")
     diluted_shares = _optional_finite(diluted_shares, "diluted_shares")
+    nci_unread = noncontrolling_interests is None
     noncontrolling_interests = _validate_finite_float(noncontrolling_interests or 0.0, "noncontrolling_interests")
     roll_forward_years = max(0.0, _validate_finite_float(roll_forward_years or 0.0, "roll_forward_years"))
     terminal_nopat = _optional_finite(terminal_nopat, "terminal_nopat")
@@ -336,7 +337,8 @@ def calculate_dcf(
     # Step 5: Equity Bridge Table
     # --------------------------------------------------------------------------
     equity_bridge = render_equity_bridge(
-        case, base, discounting_convention=convention_label, roll_forward_factor=roll_factor, claims_rate=claims_rate
+        case, base, discounting_convention=convention_label, roll_forward_factor=roll_factor, claims_rate=claims_rate,
+        nci_unread=nci_unread,
     )
 
     result = DCFValue(
@@ -351,7 +353,7 @@ def calculate_dcf(
         implied_terminal_ev_ebitda=implied_tv_multiple,
         implied_terminal_ev_nopat=implied_tv_nopat,
         net_debt=round(net_debt, 2),
-        noncontrolling_interests=round(noncontrolling_interests, 2),
+        noncontrolling_interests=None if nci_unread else round(noncontrolling_interests, 2),
         equity_value_at_balance_sheet_date=round(base.equity_bs, 2),
         roll_forward_years=round(roll_forward_years, 4),
         roll_forward_factor=round(roll_factor, 6),
@@ -424,7 +426,7 @@ def estimate_intrinsic_value(
     inputs: IntrinsicValueInputs, capital: CostOfCapital, terminal_growth_rate: float
 ) -> IntrinsicValue:
     """Base-case DCF at the cost of capital, rolled forward from the balance-sheet date to the valuation date."""
-    warnings: List[str] = []
+    warnings: List[str] = list(inputs.warnings)
     roll_years = 0.0
     if inputs.balance_sheet_date is None:
         warnings.append("Balance-sheet date unknown; value is stated at the fiscal year-end (no roll-forward).")

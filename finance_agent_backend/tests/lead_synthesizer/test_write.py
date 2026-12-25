@@ -32,7 +32,7 @@ YOY_TEXT = "Supply risk rose year-over-year. Demand stays strong."
 class TestProseScreen(unittest.TestCase):
     def test_dropped_sentences_keep_the_bullet_prefix(self):
         text = "- Margins held. Compared to the prior year it improved.\n- Cash is ample."
-        self.assertEqual(drop_sentences(text, re.compile("prior year")), "- Margins held.\n- Cash is ample.")
+        self.assertEqual(drop_sentences(text, re.compile("prior year").search), "- Margins held.\n- Cash is ample.")
 
     def test_headings_tables_and_code_fences_are_stripped_from_prose(self):
         text = "## Heading\nThe moat holds.\n| a | b |\n```\nCash is ample."
@@ -53,6 +53,43 @@ class TestProseScreen(unittest.TestCase):
     def test_an_invented_report_date_is_removed(self):
         prose = screen_prose({"executive_summary": "The report date is today. The moat is wide."}, FactList(), (), None).prose
         self.assertEqual(prose["executive_summary"], "The moat is wide.")
+
+
+class TestUnknownLinesInTheReport(unittest.TestCase):
+    """The report's prose makes no claim about a line the audit could not read."""
+
+    def setUp(self):
+        audit = mock_audit()
+        audit.balance_sheet.total_debt = audit.balance_sheet.net_debt = None
+        audit.not_read = "**Not Read** We could not read long term debt (FY2025)."
+        self.audit, self.facts = audit, run_facts(audit, None, None)
+
+    def screen(self, **raw):
+        return screen_prose(raw, self.facts, (), None, audited_year=2025)
+
+    def test_a_claim_about_unknown_debt_is_removed_and_counted(self):
+        screened = self.screen(executive_summary="The company carries no debt. The moat holds.",
+                               valuation_commentary="Net debt is unknown, so no fair value is stated.")
+        self.assertEqual(screened.prose["executive_summary"], "The moat holds.")
+        self.assertEqual(screened.prose["valuation_commentary"], "Net debt is unknown, so no fair value is stated.")
+        self.assertEqual(screened.counts.baseless_claims, 1)
+
+    def test_a_field_that_names_risks_and_a_report_without_an_audit_are_left_alone(self):
+        self.assertEqual(self.screen(bear_case_commentary="A bear case stresses leverage.").prose["bear_case_commentary"],
+                         "A bear case stresses leverage.")
+        prose = screen_prose({"executive_summary": "It carries no debt."}, FactList(), (), None).prose
+        self.assertEqual(prose["executive_summary"], "It carries no debt.")
+
+    def test_the_prompt_names_the_unknown_lines_and_what_was_not_read(self):
+        def context(audit):
+            artifacts = dict(financial_audit=audit, business_moat=None, forecast=None, dcf_valuation=None, risk_audit=None)
+            return render_write_prompts("AAPL", "Apple Inc.", 2025, [2025], "financial_audit_only", None, False, [],
+                                        artifacts, run_facts(audit, None, None))[0]
+        unknown = context(self.audit)
+        named = next(text for text in unknown.splitlines() if "We have no FY2025 figure for: " in text)
+        self.assertIn("total debt", named)
+        self.assertIn("net debt", named)
+        self.assertIn(self.audit.not_read, unknown)
 
 
 class TestRunFacts(unittest.TestCase):

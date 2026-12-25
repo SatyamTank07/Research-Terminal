@@ -8,13 +8,16 @@ typed figure. An empty or failed reply takes the code-written summary.
 
 import json
 import logging
-from typing import Any, Callable, Dict, List, Optional
+from dataclasses import replace
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
-from app.agents.shared.facts import FactList, SlotResult, format_value, render_fact_block, screen_fields
+from app.agents.shared.facts import FactList, SlotResult, format_value, period_id, render_fact_block, screen_fields
 from app.agents.shared.llm_call import parse_json_content
 from app.agents.shared.prompts import render_prompt
+from app.agents.shared.prose_counts import ProseCounts, add_counts
 from app.agents.specialized.financial_auditor.facts import describe_audit
 from app.agents.specialized.financial_auditor.modules.balance_sheet_strength import BalanceSheetResult
+from app.agents.specialized.financial_auditor.unread import Line, drop_sentences, speaks_of_the_unknown, unknown_lines
 
 logger = logging.getLogger("finance_agent.agents.financial_auditor")
 
@@ -46,14 +49,18 @@ def render_write_prompt(
         reconciliation_log=reconciliation_log,
         restatement_notes=restatement_notes,
         labels=SUMMARY_LABELS,
+        unknown=[line.name for line in unknown_lines(facts, fiscal_year)],
+        fcf_change_known=period_id("fcf_dollar_change", fiscal_year) in facts,
     )
 
 
 def write_auditor_summary(
     prompt: str, facts: FactList, complete: Callable[[str], str], repair: Optional[Callable[[str], str]] = None,
+    unknown: Sequence[Line] = (),
 ) -> Optional[SlotResult]:
     """The screened summary (filled text and slot form), or None when the reply is empty or fails; its text is empty when
-    no sentence passed. Sentences removed by the screen get one repair call (`repair`, else `complete`). Never raises."""
+    no sentence passed. Sentences removed by the screen get one repair call (`repair`, else `complete`); one that speaks of an `unknown`
+    line, or says the company did not disclose something, is removed for good. Never raises."""
     try:
         raw = parse_json_content(complete(prompt))
     except Exception as e:
@@ -62,7 +69,17 @@ def write_auditor_summary(
     text = raw.get("auditor_summary")
     if not isinstance(text, str) or not text.strip():
         return None
-    result = screen_fields({"auditor_summary": text}, facts, repair=repair or complete, prompt=prompt)["auditor_summary"]
+
+    def clean(_: str, written: str) -> str:
+        return drop_sentences(written, lambda sentence: speaks_of_the_unknown(sentence, facts, unknown))[0]
+
+    text, baseless = drop_sentences(text, lambda sentence: speaks_of_the_unknown(sentence, facts, unknown))
+    result = screen_fields({"auditor_summary": text}, facts, repair=repair or complete, clean=clean,
+                           prompt=prompt)["auditor_summary"]
+    if baseless:
+        logger.warning(f"Auditor summary: removed {baseless} sentence(s) about a figure that is unknown.")
+        result = replace(result, counts=add_counts(
+            [result.counts, ProseCounts(sentences=baseless, baseless_claims=baseless, lost=baseless)]))
     if result.dropped:
         logger.warning(f"Auditor summary: removed {result.dropped} sentence(s) with a typed figure or unknown slot "
                        "after the repair call.")

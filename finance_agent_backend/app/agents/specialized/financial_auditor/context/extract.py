@@ -61,6 +61,9 @@ def window_fields(operating_income_printed: bool = True) -> List[str]:
         return list(REQUIRED_ANNUAL_FIELDS)
     return [f for f in REQUIRED_ANNUAL_FIELDS if f != "operating_income"]
 DEBT_FIELDS = ["short_term_debt", "long_term_debt"]
+# Lines the row names add up over every matching row. No row at all is a name they do not know, or no such line.
+SUMMED_FIELDS = [*DEBT_FIELDS, "marketable_securities"]
+NO_ROW = "gap: no row found"
 REQUIRED_BALANCE_FIELDS = ["cash_and_equivalents", "stockholders_equity"]
 SHARE_COUNT_FIELDS = ["weighted_diluted_shares", "period_end_shares_outstanding"]
 
@@ -363,6 +366,9 @@ class ExtractionResult:
         for k in keys:
             if bs.get(k) is not None:
                 record[k] = bs[k]
+        self._mark_securities_apart(record, self.fiscal_year)
+        if bs.get("noncontrolling_interests") is None and self._is_gap(self.fiscal_year, "noncontrolling_interests"):
+            record["unread_noncontrolling_interests"] = True
         return self._mark_unreadable_debt(record, self.fiscal_year)
 
     def to_prior_balance_sheet_input(self) -> Optional[Dict[str, Any]]:
@@ -377,20 +383,56 @@ class ExtractionResult:
         ]:
             if bs.get(k) is not None:
                 record[k] = bs[k]
+        self._mark_securities_apart(record, prior_year)
         return self._mark_unreadable_debt(record, prior_year)
 
+    def _is_gap(self, year: int, name: str) -> bool:
+        """The extraction says the line could not be read. The names extractor says so of its summed lines only
+        (`SUMMED_FIELDS`); any other line it does not find leaves no record."""
+        return str(self.field_provenance.get(f"FY{year}.{name}", {}).get("status") or "").startswith("gap")
+
+    def _mark_securities_apart(self, record: Dict[str, Any], year: int) -> None:
+        """Securities that could not be read whole: the clear lines count, every other amount is named."""
+        if "marketable_securities" in record or not self._is_gap(year, "marketable_securities"):
+            return
+        entry = self.field_provenance[f"FY{year}.marketable_securities"]
+        record["marketable_securities"] = entry.get("counted") or 0.0
+        record["uncounted_securities"] = entry.get("not_counted") or [{"label": "any marketable securities (they could not be read)"}]
+
     def unreadable_debt(self, year: int) -> List[str]:
-        """Debt lines of `year` that could not be read (a gap, not "none reported"). The names extractor cannot tell
-        the two apart, so it reports none and a missing line stays 0 as before."""
-        if self.extractor != "tagged":
-            return []
-        return [k for k in DEBT_FIELDS if self.balance.get(year, {}).get(k) is None
-                and str(self.field_provenance.get(f"FY{year}.{k}", {}).get("status", "")).startswith("gap")]
+        """Debt lines of `year` that could not be read (a gap, not "none reported")."""
+        return [k for k in DEBT_FIELDS if self.balance.get(year, {}).get(k) is None and self._is_gap(year, k)]
 
     def _mark_unreadable_debt(self, record: Dict[str, Any], year: int) -> Dict[str, Any]:
-        for k in self.unreadable_debt(year):
-            record[k] = None  # unknown, not 0: total and net debt cannot be summed
+        unread = self.unreadable_debt(year)
+        for k in unread:
+            record[k] = None  # unknown, not 0
+        total = self.balance.get(year, {}).get("total_debt")
+        if unread and total is not None:  # only the split is unknown: the debt lines were read together
+            record["total_debt"] = total
         return record
+
+    def settle_missing_rows(self, tagged: Optional["ExtractionResult"]) -> None:
+        """Decides each debt or securities line the row names did not find: none reported (0) when the filing's own tags say there is
+        none, else a named gap. The tags only confirm a zero here, an amount is never taken over from them."""
+        for key, entry in self.field_provenance.items():
+            year, _, name = key.removeprefix("FY").partition(".")
+            if entry.get("status") != NO_ROW:
+                continue
+            if tagged is not None and tagged.reports_none(int(year), name):
+                self.balance[int(year)][name] = 0.0
+                entry.update(status="not reported", reason="no row found, and the filing's tags report none")
+            elif int(year) == self.fiscal_year:
+                self.missing_fields.append(f"FY{year}.balance_sheet.{name}")
+                effect = ("total and net debt are unknown, not counted as $0" if name in DEBT_FIELDS
+                          else "liquid cash and net debt leave out any there are")
+                self.warnings.append(f"FY{year}: no {name.replace('_', '-')} row was found and no tag confirms that there is "
+                                     f"none; {effect}.")
+
+    def reports_none(self, year: int, name: str) -> bool:
+        """The line was read as zero, or the filing does not report it."""
+        status = self.field_provenance.get(f"FY{year}.{name}", {}).get("status")
+        return status == "not reported" or (status == "picked" and self.balance.get(year, {}).get(name) == 0)
 
     def to_tool_kwargs(self) -> Dict[str, Any]:
         """Keyword arguments for `build_audit_from_inputs` (validated into Pydantic models by the caller)."""
@@ -615,11 +657,7 @@ def _extract_balance_fields(grid: StatementGrid, year: int) -> Dict[str, Tuple[f
             break
         if year in row.values and any(re.search(p, row.norm_label) for p in SECURITIES_PATTERNS):
             sec_rows.append(row)
-    if sec_rows:
-        found["marketable_securities"] = (
-            round(sum(_scaled(grid, r.values[year]) for r in sec_rows), 4),
-            sec_rows,
-        )
+    found["marketable_securities"] = (round(sum(_scaled(grid, r.values[year]) for r in sec_rows), 4), sec_rows)
 
     # Debt: classify by position relative to the "Total current liabilities" subtotal.
     liab_start = ta_idx if ta_idx is not None else -1
@@ -797,6 +835,20 @@ def _record(
         "chunk_id": grid.chunk_id,
         "filing_year": grid.filing_year,
     }
+
+
+def _open_sums_without_a_row(result: ExtractionResult, balance: Dict[int, Dict[str, float]]) -> None:
+    """A line summed over no row at all is a gap, not $0. The newest filing decides: an older one's row for the same
+    year may be a line the newer one shows elsewhere."""
+    for year, values in balance.items():
+        for name in SUMMED_FIELDS:
+            entry = result.field_provenance.get(f"FY{year}.{name}")
+            if entry is None or entry["labels"]:
+                continue
+            values.pop(name, None)
+            entry["status"] = NO_ROW
+            result.cross_filing_differences = [
+                d for d in result.cross_filing_differences if (d["fiscal_year"], d["field"]) != (year, name)]
 
 
 def _is_share_roll_forward(grid: StatementGrid) -> bool:
@@ -1244,6 +1296,7 @@ def extract_audit_inputs(
                     _record(target, result.field_provenance, result.cross_filing_differences,
                             year, fname, value, source, grid, statement)
 
+    _open_sums_without_a_row(result, balance)
     _reconcile_share_counts(result, annual, balance, candidate_years, statements)
     # A note without a unit caption shares its filing's statements' unit (the income statement's first).
     statement_divisors: Dict[Optional[int], float] = {}
@@ -1332,10 +1385,6 @@ def extract_audit_inputs(
     for f in ["current_assets", "current_liabilities"]:
         if latest_bs.get(f) is None:
             result.missing_fields.append(f"FY{fiscal_year}.balance_sheet.{f}")
-    if latest_bs and latest_bs.get("marketable_securities") is None:
-        result.warnings.append(
-            "No short-term investment / marketable securities row detected; liquid securities treated as 0."
-        )
 
     # Clean presentation tables and citations from the newest filing of each statement.
     for statement, grids in statements.items():

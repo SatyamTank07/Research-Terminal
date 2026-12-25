@@ -22,6 +22,7 @@ from app.agents.specialized.business_strategist.facts import strategy_facts
 from app.agents.specialized.business_strategist.state_business_strategist import BusinessMoatOutput
 from app.agents.specialized.financial_auditor.facts import audit_facts
 from app.agents.specialized.financial_auditor.state_financial_auditor import FinancialAuditOutput
+from app.agents.specialized.financial_auditor.unread import misstates_the_audit, unknown_lines
 from app.agents.specialized.forecasting_analyst.facts import forecast_output_facts
 from app.agents.specialized.forecasting_analyst.state_forecasting_analyst import ForecastOutput
 from app.agents.specialized.risk_analyst import RiskAuditOutput
@@ -63,14 +64,18 @@ class ResearchSynthesisPayload(BaseModel):
 
 PROSE_FIELDS = tuple(ResearchSynthesisPayload.model_fields)
 _RISK_PROSE = ("risk_commentary", "bear_case_commentary", "disclosure_change_commentary", "executive_summary", "bottom_line")
+# The fields that speak of the statements; the others may name a line only as something at risk.
+_FIGURE_PROSE = ("executive_summary", "bottom_line", "pillar_2_financial_durability", "pillar_3_valuation_asymmetry",
+                 "earnings_quality_commentary", "cash_flow_balance_sheet_commentary", "forecast_commentary",
+                 "valuation_commentary")
 
 
-def drop_sentences(text: str, pattern: re.Pattern) -> str:
-    """Removes sentences matching `pattern`, line by line (bullet prefixes are kept)."""
+def drop_sentences(text: str, refused: Callable[[str], Any]) -> str:
+    """Removes the sentences `refused` picks, line by line (bullet prefixes are kept)."""
     lines = []
     for line in text.split("\n"):
         prefix = re.match(r"^(\s*(?:[-*+]|\d+\.)\s+|\s*)", line).group(1)
-        kept = " ".join(s for s in _SENTENCE_BOUNDARY.split(line[len(prefix):]) if not pattern.search(s)).strip()
+        kept = " ".join(s for s in _SENTENCE_BOUNDARY.split(line[len(prefix):]) if not refused(s)).strip()
         if kept:
             lines.append(prefix + kept)
     return "\n".join(lines).strip()
@@ -142,8 +147,10 @@ def render_write_prompts(
 ) -> Tuple[str, str]:
     """(system context, instruction): the verified upstream context with the run's facts and the route's prose
     mandate."""
+    audited = artifacts.get("financial_audit") is not None
     context = render_prompt(
         "lead_synthesizer", "prompt_lead_synthesizer.j2",
+        unknown=[line.name for line in unknown_lines(facts, fiscal_year)] if audited else [],
         facts_block=render_fact_block(facts),
         ticker=ticker,
         company_name=company_name,
@@ -184,16 +191,21 @@ def screen_prose(
     risk_audit: Optional[RiskAuditOutput],
     repair: Optional[Callable[[str], str]] = None,
     prompt: str = "",
+    audited_year: Optional[int] = None,
 ) -> ScreenedProse:
-    """Keeps only verified prose: no layout, no invented dates, no typed or unknown figures, no baseless YoY claims.
+    """Keeps only verified prose: no layout, no invented dates, no typed or unknown figures, no baseless YoY claims, and
+    with an audit of `audited_year` no claim about a line it could not read (`misstates_the_audit`).
     Sentences removed for a typed figure or an unknown slot get one repair call (`repair`) across all fields. `prompt` as in
     `screen_and_fill`."""
     no_risk_baseline = risk_audit is not None and risk_audit.disclosure_changes is None
+    unknown = unknown_lines(facts, audited_year) if audited_year is not None else []
 
     def clean(key: str, text: str) -> str:
-        text = drop_sentences(strip_layout(text), _DATE_CLAIM)
+        text = drop_sentences(strip_layout(text), _DATE_CLAIM.search)
         if no_risk_baseline and key in _RISK_PROSE:
-            text = drop_sentences(text, _YOY_CLAIM)
+            text = drop_sentences(text, _YOY_CLAIM.search)
+        if audited_year is not None and key in _FIGURE_PROSE:
+            text = drop_sentences(text, lambda sentence: misstates_the_audit(sentence, facts, unknown))
         return text
 
     written = {key: raw[key] for key in PROSE_FIELDS if isinstance(raw.get(key), str) and raw[key].strip()}

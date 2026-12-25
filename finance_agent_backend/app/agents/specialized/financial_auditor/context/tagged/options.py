@@ -4,6 +4,9 @@ For every (field, period) the resolver picked, the options are our pick, the can
 nearest printed rows above and below our line under the same parent in the statement, and "none of these". Options
 with equal values (within the facts' rounding) are one option carrying every label. Gaps and "not reported" fields get
 no options: there is nothing to check.
+
+A calculated option is labelled with how it was read from the filing, never with our own doubt about it
+(`Candidate.caution`).
 """
 
 from dataclasses import dataclass

@@ -91,6 +91,16 @@ class CalculatedOptionTests(unittest.TestCase):
                       "    - Finance leases: 10,000,000 (a note, tagged FinanceLeaseLiabilityCurrent)\n- [", prompt)
         self.assertIn(self.CALCULATED, prompt)
 
+    def test_a_reviewer_sees_how_an_amount_was_read_and_never_our_doubt(self):
+        tree, results, _ = self.setup()
+        chosen = replace(results[self.DEBT].chosen, reason="current debt less its finance leases", caution="our own doubt")
+        results[self.DEBT] = replace(results[self.DEBT], chosen=chosen)
+        options = {self.DEBT: build_options(tree, results)[self.DEBT]}
+        for shown in (decision_prompt(tree, options), str(questions_for(options))):
+            self.assertIn("current debt less its finance leases", shown)
+            self.assertNotIn("doubt", shown)
+        self.assertEqual(chosen.provenance, "current debt less its finance leases; our own doubt")
+
     def test_a_printed_amount_has_no_parts_and_the_prompt_says_nothing_of_calculations(self):
         tree, _, options = self.setup()
         prompt = decision_prompt(tree, {("long_term_debt", P): options[("long_term_debt", P)]})

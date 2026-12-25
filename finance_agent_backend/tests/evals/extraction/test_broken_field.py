@@ -5,8 +5,9 @@ import unittest
 from unittest.mock import patch
 
 from app.agents.specialized.financial_auditor.context import build_statement_grids, extract_audit_inputs
+from app.agents.specialized.financial_auditor.context.audit_inputs import UncountedSecurities
 from evals.extraction import broken_field
-from evals.extraction.broken_field import MISSING, SHARE_COUNT, X1000, ZERO, Report, break_line, changed_figures, grade
+from evals.extraction.broken_field import MISSING, NAMES_MISSING, SHARE_COUNT, X1000, ZERO, Report, break_line, changed_figures, grade
 from tests.forecast_fixtures import make_aapl_audit
 from tests.statement_fixtures import tsla_payloads
 
@@ -42,6 +43,13 @@ class TestBreakLine(unittest.TestCase):
     def test_a_line_the_filing_does_not_have_is_not_broken(self):
         del self.whole.annual[2025]["net_income"]
         self.assertIsNone(break_line(self.whole, "net_income", ZERO))
+
+
+    def test_the_row_names_say_that_a_debt_row_is_missing_and_of_no_other_line(self):
+        debt = break_line(self.whole, "long_term_debt", NAMES_MISSING)
+        self.assertEqual(debt.unreadable_debt(2025), ["long_term_debt"])
+        cash = break_line(self.whole, "cash_and_equivalents", NAMES_MISSING)
+        self.assertNotIn("status", cash.field_provenance["FY2025.cash_and_equivalents"])
 
 
 class TestGrade(unittest.TestCase):
@@ -91,6 +99,14 @@ class TestGrade(unittest.TestCase):
         audit = self._with("net_income", None)
         audit.data_quality.warnings.append("operating cash flow is compared with net income")
         self.assertEqual(self._grade("net_income", MISSING, audit), "missed")
+
+    def test_securities_shown_as_not_counted_are_named(self):
+        self.base.balance_sheet.marketable_securities = 5.0
+        audit = self._with("net_income", self.base.multi_year_history[-1].net_income)
+        audit.balance_sheet.marketable_securities = None
+        self.assertEqual(self._grade("marketable_securities", MISSING, audit), "missed")
+        audit.balance_sheet.uncounted_securities = [UncountedSecurities(label="marketable securities")]
+        self.assertEqual(self._grade("marketable_securities", MISSING, audit), "named")
 
     def test_the_zero_securities_placeholder_may_go_with_the_cash_figure(self):
         self.base.balance_sheet.marketable_securities = 0.0

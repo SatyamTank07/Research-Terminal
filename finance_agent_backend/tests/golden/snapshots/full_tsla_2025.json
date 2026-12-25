@@ -1839,6 +1839,8 @@
     "total_assets": 137806.0,
     "total_debt": 8153.0,
     "total_liquid_cash": 44059.0,
+    "uncounted_securities": [],
+    "unread_noncontrolling_interests": false,
     "unreadable_debt": [],
     "valuation_shares_outstanding": 3751.0,
     "weighted_diluted_shares": 3528.0
@@ -4027,6 +4029,7 @@
      "revenue_growth_pct": -2.93
     }
    ],
+   "not_read": null,
    "profitability_and_return_ratios": {
     "capital_basis": "average",
     "effective_tax_rate_pct": 26.96,

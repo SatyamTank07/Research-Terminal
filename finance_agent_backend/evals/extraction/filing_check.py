@@ -145,7 +145,8 @@ def check_filing(filing: IngestedFiling, cells: FilingCells, key_name: str, extr
                 ours = None
             # A sum (total debt) with a part withheld is no value: the parts found would understate it.
             if extractor == "tagged" and partial_sum(provenance, filing.fiscal_year, field, ours_by_name):
-                ours = None
+                ours = ours_by_name.get(field.name)  # unless the sum itself was read without its split
+                status = "picked" if ours is not None else status
             answer, unclear = cell_answer(cells[field.name], key_name)
             if unclear:
                 checked.append(CheckedField(group, field, ours, None, Comparison(Band.UNCLEAR, None, None)))

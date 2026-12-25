@@ -122,6 +122,11 @@ _{{ what }} is unavailable for this report.{% for note in notes %} {{ note }}{% 
 {{ t.table_f(fa) }}
 {% endmacro %}
 
+{% macro not_read(fa) %}{% if fa.not_read %}
+{{ fa.not_read }}
+
+{% endif %}{% endmacro %}
+
 {% macro restatement_block(fa) %}
 - **Restatement review**: {{ fa.restatement_notes | join(" ") if fa.restatement_notes else "Not performed." }}
 - **Data quality**: extraction mode `{{ fa.data_quality.extraction_mode }}`{% if fa.data_quality.extractor == "tagged" %} (iXBRL tags){% elif fa.data_quality.extractor == "names" %} (row names){% endif %}; {{ t.data_quality_line(fa) }}

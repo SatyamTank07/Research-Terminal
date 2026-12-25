@@ -22,7 +22,7 @@
 | Metric | Value |
 | :--- | ---: |
 | Cash & equivalents{{ fe("cash_and_equivalents", bs.fiscal_year, bs) }} | {{ m(bs.cash_and_equivalents) }} |
-| Marketable securities{{ fe("marketable_securities", bs.fiscal_year, bs) }} | {{ m(bs.marketable_securities) }} |
+| Marketable securities{{ fe("marketable_securities", bs.fiscal_year, bs) }} | {{ m(bs.marketable_securities) }}{% if bs.uncounted_securities %} (not counted: {{ bs.securities_not_counted }}){% endif %} |
 | Total liquid cash{{ fe("total_liquid_cash", bs.fiscal_year, bs) }} | {{ m(bs.total_liquid_cash) }} |
 | Total debt{{ fe("total_debt", bs.fiscal_year, bs) }} | {{ m(bs.total_debt) }} |
 | Net debt (negative = net cash){{ fe("net_debt", bs.fiscal_year, bs) }} | {{ m(bs.net_debt) }} |

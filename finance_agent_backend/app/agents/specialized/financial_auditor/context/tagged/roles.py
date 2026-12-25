@@ -28,7 +28,9 @@ class Source(Enum):
 @dataclass(frozen=True)
 class Candidate:
     """A value a role found for a field and period, with the facts behind it. `signs`: how each fact enters a
-    calculated value (1 added, -1 subtracted), in the order of `facts`; empty when every fact is added."""
+    calculated value (1 added, -1 subtracted), in the order of `facts`; empty when every fact is added. `reason` says how the value was read, in
+    facts of the filing; `caution` is our own doubt about it, kept in the provenance and never shown to a reviewer, who
+    would judge the doubt instead of the amount."""
 
     field: str
     value: float
@@ -38,6 +40,11 @@ class Candidate:
     reason: str = ""
     conflict: bool = False  # the line itself was tagged twice with different values
     signs: Tuple[float, ...] = ()
+    caution: str = ""
+
+    @property
+    def provenance(self) -> str:
+        return "; ".join(text for text in (self.reason, self.caution) if text)
 
     @property
     def concepts(self) -> Tuple[str, ...]:
@@ -99,10 +106,10 @@ def line_fact(line: Line, period: str, unit: str = "USD") -> Optional[TreeFact]:
 
 
 def from_facts(name: str, facts: Sequence[TreeFact], value: float, source: Source, reason: str = "",
-               conflict: bool = False, signs: Sequence[float] = ()) -> Candidate:
+               conflict: bool = False, signs: Sequence[float] = (), caution: str = "") -> Candidate:
     decimals = [f.decimals for f in facts]
     precision = None if any(d is None for d in decimals) else min(decimals)
-    return Candidate(name, value, precision, tuple(facts), source, reason, conflict, tuple(signs))
+    return Candidate(name, value, precision, tuple(facts), source, reason, conflict, tuple(signs), caution)
 
 
 def from_line(name: str, line: Line, period: str, unit: str = "USD", reason: str = "",
