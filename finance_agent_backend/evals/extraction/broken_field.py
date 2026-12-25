@@ -33,7 +33,7 @@ from app.agents.pipeline.contract import AgentSkipped, RunContext, Upstream
 from app.agents.specialized.financial_auditor import agent_financial_auditor as auditor
 from app.agents.specialized.financial_auditor import audit_financial_statements
 from app.agents.specialized.financial_auditor.context import ExtractionResult, resolve_audit_window
-from app.agents.specialized.financial_auditor.context.extract import DEBT_FIELDS, NO_DEBT_ROW
+from app.agents.specialized.financial_auditor.context.extract import NO_ROW, SUMMED_FIELDS
 from app.agents.specialized.financial_auditor.context.gaps import INVALID_VALUE
 from app.agents.specialized.forecasting_analyst import agent_forecasting_analyst as forecaster
 from app.agents.specialized.forecasting_analyst.context import MdnaSection
@@ -113,8 +113,8 @@ def break_line(extraction: ExtractionResult, line: str, breakage: str) -> Option
         for name in names:
             if breakage == MISSING:
                 broken.field_provenance[f"FY{year}.{name}"] = {"status": "gap: broken on purpose", "filing_year": year}
-            elif name in DEBT_FIELDS:  # the row names say when they find no debt row, and leave no record of another line
-                broken.field_provenance[f"FY{year}.{name}"] = {"status": NO_DEBT_ROW, "filing_year": year, "labels": []}
+            elif name in SUMMED_FIELDS:  # the row names say when these have no row, and leave no record of another line
+                broken.field_provenance[f"FY{year}.{name}"] = {"status": NO_ROW, "filing_year": year, "labels": []}
         if line in (*auditor_required(), SHARE_COUNT):
             broken.years = []  # what the extraction itself does with a year that misses a required line
     return broken

@@ -128,7 +128,7 @@ def code_summary(audit: Dict[str, Any]) -> str:
         debt = (f"Liquid cash (cash plus marketable securities) was {_money(bs['total_liquid_cash'])} against total "
                 f"debt of {_money(bs['total_debt'])}, a {position} position of {_money(abs(bs['net_debt']))}.")
     if sheet.uncounted_securities and bs["total_liquid_cash"] is not None:
-        debt += f" Liquid cash leaves out amounts not shown to be marketable: {sheet.securities_not_counted}."
+        debt += f" Liquid cash leaves out investments not read as marketable: {sheet.securities_not_counted}."
     balance = (
         f"{debt} The current ratio is "
         f"{'n/a' if current_ratio is None else format_value(current_ratio, 'x')}; ROIC is "

@@ -28,8 +28,7 @@ def _bridge_warnings(bs: "BalanceSheetResult") -> Tuple[str, ...]:
     """What the net debt and minority claims below the enterprise value leave out, and which way that moves the value."""
     warnings = []
     if bs.uncounted_securities and bs.net_debt is not None:
-        warnings.append("Net debt leaves out investments the filing does not show to be marketable: "
-                        f"{bs.securities_not_counted}. The fair value is too low by any part of them that is.")
+        warnings.append(f"Net debt leaves out investments not read as marketable: {bs.securities_not_counted}. The fair value is too low by any part of them that is.")
     if bs.unread_noncontrolling_interests:
         warnings.append("Noncontrolling interests could not be read or confirmed and are not subtracted, so the equity "
                         "value and the fair value per share may be too high.")

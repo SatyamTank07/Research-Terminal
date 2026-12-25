@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from app.agents.specialized.financial_auditor.context import tagged
-from app.agents.specialized.financial_auditor.context.extract import NO_DEBT_ROW, ExtractionResult
+from app.agents.specialized.financial_auditor.context.extract import NO_ROW, ExtractionResult
 from app.agents.specialized.financial_auditor.context.tagged.adapter import finish, to_extraction_result, year_of_period
 from app.agents.specialized.financial_auditor.context.tagged.resolve import resolve_filing
 from tests.financial_auditor.context.tagged.trees import PERIOD_END, PRIOR_END, SHARES, make_tree
@@ -60,7 +60,7 @@ class UnreadableDebtTests(unittest.TestCase):
         self.assertNotIn("short_term_debt", result.to_balance_sheet_input())
 
     def test_a_debt_line_the_row_names_did_not_find_is_unknown_too(self):
-        result = debt_extraction(extractor="names", short_status=NO_DEBT_ROW)
+        result = debt_extraction(extractor="names", short_status=NO_ROW)
         self.assertEqual(result.unreadable_debt(2031), ["short_term_debt"])
         self.assertIsNone(result.to_balance_sheet_input()["short_term_debt"])
 

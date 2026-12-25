@@ -270,7 +270,7 @@ class TestDebtWithoutARow(unittest.TestCase):
         tags.balance[2025] = {} if value is None else {"short_term_debt": value}
         tags.field_provenance["FY2025.short_term_debt"] = {"status": status}
         result = _amzn_style([])
-        result.settle_missing_debt_rows(tags if tagged else None)
+        result.settle_missing_rows(tags if tagged else None)
         return result
 
     def test_it_is_a_named_gap_without_tags_or_when_they_do_not_report_none(self):
@@ -303,6 +303,20 @@ class TestDebtWithoutARow(unittest.TestCase):
         with patch.object(FinancialAuditorAgent, "_extract_tagged", return_value=tags):
             reading, _ = FinancialAuditorAgent._parse(tables, [], [], "TEST", 2025, [2024, 2025])
         self.assertEqual((reading.extractor, reading.unreadable_debt(2025)), ("names", []))
+
+    def test_securities_without_a_row_are_named_unless_the_tags_report_none(self):
+        payloads = {"balance_sheet": [{"chunk_id": "bs", "fiscal_year": 2025, "table_markdown":
+                                       AMZN_STYLE_BALANCE.replace("| Marketable securities |", "| Other holdings |")}]}
+        for status, counted_out in (("gap: ambiguous", True), ("not reported", False)):
+            tags = ExtractionResult(fiscal_year=2025, extractor="tagged")
+            tags.field_provenance["FY2025.marketable_securities"] = {"status": status}
+            result = extract_audit_inputs(build_statement_grids(payloads), 2025, [2024, 2025])
+            result.settle_missing_rows(tags)
+            record = result.to_balance_sheet_input()
+            self.assertEqual(record["marketable_securities"], 0.0)
+            self.assertEqual("uncounted_securities" in record, counted_out)
+            self.assertEqual("FY2025.balance_sheet.marketable_securities" in result.missing_fields, counted_out)
+            self.assertEqual(any("liquid cash and net debt leave out" in w for w in result.warnings), counted_out)
 
     def test_an_older_filings_row_does_not_stand_in_for_the_newest_filing(self):
         older = AMZN_STYLE_BALANCE.replace("| Total current liabilities", "| Short-term debt | 900 |  | 900 |\n| Total current liabilities")
