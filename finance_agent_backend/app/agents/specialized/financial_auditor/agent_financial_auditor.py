@@ -56,6 +56,7 @@ from app.agents.specialized.financial_auditor.judge import (
     target_statement_tables,
 )
 from app.agents.specialized.financial_auditor.modules.balance_sheet_strength import (
+    BalanceSheetResult,
     classify_book_equity,
     measure_balance_sheet,
     measure_solvency,
@@ -94,6 +95,7 @@ from app.agents.specialized.financial_auditor.modules.tax_quality import (
 from app.agents.specialized.financial_auditor.modules.working_capital import measure_working_capital, screen_working_capital
 from app.agents.specialized.financial_auditor.state_financial_auditor import FinancialAuditOutput, FinancialAuditResult
 from app.agents.specialized.financial_auditor.facts import audit_facts
+from app.agents.specialized.financial_auditor.unread import name_unread, unknown_lines
 from app.agents.specialized.financial_auditor.write import code_summary, render_write_prompt, write_auditor_summary
 from app.services.ai_gateway import DEFAULT_CHAT_MODEL
 
@@ -321,12 +323,18 @@ class FinancialAuditorAgent:
             reconciliation_log=log,
             restatement_notes=restatement_notes,
         )
-        summary = write_auditor_summary(write_prompt, facts, lambda p: self._run_write_llm(p, callbacks))
+        summary = write_auditor_summary(write_prompt, facts, lambda p: self._run_write_llm(p, callbacks),
+                                        unknown=unknown_lines(facts, fiscal_year))
+        unread = name_unread(extraction, BalanceSheetResult.model_validate(audit["balance_sheet"]))
+
+        def with_unread(text: str) -> str:
+            return f"{text}\n\n{unread}" if text and unread else text
+
         data = {
             "ticker": ticker,
             "fiscal_year": fiscal_year,
-            "auditor_summary": (summary.text if summary else "") or code_summary(audit),
-            "auditor_summary_slots": summary.template if summary else "",
+            "auditor_summary": with_unread((summary.text if summary else "") or code_summary(audit)),
+            "auditor_summary_slots": with_unread(summary.template if summary else ""),
             "prose_counts": summary.counts if summary else None,
             "restatement_notes": restatement_notes,
             "citations": [c for c in proposal.citations if c["chunk_id"] in pool],

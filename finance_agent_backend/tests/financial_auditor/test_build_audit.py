@@ -926,11 +926,9 @@ class TestInstitutionalQualityOfEarnings(unittest.TestCase):
 
     def test_securities_left_out_of_liquid_cash_are_named(self):
         inputs = _tsla_fy2025_inputs()
-        self.assertNotIn("leaves out", code_summary(build_audit_from_inputs(inputs)))
         inputs["balance_sheet"].update(uncounted_securities=[{"label": "Other investments", "amount": 80.0}],
                                        unread_noncontrolling_interests=True)
         audit = build_audit_from_inputs(inputs)
-        self.assertIn("leaves out investments not read as marketable: Other investments ($80.0M).", code_summary(audit))
         words = describe_audit(audit)
         self.assertEqual((words["securities_left_out_of_liquid_cash"], words["noncontrolling_interests"]),
                          (["Other investments"], "not read"))

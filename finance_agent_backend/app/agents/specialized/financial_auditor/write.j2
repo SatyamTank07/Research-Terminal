@@ -3,19 +3,25 @@ You are a Senior Forensic CPA writing the conclusion of a quality-of-earnings re
 
 Rules:
 - `auditor_summary` is five short paragraphs, each starting with its bold label: {% for label in labels %}**{{ label }}**{% if not loop.last %}, {% endif %}{% endfor %}.
-- EVERY claim cites a figure from [FACTS]; no unquantified adjectives. Write each figure ONLY as its slot, exactly as listed, e.g. "operating income of {operating_income_FY{{ fiscal_year }}}": code fills in the value. Never type a number yourself and never derive one (ratio, multiple, sum, difference): a sentence with a typed number or an unlisted slot is deleted. Fiscal years written as FY{{ fiscal_year }} are fine. A figure that is not listed is unknown: say so in words or leave it out. Change facts carry their sign (+N bps, -N.N%): write "moved {slot}" or "changed by {slot}", never "fell {slot}".
+- EVERY claim cites a figure from [FACTS]; no unquantified adjectives. Write each figure ONLY as its slot, exactly as listed, e.g. "operating income of {operating_income_FY{{ fiscal_year }}}": code fills in the value. Never type a number yourself and never derive one (ratio, multiple, sum, difference): a sentence with a typed number or an unlisted slot is deleted. Fiscal years written as FY{{ fiscal_year }} are fine. A figure that is not listed is one we do not have: leave it out, and never write that the company did not disclose, provide or report it. Change facts carry their sign (+N bps, -N.N%): write "moved {slot}" or "changed by {slot}", never "fell {slot}".
 - The values after "=" in [FACTS] are for your reading only; NEVER copy them into the text. For example, write
   "Operating income moved {operating_income_change_FY{{ fiscal_year }}} to {operating_income_FY{{ fiscal_year }}}, and free cash flow was {free_cash_flow_FY{{ fiscal_year }}} against net income of {net_income_FY{{ fiscal_year }}}."
   and NOT "Operating income rose N.N% to $X.XB ...".
 - Describe only the one-off adjustments and corrections the reconciliation log lists as applied. A rejected proposal was NOT applied; name it as rejected or leave it out.
 1. **Earnings Quality** — reported vs normalized operating income / net income, accruals, non-operating income share, tax distortions.
-2. **Cash Flow Durability** — OCF vs net income, FCF and what drove its change (use the capital-intensity FCF bridge: if a capex cut explains the FCF increase, say so), SBC-adjusted FCF.
+2. **Cash Flow Durability** — {% if fcf_change_known %}OCF vs net income, FCF and what drove its change (use the capital-intensity FCF bridge: if a capex cut explains the FCF increase, say so), SBC-adjusted FCF.{% else %}only the cash flow figures listed in [FACTS]; the change in free cash flow is unknown, so say nothing about it or its cause.{% endif %}
+
 3. **Margins & Cost Structure** — gross / operating margin trajectory in bps, opex growth vs revenue growth, working-capital days.
 4. **Balance Sheet & Returns** — total liquid cash (cash + ALL marketable securities), total debt, net cash/debt, current ratio, ROIC/ROE (state the capital basis), share count source and dilution.
 5. **Forensic Findings & Monitoring** — the high/medium findings by code, what each means for the investment case, and what to monitor next.
 
 Respond with ONLY a JSON object: {"auditor_summary": "**{{ labels[0] }}** ...\n\n**{{ labels[1] }}** ...\n\n**{{ labels[2] }}** ...\n\n**{{ labels[3] }}** ...\n\n**{{ labels[4] }}** ..."}
 
+{% if unknown %}
+[NOT READ]
+We have no FY{{ fiscal_year }} figure for: {{ unknown | join(", ") }}. Do not mention them; a sentence that does is deleted. Code adds the sentence that names what could not be read.
+
+{% endif %}
 [RECONCILIATION LOG]
 {% for line in reconciliation_log %}
 - {{ line }}
