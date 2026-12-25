@@ -3,7 +3,7 @@ interests (equity + mezzanine), debt (current + non-current borrowings, leases o
 
 import unittest
 
-from app.agents.specialized.financial_auditor.context.tagged.fields import whole_debt
+from app.agents.specialized.financial_auditor.context.tagged.fields import securities_apart, whole_debt
 from app.agents.specialized.financial_auditor.context.tagged.resolve import Status, resolve_filing
 from app.agents.specialized.financial_auditor.context.tagged.roles import Source, Unresolved, candidates
 from tests.financial_auditor.context.tagged.trees import M, PERIOD_END, PRIOR_END, make_tree
@@ -703,7 +703,49 @@ class NamedLeaseLineTests(unittest.TestCase):
         self.assertEqual((read(now), read(before)), ([70, 860], [80, 670]))
 
 
+class SecuritiesApartTests(unittest.TestCase):
+    """What a balance sheet whose securities cannot be read whole still says: the clear lines and the unclear amounts."""
+
+    OTHER_ASSETS = ("us-gaap:BalanceSheetLocationAxis", "us-gaap:OtherAssetsNoncurrentMember")
+    SHORT = [("ShortTermInvestments", 50.0)]
+
+    def apart(self, **sheet):
+        tree = balance_sheet(current_assets=self.SHORT, **sheet)
+        self.assertIs(resolved(tree, "marketable_securities").status, Status.GAP_AMBIGUOUS)
+        found = securities_apart(tree, PERIOD_END)
+        return found.clear.value / M, [(name, value / M, at_least) for name, value, at_least in found.unclear]
+
+    def located(self, concept, amount):
+        return (concept, None, {"duration": False, "members": {self.OTHER_ASSETS: amount}})
+
+    def test_a_long_term_investment_line_is_named_with_its_printed_amount(self):
+        clear, unclear = self.apart(other_assets=[("LongTermInvestments", 80.0)])
+        self.assertEqual((clear, [part[1:] for part in unclear]), (50.0, [(80.0, False)]))
+
+    def test_amounts_a_note_places_in_one_line_are_not_added_to_each_other(self):
+        rows = [self.located("EquitySecuritiesFVNINoncurrent", 160.0), self.located("DebtSecuritiesAvailableForSale", 40.0)]
+        clear, unclear = self.apart(notes={"SecuritiesNote": rows})
+        self.assertEqual(clear, 50.0)
+        self.assertEqual(unclear, [("securities a note places in other assets noncurrent", 160.0, True)])
+
+    def test_an_amount_only_a_note_gives_is_named(self):
+        clear, unclear = self.apart(notes={"FairValueNote": note(("AvailableForSaleSecuritiesDebtSecuritiesNoncurrent", 90.0))})
+        self.assertEqual((clear, unclear), (50.0, [("non-current securities given only in a note", 90.0, True)]))
+
+    def test_no_clear_line_counts_nothing(self):
+        found = securities_apart(balance_sheet(other_assets=[("LongTermInvestments", 80.0)]), PERIOD_END)
+        self.assertIsNone(found.clear)
+        self.assertEqual([part[1] / M for part in found.unclear], [80.0])
+
+
 class MarketableSecuritiesTests(unittest.TestCase):
+    def test_collateral_of_derivatives_is_not_a_security_held(self):
+        location = ("us-gaap:BalanceSheetLocationAxis", "us-gaap:OtherNoncurrentAssetsMember")
+        tree = balance_sheet(current_assets=[("ShortTermInvestments", 50.0)],
+                             notes={"HedgeNote": [("DerivativeCollateralObligationRightToReturnReclaimSecurities", None,
+                                                   {"duration": False, "members": {location: 40.0}})]})
+        self.assertEqual(values(tree, "marketable_securities"), [50.0])
+
     def test_current_plus_noncurrent(self):
         tree = balance_sheet(current_assets=[("MarketableSecuritiesCurrent", 100.0)],
                              other_assets=[("MarketableSecuritiesNoncurrent", 300.0)])

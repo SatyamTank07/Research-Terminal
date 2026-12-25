@@ -4,12 +4,16 @@ from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
+from app.agents.specialized.financial_auditor.context.audit_inputs import UncountedSecurities, name_uncounted
+
 
 class BalanceSheetResult(BaseModel):
     fiscal_year: int
     # None anywhere below: the line could not be read. Unknown is never counted or shown as 0.
     cash_and_equivalents: Optional[float] = None
     marketable_securities: Optional[float] = None
+    # Amounts that may hold more marketable securities, left out of liquid cash and net debt.
+    uncounted_securities: List[UncountedSecurities] = Field(default_factory=list)
     total_liquid_cash: Optional[float] = None
     # Debt is None when a debt line could not be read (`unreadable_debt` names it): unknown, never summed as 0. The total
     # is still known when only the short / long split is not.
@@ -22,6 +26,7 @@ class BalanceSheetResult(BaseModel):
     unreadable_debt: List[str] = Field(default_factory=list, description="Debt lines that could not be read")
     stockholders_equity: Optional[float] = None
     noncontrolling_interests: Optional[float] = None
+    unread_noncontrolling_interests: bool = False
     valuation_shares_outstanding: Optional[float] = Field(
         None, description="Share count used for per-share valuation (millions)"
     )
@@ -31,6 +36,11 @@ class BalanceSheetResult(BaseModel):
     current_assets: Optional[float] = None
     current_liabilities: Optional[float] = None
     total_assets: Optional[float] = None
+
+    @property
+    def securities_not_counted(self) -> str:
+        """The amounts left out of liquid cash, in words; empty when the securities were read whole."""
+        return name_uncounted(self.uncounted_securities)
 
     @property
     def unread_net_debt_lines(self) -> List[str]:

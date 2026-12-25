@@ -504,6 +504,8 @@
     "total_assets": 364980.0,
     "total_debt": 106629.0,
     "total_liquid_cash": 156650.0,
+    "uncounted_securities": [],
+    "unread_noncontrolling_interests": false,
     "unreadable_debt": [],
     "valuation_shares_outstanding": 15408.095,
     "weighted_diluted_shares": 15408.095

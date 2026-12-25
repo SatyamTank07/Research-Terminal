@@ -20,6 +20,7 @@ from app.agents.specialized.financial_auditor.agent_financial_auditor import (
 )
 from app.agents.specialized.financial_auditor.context.audit_inputs import AnnualFinancialInput, BalanceSheetInput
 from app.agents.specialized.financial_auditor.facts import audit_facts, describe_audit
+from app.agents.specialized.financial_auditor.modules.statement_integrity import InputCorrection, apply_input_corrections
 from app.agents.specialized.financial_auditor.write import code_summary
 
 
@@ -922,6 +923,29 @@ class TestInstitutionalQualityOfEarnings(unittest.TestCase):
         self.assertIsNone(audit["solvency_and_liquidity_ratios"]["total_debt_to_equity"])
         self.assertIn("total and net debt are unknown because short-term-debt could not be read",
                       code_summary(audit))
+
+    def test_securities_left_out_of_liquid_cash_are_named(self):
+        inputs = _tsla_fy2025_inputs()
+        self.assertNotIn("leaves out", code_summary(build_audit_from_inputs(inputs)))
+        inputs["balance_sheet"].update(uncounted_securities=[{"label": "Other investments", "amount": 80.0}],
+                                       unread_noncontrolling_interests=True)
+        audit = build_audit_from_inputs(inputs)
+        self.assertIn("leaves out amounts not shown to be marketable: Other investments ($80.0M).", code_summary(audit))
+        words = describe_audit(audit)
+        self.assertEqual((words["securities_left_out_of_liquid_cash"], words["noncontrolling_interests"]),
+                         (["Other investments"], "not read"))
+
+    def test_a_correction_cannot_fill_a_line_not_read_whole_or_touch_its_mark(self):
+        inputs = _tsla_fy2025_inputs()
+        inputs["balance_sheet"].update(uncounted_securities=[{"label": "Other investments", "amount": 80.0}],
+                                       unread_noncontrolling_interests=True)
+        inputs["balance_sheet"].pop("noncontrolling_interests", None)
+        year = inputs["balance_sheet"]["fiscal_year"]
+        fields = ("marketable_securities", "noncontrolling_interests", "uncounted_securities", "unread_noncontrolling_interests")
+        result = apply_input_corrections(inputs, [
+            InputCorrection(target="balance_sheet", fiscal_year=year, field=field, value=1.0, reason="row", source_chunk_id="bs")
+            for field in fields])
+        self.assertEqual((result["applied"], [r["field"] for r in result["rejected"]]), ([], list(fields)))
 
     def test_debt_read_without_its_split_gives_net_debt_and_returns(self):
         whole = build_audit_from_inputs(_tsla_fy2025_inputs())

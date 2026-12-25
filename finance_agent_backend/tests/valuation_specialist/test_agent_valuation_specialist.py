@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 from app.agents.shared.facts import render_fact_block
 from app.agents.shared.prompts import render_prompt
+from app.agents.specialized.financial_auditor.context.audit_inputs import UncountedSecurities
 from app.agents.specialized.valuation_specialist import DCFValuationOutput, ValuationSpecialistAgent
 from app.agents.specialized.valuation_specialist.agent_valuation_specialist import build_valuation
 from app.agents.specialized.valuation_specialist.context import MarketInputs
@@ -420,6 +421,33 @@ class TestCommentaryCallSettings(unittest.TestCase):
 REVERSE_STATUSES = {
     "solved", "price_above_range", "price_below_range", "no_solution", "price_unavailable", "debt_unknown",
 }
+
+
+class BridgeItemsReadInPartTest(unittest.TestCase):
+    """Securities or minority interests not read whole: the fair value stands, with what it leaves out."""
+
+    MARKET = make_market(beta=1.1, share_price=100.0)
+
+    def _build(self, **balance):
+        audit = _indebted_audit()
+        audit = audit.model_copy(update={"balance_sheet": audit.balance_sheet.model_copy(update=balance)})
+        return _value(audit, make_forecast_output(), self.MARKET)
+
+    def test_an_unread_minority_interest_is_not_subtracted_and_warned(self):
+        build, none = self._build(unread_noncontrolling_interests=True, noncontrolling_interests=None), self._build(noncontrolling_interests=0.0)
+        self.assertEqual(build.implied_fair_value_per_share, none.implied_fair_value_per_share)
+        self.assertIsNone(build.noncontrolling_interests)
+        self.assertIn("| Less: noncontrolling interests | not read, not subtracted |", build.equity_bridge_markdown)
+        self.assertTrue(any("may be too high" in w for w in build.data_quality.warnings))
+        self.assertFalse(any("may be too high" in w for w in none.data_quality.warnings))
+        self.assertIn("noncontrolling interests not read and not subtracted", summarize_from_template(build))
+        self.assertNotIn("noncontrolling_interests", valuation_facts(build))
+
+    def test_investments_left_out_of_net_debt_are_named(self):
+        part = UncountedSecurities(label="Other investments", amount=80.0)
+        (warning,) = [w for w in self._build(uncounted_securities=[part]).data_quality.warnings if "leaves out" in w]
+        self.assertIn("Other investments ($80.0M)", warning)
+        self.assertIn("too low", warning)
 
 
 def _value(audit, forecast, market, ticker="TEST"):

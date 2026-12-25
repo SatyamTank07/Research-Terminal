@@ -65,6 +65,50 @@ class UnreadableDebtTests(unittest.TestCase):
         self.assertNotIn("short_term_debt", result.to_balance_sheet_input())
 
 
+def securities_extraction(status="gap: ambiguous", minority="not reported"):
+    """FY2031 with short-term investments 50 and an investment line of 80 that does not say what it holds."""
+    rows = [("CashAndCashEquivalentsAtCarryingValue", 30.0), ("ShortTermInvestments", 50.0), ("LongTermInvestments", 80.0),
+            ("Assets", 160.0)]
+    tree = make_tree({IS: [("Revenues", 1000)], "balance_sheet": rows}, calcs=[("Assets", name, 1.0) for name, _ in rows[:-1]])
+    tree.fiscal_year = 2031
+    result = ExtractionResult(fiscal_year=2031, extractor="tagged")
+    result.balance[2031] = {"cash_and_equivalents": 30.0, "stockholders_equity": 400.0}
+    result.field_provenance["FY2031.marketable_securities"] = {"status": status, "filing_year": 2031}
+    result.field_provenance["FY2031.noncontrolling_interests"] = {"status": minority, "filing_year": 2031}
+    return finish(result, [2031], [tree])
+
+
+class UnreadSecuritiesAndMinorityTests(unittest.TestCase):
+    MISSING = "FY2031.balance_sheet.marketable_securities"
+
+    def test_the_clear_line_counts_and_the_other_is_named(self):
+        result = securities_extraction()
+        record = result.to_balance_sheet_input()
+        self.assertEqual(record["marketable_securities"], 50.0)
+        self.assertEqual([(part["amount"], part["at_least"]) for part in record["uncounted_securities"]], [(80.0, False)])
+        self.assertIn(self.MISSING, result.missing_fields)
+        (warning,) = [w for w in result.warnings if "marketable securities" in w]
+        self.assertIn("$50.0M is counted", warning)
+        self.assertIn("($80.0M)", warning)
+        self.assertNotIn("marketable_securities", result.balance[2031])  # the field itself stays a gap
+
+    def test_a_pick_the_review_did_not_confirm_is_named_and_not_counted(self):
+        record = securities_extraction("gap: low confidence").to_balance_sheet_input()
+        self.assertEqual(record["marketable_securities"], 0.0)
+        self.assertEqual([part["amount"] for part in record["uncounted_securities"]], [50.0, 80.0])
+
+    def test_securities_not_reported_leave_nothing_out(self):
+        result = securities_extraction("not reported")
+        self.assertNotIn("uncounted_securities", result.to_balance_sheet_input())
+        self.assertNotIn(self.MISSING, result.missing_fields)
+
+    def test_an_unread_minority_interest_is_a_named_gap(self):
+        result = securities_extraction(minority="gap: low confidence")
+        self.assertTrue(result.to_balance_sheet_input()["unread_noncontrolling_interests"])
+        self.assertIn("FY2031.balance_sheet.noncontrolling_interests", result.missing_fields)
+        self.assertNotIn("unread_noncontrolling_interests", securities_extraction().to_balance_sheet_input())
+
+
 def unclassified_debt(short_status, long_status, filing_year=2031):
     """FY2031 from a balance sheet with no current section (notes payable 1,600 and a finance arm's debt 500)."""
     rows = [("AccountsPayableCurrentAndNoncurrent", 150.0), ("NotesPayable", 1600.0), ("exco:FinancialServicesDebt", 500.0),

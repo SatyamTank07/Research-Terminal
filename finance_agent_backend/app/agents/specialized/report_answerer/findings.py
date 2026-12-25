@@ -65,6 +65,11 @@ def _add_audit(facts: FactList, audit: FinancialAuditOutput) -> None:
     if audit.balance_sheet.net_debt is None:
         lines = f" ({', '.join(unreadable)} could not be read or confirmed)" if unreadable else ""
         facts.add_words("net_debt_status", "Net debt", f"unknown{lines}")
+    facts.add_words("securities_not_counted", "Investments left out of liquid cash and net debt (not shown to be marketable)",
+                    audit.balance_sheet.securities_not_counted)
+    if audit.balance_sheet.unread_noncontrolling_interests:
+        facts.add_words("noncontrolling_interests_status", "Noncontrolling interests",
+                        "not read or confirmed, so not subtracted from the equity value")
 
 
 def _add_forecast(facts: FactList, forecast: ForecastOutput) -> None:

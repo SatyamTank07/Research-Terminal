@@ -14,6 +14,7 @@ from bs4 import BeautifulSoup
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.financial_auditor.agent_financial_auditor import build_audit_from_inputs
 from app.agents.specialized.financial_auditor.context import build_statement_grids, extract_audit_inputs
+from app.agents.specialized.financial_auditor.context.audit_inputs import UncountedSecurities
 from app.agents.specialized.financial_auditor.modules.statement_integrity import assess_statement_integrity
 from app.agents.specialized.financial_auditor.state_financial_auditor import FinancialAuditOutput
 from app.agents.specialized.lead_synthesizer.report_citations import NullCiter
@@ -123,6 +124,17 @@ class TestFinancialAuditRendering(unittest.TestCase):
         for label in ("Cash & equivalents", "Marketable securities", "Total liquid cash", "Net debt (negative = net cash)",
                       "Stockholders' equity", "Valuation share count"):
             self.assertIn(f"| {label} | N/A |", report)
+
+    def test_02c_securities_left_out_are_named_in_their_row(self):
+        audit = _tsla_audit_output()
+        audit.balance_sheet = audit.balance_sheet.model_copy(update={
+            "marketable_securities": None, "uncounted_securities": [UncountedSecurities(label="Other investments", amount=80.0)]})
+        report = render_prompt(
+            "lead_synthesizer", "report/financial_audit_only.j2",
+            ticker="TSLA", company_name="Tesla, Inc.", fiscal_year=2025, query_type="financial_audit_only",
+            financial_audit=audit, p={}, notes=[], provenance="template_default", removed_sentences=0, cite=NullCiter(),
+        )
+        self.assertIn("| Marketable securities | N/A (not counted: Other investments ($80.0M)) |", report)
 
     def test_03_ingestion_parser_collapses_split_cells(self):
         html = """

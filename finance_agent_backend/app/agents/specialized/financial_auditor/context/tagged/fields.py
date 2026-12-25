@@ -603,6 +603,7 @@ UNEXPLAINED_INVESTMENTS = ("LongTermInvestments", "OtherLongTermInvestments", "L
                            "OtherInvestments", "Investments")
 NONCURRENT_SECURITY_WORDS = ("Marketable", "AvailableForSale", "HeldToMaturity", "DebtSecurities")
 PRIVATE_STAKE_WORDS = ("WithoutReadilyDeterminable", "EquityMethod", "NonMarketable", "Nonmarketable")
+NOT_HOLDING_WORDS = PRIVATE_STAKE_WORDS + ("Derivative",)  # collateral of derivatives is a claim, not securities held
 
 
 def _bs_first(tree: FilingTree, family, period: str) -> List[Line]:
@@ -1246,35 +1247,90 @@ def marketable_securities(tree: FilingTree, period: str) -> List[Candidate]:
     if unexplained:
         raise Unresolved(f"{local(unexplained[0].concept)}: a long-term investment line the statements do not break "
                          "down")
-    picked = [line for line in lines if in_family(line, MARKETABLE)
-              or (is_company(line.concept) and has_words(line.concept, ("MarketableSecurities",))
-                  and not has_words(line.concept, ("NonMarketable", "Nonmarketable")))]
-    picked = [line for line in picked if "non-marketable" not in (line_fact(line, period).row_label or "").lower()]
-    on_sheet = {line.concept for line in picked}
-    for note_role in note_roles(tree):
-        for line in value_lines(note_role, period):
-            if (has_words(line.concept, ("Noncurrent",)) and has_words(line.concept, NONCURRENT_SECURITY_WORDS)
-                    and line.concept not in on_sheet and line_fact(line, period).value):
-                raise Unresolved(f"a note places securities ({local(line.concept)}) in lines no statement shows")
+    picked = _marketable_lines(role, period)
+    in_notes = _noncurrent_securities_in_notes(tree, picked, period)
+    if in_notes:
+        raise Unresolved(f"a note places securities ({local(in_notes[0].concept)}) in lines no statement shows")
     located = _securities_in_other_lines(tree, period)
     if located:
-        raise Unresolved(f"securities ({located}) sit inside other balance-sheet lines")
+        raise Unresolved(f"securities ({local(located[0][1].concept)}) sit inside other balance-sheet lines")
     return distinct([_summed("marketable_securities", role, picked, period)]) if picked else []
 
 
-def _securities_in_other_lines(tree: FilingTree, period: str) -> Optional[str]:
-    """A marketable security fact a note locates (balance-sheet location member) inside an "other" or non-current
-    line rather than a marketable-securities line; private stakes and equity-method stakes are out anyway."""
+def _marketable_lines(role: Role, period: str) -> List[Line]:
+    """The balance-sheet lines tagged and printed as marketable securities or short-term investments."""
+    picked = [line for line in value_lines(role, period) if in_family(line, MARKETABLE)
+              or (is_company(line.concept) and has_words(line.concept, ("MarketableSecurities",))
+                  and not has_words(line.concept, ("NonMarketable", "Nonmarketable")))]
+    return [line for line in picked if "non-marketable" not in (line_fact(line, period).row_label or "").lower()]
+
+
+def _noncurrent_securities_in_notes(tree: FilingTree, on_sheet: List[Line], period: str) -> List[TreeFact]:
+    """Non-current securities only a note gives an amount for."""
+    printed = {line.concept for line in on_sheet}
+    facts = [line_fact(line, period) for note_role in note_roles(tree) for line in value_lines(note_role, period)
+             if has_words(line.concept, ("Noncurrent",)) and has_words(line.concept, NONCURRENT_SECURITY_WORDS)
+             and line.concept not in printed]
+    return [fact for fact in facts if fact.value]
+
+
+def _securities_in_other_lines(tree: FilingTree, period: str) -> List[Tuple[str, TreeFact]]:
+    """(balance-sheet location member, fact) of each marketable security a note locates inside an "other" or
+    non-current line rather than a marketable-securities line; private and equity-method stakes are out anyway."""
+    found = []
     for concept, facts in tree.facts_by_concept.items():
-        if not has_words(concept, ("Securities", "Marketable")) or has_words(concept, PRIVATE_STAKE_WORDS):
+        if not has_words(concept, ("Securities", "Marketable")) or has_words(concept, NOT_HOLDING_WORDS):
             continue
         for fact in facts:
             if fact.period_end != period or fact.period_start is not None or not fact.value:
                 continue
             for axis, member in fact.dimensions.items():
                 if "BalanceSheetLocation" in axis and has_words(member, ("Other", "Noncurrent", "LongTerm")):
-                    return local(concept)
-    return None
+                    found.append((local(member), fact))
+    return found
+
+
+@dataclass(frozen=True)
+class SecuritiesApart:
+    """The securities of a balance sheet whose whole amount cannot be read: `clear`, the lines printed as marketable
+    added up (None when there is none, or one cannot be read), and `unclear`, (words, amount, whether it is a minimum)
+    of each amount that may hold more of them."""
+
+    clear: Optional[Candidate]
+    unclear: Tuple[Tuple[str, float, bool], ...]
+
+
+def securities_apart(tree: FilingTree, period: str) -> SecuritiesApart:
+    """What `marketable_securities` found, line by line, when it calls the field unknown."""
+    role = _role(tree, BS)
+    if role is None:
+        return SecuritiesApart(None, ())
+    lines = _marketable_lines(role, period)
+    clear = _summed("marketable_securities", role, lines, period, "the lines printed as marketable") if lines else None
+    unclear = [(_printed_name(line_fact(line, period)), line_fact(line, period).value, False)
+               for line in value_lines(role, period) if in_family(line, UNEXPLAINED_INVESTMENTS)]
+    places: Dict[str, float] = {}  # a note splits one amount by level or type: its largest part is a safe minimum
+    for member, fact in _securities_in_other_lines(tree, period):
+        if not (unclear and has_words(member, ("Investments",))):  # that line is already named with its whole amount
+            name = f"securities a note places in {_spaced(member.removesuffix('Member'))}"
+            places[name] = max(places.get(name, 0.0), fact.value)
+    in_notes = _noncurrent_securities_in_notes(tree, lines, period)
+    if in_notes and not unclear and not places:
+        places["non-current securities given only in a note"] = max(fact.value for fact in in_notes)
+    unclear += [(name, value, True) for name, value in places.items()]
+    if clear is not None and (clear.value < 0 or any(period in line.conflicts for line in lines)):
+        clear = None
+    return SecuritiesApart(clear, tuple(part for part in unclear if part[1] > 0))
+
+
+def _spaced(name: str) -> str:
+    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", name).lower()
+
+
+def _printed_name(fact: TreeFact) -> str:
+    """The row's printed name without its note reference, else the tag's name in words."""
+    printed = re.sub(r"\s*\((?:see )?notes?\b[^)]*\)", "", fact.row_label or "", flags=re.IGNORECASE).strip()
+    return printed or _spaced(local(fact.concept))
 
 
 # ------------------------------------------------------------------------------------------------------------------

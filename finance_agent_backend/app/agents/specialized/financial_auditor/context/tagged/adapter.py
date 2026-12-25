@@ -5,6 +5,7 @@ carries its status, source, reason and tagged concepts."""
 from datetime import date
 from typing import Dict, List, Optional, Set, Tuple
 
+from app.agents.specialized.financial_auditor.context.audit_inputs import UncountedSecurities, name_uncounted
 from app.agents.specialized.financial_auditor.context.extract import (
     CROSS_FILING_TOLERANCE_PCT,
     DEBT_FIELDS,
@@ -15,7 +16,7 @@ from app.agents.specialized.financial_auditor.context.extract import (
     percent_difference,
     window_fields,
 )
-from app.agents.specialized.financial_auditor.context.tagged.fields import FIELD_ROLES, whole_debt
+from app.agents.specialized.financial_auditor.context.tagged.fields import FIELD_ROLES, securities_apart, whole_debt
 from app.agents.specialized.financial_auditor.context.tagged.resolve import FieldResult, Status
 from app.agents.specialized.financial_auditor.context.tagged.roles import Unresolved
 from app.services.financial_tables import parse_statement_table, render_clean_statement
@@ -208,6 +209,37 @@ def add_debt_totals(result: ExtractionResult, trees: List[FilingTree]) -> None:
             result.field_provenance[f"FY{year}.total_debt"] = _provenance(read, "balance_sheet", tree.fiscal_year, tree)
 
 
+def add_securities_apart(result: ExtractionResult, trees: List[FilingTree]) -> None:
+    """For each year whose marketable securities are a gap: what the lines printed as marketable add up to (`counted`)
+    and every amount left out (`not_counted`), in the gap's own record. A gap for another reason than an unclear amount
+    (broken maths, a pick the review did not confirm) counts nothing."""
+    for tree in trees:
+        for period, year in year_of_period(tree, tree.fiscal_year).items():
+            entry = result.field_provenance.get(f"FY{year}.marketable_securities", {})
+            if not str(entry.get("status", "")).startswith("gap") or entry.get("filing_year") != tree.fiscal_year:
+                continue
+            apart = securities_apart(tree, period)
+            left_out = [UncountedSecurities(label=label, amount=value / MILLION, at_least=at_least)
+                        for label, value, at_least in apart.unclear]
+            if entry["status"] == Status.GAP_AMBIGUOUS.value and left_out:
+                entry["counted"] = apart.clear.value / MILLION if apart.clear is not None else None
+            elif apart.clear is not None:
+                left_out.insert(0, UncountedSecurities(label="marketable securities", amount=apart.clear.value / MILLION))
+            entry["not_counted"] = [part.model_dump() for part in left_out]
+
+
+def _warn_securities(result: ExtractionResult, year: int, record: Dict) -> None:
+    left_out = [UncountedSecurities.model_validate(part) for part in record.get("uncounted_securities", [])]
+    if not left_out:
+        return
+    counted = record["marketable_securities"]
+    result.missing_fields.append(f"FY{year}.balance_sheet.marketable_securities")
+    result.warnings.append(
+        f"FY{year}: marketable securities could not be read whole; "
+        + (f"${counted:,.1f}M is counted" if counted else "none is counted")
+        + f", and liquid cash leaves out {name_uncounted(left_out)}.")
+
+
 def finish(result: ExtractionResult, target_years: List[int], trees: List[FilingTree]) -> ExtractionResult:
     """The audit window, missing fields, warnings, clean tables and citations, as the names extractor builds them."""
     fiscal_year = result.fiscal_year
@@ -231,6 +263,7 @@ def finish(result: ExtractionResult, target_years: List[int], trees: List[Filing
     result.years = years
 
     add_debt_totals(result, trees)
+    add_securities_apart(result, trees)
     latest_balance = result.balance.get(fiscal_year, {})
     latest = result.annual.get(fiscal_year, {})
     for name in REQUIRED_BALANCE_FIELDS:
@@ -253,6 +286,11 @@ def finish(result: ExtractionResult, target_years: List[int], trees: List[Filing
         result.missing_fields.append(f"FY{fiscal_year}.balance_sheet.{name}")
         status = result.field_provenance.get(f"FY{fiscal_year}.{name}", {}).get("status")
         result.warnings.append(f"FY{fiscal_year}: {name.replace('_', '-')} could not be read or confirmed ({status}); {effect}")
+    record = result.to_balance_sheet_input()
+    _warn_securities(result, fiscal_year, record)
+    if record.get("unread_noncontrolling_interests"):
+        result.missing_fields.append(f"FY{fiscal_year}.balance_sheet.noncontrolling_interests")
+        result.warnings.append(f"FY{fiscal_year}: noncontrolling interests could not be read or confirmed.")
 
     for tree in trees:
         for kind in STATEMENT_KINDS:

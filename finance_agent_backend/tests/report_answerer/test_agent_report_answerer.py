@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from app.agents.shared.citations import SourceChunk
 from app.agents.shared.facts import format_fact
+from app.agents.specialized.financial_auditor.context.audit_inputs import UncountedSecurities
 from app.agents.specialized.report_answerer import ReportAnswererAgent, ReportRecord
 from app.agents.specialized.report_answerer.context import build_context, likely_figures
 from tests.forecast_fixtures import make_aapl_audit
@@ -100,6 +101,16 @@ class TestAnswered(AnswerCase):
         audit.balance_sheet.net_debt, audit.balance_sheet.cash_and_equivalents = None, None
         reply = self.ask({"answer": "Net debt is {net_debt_status}."}, record=_record(outputs={"financial_audit": audit}))
         self.assertTrue(reply.content.startswith("Net debt is unknown (cash-and-equivalents could not be read or confirmed)."))
+
+    def test_investments_left_out_of_net_debt_and_unread_minority_interests_are_answers(self):
+        audit = audit_with_provenance()
+        balance = audit.balance_sheet
+        balance.uncounted_securities = [UncountedSecurities(label="Other investments", amount=80.0, at_least=True)]
+        balance.unread_noncontrolling_interests = True
+        answer = "Left out: {securities_not_counted}. Noncontrolling interests: {noncontrolling_interests_status}."
+        reply = self.ask({"answer": answer}, record=_record(outputs={"financial_audit": audit}))
+        self.assertIn("Left out: Other investments (at least $80.0M).", reply.content)
+        self.assertIn("not read or confirmed, so not subtracted", reply.content)
 
     def test_a_missing_fair_value_is_answered_with_its_reason(self):
         audit = make_aapl_audit()

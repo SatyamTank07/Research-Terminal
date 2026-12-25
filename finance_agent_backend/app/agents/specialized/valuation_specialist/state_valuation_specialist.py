@@ -60,7 +60,7 @@ class ValuationBuild(BaseModel):
     # Net debt unknown (a debt or cash line could not be read or confirmed): enterprise value only. Share count unknown:
     # everything up to the total equity value, nothing per share. `per_share_gap` names which.
     net_debt: Optional[float] = Field(..., description="Negative indicates a net cash surplus; None when unknown")
-    noncontrolling_interests: float = 0.0
+    noncontrolling_interests: Optional[float] = Field(0.0, description="None: not read, so not subtracted")
     equity_value: Optional[float] = Field(..., description="Equity value at the valuation date")
     diluted_shares: Optional[float] = Field(..., description="Valuation share count (millions); None when unknown")
 

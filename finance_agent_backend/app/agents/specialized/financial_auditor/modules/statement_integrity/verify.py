@@ -25,6 +25,9 @@ _CORRECTION_MODELS = {
 _TABLE_SCALES = (1.0, 1000.0)
 # Omitted from the inputs these mean "none reported", which a correction may replace; an explicit None is a gap.
 _ZERO_WHEN_OMITTED = ("marketable_securities", "short_term_debt", "long_term_debt")
+# Set when a line was not read whole: a correction may not stand in for it.
+_UNREAD_MARKS = {"marketable_securities": "uncounted_securities", "noncontrolling_interests": "unread_noncontrolling_interests"}
+_NOT_A_LINE = ("fiscal_year", *_UNREAD_MARKS.values())
 
 
 def cites_figure(value: float, text: str) -> bool:
@@ -84,7 +87,7 @@ def apply_input_corrections(
     applied, rejected = [], []
     for corr in corrections or []:
         model = _CORRECTION_MODELS[corr.target]
-        if corr.field not in model.model_fields or corr.field == "fiscal_year":
+        if corr.field not in model.model_fields or corr.field in _NOT_A_LINE:
             rejected.append({**corr.model_dump(), "rejection": f"unknown field '{corr.field}'"})
             continue
         if corr.target == "annual":
@@ -95,6 +98,9 @@ def apply_input_corrections(
                 record = None
         if record is None:
             rejected.append({**corr.model_dump(), "rejection": f"no {corr.target} record for FY{corr.fiscal_year}"})
+            continue
+        if record.get(_UNREAD_MARKS.get(corr.field, "")):
+            rejected.append({**corr.model_dump(), "rejection": "the line was not read whole; a correction cannot fill it"})
             continue
         previous = record.get(corr.field)
         none_reported = corr.field in _ZERO_WHEN_OMITTED and corr.field not in record

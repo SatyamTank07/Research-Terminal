@@ -134,6 +134,24 @@ class AnnualFinancialInput(BaseModel):
         return _validate_share_scale(v, info.field_name)
 
 
+class UncountedSecurities(BaseModel):
+    """An amount that may hold marketable securities the filing does not show apart: named, never added to cash."""
+
+    label: str
+    amount: Optional[float] = None  # $ millions; None: no amount could be read
+    at_least: bool = False
+
+    @property
+    def words(self) -> str:
+        if self.amount is None:
+            return self.label
+        return f"{self.label} ({'at least ' if self.at_least else ''}${self.amount:,.1f}M)"
+
+
+def name_uncounted(securities: List[UncountedSecurities]) -> str:
+    return ", ".join(part.words for part in securities)
+
+
 def _sum_debt(short: Optional[float], long: Optional[float], total: Optional[float]) -> Optional[float]:
     """Short plus long, or the total read without the split when one of them is unknown (None: unknown too)."""
     return total if short is None or long is None else short + long
@@ -152,6 +170,8 @@ class BalanceSheetInput(BaseModel):
         description="Current + non-current liquid marketable securities / short-term investments",
         validation_alias=AliasChoices("marketable_securities", "short_term_investments", "liquid_investments"),
     )
+    # Set when the securities could not be read whole: `marketable_securities` then holds only the lines that are clear.
+    uncounted_securities: List[UncountedSecurities] = Field(default_factory=list)
     # Debt: an omitted line is none reported (0); None is a line the extraction could not read (total debt unknown).
     short_term_debt: Optional[float] = Field(
         0.0, ge=0.0,
@@ -171,6 +191,7 @@ class BalanceSheetInput(BaseModel):
         validation_alias=AliasChoices("stockholders_equity", "shareholders_equity", "equity"),
     )
     noncontrolling_interests: Optional[float] = Field(None, validation_alias=AliasChoices("noncontrolling_interests"))
+    unread_noncontrolling_interests: bool = False  # the filing has them, their amount could not be read or confirmed
     weighted_diluted_shares: Optional[float] = Field(
         None, description="Latest-year weighted-average diluted shares (millions)",
         validation_alias=AliasChoices("weighted_diluted_shares", "diluted_weighted_shares", "diluted_shares"),

@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from app.agents.specialized.financial_auditor.context import build_statement_grids, extract_audit_inputs
+from app.agents.specialized.financial_auditor.context.audit_inputs import UncountedSecurities
 from evals.extraction import broken_field
 from evals.extraction.broken_field import MISSING, SHARE_COUNT, X1000, ZERO, Report, break_line, changed_figures, grade
 from tests.forecast_fixtures import make_aapl_audit
@@ -91,6 +92,14 @@ class TestGrade(unittest.TestCase):
         audit = self._with("net_income", None)
         audit.data_quality.warnings.append("operating cash flow is compared with net income")
         self.assertEqual(self._grade("net_income", MISSING, audit), "missed")
+
+    def test_securities_shown_as_not_counted_are_named(self):
+        self.base.balance_sheet.marketable_securities = 5.0
+        audit = self._with("net_income", self.base.multi_year_history[-1].net_income)
+        audit.balance_sheet.marketable_securities = None
+        self.assertEqual(self._grade("marketable_securities", MISSING, audit), "missed")
+        audit.balance_sheet.uncounted_securities = [UncountedSecurities(label="marketable securities")]
+        self.assertEqual(self._grade("marketable_securities", MISSING, audit), "named")
 
     def test_the_zero_securities_placeholder_may_go_with_the_cash_figure(self):
         self.base.balance_sheet.marketable_securities = 0.0

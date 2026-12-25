@@ -27,6 +27,7 @@ def measure_balance_sheet(
     cash, sec = balance_sheet.cash_and_equivalents, balance_sheet.marketable_securities or 0.0
     if cash is None:
         sec = sec or None
+    uncounted = balance_sheet.uncounted_securities
     st_debt, lt_debt = balance_sheet.short_term_debt, balance_sheet.long_term_debt
     total_liquid = round(cash + sec, 2) if cash is not None else None
     unreadable = [name for name, value in (("short_term_debt", st_debt), ("long_term_debt", lt_debt)) if value is None]
@@ -55,7 +56,8 @@ def measure_balance_sheet(
     return BalanceSheetResult(
         fiscal_year=balance_sheet.fiscal_year,
         cash_and_equivalents=cash,
-        marketable_securities=sec,
+        marketable_securities=None if uncounted and not sec else sec,  # nothing could be counted: not "none"
+        uncounted_securities=uncounted,
         total_liquid_cash=total_liquid,
         short_term_debt=st_debt,
         long_term_debt=lt_debt,
@@ -66,6 +68,7 @@ def measure_balance_sheet(
         unreadable_debt=unreadable,
         stockholders_equity=balance_sheet.stockholders_equity,
         noncontrolling_interests=balance_sheet.noncontrolling_interests,
+        unread_noncontrolling_interests=balance_sheet.unread_noncontrolling_interests,
         valuation_shares_outstanding=valuation_shares,
         share_count_source=share_source,
         weighted_diluted_shares=wd,

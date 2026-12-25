@@ -54,7 +54,7 @@ FIELDS = ("revenue", "cost_of_revenue", "operating_income", "pretax_income", "in
           "marketable_securities", "short_term_debt", "long_term_debt", "stockholders_equity", "total_assets", SHARE_COUNT)
 # Lines an audit must name when they are unknown; the others are optional and shown as not available.
 NAMED = ("operating_income", "net_income", "operating_cash_flow", "capital_expenditures", "cash_and_equivalents",
-         "stockholders_equity", "short_term_debt", "long_term_debt", SHARE_COUNT)
+         "stockholders_equity", "marketable_securities", "short_term_debt", "long_term_debt", SHARE_COUNT)
 # The input lines as the finished audit shows them, by the name of the line they show.
 SHOWN = {
     "revenue": "revenue", "gross_profit": "cost_of_revenue", "operating_income": "operating_income",
@@ -228,6 +228,8 @@ def named_lines(audit: Any) -> Set[str]:
     """The latest year's lines the audit itself names as unread, refused or removed by a failed check."""
     dq, year = audit.data_quality, audit.balance_sheet.fiscal_year
     named = {line for y, line, _ in dq.required_gaps() if y == year} | set(audit.balance_sheet.unreadable_debt)
+    if audit.balance_sheet.uncounted_securities:
+        named.add("marketable_securities")
     named |= {key.partition(".")[2] for key, entry in dq.field_provenance.items()
               if key.startswith(f"FY{year}.") and entry.get("status") == INVALID_VALUE}
     for check in dq.identity_checks:

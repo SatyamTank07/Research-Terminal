@@ -79,19 +79,21 @@ def summarize_from_template(v: ValuationBuild) -> str:
         f"of which {v.terminal_value_pct_of_ev:.1f}% comes from the terminal value "
         f"({v.terminal_method.replace('_', ' ')}, {v.terminal_growth_rate * 100:.1f}% perpetual growth). "
     )
+    minority = ("with noncontrolling interests not read and not subtracted" if v.noncontrolling_interests is None
+                else f"and noncontrolling interests of {_m(v.noncontrolling_interests)}")
     if v.net_debt is None:
         enterprise += ("Net debt is unknown because a debt or cash line could not be read or confirmed, so no equity value, "
                        "per-share value or stance is stated.")
     elif v.implied_fair_value_per_share is None:
         enterprise += (
-            f"After {'net debt' if v.net_debt > 0 else 'net cash'} of {_m(abs(v.net_debt))} and noncontrolling "
-            f"interests of {_m(v.noncontrolling_interests)}, equity value is {_m(v.equity_value)}. The share count is unknown "
+            f"After {'net debt' if v.net_debt > 0 else 'net cash'} of {_m(abs(v.net_debt))} {minority}, "
+            f"equity value is {_m(v.equity_value)}. The share count is unknown "
             "because it could not be read or confirmed, so no per-share value or stance is stated."
         )
     else:
         enterprise += (
-            f"After {'net debt' if v.net_debt > 0 else 'net cash'} of {_m(abs(v.net_debt))} and noncontrolling "
-            f"interests of {_m(v.noncontrolling_interests)}, equity value is {_m(v.equity_value)}, or "
+            f"After {'net debt' if v.net_debt > 0 else 'net cash'} of {_m(abs(v.net_debt))} {minority}, "
+            f"equity value is {_m(v.equity_value)}, or "
             f"${v.implied_fair_value_per_share:.2f} per share."
         )
     paragraphs = [

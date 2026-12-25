@@ -363,6 +363,9 @@ class ExtractionResult:
         for k in keys:
             if bs.get(k) is not None:
                 record[k] = bs[k]
+        self._mark_securities_apart(record, self.fiscal_year)
+        if bs.get("noncontrolling_interests") is None and self._is_gap(self.fiscal_year, "noncontrolling_interests"):
+            record["unread_noncontrolling_interests"] = True
         return self._mark_unreadable_debt(record, self.fiscal_year)
 
     def to_prior_balance_sheet_input(self) -> Optional[Dict[str, Any]]:
@@ -377,15 +380,26 @@ class ExtractionResult:
         ]:
             if bs.get(k) is not None:
                 record[k] = bs[k]
+        self._mark_securities_apart(record, prior_year)
         return self._mark_unreadable_debt(record, prior_year)
+
+    def _is_gap(self, year: int, name: str) -> bool:
+        """The tagged extraction says the line is there but unread; the names extractor leaves no such record."""
+        status = self.field_provenance.get(f"FY{year}.{name}", {}).get("status")
+        return self.extractor == "tagged" and str(status or "").startswith("gap")
+
+    def _mark_securities_apart(self, record: Dict[str, Any], year: int) -> None:
+        """Securities that could not be read whole: the clear lines count, every other amount is named."""
+        if "marketable_securities" in record or not self._is_gap(year, "marketable_securities"):
+            return
+        entry = self.field_provenance[f"FY{year}.marketable_securities"]
+        record["marketable_securities"] = entry.get("counted") or 0.0
+        record["uncounted_securities"] = entry.get("not_counted") or [{"label": "marketable securities"}]
 
     def unreadable_debt(self, year: int) -> List[str]:
         """Debt lines of `year` that could not be read (a gap, not "none reported"). The names extractor cannot tell
         the two apart, so it reports none and a missing line stays 0 as before."""
-        if self.extractor != "tagged":
-            return []
-        return [k for k in DEBT_FIELDS if self.balance.get(year, {}).get(k) is None
-                and str(self.field_provenance.get(f"FY{year}.{k}", {}).get("status", "")).startswith("gap")]
+        return [k for k in DEBT_FIELDS if self.balance.get(year, {}).get(k) is None and self._is_gap(year, k)]
 
     def _mark_unreadable_debt(self, record: Dict[str, Any], year: int) -> Dict[str, Any]:
         unread = self.unreadable_debt(year)
