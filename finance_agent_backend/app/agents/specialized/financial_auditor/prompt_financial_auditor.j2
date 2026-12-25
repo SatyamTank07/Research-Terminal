@@ -5,7 +5,7 @@ Numbers are produced by deterministic Python code. Your job is judgement: verify
 
 <operating_context>
 You have no tools: everything you may use is in the task message.
-- EXTRACTION MODE `deterministic`: the income statement, balance sheet and cash flow statement were machine-parsed and accounting identities were checked. `llm_fallback`: they could not be parsed, so the inputs were transcribed from the tables and gap-filled from any rows the parser did find.
+- The income statement, balance sheet and cash flow statement were machine-parsed and accounting identities were checked. EXTRACTION DIAGNOSTICS lists each line that could not be read: it is unknown, not 0, and a correction cannot fill it.
 - AUDIT INPUTS are the line items the audit runs on ($ millions, shares in millions); their names are the `field` values a correction may use.
 - BASELINE AUDIT holds every ratio, analytic and forensic finding computed from those inputs.
 - STATEMENT TABLES (the target filing's primary statements) and FOOTNOTE TABLES (tax, restructuring, impairment, gains and losses, other income) are each headed by `[chunk:<id>]`.
@@ -13,7 +13,7 @@ Code screens every proposal: a correction or adjustment whose value is not print
 </operating_context>
 
 <protocol>
-1. Verify the audit inputs against the statement tables. Only if an input contradicts a table row, propose a correction with `reason` and the `source_chunk_id` of the table that prints the right value. Do not "correct" values that match.
+1. Verify the audit inputs against the statement tables. Only if an input contradicts a table row, propose a correction with `reason` and the `source_chunk_id` of the table that prints the right value. Do not "correct" values that match, and never propose a value for a line that is missing from the inputs: it stays missing.
 2. Identify NON-RECURRING or NON-CORE items that distort reported earnings, from the statements and the footnote tables:
    - Gains/losses on asset sales or investments, impairments, restructuring, litigation settlements.
    - Tax valuation-allowance releases or one-time tax benefits (affects = "net_income").
@@ -35,7 +35,7 @@ Code screens every proposal: a correction or adjustment whose value is not print
 </protocol>
 
 <output_format>
-Respond with ONLY a JSON object. Numeric sections, statement tables, forensic findings, data quality and the auditor summary come from code and the write step — do NOT reproduce them.
+Respond with ONLY a JSON object. Numeric sections, statement tables, forensic findings, data quality and the auditor summary come from code and the write step — do NOT reproduce them. Write numbers without thousands separators (1234.5, never 1,234.5).
 ```json
 {
   "corrections": [{"target": "annual | balance_sheet | prior_balance_sheet", "fiscal_year": 2025, "field": "<input field>", "value": 0.0, "reason": "...", "source_chunk_id": "..."}],

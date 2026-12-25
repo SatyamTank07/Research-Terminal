@@ -61,7 +61,7 @@ def _add_audit(facts: FactList, audit: FinancialAuditOutput) -> None:
                         f"{finding.code.replace('_', ' ').lower()}{year} ({finding.severity} severity)")
     if not audit.forensic_findings:
         facts.add_words("audit_findings", "Audit findings", "no red flags were raised")
-    unreadable = [name.replace("_", "-") for name in audit.balance_sheet.unreadable_debt or []]
+    unreadable = audit.balance_sheet.unread_net_debt_lines
     if audit.balance_sheet.net_debt is None:
         lines = f" ({', '.join(unreadable)} could not be read or confirmed)" if unreadable else ""
         facts.add_words("net_debt_status", "Net debt", f"unknown{lines}")
@@ -73,6 +73,8 @@ def _add_forecast(facts: FactList, forecast: ForecastOutput) -> None:
 
 def _add_valuation(facts: FactList, valuation: DCFValuationOutput) -> None:
     facts.add_words("valuation_stance", "Valuation stance", valuation.valuation_stance)
+    if valuation.per_share_gap:
+        facts.add_words("fair_value_status", "Fair value per share and stance", f"not stated ({valuation.per_share_gap})")
     facts.add_words("discount_rate_basis", "How the discount rate was set",
                     WACC_SOURCES.get(valuation.wacc_audit.wacc_source))
 

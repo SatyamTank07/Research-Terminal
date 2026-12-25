@@ -8,7 +8,7 @@ from app.agents.specialized.financial_auditor.assemble import (
     merge_citations,
     merge_data_quality_findings,
 )
-from app.agents.specialized.financial_auditor.context import build_statement_grids, extract_audit_inputs
+from app.agents.specialized.financial_auditor.context import ExtractionResult, build_statement_grids, extract_audit_inputs
 from app.agents.specialized.financial_auditor.modules.statement_integrity import (
     AuditDataQuality,
     assess_statement_integrity,
@@ -21,10 +21,11 @@ def _finding(code, severity, year=2025):
             "threshold": None, "message": code}
 
 
-def _assemble(data, audit=None, extraction=None, tables=None, mode="deterministic"):
-    integrity = assess_statement_integrity(extraction) if extraction is not None else None
+def _assemble(data, audit=None, extraction=None, tables=None):
+    extraction = extraction or ExtractionResult(fiscal_year=2025)
+    integrity = assess_statement_integrity(extraction)
     return assemble_audit(data, audit=audit or {}, log=["log line"], extraction=extraction, integrity=integrity,
-                          extraction_mode=mode, prefetched_tables=tables)
+                          prefetched_tables=tables)
 
 
 class TestAssembleAudit(unittest.TestCase):
@@ -36,9 +37,9 @@ class TestAssembleAudit(unittest.TestCase):
         self.assertNotIn("rejected_normalization_adjustments", data)
 
     def test_data_quality_records_the_reconciliation_log(self):
-        data = _assemble({}, mode="llm_fallback")
+        data = _assemble({})
         self.assertEqual(data["data_quality"]["reconciliation_log"], ["log line"])
-        self.assertEqual(data["data_quality"]["extraction_mode"], "llm_fallback")
+        self.assertEqual(data["data_quality"]["extraction_mode"], "deterministic")
 
     def test_restatement_notes_are_written_by_code_only_when_the_llm_wrote_none(self):
         extraction = extract_audit_inputs(build_statement_grids(tsla_payloads()), 2025, [2023, 2024, 2025])
@@ -55,13 +56,13 @@ class TestAssembleAudit(unittest.TestCase):
 
 class TestMergeDataQualityFindings(unittest.TestCase):
     def test_old_data_quality_findings_are_replaced_and_new_ones_join_after_their_peers(self):
-        dq = AuditDataQuality(extraction_mode="llm_fallback")
+        dq = AuditDataQuality(missing_fields=["FY2025.net_income"])
         merged = merge_data_quality_findings(
             [_finding("TAX_ANOMALY", "high"), _finding("DATA_QUALITY", "medium"), _finding("UNDERINVESTMENT", "info")],
             dq,
         )
         self.assertEqual([(f["code"], f["severity"]) for f in merged],
-                         [("TAX_ANOMALY", "high"), ("UNDERINVESTMENT", "info"), ("DATA_QUALITY", "info")])
+                         [("TAX_ANOMALY", "high"), ("DATA_QUALITY", "medium"), ("UNDERINVESTMENT", "info")])
 
 
 class TestCleanTables(unittest.TestCase):

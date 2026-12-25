@@ -57,11 +57,12 @@ class ValuationBuild(BaseModel):
     pv_terminal_value: float
     terminal_value_pct_of_ev: float
     enterprise_value: float
-    # Equity-side figures are None when net debt is unknown (a debt line could not be read or confirmed): enterprise value only.
+    # Net debt unknown (a debt or cash line could not be read or confirmed): enterprise value only. Share count unknown:
+    # everything up to the total equity value, nothing per share. `per_share_gap` names which.
     net_debt: Optional[float] = Field(..., description="Negative indicates a net cash surplus; None when unknown")
     noncontrolling_interests: float = 0.0
     equity_value: Optional[float] = Field(..., description="Equity value at the valuation date")
-    diluted_shares: float
+    diluted_shares: Optional[float] = Field(..., description="Valuation share count (millions); None when unknown")
 
     implied_fair_value_per_share: Optional[float] = Field(..., description="Base-case fair value per share ($)")
     current_share_price: Optional[float] = None
@@ -94,7 +95,7 @@ class ValuationBuild(BaseModel):
     reverse_dcf_status: ReverseDCFStatus = Field(
         "price_unavailable",
         description="'solved'; 'price_above_range' / 'price_below_range' (no growth in -20%..60% reaches the price); "
-        "'no_solution' (no finite DCF values); 'price_unavailable'; 'debt_unknown' (no equity value to compare)",
+        "'no_solution' (no finite DCF values); 'price_unavailable'; 'debt_unknown' / 'shares_unknown' (no per-share value to compare)",
     )
     reverse_dcf_summary: str = Field("", description="One-line reverse-DCF result or the reason there is none")
     market_implied_wacc_pct: Optional[float] = Field(
@@ -108,6 +109,14 @@ class ValuationBuild(BaseModel):
     equity_bridge_markdown: str
     scenario_table_markdown: str = ""
     data_quality: ValuationDataQuality
+
+    @property
+    def per_share_gap(self) -> Optional[str]:
+        """Why there is no per-share value ("net debt unknown", "share count unknown", both), or None when there is one."""
+        if self.implied_fair_value_per_share is not None:
+            return None
+        unknown = [name for name, value in (("net debt", self.net_debt), ("share count", self.diluted_shares)) if value is None]
+        return f"{' and '.join(unknown) or 'per-share value'} unknown"
 
 
 class DCFValuationOutput(ValuationBuild):

@@ -38,6 +38,7 @@ from app.agents.specialized.forecasting_analyst.modules.audited_baseline import 
     ForecastBaseline,
     build_forecast_baseline,
     render_history_table,
+    years_with_capex,
     years_without_operating_income,
 )
 from app.agents.specialized.forecasting_analyst.modules.forecast_consistency import compute_diagnostics
@@ -291,12 +292,23 @@ def forecast_cash_flows(run: RunContext, upstream: Upstream) -> ForecastOutput:
     if missing:
         statuses = {audit.data_quality.field_provenance.get(f"FY{year}.operating_income", {}).get("status")
                     for year in missing}
-        reason = ("the filing does not print operating income" if statuses == {"not reported"}
-                  else "operating income is not available")
+        if statuses == {"not reported"}:
+            reason = "the filing does not print operating income"
+        elif any(str(status).startswith("gap") for status in statuses):
+            reason = "operating income could not be read or confirmed from the filing"
+        else:
+            reason = "operating income is not available"
         raise AgentSkipped(
             f"Forecast skipped: {reason} (FY{', FY'.join(map(str, missing))}), so there is no operating margin to "
             "project; the valuation is skipped with it."
         )
+    if not years_with_capex(audit.multi_year_history):
+        statuses = {audit.data_quality.field_provenance.get(f"FY{y.fiscal_year}.capital_expenditures", {}).get("status")
+                    for y in audit.multi_year_history}
+        reason = ("the filing does not print capital expenditures" if statuses == {"not reported"}
+                  else "capital expenditures could not be read or confirmed for any audited year")
+        raise AgentSkipped(f"Forecast skipped: {reason}, so there is no reinvestment to project; the valuation is skipped "
+                           "with it.")
     return ForecastingAnalystAgent().forecast(
         ticker=run.ticker,
         fiscal_year=run.fiscal_year,

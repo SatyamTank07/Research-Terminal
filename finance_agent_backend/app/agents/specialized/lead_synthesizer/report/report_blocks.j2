@@ -27,7 +27,7 @@ _{{ what }} is unavailable for this report.{% for note in notes %} {{ note }}{% 
 {% endif %}
 | Current Share Price{{ cite.market("price") if val.current_share_price is not none else "" }} | {{ per_share(val.current_share_price) }}{% if val.current_share_price is not none %} ({{ val.data_quality.share_price_source }}){% endif %} |
 | Base-Case Upside / Downside | {{ pct(val.upside_downside_pct, "{:+.1f}%") }} |
-| Valuation Stance | {{ val.valuation_stance or ("Not stated (net debt unknown)" if val.implied_fair_value_per_share is none else "Not stated (no market price)") }} |
+| Valuation Stance | {{ val.valuation_stance or ("Not stated (" ~ val.per_share_gap ~ ")" if val.implied_fair_value_per_share is none else "Not stated (no market price)") }} |
 {% if val.market_implied_growth_pct is not none %}
 | Market-Implied Revenue Growth (reverse DCF) | {{ pct(val.market_implied_growth_pct, "{:.1f}%") }} |
 {% endif %}
@@ -41,7 +41,7 @@ _{{ what }} is unavailable for this report.{% for note in notes %} {{ note }}{% 
 | Enterprise Value | {{ money(val.enterprise_value) }} |
 | Net Debt (negative = net cash){{ cite.field("net_debt") if val.net_debt is not none else "" }} | {{ money(val.net_debt) }} |
 | Equity Value (as of {{ val.valuation_date }}) | {{ money(val.equity_value) }} |
-| Valuation Shares{{ cite.field("valuation_shares_outstanding") }} | {{ "{:,.1f}".format(val.diluted_shares) }}M |
+| Valuation Shares{{ cite.field("valuation_shares_outstanding") if val.diluted_shares is not none else "" }} | {{ "{:,.1f}M".format(val.diluted_shares) if val.diluted_shares is not none else "N/A" }} |
 {% if fc %}
 | Forecast | {{ fc.forecast_horizon_years }}-year explicit horizon, {{ pct(fc.revenue_cagr_pct, "{:.1f}%") }} revenue CAGR ({{ fc.guidance_source | replace("_", " ") }}) |
 {% endif %}
@@ -175,7 +175,7 @@ _Market inputs_: risk-free rate, equity risk premium and beta{{ inputs }}
 {% set bridge = cite.field("net_debt") if val.net_debt is not none else "" %}
 {% if bridge %}
 
-_Debt, cash and share count from the audited balance sheet_{{ bridge }}
+_Debt{{ "," if val.diluted_shares is not none else " and" }} cash{{ " and share count" if val.diluted_shares is not none else "" }} from the audited balance sheet_{{ bridge }}
 {% endif %}
 {% if val.scenario_table_markdown %}
 

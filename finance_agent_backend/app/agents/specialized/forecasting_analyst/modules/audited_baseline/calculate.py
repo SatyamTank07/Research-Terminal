@@ -47,6 +47,11 @@ def years_without_operating_income(audit: FinancialAuditOutput) -> List[int]:
     return sorted(h.fiscal_year for h in audit.multi_year_history if h.operating_income is None)
 
 
+def years_with_capex(history: List) -> List:
+    """The audited years a CapEx intensity can be read from."""
+    return [h for h in history if h.capital_expenditures is not None and h.revenue > 0]
+
+
 def build_forecast_baseline(audit: FinancialAuditOutput) -> ForecastBaseline:
     history = sorted(audit.multi_year_history, key=lambda h: h.fiscal_year)
     if not history:
@@ -65,7 +70,13 @@ def build_forecast_baseline(audit: FinancialAuditOutput) -> ForecastBaseline:
 
     margin, margin_source = _base_margin(latest, latest_eq)
     tax_rate, tax_source = _tax_rate(history, eq_by_year)
-    capex_window = [h for h in history[-CAPEX_AVERAGE_YEARS:] if h.revenue > 0]
+    capex_window = years_with_capex(history[-CAPEX_AVERAGE_YEARS:]) or years_with_capex(history)[-1:]
+    if not capex_window:
+        raise ValueError("Forecast baseline needs capital expenditures for at least one audited year.")
+    unread_capex = [h.fiscal_year for h in history[-CAPEX_AVERAGE_YEARS:] if h.capital_expenditures is None]
+    if unread_capex:
+        warnings.append(f"Capital expenditures could not be read or confirmed for FY{', FY'.join(map(str, unread_capex))}; "
+                        f"CapEx intensity uses FY{', FY'.join(str(h.fiscal_year) for h in capex_window)}.")
     capex_ratios = [h.capital_expenditures / h.revenue for h in capex_window]
     capex_avg = statistics.fmean(capex_ratios)
     weights = CAPEX_RECENCY_WEIGHTS[-len(capex_ratios):]
@@ -81,8 +92,12 @@ def build_forecast_baseline(audit: FinancialAuditOutput) -> ForecastBaseline:
         warnings.append("Operating income is not printed in the 10-K; the margin base uses operating income "
                         f"{'; '.join(derived)}.")
     total_debt = audit.balance_sheet.total_debt
-    invested = total_debt + audit.balance_sheet.stockholders_equity if total_debt is not None else None
-    if invested is None:
+    equity = audit.balance_sheet.stockholders_equity
+    invested = total_debt + equity if total_debt is not None and equity is not None else None
+    if equity is None:
+        warnings.append("Stockholders' equity is unknown (it could not be read or confirmed); no base ROIC, so the "
+                        "steady-state RONIC uses its default.")
+    elif invested is None:
         warnings.append("Total debt is unknown (a debt line could not be read or confirmed); no base ROIC, so the steady-state "
                         "RONIC uses its default.")
     base_margin = _capped(margin, MARGIN_FLOOR, 1.0, "Base operating margin", warnings)
@@ -108,7 +123,8 @@ def build_forecast_baseline(audit: FinancialAuditOutput) -> ForecastBaseline:
         tax_source=tax_source,
         capex_pct_of_revenue=_capped(capex_start, 0.0, 1.0, "CapEx intensity", warnings),
         capex_average_pct_of_revenue=min(max(capex_avg, 0.0), 1.0),
-        latest_capex_pct_of_revenue=min(max(capex_ratios[-1], 0.0), 1.0),
+        latest_capex_pct_of_revenue=(min(max(capex_ratios[-1], 0.0), 1.0)
+                                     if latest.capital_expenditures is not None else None),
         capex_years=len(capex_window),
         da_pct_of_revenue=_capped(da_pct, 0.0, 0.5, "D&A intensity", warnings),
         da_source=da_source,

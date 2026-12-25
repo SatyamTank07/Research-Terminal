@@ -241,15 +241,17 @@ def write_fallback_prose(
         out["earnings_quality_commentary"] = financial_audit.auditor_summary
         net_debt = financial_audit.balance_sheet.net_debt
         if net_debt is None:
-            debt_clause = "net debt is unknown (a debt line could not be read or confirmed). "
+            unread = "the cash line" if financial_audit.balance_sheet.cash_and_equivalents is None else "a debt line"
+            debt_clause = f"net debt is unknown ({unread} could not be read or confirmed). "
         elif net_debt > 0:
             debt_clause = f"net debt is {format_value(net_debt, 'usd_m')}. "
         else:
             debt_clause = f"net cash is {format_value(-net_debt, 'usd_m')}. "
+        fcf_clause = ("unknown free cash flow (a cash flow line could not be read or confirmed)" if latest.free_cash_flow is None
+                      else f"free cash flow of {format_value(latest.free_cash_flow, 'usd_m')}")
         out["pillar_2_financial_durability"] = (
             f"FY{latest.fiscal_year} revenue was {format_value(latest.revenue, 'usd_m')} with an operating margin of "
-            f"{format_value(latest.operating_margin_pct, 'pct')} and free cash flow of "
-            f"{format_value(latest.free_cash_flow, 'usd_m')}; "
+            f"{format_value(latest.operating_margin_pct, 'pct')} and {fcf_clause}; "
             f"{debt_clause}{len(serious)} high/medium forensic finding(s) were flagged."
         ) if latest.operating_margin_pct is not None else financial_audit.auditor_summary
         out["cash_flow_balance_sheet_commentary"] = (
@@ -269,10 +271,15 @@ def write_fallback_prose(
     if dcf_valuation is not None:
         v = dcf_valuation
         out["valuation_commentary"] = v.valuation_summary
-        if v.implied_fair_value_per_share is None:
+        if v.net_debt is None:
             valuation_line = (
-                f"The base-case DCF enterprise value is {format_value(v.enterprise_value, 'usd_m')}; net debt is unknown (a debt line "
-                "could not be read or confirmed), so no per-share fair value or stance is stated."
+                f"The base-case DCF enterprise value is {format_value(v.enterprise_value, 'usd_m')}; net debt is unknown (a debt or "
+                "cash line could not be read or confirmed), so no per-share fair value or stance is stated."
+            )
+        elif v.implied_fair_value_per_share is None:
+            valuation_line = (
+                f"The base-case DCF equity value is {format_value(v.equity_value, 'usd_m')}; the share count is unknown (it could not "
+                "be read or confirmed), so no per-share fair value or stance is stated."
             )
         elif v.current_share_price is not None:
             valuation_line = (

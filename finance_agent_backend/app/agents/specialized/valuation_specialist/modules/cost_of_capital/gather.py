@@ -33,15 +33,17 @@ def gather_capital_inputs(
         warnings.append(f"Risk-free rate {market.risk_free_rate * 100:.2f}% is the configured default, not a live yield.")
 
     equity_value = market.market_cap
-    if equity_value is None and market.share_price is not None:
+    if equity_value is None and market.share_price is not None and bs.valuation_shares_outstanding is not None:
         equity_value = round(market.share_price * bs.valuation_shares_outstanding, 2)
     equity_value_source = "market_value"
     if equity_value is None:
-        if bs.stockholders_equity > 0:
+        why = "No market price" if market.share_price is None else "No market value (the share count is unknown)"
+        if bs.stockholders_equity is not None and bs.stockholders_equity > 0:
             equity_value, equity_value_source = bs.stockholders_equity, "book_equity_fallback"
-            warnings.append("No market price: WACC weights use book equity, which understates the equity weight.")
+            warnings.append(f"{why}: WACC weights use book equity, which understates the equity weight.")
         else:
-            warnings.append("No market price and non-positive book equity: WACC weighted 100% equity.")
+            book = "unknown" if bs.stockholders_equity is None else "non-positive"
+            warnings.append(f"{why} and {book} book equity: WACC weighted 100% equity.")
 
     # Debt the audit could not read sets no weight of its own: last year's printed total stands in (debt moves
     # slowly), else the firm is weighted as all equity. Only the discount rate uses it, never the equity bridge.

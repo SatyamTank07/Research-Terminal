@@ -322,15 +322,12 @@ class ExtractionResult:
     citations: List[Dict[str, Any]] = field(default_factory=list)
     # The identities the tagged extraction ran (tagged/audit_checks.py); None: statement_integrity runs its own.
     identity_checks: Optional[List[Dict[str, Any]]] = None
+    has_gaps: bool = False  # kept although a required line is missing (context/gaps.py)
 
     # ------------------------------------------------------------------
     def to_annual_inputs(self) -> List[Dict[str, Any]]:
         """Builds `AnnualFinancialInput`-compatible dicts for the contiguous audit window."""
         return self._annual_records(self.years)
-
-    def to_annual_inputs_all_years(self) -> List[Dict[str, Any]]:
-        """Annual records for every year any parsed statement reported (used to gap-fill LLM inputs)."""
-        return self._annual_records(sorted(self.annual))
 
     def _annual_records(self, years: List[int]) -> List[Dict[str, Any]]:
         out = []
@@ -383,8 +380,8 @@ class ExtractionResult:
         return self._mark_unreadable_debt(record, prior_year)
 
     def unreadable_debt(self, year: int) -> List[str]:
-        """Debt lines of `year` the tagged extraction could not read (a gap, not "none reported"). The names
-        extractor cannot tell the two apart, so it reports none and a missing line stays 0 as before."""
+        """Debt lines of `year` that could not be read (a gap, not "none reported"). The names extractor cannot tell
+        the two apart, so it reports none and a missing line stays 0 as before."""
         if self.extractor != "tagged":
             return []
         return [k for k in DEBT_FIELDS if self.balance.get(year, {}).get(k) is None

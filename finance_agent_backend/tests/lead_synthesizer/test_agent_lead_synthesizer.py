@@ -19,6 +19,7 @@ from unittest.mock import patch
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.lead_synthesizer import ThreePillarThesis
 from app.agents.specialized.lead_synthesizer.agent_lead_synthesizer import LeadSynthesizerAgent
+from tests.forecast_fixtures import make_aapl_audit, make_forecast_output
 from tests.lead_synthesizer.report_fixtures import (
     FAIR,
     FULL_PROSE,
@@ -31,6 +32,7 @@ from tests.lead_synthesizer.report_fixtures import (
     mock_moat,
     mock_risk,
 )
+from tests.valuation_fixtures import make_valuation_output
 
 
 class TestAgentLeadSynthesizer(unittest.TestCase):
@@ -290,6 +292,23 @@ class TestAgentLeadSynthesizer(unittest.TestCase):
         self.assertNotIn("$N/AM", md)
         self.assertIsNone(report.implied_fair_value_per_share)
         self.assertIsNone(report.valuation_stance)
+
+    def test_16_unknown_share_count_reports_the_equity_value_without_a_per_share_value(self):
+        audit = make_aapl_audit()
+        audit.balance_sheet = audit.balance_sheet.model_copy(update={
+            "valuation_shares_outstanding": None, "weighted_diluted_shares": None, "share_count_source": "unknown"})
+        forecast = make_forecast_output(audit=audit)
+        dcf = make_valuation_output(financial_audit=audit, forecast=forecast)
+        for route in ("full_10k_report", "dcf_valuation_only"):
+            with self.subTest(route=route):
+                report = self._synth(failing_llm(), query_type=route, financial_audit=audit, forecast=forecast,
+                                     dcf_valuation=dcf)
+                md = report.full_markdown_report
+                self.assertIn("| Valuation Stance | Not stated (share count unknown) |", md)
+                self.assertIn("| Valuation Shares | N/A |", md)
+                self.assertRegex(md, r"\| Equity Value \(as of [^|]+ \| \$[\d,.]+M \|")
+                self.assertIn("the share count is unknown (it could not be read or confirmed)", md)
+                self.assertNotIn("NoneM", md)
 
 
 if __name__ == "__main__":

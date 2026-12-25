@@ -24,8 +24,10 @@ def render_equity_bridge(
             f"| {'Net cash' if net_debt < 0 else 'Net debt'} and NCI rolled forward @ Rf {claims_rate * 100:.2f}% | "
             f"${-(net_debt + nci) * case.claims_roll_factor:,.1f}M |",
         ]
+    lines.append(f"| **Equity value at valuation date** | **${point.equity:,.1f}M** |")
+    if case.diluted_shares is None:
+        return "\n".join([*lines, "| Diluted shares | unknown |"])
     lines += [
-        f"| **Equity value at valuation date** | **${point.equity:,.1f}M** |",
         f"| Diluted shares | {case.diluted_shares:,.2f}M |",
         f"| **Fair value per share** | **${point.per_share:.2f}** |",
     ]

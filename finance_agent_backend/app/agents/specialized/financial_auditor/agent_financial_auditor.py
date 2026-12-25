@@ -5,8 +5,8 @@ Deterministic-first audit of 10-K financial statements (Item 8):
 1. Code fetches the income statement, balance sheet and cash flow tables for the target filing (plus up to two
    prior filings), parses them, maps line items with generic US-GAAP synonyms, checks accounting identities and
    computes a baseline audit — no LLM involved.
-2. When the statements cannot be parsed (llm_fallback), one transcription call copies the inputs from the fetched
-   tables; any line item the parser did find fills the gaps it left, and every override is logged.
+2. A line that could not be read is a named gap and the rest of the audit stands. Without revenue for the target year
+   and the year before there is no audit, and the run says why; no model ever supplies a statement figure.
 3. One tool-free judge call reads the statements, the footnote tables and the baseline, and proposes cited input
    corrections, one-off adjustments and restatement notes. Each module's verify screens them, and the audit is
    re-run on what survives.
@@ -19,10 +19,8 @@ The final artifact's numbers always come from code.
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
-from pydantic import ValidationError
-
 from app.agents.pipeline.contract import RunContext, StatusLine, Upstream
-from app.agents.shared.llm_call import complete_once, parse_json_content
+from app.agents.shared.llm_call import complete_json, parse_json_content
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.financial_auditor.assemble import (
     assemble_audit,
@@ -36,15 +34,15 @@ from app.agents.specialized.financial_auditor.context import (
     PriorBalanceSheetInput,
     build_note_grids,
     build_statement_grids,
-    canonical_inputs,
     check_audit_window,
+    drop_invalid_values,
     extract_audit_inputs,
     fetch_debt_note_tables,
     fetch_supporting_tables,
     fetch_footnote_tables,
     fetch_statement_tables,
-    gap_fill_transcribed_inputs,
-    render_transcription_prompt,
+    inputs_are_valid,
+    keep_with_gaps,
     resolve_audit_window,
     validate_audit_inputs,
 )
@@ -102,6 +100,9 @@ from app.services.ai_gateway import DEFAULT_CHAT_MODEL
 logger = logging.getLogger("finance_agent.agents.financial_auditor")
 
 LLM_MAX_RETRIES = 5
+# Several times the longest reply seen in real reports (378, 940 for three years, 647 tokens).
+JUDGEMENT_MAX_TOKENS = 2_000
+WRITE_MAX_TOKENS = 1_500
 JUDGE_FAILED_NOTE = "The judge call failed; the audit is the baseline without corrections or one-off adjustments."
 # The tagged extractor with all six layers: tags, position, maths, backup, confidence and the decision on flagged picks.
 TAGGED_LAYERS = 6
@@ -223,12 +224,11 @@ def refine_audit(
     proposal: AuditProposal,
     pool: Dict[str, str],
     log: List[str],
-    baseline_label: str = "deterministic baseline",
 ) -> Dict[str, Any]:
     """Screens the judge's proposals (statement_integrity, earnings_normalization) and re-runs the audit on what
     survives; with nothing proposed, or when the re-run rejects the inputs, the baseline stands."""
     if not (proposal.corrections or proposal.adjustments):
-        log.append(f"No refinement requested by the auditor; {baseline_label} retained.")
+        log.append("No refinement requested by the auditor; deterministic baseline retained.")
         return baseline
     corrections, rejected_corrections = screen_cited_corrections(proposal.corrections, pool)
     adjustments, rejected_adjustments = screen_cited_adjustments(proposal.adjustments, pool)
@@ -236,7 +236,7 @@ def refine_audit(
     try:
         audit = build_audit_from_inputs(corrected["inputs"], adjustments)
     except Exception as e:
-        log.append(f"The corrected inputs failed the audit ({e}); {baseline_label} retained.")
+        log.append(f"The corrected inputs failed the audit ({e}); deterministic baseline retained.")
         return baseline
     audit["applied_corrections"] = corrected["applied"]
     audit["rejected_corrections"] = rejected_corrections + corrected["rejected"]
@@ -276,16 +276,10 @@ class FinancialAuditorAgent:
         extraction, integrity = self._parse(tables, debt_notes, supporting, ticker, fiscal_year, target_years)
 
         log: List[str] = []
-        inputs, baseline = self._deterministic_baseline(extraction, integrity, ticker, fiscal_year)
-        mode = "deterministic" if baseline is not None else "llm_fallback"
-        if baseline is None:
-            inputs, baseline = self._transcribed_baseline(
-                tables, extraction, integrity, ticker, target_years, log, callbacks
-            )
-        logger.info(
-            f"FinancialAuditor {ticker} FY{fiscal_year}: mode={mode}, "
-            f"completeness={integrity.completeness_score if integrity else None}"
-        )
+        inputs = extraction.to_tool_kwargs()
+        baseline = build_audit_from_inputs(inputs)
+        logger.info(f"FinancialAuditor {ticker} FY{fiscal_year}: extractor={extraction.extractor}, "
+                    f"completeness={integrity.completeness_score}")
 
         statement_ids = {t["chunk_id"] for t in target_statement_tables(tables, fiscal_year).values()}
         evidence = gather_judge_evidence(
@@ -294,8 +288,7 @@ class FinancialAuditorAgent:
         query = render_judge_prompt(
             ticker=ticker,
             fiscal_year=fiscal_year,
-            extraction_mode=mode,
-            audit_years=extraction.years if mode == "deterministic" else target_years,
+            audit_years=extraction.years,
             available_fiscal_years=available_fiscal_years,
             inputs=inputs,
             baseline=baseline,
@@ -303,31 +296,26 @@ class FinancialAuditorAgent:
             integrity=integrity,
             evidence=evidence,
         )
+        judge_failed = False
         try:
             raw = parse_json_content(self._run_judgement_llm(query, callbacks))
         except Exception as e:
             logger.warning(f"FinancialAuditor {ticker} FY{fiscal_year}: judge call failed ({e!r}); baseline kept.")
             log.append(JUDGE_FAILED_NOTE)
-            raw = {}
+            raw, judge_failed = {}, True
         proposal = read_audit_proposal(raw)
         if proposal.malformed:
             log.append(f"{proposal.malformed} malformed correction / adjustment proposal(s) discarded.")
 
         pool = evidence.pool
-        audit = refine_audit(
-            inputs, baseline, proposal, pool, log,
-            baseline_label="deterministic baseline" if mode == "deterministic" else "transcribed baseline",
-        )
-        restatement_notes = proposal.restatement_notes or (
-            note_restatements(extraction, tables) if extraction is not None else []
-        )
+        audit = baseline if judge_failed else refine_audit(inputs, baseline, proposal, pool, log)
+        restatement_notes = proposal.restatement_notes or note_restatements(extraction, tables)
 
         # write: the summary is written over the final audit, after every screen.
         facts = audit_facts(audit)
         write_prompt = render_write_prompt(
             ticker=ticker,
             fiscal_year=fiscal_year,
-            extraction_mode=mode,
             audit=audit,
             facts=facts,
             reconciliation_log=log,
@@ -349,7 +337,6 @@ class FinancialAuditorAgent:
             log=log,
             extraction=extraction,
             integrity=integrity,
-            extraction_mode=mode,
             prefetched_tables=tables,
         )
         return FinancialAuditOutput.model_validate(assembled)
@@ -365,23 +352,41 @@ class FinancialAuditorAgent:
         ticker: str,
         fiscal_year: int,
         target_years: List[int],
-    ) -> Tuple[Optional[ExtractionResult], Optional[StatementIntegrity]]:
-        """One extractor for the whole filing, never mixed field by field: the tagged extraction when it gives a
-        usable audit, else the names extractor over the fetched tables when that does. When neither is usable the
-        audit is transcribed, gap-filled from the tagged result when there is one."""
+    ) -> Tuple[ExtractionResult, StatementIntegrity]:
+        """One extractor for the whole filing, never mixed field by field: the tagged extraction when it is complete,
+        else the names extractor over the fetched tables when that is, else the first of the two that can be kept with
+        each unread line as a named gap. Raises with the reason when neither can carry an audit."""
         tagged = FinancialAuditorAgent._extract_tagged(ticker, fiscal_year, target_years)
-        tagged_integrity = assess_statement_integrity(tagged) if tagged is not None else None
-        if tagged_integrity is not None and tagged_integrity.is_usable:
-            return tagged, tagged_integrity
+        if tagged is not None:
+            drop_invalid_values(tagged)
+            tagged_integrity = assess_statement_integrity(tagged)
+            if tagged_integrity.is_usable:
+                return tagged, tagged_integrity
         names, names_integrity = FinancialAuditorAgent._extract_names(
             tables, debt_notes, supporting, ticker, fiscal_year, target_years)
-        if names_integrity is not None and names_integrity.is_usable:
-            if tagged is not None:
-                logger.info(f"Tagged extraction for {ticker} FY{fiscal_year} is not usable; names extractor used.")
-            return names, names_integrity
-        if tagged is not None:
-            return tagged, tagged_integrity
-        return names, names_integrity
+        if names is not None:
+            if names_integrity.is_usable and inputs_are_valid(names):
+                if tagged is not None:
+                    logger.info(f"Tagged extraction for {ticker} FY{fiscal_year} is not usable; names extractor used.")
+                return names, names_integrity
+            drop_invalid_values(names)
+
+        reasons = []
+        for reading in (tagged, names):
+            if reading is None:
+                continue
+            kept = keep_with_gaps(reading, target_years)
+            if kept is None:
+                reasons.append(f"{reading.extractor}: no revenue for both FY{fiscal_year - 1} and FY{fiscal_year}")
+                continue
+            integrity = assess_statement_integrity(kept)
+            if integrity.is_usable:
+                logger.info(f"{kept.extractor} extraction for {ticker} FY{fiscal_year} kept with gaps: {kept.missing_fields}.")
+                return kept, integrity
+            reasons.extend(f"{kept.extractor}: failed check {c['name']}" for c in integrity.failed_identity_checks
+                           if c.get("critical"))
+        raise ValueError(f"The statements of {ticker} FY{fiscal_year} could not be read well enough for an audit "
+                         f"({'; '.join(reasons) or 'no income statement was found'}).")
 
     @staticmethod
     def _extract_names(
@@ -418,71 +423,20 @@ class FinancialAuditorAgent:
             return None
         return result
 
-    @staticmethod
-    def _deterministic_baseline(
-        extraction: Optional[ExtractionResult], integrity: Optional[StatementIntegrity], ticker: str, fiscal_year: int
-    ) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
-        """The parsed inputs and their audit, or (None, None) when the parse cannot carry one."""
-        if extraction is None or not integrity.is_usable:
-            return None, None
-        inputs = extraction.to_tool_kwargs()
-        try:
-            return inputs, build_audit_from_inputs(inputs)
-        except Exception as e:
-            extraction.warnings.append(f"Baseline audit rejected extracted inputs: {e}")
-            logger.warning(f"Baseline audit failed for {ticker} FY{fiscal_year}: {e}")
-            return None, None
-
-    def _transcribed_baseline(
-        self,
-        tables: Dict[str, List[Dict[str, Any]]],
-        extraction: Optional[ExtractionResult],
-        integrity: Optional[StatementIntegrity],
-        ticker: str,
-        target_years: List[int],
-        log: List[str],
-        callbacks: Optional[List[Any]],
-    ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
-        """llm_fallback: the transcribed inputs (gap-filled from parsed rows) and their audit; raises when the
-        transcription is not a valid audit input."""
-        prompt = render_transcription_prompt(
-            ticker=ticker,
-            audit_years=target_years,
-            tables=tables,
-            extraction_diagnostics=(
-                summarize_for_judge(extraction, integrity) if extraction is not None and integrity is not None else None
-            ),
-        )
-        transcribed = parse_json_content(self._run_transcription_llm(prompt, callbacks))
-        if extraction is not None:
-            filled = gap_fill_transcribed_inputs(transcribed, extraction)
-            log.extend(filled["log"])
-            if filled["inputs"] is None:
-                raise ValueError(f"The transcribed statements are not valid audit inputs: {' '.join(filled['log'])}")
-            transcribed = filled["inputs"]
-        try:
-            inputs = canonical_inputs(transcribed)
-        except (KeyError, TypeError, ValidationError) as e:
-            raise ValueError(f"The transcribed statements are not valid audit inputs: {e!r}") from e
-        return inputs, build_audit_from_inputs(inputs)
-
     # ------------------------------------------------------------------
     # LLM calls
     # ------------------------------------------------------------------
     def _run_judgement_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
         """The judge: one tool-free JSON completion proposing corrections, one-offs and restatement notes."""
-        return complete_once(
-            self.model_name, prompt, system_prompt=self.get_system_prompt(), max_retries=LLM_MAX_RETRIES,
-            json_mode=True, callbacks=callbacks,
+        return complete_json(
+            self.model_name, prompt, system_prompt=self.get_system_prompt(), max_tokens=JUDGEMENT_MAX_TOKENS,
+            max_retries=LLM_MAX_RETRIES, callbacks=callbacks,
         )
-
-    def _run_transcription_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
-        """llm_fallback: one tool-free JSON completion copying the audit inputs from the statement tables."""
-        return complete_once(self.model_name, prompt, max_retries=LLM_MAX_RETRIES, json_mode=True, callbacks=callbacks)
 
     def _run_write_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
         """The write step: one tool-free JSON completion writing the auditor summary over the final audit."""
-        return complete_once(self.model_name, prompt, max_retries=LLM_MAX_RETRIES, json_mode=True, callbacks=callbacks)
+        return complete_json(self.model_name, prompt, max_tokens=WRITE_MAX_TOKENS, max_retries=LLM_MAX_RETRIES,
+                             callbacks=callbacks)
 
 
 def audit_financial_statements(run: RunContext, upstream: Upstream) -> FinancialAuditOutput:

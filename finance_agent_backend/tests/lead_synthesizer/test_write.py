@@ -129,6 +129,14 @@ class TestSynthesisRepair(unittest.TestCase):
         self.assertIn("free cash flow of $98.8B", fallback["pillar_2_financial_durability"])
         self.assertIn("net cash is $33.8B", fallback["pillar_2_financial_durability"])
 
+    def test_fallback_prose_says_when_free_cash_flow_or_cash_is_unknown(self):
+        audit = mock_audit()
+        audit.multi_year_history[-1].free_cash_flow = None
+        audit.balance_sheet.net_debt = audit.balance_sheet.cash_and_equivalents = None
+        pillar = write_fallback_prose("AAPL", "Apple Inc.", 2025, None, audit, None, None, None)["pillar_2_financial_durability"]
+        self.assertIn("unknown free cash flow (a cash flow line could not be read or confirmed)", pillar)
+        self.assertIn("net debt is unknown (the cash line could not be read or confirmed)", pillar)
+
 
 class TestSynthesisContext(unittest.TestCase):
     def test_the_context_shows_the_facts_and_the_upstream_prose_in_slot_form(self):

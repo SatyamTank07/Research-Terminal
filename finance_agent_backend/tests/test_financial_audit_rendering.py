@@ -110,6 +110,20 @@ class TestFinancialAuditRendering(unittest.TestCase):
         self.assertIn("| Revenue | 96,773.0 | 97,690.0 | 94,827.0 |\n| Revenue growth % |", report)
         self.assertIn("| Total revenues | 94,827 | 97,690 | 96,773 |", report)
 
+    def test_02b_an_unread_balance_sheet_line_prints_n_a_and_never_zero(self):
+        audit = _tsla_audit_output()
+        audit.balance_sheet = audit.balance_sheet.model_copy(update={
+            "cash_and_equivalents": None, "marketable_securities": None, "total_liquid_cash": None, "net_debt": None,
+            "stockholders_equity": None, "valuation_shares_outstanding": None, "share_count_source": "unknown"})
+        report = render_prompt(
+            "lead_synthesizer", "report/financial_audit_only.j2",
+            ticker="TSLA", company_name="Tesla, Inc.", fiscal_year=2025, query_type="financial_audit_only",
+            financial_audit=audit, p={}, notes=[], provenance="template_default", removed_sentences=0, cite=NullCiter(),
+        )
+        for label in ("Cash & equivalents", "Marketable securities", "Total liquid cash", "Net debt (negative = net cash)",
+                      "Stockholders' equity", "Valuation share count"):
+            self.assertIn(f"| {label} | N/A |", report)
+
     def test_03_ingestion_parser_collapses_split_cells(self):
         html = """
         <table>

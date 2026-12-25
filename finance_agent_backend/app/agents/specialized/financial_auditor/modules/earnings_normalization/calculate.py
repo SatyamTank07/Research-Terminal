@@ -40,7 +40,7 @@ def normalize_earnings(
         after_tax_factor = 1.0 - tax_effect_rate(f)
         ni_total_adj = round(ebit_adj * after_tax_factor + ni_direct_adj, 2)
         norm_ebit = round(ebit - ebit_adj, 2) if ebit is not None else None
-        norm_ni = round(f.net_income - ni_total_adj, 2)
+        norm_ni = round(f.net_income - ni_total_adj, 2) if f.net_income is not None else None
         abs_ebit_adj = sum(abs(a.amount) for a in year_adj if a.affects == "operating_income")
         rows.append(NormalizedYear(
             fiscal_year=f.fiscal_year,
@@ -54,7 +54,7 @@ def normalize_earnings(
             normalized_operating_income=norm_ebit,
             normalized_operating_margin_pct=(pct_of(norm_ebit, rev) or 0.0) if norm_ebit is not None else None,
             normalized_net_income=norm_ni,
-            normalized_net_margin_pct=pct_of(norm_ni, rev) or 0.0,
+            normalized_net_margin_pct=(pct_of(norm_ni, rev) or 0.0) if norm_ni is not None else None,
         ))
     return rows
 

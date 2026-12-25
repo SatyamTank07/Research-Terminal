@@ -87,7 +87,11 @@ def score_completeness(extraction: ExtractionResult) -> float:
 
 
 def _is_usable(extraction: ExtractionResult, identity_checks: List[Dict[str, Any]]) -> bool:
-    """True when every required field exists for >= 2 contiguous years ending at the target year."""
+    """True when every required field exists for >= 2 contiguous years ending at the target year, or when the
+    extraction is kept with its missing lines named as gaps."""
+    critical = any(c.get("critical") for c in identity_checks if c.get("status") == "failed")
+    if extraction.has_gaps:
+        return not critical
     if len(extraction.years) < 2 or extraction.years[-1] != extraction.fiscal_year:
         return False
     latest_bs = extraction.balance.get(extraction.fiscal_year, {})
@@ -95,8 +99,7 @@ def _is_usable(extraction: ExtractionResult, identity_checks: List[Dict[str, Any
         return False
     if all(latest_bs.get(f) is None for f in SHARE_COUNT_FIELDS):
         return False
-    failed = [c for c in identity_checks if c.get("status") == "failed"]
-    return not any(c.get("critical") for c in failed)
+    return not critical
 
 
 def assess_statement_integrity(extraction: ExtractionResult) -> StatementIntegrity:
@@ -151,19 +154,9 @@ def note_restatements(
 
 
 def record_data_quality(
-    extraction: Optional[ExtractionResult],
-    integrity: Optional[StatementIntegrity],
-    mode: str,
-    log: List[str],
+    extraction: ExtractionResult, integrity: StatementIntegrity, log: List[str],
 ) -> AuditDataQuality:
-    if extraction is None or integrity is None:
-        return AuditDataQuality(
-            extraction_mode=mode,
-            reconciliation_log=log,
-            warnings=["Primary statements could not be retrieved or parsed; inputs transcribed by the LLM."],
-        )
     return AuditDataQuality(
-        extraction_mode=mode,
         extractor=extraction.extractor,
         completeness_score=integrity.completeness_score,
         missing_fields=extraction.missing_fields,
@@ -180,7 +173,7 @@ def _words(fields: List[str]) -> str:
 
 
 def flag_data_quality(dq: AuditDataQuality) -> List[ForensicFinding]:
-    """DATA_QUALITY findings: each failed identity check, and LLM-transcribed inputs."""
+    """DATA_QUALITY findings: each failed identity check and each required line left as a gap."""
     findings: List[ForensicFinding] = []
     for check in dq.identity_checks:
         if check.get("status") == "failed":
@@ -191,10 +184,10 @@ def flag_data_quality(dq: AuditDataQuality) -> List[ForensicFinding]:
                 f"({check['lhs']:,.1f} vs {check['rhs']:,.1f}, {check['difference_pct']:.2f}% apart)."
                 + (f" Tagged value not used: {_words(check['removed_fields'])}." if check.get("removed_fields") else ""),
             ))
-    if dq.extraction_mode == "llm_fallback":
+    for year, field, status in dq.required_gaps():
         findings.append(ForensicFinding(
-            code="DATA_QUALITY", severity="info", metric="extraction_mode", threshold=None,
-            message="DATA QUALITY: Statements were not machine-parsed; inputs were transcribed by the LLM "
-                    "and gap-filled where parsed values existed. Verify key figures against the filing.",
+            code="DATA_QUALITY", severity="medium", fiscal_year=year, metric=f"unread_{field}",
+            message=f"DATA QUALITY: FY{year} {field.replace('_', ' ')} could not be read or confirmed from the filing "
+                    f"({status}); every figure that needs it is shown as not available.",
         ))
     return findings

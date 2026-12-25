@@ -299,11 +299,40 @@ class TestForecastSpec(unittest.TestCase):
         self.assertEqual(update["notes"][0].kind, "skipped")
         self.assertIn("the filing does not print operating income (FY", update["notes"][0].message)
 
+        audit.data_quality.field_provenance["FY2025.operating_income"]["status"] = "gap: low confidence"
+        update = asyncio.run(make_agent_node(AGENT)(state))
+        self.assertIn("operating income could not be read or confirmed from the filing (FY", update["notes"][0].message)
+
         audit.data_quality.field_provenance.clear()  # e.g. a transcribed audit: no "not reported" status
         update = asyncio.run(make_agent_node(AGENT)(state))
         self.assertIn("operating income is not available (FY", update["notes"][0].message)
         with self.assertRaisesRegex(ValueError, "needs operating income"):
             build_forecast_baseline(audit)
+
+    def test_an_unread_base_year_capex_is_not_called_the_latest_year(self):
+        audit = make_aapl_audit()
+        audit.multi_year_history[-1].capital_expenditures = None
+        forecast = make_forecast_output(audit=audit)
+        self.assertIn("2-year audited level (latest year not readable", forecast.reinvestment_rationale)
+        self.assertTrue(all(value is not None for value in forecast.projected_fcfs))
+
+    def test_skips_when_no_year_has_readable_capex(self):
+        from app.agents.pipeline.node import make_agent_node
+        from app.agents.specialized.forecasting_analyst import AGENT
+        from tests.pipeline.fixtures import make_run_context
+
+        audit = make_aapl_audit()
+        for year in audit.multi_year_history:
+            year.capital_expenditures = None
+        state = {"run": SimpleNamespace(run_context=make_run_context()), "outputs": {"financial_audit": audit}}
+        update = asyncio.run(make_agent_node(AGENT)(state))
+        self.assertEqual(update["notes"][0].kind, "skipped")
+        self.assertIn("capital expenditures could not be read", update["notes"][0].message)
+
+        for year in audit.multi_year_history:
+            audit.data_quality.field_provenance[f"FY{year.fiscal_year}.capital_expenditures"] = {"status": "not reported"}
+        update = asyncio.run(make_agent_node(AGENT)(state))
+        self.assertIn("the filing does not print capital expenditures", update["notes"][0].message)
 
     def test_failure_is_recorded_not_raised(self):
         from app.agents.pipeline.node import make_agent_node

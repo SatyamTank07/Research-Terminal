@@ -9,6 +9,7 @@ from app.agents.shared.citations import SourceChunk
 from app.agents.shared.facts import format_fact
 from app.agents.specialized.report_answerer import ReportAnswererAgent, ReportRecord
 from app.agents.specialized.report_answerer.context import build_context, likely_figures
+from tests.forecast_fixtures import make_aapl_audit
 from tests.lead_synthesizer.report_fixtures import (
     audit_with_provenance,
     mock_dcf,
@@ -16,6 +17,7 @@ from tests.lead_synthesizer.report_fixtures import (
     mock_risk,
     moat_with_evidence,
 )
+from tests.valuation_fixtures import make_valuation_output
 
 RESOLVER = "app.agents.shared.citations.resolve_chunk_metadata"
 
@@ -91,6 +93,19 @@ class TestAnswered(AnswerCase):
         audit.balance_sheet.net_debt, audit.balance_sheet.unreadable_debt = None, ["short_term_debt"]
         reply = self.ask({"answer": "Net debt is {net_debt_status}."}, record=_record(outputs={"financial_audit": audit}))
         self.assertTrue(reply.content.startswith("Net debt is unknown (short-term-debt could not be read or confirmed)."))
+
+    def test_unknown_cash_is_named_as_the_reason_net_debt_is_unknown(self):
+        audit = audit_with_provenance()
+        audit.balance_sheet.net_debt, audit.balance_sheet.cash_and_equivalents = None, None
+        reply = self.ask({"answer": "Net debt is {net_debt_status}."}, record=_record(outputs={"financial_audit": audit}))
+        self.assertTrue(reply.content.startswith("Net debt is unknown (cash-and-equivalents could not be read or confirmed)."))
+
+    def test_a_missing_fair_value_is_answered_with_its_reason(self):
+        audit = make_aapl_audit()
+        audit.balance_sheet.valuation_shares_outstanding = None
+        outputs = {"dcf_valuation": make_valuation_output(financial_audit=audit)}
+        reply = self.ask({"answer": "The fair value per share is {fair_value_status}."}, record=_record(outputs=outputs))
+        self.assertTrue(reply.content.startswith("The fair value per share is not stated (share count unknown)."))
 
     def test_a_partly_answered_question_names_what_is_missing(self):
         reply = self.ask({"answer": "Revenue was {revenue_FY2025}.", "missing": "the CEO's pay"})

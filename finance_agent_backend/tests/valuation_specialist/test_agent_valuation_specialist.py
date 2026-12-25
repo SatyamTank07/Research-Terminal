@@ -344,6 +344,67 @@ class TestUnknownNetDebt(unittest.TestCase):
         self.assertIn("net debt unknown: no per-share value", message)
 
 
+def _unread(audit, **lines):
+    """The audit with balance-sheet lines unread, and what follows from them."""
+    lines = {name: None for name in lines.pop("lines")}
+    if "valuation_shares_outstanding" in lines:
+        lines.update(weighted_diluted_shares=None, period_end_shares_outstanding=None, share_count_source="unknown")
+    if "cash_and_equivalents" in lines:
+        lines.update(marketable_securities=None, total_liquid_cash=None, net_debt=None, net_cash_position=None)
+    return audit.model_copy(update={"balance_sheet": audit.balance_sheet.model_copy(update=lines)})
+
+
+class TestUnknownShareCount(unittest.TestCase):
+    MARKET = make_market(share_price=45.0)
+    PER_SHARE = ("implied_fair_value_per_share", "upside_downside_pct", "valuation_stance", "bear_fair_value",
+                 "bull_fair_value", "probability_weighted_fair_value", "market_implied_growth_pct", "market_implied_wacc_pct")
+
+    def _market_with_cap(self):
+        return MarketInputs(**{**self.MARKET.__dict__, "market_cap": 45.0 * 500.0})
+
+    def test_the_equity_value_stands_and_nothing_is_stated_per_share(self):
+        market = self._market_with_cap()
+        known = _value(_indebted_audit(), make_forecast_output(), market)
+        build = _value(_unread(_indebted_audit(), lines=["valuation_shares_outstanding"]), make_forecast_output(), market)
+        for field in ("enterprise_value", "net_debt", "equity_value", "wacc_audit"):
+            self.assertEqual(getattr(build, field), getattr(known, field), field)
+        for field in (*self.PER_SHARE, "diluted_shares"):
+            self.assertIsNone(getattr(build, field), field)
+        self.assertEqual((build.per_share_gap, build.reverse_dcf_status), ("share count unknown", "shares_unknown"))
+        self.assertIn("**Equity value at valuation date**", build.equity_bridge_markdown)
+        self.assertIn("| Diluted shares | unknown |", build.equity_bridge_markdown)
+        self.assertNotIn("Fair value per share**", build.equity_bridge_markdown)
+        self.assertIn("The share count is unknown", " ".join(build.data_quality.warnings))
+        self.assertIn("equity value is", summarize_from_template(build))
+        facts = valuation_facts(build)
+        self.assertIn("equity_value", facts)
+        for fact_id in ("dcf_diluted_shares", "fair_value_per_share", "share_price"):
+            self.assertNotIn(fact_id, facts)
+
+    def test_without_a_market_cap_the_weights_use_book_equity_then_all_equity(self):
+        build = _value(_unread(_indebted_audit(), lines=["valuation_shares_outstanding"]), make_forecast_output(), self.MARKET)
+        self.assertIn("No market value (the share count is unknown): WACC weights use book equity",
+                      " ".join(build.data_quality.warnings))
+        build = _value(_unread(_indebted_audit(), lines=["valuation_shares_outstanding", "stockholders_equity"]),
+                       make_forecast_output(), self.MARKET)
+        self.assertEqual(build.wacc_audit.debt_weight_pct, 0.0)
+        self.assertIn("No market value (the share count is unknown) and unknown book equity: WACC weighted 100% equity.",
+                      build.data_quality.warnings)
+
+    def test_unknown_cash_is_an_unknown_net_debt_that_names_cash(self):
+        build = _value(_unread(_indebted_audit(), lines=["cash_and_equivalents"]), make_forecast_output(), self.MARKET)
+        self.assertEqual((build.per_share_gap, build.equity_value), ("net debt unknown", None))
+        self.assertIn("Net debt is unknown (cash-and-equivalents could not be read", build.equity_bridge_markdown)
+        self.assertEqual(build.wacc_audit.total_debt, 20000.0)  # the debt itself is known and keeps its weight
+
+    def test_unknown_cash_and_shares_name_both(self):
+        build = _value(_unread(_indebted_audit(), lines=["cash_and_equivalents", "valuation_shares_outstanding"]),
+                       make_forecast_output(), self.MARKET)
+        self.assertEqual((build.per_share_gap, build.reverse_dcf_status), ("net debt and share count unknown", "debt_unknown"))
+        self.assertIn("The share count is unknown too.", build.equity_bridge_markdown)
+        self.assertGreater(build.enterprise_value, 0)
+
+
 class TestCommentaryCallSettings(unittest.TestCase):
     def test_commentary_call_has_system_prompt_cap_and_five_retries(self):
         from app.agents.specialized.valuation_specialist.agent_valuation_specialist import COMMENTARY_MAX_TOKENS

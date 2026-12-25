@@ -19,11 +19,12 @@ from app.agents.specialized.financial_auditor.agent_financial_auditor import (
     build_audit_from_inputs,
 )
 from app.agents.specialized.financial_auditor.context.audit_inputs import AnnualFinancialInput, BalanceSheetInput
+from app.agents.specialized.financial_auditor.facts import audit_facts
 from app.agents.specialized.financial_auditor.write import code_summary
 
 
 class TestBuildAudit(unittest.TestCase):
-    """The whole deterministic audit on real filings, guards and the transcription tool."""
+    """The whole deterministic audit on real filings, and its guards."""
 
     def test_01_apple_fy2025_audit(self):
         """
@@ -923,8 +924,6 @@ class TestInstitutionalQualityOfEarnings(unittest.TestCase):
                       code_summary(audit))
 
     def test_08_share_count_and_prior_balance_sheet_guards(self):
-        with self.assertRaises(ValueError):
-            BalanceSheetInput(fiscal_year=2025, cash_and_equivalents=1.0, stockholders_equity=1.0)
         inputs = _tsla_fy2025_inputs()
         inputs["prior_balance_sheet"]["fiscal_year"] = 2023
         with self.assertRaises(ValueError):
@@ -933,6 +932,99 @@ class TestInstitutionalQualityOfEarnings(unittest.TestCase):
         inputs["prior_balance_sheet"] = None
         ending = build_audit_from_inputs(inputs)
         self.assertEqual(ending["profitability_and_return_ratios"]["capital_basis"], "ending")
+
+
+class TestUnreadBalanceSheetLines(unittest.TestCase):
+    """A line that could not be read is unknown in the audit, the facts and the summary, never 0; the rest still runs."""
+
+    def _audit(self, **unread):
+        inputs = _tsla_fy2025_inputs()
+        inputs["balance_sheet"].update(unread)
+        return build_audit_from_inputs(inputs)
+
+    def test_unknown_cash_leaves_net_debt_and_net_returns_unknown(self):
+        full, audit = self._audit(), self._audit(cash_and_equivalents=None, marketable_securities=None)
+        bs, returns = audit["balance_sheet"], audit["profitability_and_return_ratios"]
+        self.assertEqual((bs["total_liquid_cash"], bs["net_debt"], bs["net_cash_position"]), (None, None, None))
+        self.assertEqual(bs["total_debt"], full["balance_sheet"]["total_debt"])
+        self.assertIsNone(returns["roic_pct"])
+        self.assertIsNotNone(returns["roic_on_gross_capital_pct"])
+        self.assertIsNotNone(returns["roe_pct"])
+        self.assertEqual(audit["multi_year_history"], full["multi_year_history"])
+        summary = code_summary(audit)
+        self.assertIn("net debt are unknown because cash-and-equivalents could not be read or confirmed", summary)
+        self.assertNotIn("cash_and_equivalents_FY2025", audit_facts(audit))
+
+    def test_unknown_equity_is_not_zero_equity(self):
+        full, audit = self._audit(), self._audit(stockholders_equity=None)
+        returns = audit["profitability_and_return_ratios"]
+        self.assertEqual(returns["equity_status"], "unknown_book_equity")
+        self.assertEqual((returns["roe_pct"], returns["roic_pct"], returns["roic_on_gross_capital_pct"]), (None,) * 3)
+        self.assertIsNone(audit["solvency_and_liquidity_ratios"]["total_debt_to_equity"])
+        self.assertEqual(audit["balance_sheet"]["net_debt"], full["balance_sheet"]["net_debt"])
+        self.assertNotIn("NEGATIVE_BOOK_EQUITY", {f["code"] for f in audit["forensic_findings"]})
+
+    def test_unknown_share_counts_leave_no_valuation_share_count(self):
+        full = self._audit()
+        audit = self._audit(weighted_diluted_shares=None, period_end_shares_outstanding=None)
+        self.assertEqual((audit["balance_sheet"]["valuation_shares_outstanding"], audit["balance_sheet"]["share_count_source"]),
+                         (None, "unknown"))
+        self.assertEqual(audit["profitability_and_return_ratios"], full["profitability_and_return_ratios"])
+
+    def test_an_unread_balance_sheet_leaves_the_income_side_as_it_was(self):
+        full = self._audit()
+        audit = self._audit(cash_and_equivalents=None, marketable_securities=None, stockholders_equity=None,
+                            short_term_debt=None, long_term_debt=None, weighted_diluted_shares=None,
+                            period_end_shares_outstanding=None)
+        for key in ("multi_year_history", "earnings_quality", "cost_structure", "capital_intensity"):
+            self.assertEqual(audit[key], full[key])
+        summary = code_summary(audit)
+        self.assertIn("Liquid cash, total debt and net debt are unknown because cash-and-equivalents, short-term-debt, "
+                      "long-term-debt could not be read", summary)
+
+    def _audit_with_gap(self, field, offset):
+        inputs = _tsla_fy2025_inputs()
+        inputs["annual_financials"][offset][field] = None
+        return build_audit_from_inputs(inputs)
+
+    def test_an_unread_income_or_cash_flow_line_empties_only_what_needs_it(self):
+        needs = {
+            "net_income": {"net_income", "net_margin_pct", "fcf_conversion_pct"},
+            "operating_cash_flow": {"operating_cash_flow", "free_cash_flow", "fcf_conversion_pct", "fcf_growth_pct"},
+            "capital_expenditures": {"capital_expenditures", "free_cash_flow", "fcf_conversion_pct", "fcf_growth_pct"},
+        }
+        full = self._audit()["multi_year_history"]
+        for field, emptied in needs.items():
+            for offset in (-1, -2):  # the newest year, and the year before
+                with self.subTest(field=field, year=offset):
+                    audit = self._audit_with_gap(field, offset)
+                    changed = {(y, k) for y, (before, after) in enumerate(zip(full, audit["multi_year_history"]))
+                               for k in before if before[k] != after[k]}
+                    gap_year = len(full) + offset
+                    self.assertLessEqual({k for y, k in changed if y == gap_year}, emptied)
+                    self.assertLessEqual({k for y, k in changed if y != gap_year}, {"fcf_growth_pct"})
+                    self.assertTrue(all(audit["multi_year_history"][y][k] is None for y, k in changed))
+                    self.assertEqual(audit["balance_sheet"], self._audit()["balance_sheet"])
+                    if offset == -1:
+                        self.assertIn("n/a", code_summary(audit))
+
+    def test_no_income_or_cash_flow_line_but_revenue_still_gives_an_audit(self):
+        inputs = _tsla_fy2025_inputs()
+        inputs["annual_financials"] = [{"fiscal_year": y["fiscal_year"], "revenue": y["revenue"]}
+                                       for y in inputs["annual_financials"]]
+        audit = build_audit_from_inputs(inputs)
+        latest = audit["multi_year_history"][-1]
+        self.assertIsNotNone(latest["revenue_growth_pct"])
+        self.assertEqual((latest["net_income"], latest["free_cash_flow"]), (None, None))
+        self.assertIsNone(audit["profitability_and_return_ratios"]["roe_pct"])
+        self.assertIsNotNone(audit["balance_sheet"]["net_debt"])
+
+    def test_an_unread_prior_line_uses_ending_capital(self):
+        inputs = _tsla_fy2025_inputs()
+        inputs["prior_balance_sheet"]["cash_and_equivalents"] = None
+        returns = build_audit_from_inputs(inputs)["profitability_and_return_ratios"]
+        self.assertEqual(returns["capital_basis"], "ending")
+        self.assertIsNotNone(returns["roic_pct"])
 
 
 if __name__ == "__main__":

@@ -14,8 +14,9 @@ Target: {{ company_name }} ({{ ticker }}), Fiscal Year: {{ fiscal_year }}{% if a
 {% if dcf_valuation %}
 [DCF VALUATION SPECIALIST FINDINGS & DETERMINISTIC TABLES]
 {% set w = dcf_valuation.wacc_audit %}
+{% set shares = "{:,.1f}M".format(dcf_valuation.diluted_shares) if dcf_valuation.diluted_shares is not none else "unknown" %}
 {% if dcf_valuation.implied_fair_value_per_share is none %}
-- Net debt is unknown (a debt line could not be read or confirmed): enterprise value only; no per-share fair value, stance, scenarios or sensitivity grids. Do not state any.
+- {{ dcf_valuation.per_share_gap | capitalize }} (a line could not be read or confirmed): {{ "enterprise value" if dcf_valuation.net_debt is none else "enterprise and total equity value" }} only; no per-share fair value, stance, scenarios or sensitivity grids. Do not state any.
 {% else %}
 - Base-Case Fair Value Per Share: ${{ "{:.2f}".format(dcf_valuation.implied_fair_value_per_share) }} (valued as of {{ dcf_valuation.valuation_date }}; balance sheet {{ dcf_valuation.balance_sheet_date or "date unknown" }}, rolled forward {{ "{:.2f}".format(dcf_valuation.roll_forward_years) }} yrs)
 {% if dcf_valuation.bear_fair_value is not none and dcf_valuation.bull_fair_value is not none %}
@@ -41,10 +42,10 @@ Target: {{ company_name }} ({{ ticker }}), Fiscal Year: {{ fiscal_year }}{% if a
 
 {% if dcf_valuation.net_debt is none %}
 - Implied Enterprise Value: ${{ "{:,.1f}".format(dcf_valuation.enterprise_value) }}M | Equity Value: unknown (net debt unknown)
-- Net Debt: unknown | Noncontrolling Interests: ${{ "{:,.1f}".format(dcf_valuation.noncontrolling_interests) }}M | Diluted Shares: {{ "{:,.1f}".format(dcf_valuation.diluted_shares) }}M
+- Net Debt: unknown | Noncontrolling Interests: ${{ "{:,.1f}".format(dcf_valuation.noncontrolling_interests) }}M | Diluted Shares: {{ shares }}
 {% else %}
 - Implied Enterprise Value: ${{ "{:,.1f}".format(dcf_valuation.enterprise_value) }}M | Equity Value: ${{ "{:,.1f}".format(dcf_valuation.equity_value) }}M
-- Net Debt: ${{ "{:,.1f}".format(dcf_valuation.net_debt) }}M ({% if dcf_valuation.net_debt <= 0 %}Net Cash Surplus{% else %}Net Debt Drag{% endif %}) | Noncontrolling Interests: ${{ "{:,.1f}".format(dcf_valuation.noncontrolling_interests) }}M | Diluted Shares: {{ "{:,.1f}".format(dcf_valuation.diluted_shares) }}M
+- Net Debt: ${{ "{:,.1f}".format(dcf_valuation.net_debt) }}M ({% if dcf_valuation.net_debt <= 0 %}Net Cash Surplus{% else %}Net Debt Drag{% endif %}) | Noncontrolling Interests: ${{ "{:,.1f}".format(dcf_valuation.noncontrolling_interests) }}M | Diluted Shares: {{ shares }}
 {% endif %}
 - Valuation Commentary: {{ dcf_valuation.valuation_summary_slots or dcf_valuation.valuation_summary }}
 {% if dcf_valuation.data_quality.warnings %}

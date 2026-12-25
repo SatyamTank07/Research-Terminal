@@ -15,6 +15,10 @@ def require_finite(val: Any, name: str) -> float:
     return float(val)
 
 
+def finite_or_none(val: Any, name: str) -> Optional[float]:
+    return None if val is None else require_finite(val, name)
+
+
 def pct_of(num: Optional[float], den: Optional[float], digits: int = 2) -> Optional[float]:
     if num is None or den is None or den == 0:
         return None
@@ -59,13 +63,12 @@ def build_financial_history(annual_financials: List[AnnualFinancialInput]) -> Li
 
     for f in sorted_years:
         rev = require_finite(f.revenue, f"revenue ({f.fiscal_year})")
-        ebit = (require_finite(f.operating_income, f"operating_income ({f.fiscal_year})")
-                if f.operating_income is not None else None)
-        ni = require_finite(f.net_income, f"net_income ({f.fiscal_year})")
-        ocf = require_finite(f.operating_cash_flow, f"operating_cash_flow ({f.fiscal_year})")
-        capex = require_finite(f.capital_expenditures, f"capital_expenditures ({f.fiscal_year})")
+        ebit = finite_or_none(f.operating_income, f"operating_income ({f.fiscal_year})")
+        ni = finite_or_none(f.net_income, f"net_income ({f.fiscal_year})")
+        ocf = finite_or_none(f.operating_cash_flow, f"operating_cash_flow ({f.fiscal_year})")
+        capex = finite_or_none(f.capital_expenditures, f"capital_expenditures ({f.fiscal_year})")
         gp = gross_profit_of(f)
-        fcf = round(ocf - capex, 2)
+        fcf = round(ocf - capex, 2) if ocf is not None and capex is not None else None
 
         history.append(YearFinancialsResult(
             fiscal_year=f.fiscal_year,
@@ -75,7 +78,7 @@ def build_financial_history(annual_financials: List[AnnualFinancialInput]) -> Li
             operating_income=ebit,
             operating_margin_pct=(pct_of(ebit, rev) or 0.0) if ebit is not None else None,
             net_income=ni,
-            net_margin_pct=pct_of(ni, rev) or 0.0,
+            net_margin_pct=(pct_of(ni, rev) or 0.0) if ni is not None else None,
             operating_cash_flow=ocf,
             capital_expenditures=capex,
             free_cash_flow=fcf,

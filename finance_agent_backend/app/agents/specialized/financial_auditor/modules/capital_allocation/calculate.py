@@ -34,21 +34,24 @@ def measure_capital_returns(
     total_debt, total_liquid = balance.total_debt, balance.total_liquid_cash
     nopat = round(latest.operating_income * (1.0 - tax_rate), 2) if latest.operating_income is not None else None
     equity = balance.stockholders_equity
-    # Unknown debt leaves invested capital (and ROIC) unknown; ROE needs no debt.
-    invested_capital = round(total_debt + equity - total_liquid, 2) if total_debt is not None else None
-    gross_capital = total_debt + equity if total_debt is not None else None
+    # Unknown debt or equity leaves invested capital (and ROIC) unknown, unknown cash only the net one; ROE needs no debt.
+    gross_capital = total_debt + equity if total_debt is not None and equity is not None else None
+    invested_capital = (round(gross_capital - total_liquid, 2)
+                        if gross_capital is not None and total_liquid is not None else None)
     avg_equity = equity
     capital_basis: Literal["average", "ending"] = "ending"
     prior_debt = (prior_balance_sheet.short_term_debt + prior_balance_sheet.long_term_debt
                   if prior_balance_sheet is not None and prior_balance_sheet.short_term_debt is not None
                   and prior_balance_sheet.long_term_debt is not None else None)
-    if invested_capital is not None and prior_debt is not None:
-        prior_liquid = prior_balance_sheet.cash_and_equivalents + (prior_balance_sheet.marketable_securities or 0.0)
-        prior_ic = prior_debt + prior_balance_sheet.stockholders_equity - prior_liquid
-        if prior_ic > 0 and invested_capital > 0 and prior_balance_sheet.stockholders_equity > 0 and equity > 0:
+    prior_cash = prior_balance_sheet.cash_and_equivalents if prior_balance_sheet is not None else None
+    prior_equity = prior_balance_sheet.stockholders_equity if prior_balance_sheet is not None else None
+    if invested_capital is not None and None not in (prior_debt, prior_cash, prior_equity):
+        prior_liquid = prior_cash + (prior_balance_sheet.marketable_securities or 0.0)
+        prior_ic = prior_debt + prior_equity - prior_liquid
+        if prior_ic > 0 and invested_capital > 0 and prior_equity > 0 and equity > 0:
             invested_capital = round((invested_capital + prior_ic) / 2.0, 2)
-            gross_capital = (gross_capital + prior_debt + prior_balance_sheet.stockholders_equity) / 2.0
-            avg_equity = (equity + prior_balance_sheet.stockholders_equity) / 2.0
+            gross_capital = (gross_capital + prior_debt + prior_equity) / 2.0
+            avg_equity = (equity + prior_equity) / 2.0
             capital_basis = "average"
 
     roic_pct = roic_gross_pct = roe_pct = None
@@ -57,7 +60,8 @@ def measure_capital_returns(
             roic_pct = round(nopat / invested_capital * 100.0, 2)
         if gross_capital is not None and gross_capital > 0 and nopat is not None:
             roic_gross_pct = round(nopat / gross_capital * 100.0, 2)
-        roe_pct = round(latest.net_income / avg_equity * 100.0, 2)
+        if latest.net_income is not None:
+            roe_pct = round(latest.net_income / avg_equity * 100.0, 2)
 
     return CapitalReturns(
         nopat=nopat,
@@ -83,15 +87,15 @@ def measure_capital_intensity(
         ocf_chg = capex_chg = fcf_chg = from_capex = None
         if prev is not None:
             prev_h = hist_map[prev.fiscal_year]
-            ocf_chg = round(f.operating_cash_flow - prev.operating_cash_flow, 2)
-            capex_chg = round(f.capital_expenditures - prev.capital_expenditures, 2)
-            fcf_chg = round(h.free_cash_flow - prev_h.free_cash_flow, 2)
+            ocf_chg = _change(f.operating_cash_flow, prev.operating_cash_flow)
+            capex_chg = _change(f.capital_expenditures, prev.capital_expenditures)
+            fcf_chg = _change(h.free_cash_flow, prev_h.free_cash_flow)
             from_capex = pct_of(-capex_chg, fcf_chg) if fcf_chg else None
         rows.append(YearCapitalIntensity(
             fiscal_year=f.fiscal_year,
             capex_to_revenue_pct=pct_of(f.capital_expenditures, rev),
             capex_to_depreciation=round(f.capital_expenditures / f.depreciation_amortization, 2)
-            if f.depreciation_amortization else None,
+            if f.depreciation_amortization and f.capital_expenditures is not None else None,
             ocf_change=ocf_chg,
             capex_change=capex_chg,
             fcf_change=fcf_chg,
@@ -99,6 +103,10 @@ def measure_capital_intensity(
         ))
         prev = f
     return rows
+
+
+def _change(current: Optional[float], prior: Optional[float]) -> Optional[float]:
+    return round(current - prior, 2) if current is not None and prior is not None else None
 
 
 def measure_share_count(annual_financials: List[AnnualFinancialInput]) -> List[YearShareCount]:

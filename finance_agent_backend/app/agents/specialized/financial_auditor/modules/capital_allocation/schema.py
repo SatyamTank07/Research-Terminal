@@ -11,7 +11,7 @@ class CapitalReturns:
     """Latest-year NOPAT, invested capital and the returns on it."""
 
     nopat: Optional[float]  # None when the filing prints no operating line
-    invested_capital: Optional[float]  # None when debt could not be read
+    invested_capital: Optional[float]  # None when debt, equity or cash could not be read
     capital_basis: Literal["average", "ending"]
     roic_pct: Optional[float]
     roic_on_gross_capital_pct: Optional[float]

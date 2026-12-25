@@ -34,9 +34,10 @@ def _reinvestment_rationale(baseline: ForecastBaseline, drivers: ForecastDrivers
     steady = drivers.steady_state_capex_pct_of_revenue
     n = len(drivers.capex_path) or len(drivers.revenue_growth)
     if drivers.capex_pct_of_revenue == baseline.capex_pct_of_revenue:
+        latest = baseline.latest_capex_pct_of_revenue
         origin = (
             f"the recency-weighted {baseline.capex_years}-year audited level (latest year "
-            f"{baseline.latest_capex_pct_of_revenue * 100:.2f}%, simple average "
+            f"{'not readable' if latest is None else f'{latest * 100:.2f}%'}, simple average "
             f"{baseline.capex_average_pct_of_revenue * 100:.2f}%)"
         )
     else:
