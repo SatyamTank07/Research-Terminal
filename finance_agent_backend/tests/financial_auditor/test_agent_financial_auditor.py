@@ -37,7 +37,7 @@ FETCH = f"{AGENT_MODULE}.fetch_statement_tables"
 FOOTNOTES = f"{AGENT_MODULE}.fetch_footnote_tables"
 DEBT_NOTES = f"{AGENT_MODULE}.fetch_debt_note_tables"
 SUPPORTING = f"{AGENT_MODULE}.fetch_supporting_tables"
-COMPLETE = f"{AGENT_MODULE}.complete_once"
+COMPLETE = f"{AGENT_MODULE}.complete_json"
 TAGGED = f"{AGENT_MODULE}.extract_tagged"
 NAMES = f"{AGENT_MODULE}.extract_audit_inputs"
 NO_TAGGED_FILING = ExtractionResult(fiscal_year=2025, extractor="tagged")  # no tree: no field was read
@@ -140,7 +140,7 @@ class TestPromptAndCalls(unittest.TestCase):
     def test_the_write_step_is_one_json_call_without_the_judge_prompt(self):
         with patch(COMPLETE, return_value="{}") as complete:
             FinancialAuditorAgent()._run_write_llm("final audit", None)
-        self.assertTrue(complete.call_args.kwargs["json_mode"])
+        self.assertEqual(complete.call_args.kwargs["max_tokens"], 1_500)
         self.assertNotIn("system_prompt", complete.call_args.kwargs)
 
     def test_the_judge_is_one_json_call_with_the_system_prompt(self):
@@ -148,13 +148,13 @@ class TestPromptAndCalls(unittest.TestCase):
         with patch(COMPLETE, return_value="{}") as complete:
             agent._run_judgement_llm("query", None)
         self.assertEqual(complete.call_args.kwargs["system_prompt"], agent.get_system_prompt())
-        self.assertTrue(complete.call_args.kwargs["json_mode"])
+        self.assertEqual(complete.call_args.kwargs["max_tokens"], 2_000)
         self.assertEqual(complete.call_args.kwargs["max_retries"], LLM_MAX_RETRIES)
 
     def test_the_transcription_is_one_json_call_without_the_judge_prompt(self):
         with patch(COMPLETE, return_value="{}") as complete:
             FinancialAuditorAgent()._run_transcription_llm("tables", None)
-        self.assertTrue(complete.call_args.kwargs["json_mode"])
+        self.assertEqual(complete.call_args.kwargs["max_tokens"], 4_000)
         self.assertNotIn("system_prompt", complete.call_args.kwargs)
 
 
@@ -196,7 +196,7 @@ class TestDeterministicMode(unittest.TestCase):
         result, _, _, writer = _run(judge_error=RuntimeError("API timeout"))
         self.assertEqual(result.data_quality.extraction_mode, "deterministic")
         self.assertEqual(result.balance_sheet.net_debt, -35683.0)
-        self.assertIn(JUDGE_FAILED_NOTE, result.data_quality.reconciliation_log)
+        self.assertEqual(result.data_quality.reconciliation_log, [JUDGE_FAILED_NOTE])  # not "no refinement requested"
         self.assertIn(JUDGE_FAILED_NOTE, writer.call_args.args[0])
         self.assertEqual(result.auditor_summary, SUMMARY)
 

@@ -35,7 +35,7 @@ Code screens every proposal: a correction or adjustment whose value is not print
 </protocol>
 
 <output_format>
-Respond with ONLY a JSON object. Numeric sections, statement tables, forensic findings, data quality and the auditor summary come from code and the write step — do NOT reproduce them.
+Respond with ONLY a JSON object. Numeric sections, statement tables, forensic findings, data quality and the auditor summary come from code and the write step — do NOT reproduce them. Write numbers without thousands separators (1234.5, never 1,234.5).
 ```json
 {
   "corrections": [{"target": "annual | balance_sheet | prior_balance_sheet", "fiscal_year": 2025, "field": "<input field>", "value": 0.0, "reason": "...", "source_chunk_id": "..."}],

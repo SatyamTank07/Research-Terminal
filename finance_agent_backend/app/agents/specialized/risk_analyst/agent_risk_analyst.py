@@ -15,7 +15,7 @@ from typing import Any, List, Optional, Tuple
 
 from app.agents.pipeline.contract import RunContext, StatusLine, Upstream
 from app.agents.shared.filing.sections import build_section_context
-from app.agents.shared.llm_call import complete_once, parse_json_content
+from app.agents.shared.llm_call import UnreadableReply, complete_json, parse_json_content
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.risk_analyst.assemble import Pool, assemble_not_provided, assemble_risk_audit
 from app.agents.specialized.risk_analyst.context import (
@@ -53,6 +53,8 @@ from app.services.ai_gateway import DEFAULT_CHAT_MODEL
 logger = logging.getLogger("finance_agent.agents.risk_analyst")
 
 LLM_MAX_RETRIES = 5
+JUDGEMENT_MAX_TOKENS = 4_000  # twice the longest reply seen in real reports (1,917 tokens)
+REPAIR_MAX_TOKENS = 4_000
 LLM_OUTPUT_MISSING_NOTE = "llm_output_missing: the model returned no parsable risk inventory."
 NO_RISK_TEXT_NOTE = "No Item 1A text or retrieved risk passages were found, so the judge was not called."
 
@@ -147,7 +149,12 @@ class RiskAnalystAgent:
             quantified=quantified,
             legal=legal,
         )
-        proposals = read_risk_proposals(parse_json_content(self._run_judgement_llm(query, callbacks)))
+        try:
+            raw = parse_json_content(self._run_judgement_llm(query, callbacks))
+        except UnreadableReply as e:  # the inventory stays empty and says so (LLM_OUTPUT_MISSING_NOTE)
+            logger.warning(f"RiskAnalyst {ticker} FY{fiscal_year}: {e}")
+            raw = {}
+        proposals = read_risk_proposals(raw)
         data_quality.risks_proposed = proposals.proposed
         if proposals.malformed:
             data_quality.notes.append(f"{proposals.malformed} malformed risk entries discarded (missing title or summary).")
@@ -220,14 +227,15 @@ class RiskAnalystAgent:
 
     def _run_judgement_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
         """The judge: one tool-free JSON completion proposing the risk inventory."""
-        return complete_once(
-            self.model_name, prompt, system_prompt=self.get_system_prompt(), max_retries=LLM_MAX_RETRIES,
-            json_mode=True, callbacks=callbacks,
+        return complete_json(
+            self.model_name, prompt, system_prompt=self.get_system_prompt(), max_tokens=JUDGEMENT_MAX_TOKENS,
+            max_retries=LLM_MAX_RETRIES, callbacks=callbacks,
         )
 
     def _run_repair_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
         """Single tool-free completion for the coverage repair pass."""
-        return complete_once(self.model_name, prompt, max_retries=LLM_MAX_RETRIES, callbacks=callbacks)
+        return complete_json(self.model_name, prompt, max_tokens=REPAIR_MAX_TOKENS, max_retries=LLM_MAX_RETRIES,
+                             callbacks=callbacks)
 
 
 def audit_proposal(evidence: GatheredEvidence, proposal: RiskAuditOutput) -> Tuple[RiskAuditOutput, QuantifiedCoverage]:

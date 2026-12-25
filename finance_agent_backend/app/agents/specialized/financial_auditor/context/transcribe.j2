@@ -10,7 +10,7 @@ Rules:
    - prior_balance_sheet: the prior-year column of the same balance sheet, same fields.
 4. Leave out a field the tables do not show; never guess it.
 
-Respond with ONLY a JSON object:
+Respond with ONLY a JSON object, numbers without thousands separators (1234.5, never 1,234.5):
 {"annual_financials": [{"fiscal_year": 2025, "revenue": 0.0, "...": 0.0}], "balance_sheet": {"fiscal_year": 2025, "...": 0.0}, "prior_balance_sheet": {"fiscal_year": 2024, "...": 0.0}}
 {% if extraction_json %}
 

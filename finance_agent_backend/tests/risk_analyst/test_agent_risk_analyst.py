@@ -19,6 +19,7 @@ import unittest
 from typing import Any, Dict, List, Optional
 from unittest.mock import MagicMock, patch
 
+from app.agents.shared.llm_call import UnreadableReply
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.risk_analyst import RiskAnalystAgent, RiskAuditOutput, RiskEvidence, RiskItem
 from app.agents.shared.filing.narrative_search import NarrativeChunkResult, retrieve_10k_narrative
@@ -543,6 +544,14 @@ class TestRiskAnalystEdgeCases(unittest.TestCase):
         self.assertIsNone(output.primary_threat_risk_id)
         self.assertEqual(output.overall_risk_profile, "Not Assessed")
         self.assertTrue(any("llm_output_missing" in n for n in output.data_quality.notes))
+
+    def test_a_reply_cut_off_twice_gives_an_empty_inventory_and_says_so(self):
+        with patch(LOCATE_PATH, side_effect=_as_locator(_current_only)), \
+                patch.object(RiskAnalystAgent, "_run_judgement_llm", side_effect=UnreadableReply("cut off")), \
+                patch.object(RiskAnalystAgent, "_run_repair_llm", return_value=EMPTY_REPAIR):
+            output = RiskAnalystAgent().analyze("test", 2026, available_fiscal_years=[2026])
+        self.assertEqual(output.identified_risks, [])
+        self.assertTrue(any("llm_output_missing" in n for n in output.data_quality.notes))
         self.assertIn("No risks survived", output.risk_matrix_markdown)
 
     def test_cap_of_eight_risks(self):
@@ -622,17 +631,17 @@ class TestRiskAnalystDatabase(unittest.TestCase):
 class TestLlmCallSettings(unittest.TestCase):
     def test_judge_call_is_one_json_completion_with_the_system_prompt(self):
         agent = RiskAnalystAgent()
-        with patch("app.agents.specialized.risk_analyst.agent_risk_analyst.complete_once", return_value="{}") as call:
+        with patch("app.agents.specialized.risk_analyst.agent_risk_analyst.complete_json", return_value="{}") as call:
             agent._run_judgement_llm("p", None)
         call.assert_called_once_with(
-            agent.model_name, "p", system_prompt=agent.get_system_prompt(), max_retries=5, json_mode=True, callbacks=None
+            agent.model_name, "p", system_prompt=agent.get_system_prompt(), max_tokens=4_000, max_retries=5, callbacks=None
         )
 
     def test_repair_call_has_no_system_prompt_and_five_retries(self):
         agent = RiskAnalystAgent()
-        with patch("app.agents.specialized.risk_analyst.agent_risk_analyst.complete_once", return_value="{}") as call:
+        with patch("app.agents.specialized.risk_analyst.agent_risk_analyst.complete_json", return_value="{}") as call:
             agent._run_repair_llm("p", None)
-        call.assert_called_once_with(agent.model_name, "p", max_retries=5, callbacks=None)
+        call.assert_called_once_with(agent.model_name, "p", max_tokens=4_000, max_retries=5, callbacks=None)
 
 
 if __name__ == "__main__":

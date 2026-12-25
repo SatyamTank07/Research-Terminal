@@ -22,7 +22,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from pydantic import ValidationError
 
 from app.agents.pipeline.contract import RunContext, StatusLine, Upstream
-from app.agents.shared.llm_call import complete_once, parse_json_content
+from app.agents.shared.llm_call import complete_json, parse_json_content
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.financial_auditor.assemble import (
     assemble_audit,
@@ -102,6 +102,10 @@ from app.services.ai_gateway import DEFAULT_CHAT_MODEL
 logger = logging.getLogger("finance_agent.agents.financial_auditor")
 
 LLM_MAX_RETRIES = 5
+# Several times the longest reply seen in real reports (378, 940 for three years, 647 tokens).
+JUDGEMENT_MAX_TOKENS = 2_000
+TRANSCRIPTION_MAX_TOKENS = 4_000
+WRITE_MAX_TOKENS = 1_500
 JUDGE_FAILED_NOTE = "The judge call failed; the audit is the baseline without corrections or one-off adjustments."
 # The tagged extractor with all six layers: tags, position, maths, backup, confidence and the decision on flagged picks.
 TAGGED_LAYERS = 6
@@ -303,18 +307,19 @@ class FinancialAuditorAgent:
             integrity=integrity,
             evidence=evidence,
         )
+        judge_failed = False
         try:
             raw = parse_json_content(self._run_judgement_llm(query, callbacks))
         except Exception as e:
             logger.warning(f"FinancialAuditor {ticker} FY{fiscal_year}: judge call failed ({e!r}); baseline kept.")
             log.append(JUDGE_FAILED_NOTE)
-            raw = {}
+            raw, judge_failed = {}, True
         proposal = read_audit_proposal(raw)
         if proposal.malformed:
             log.append(f"{proposal.malformed} malformed correction / adjustment proposal(s) discarded.")
 
         pool = evidence.pool
-        audit = refine_audit(
+        audit = baseline if judge_failed else refine_audit(
             inputs, baseline, proposal, pool, log,
             baseline_label="deterministic baseline" if mode == "deterministic" else "transcribed baseline",
         )
@@ -471,18 +476,20 @@ class FinancialAuditorAgent:
     # ------------------------------------------------------------------
     def _run_judgement_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
         """The judge: one tool-free JSON completion proposing corrections, one-offs and restatement notes."""
-        return complete_once(
-            self.model_name, prompt, system_prompt=self.get_system_prompt(), max_retries=LLM_MAX_RETRIES,
-            json_mode=True, callbacks=callbacks,
+        return complete_json(
+            self.model_name, prompt, system_prompt=self.get_system_prompt(), max_tokens=JUDGEMENT_MAX_TOKENS,
+            max_retries=LLM_MAX_RETRIES, callbacks=callbacks,
         )
 
     def _run_transcription_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
         """llm_fallback: one tool-free JSON completion copying the audit inputs from the statement tables."""
-        return complete_once(self.model_name, prompt, max_retries=LLM_MAX_RETRIES, json_mode=True, callbacks=callbacks)
+        return complete_json(self.model_name, prompt, max_tokens=TRANSCRIPTION_MAX_TOKENS,
+                             max_retries=LLM_MAX_RETRIES, callbacks=callbacks)
 
     def _run_write_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
         """The write step: one tool-free JSON completion writing the auditor summary over the final audit."""
-        return complete_once(self.model_name, prompt, max_retries=LLM_MAX_RETRIES, json_mode=True, callbacks=callbacks)
+        return complete_json(self.model_name, prompt, max_tokens=WRITE_MAX_TOKENS, max_retries=LLM_MAX_RETRIES,
+                             callbacks=callbacks)
 
 
 def audit_financial_statements(run: RunContext, upstream: Upstream) -> FinancialAuditOutput:
