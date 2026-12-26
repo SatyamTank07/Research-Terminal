@@ -1,6 +1,8 @@
 """What the moat screen removes, what it keeps, and where it may cut a sentence in two."""
 
+import json
 import unittest
+from pathlib import Path
 
 from app.agents.shared.moat_verdicts import cut_verdict, without_moat_verdicts
 
@@ -109,7 +111,27 @@ class TestOneSentence(unittest.TestCase):
         self.assertEqual(cut_verdict(said.replace(".", ", which proves its moat."), quotes), said)
 
 
+class TestUnseenSentences(unittest.TestCase):
+    """Twenty sentences written from the rule alone by someone who had not seen the screen, labels checked by a person.
+    The screen scored 20 of 20 the first time; a miss here is a rule that broke, not a sentence to patch."""
+
+    def test_each_is_kept_cut_or_removed_as_labelled(self):
+        for item in json.loads(Path(__file__).with_name("unseen_moat_sentences.json").read_text(encoding="utf-8")):
+            with self.subTest(item["id"], why=item["why"]):
+                self.assertEqual(cut_verdict(item["sentence"], item["verified_quotes"]), item["kept"])
+
+
 class TestText(unittest.TestCase):
+    def test_a_risk_to_the_competitive_position_is_not_a_verdict(self):
+        text = "Losing the contract could weaken its competitive position. Margins fell."
+        self.assertEqual(without_moat_verdicts(text), (text, 0, 0))
+
+    def test_a_sentence_that_points_back_at_a_removed_one_goes_too(self):
+        text = "The company has no moat. This raises concerns about growth. Margins fell."
+        self.assertEqual(without_moat_verdicts(text), ("Margins fell.", 2, 0))
+        points_at_a_fact = "Margins fell. This raises concerns about growth."
+        self.assertEqual(without_moat_verdicts(points_at_a_fact), (points_at_a_fact, 0, 0))
+
     def test_counts_layout_and_what_leaned_on_a_removed_sentence(self):
         text = ("- **Moat:** It has no moat. This raises concerns. However, revenue rose.\n- Switching costs are high.\n\n"
                 "Sales grew, but its moat is unproven. It competes with Target.")
