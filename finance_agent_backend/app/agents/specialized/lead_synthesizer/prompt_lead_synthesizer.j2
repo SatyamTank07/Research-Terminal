@@ -234,7 +234,7 @@ Rules:
    a competitive advantage or the strength of the competitive position, neither for nor against, and rest no stance, concern or
    condition on it. Naming who the company competes with, and on what, is fine.
 {% elif business_moat and business_moat.moat_assessment == "no_moat" %}
-5. Our analysis found no moat. You may say so as a finding of the analysis; never write that the filing does not support, show or
+5. Our analysis found no {{ "company-wide " if "company-wide" in business_moat.moat_wording.sentence }}moat. You may say so as a finding of the analysis; never write that the filing does not support, show or
    disclose one, and do not assert a durable moat.
 {% endif %}
 {% if risk_audit and not risk_audit.disclosure_changes %}

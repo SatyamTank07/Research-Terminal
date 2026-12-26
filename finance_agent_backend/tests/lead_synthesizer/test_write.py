@@ -172,6 +172,11 @@ class TestSynthesisRepair(unittest.TestCase):
         counts = screened.counts  # five written: two gone, one cut short, one brought back by the repair
         self.assertEqual((counts.sentences, counts.baseless_claims, counts.known_figures, counts.lost), (5, 3, 1, 2))
 
+    def test_a_sentence_cut_short_and_then_removed_for_its_figure_is_counted_once(self):
+        raw = {"executive_summary": "Revenue was $987.6B, but it has no moat."}
+        counts = screen_prose(raw, FactList(), (), None, moat_is_open=True).counts
+        self.assertEqual((counts.sentences, counts.removed, counts.baseless_claims, counts.lost), (1, 1, 0, 1))
+
     def test_a_moat_with_a_finding_is_the_writers_to_describe(self):
         raw = {"executive_summary": "The analysis found no moat."}
         self.assertEqual(screen_prose(raw, FactList(), (), None).prose["executive_summary"], raw["executive_summary"])

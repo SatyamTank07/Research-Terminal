@@ -66,6 +66,31 @@ class TestMoatAnswer(AnswerCase):
                     self.assertEqual((reply.status, reply.content.startswith(said)), ("answered", True))
                     self.assertNotIn("Not in the report", reply.content)
 
+    def test_the_status_is_added_when_the_answer_to_a_moat_question_leaves_it_out(self):
+        for status, said in SAID.items():
+            for text in ("Revenue was {revenue_FY2025}.", "The company has no moat. Revenue was {revenue_FY2025}."):
+                for question in (QUESTION, "What is its edge?", "What advantages does it have over competitors?"):
+                    with self.subTest(status=status, text=text, question=question):
+                        content = self.answer(status, {"answer": text}, {"rewrites": [""]}, question=question).content
+                        self.assertTrue(content.startswith(f"{said} Revenue was $416.2B"), content)
+
+    def test_the_status_is_never_the_whole_answer_to_another_question(self):
+        reply = self.answer("unsupported", {"answer": "It has a weak moat, rated {risk_R1_severity}."}, question="What is the biggest risk?")
+        self.assertEqual(reply.status, "not_in_report")
+        risk = "The biggest risk is losing its competitive advantage to new entrants, rated {risk_R1_severity}."
+        reply = self.answer("unsupported", {"answer": risk}, question="What is the biggest risk?")
+        self.assertTrue(reply.content.startswith("The biggest risk is losing its competitive advantage to new entrants, rated Severe."))
+
+    def test_a_finding_of_no_moat_is_not_contradicted_and_its_reason_stays(self):
+        for text in ("The analysis found a wide moat {quote_moat_2}.", "The filing does not support a moat {quote_moat_2}."):
+            self.assertTrue(self.answer("no_moat", {"answer": text}).content.startswith(f"{SAID['no_moat']}\n\n_From the"))
+        why = "It has no moat because Android makers compete hard {quote_moat_2}."
+        self.assertIn("It has no moat because Android makers compete hard", self.answer("no_moat", {"answer": why}).content)
+
+    def test_what_else_is_missing_is_still_named(self):
+        reply = self.answer("unsupported", {"answer": "{moat_status}.", "missing": "its economic moat and CEO pay"})
+        self.assertIn("Not in the report: CEO pay.", reply.content)
+
     def test_other_questions_and_facts_about_rivals_are_untouched(self):
         text = "Android makers compete hard {quote_moat_2}."
         self.assertEqual(state_moat_status(text, moat("unsupported"), ()), text)

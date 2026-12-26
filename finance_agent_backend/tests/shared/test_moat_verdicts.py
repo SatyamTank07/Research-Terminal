@@ -50,6 +50,23 @@ REMOVED = (
     "Although revenue grew, which suggests a moat, margins fell.",
     "It is not only a leader but also has switching costs.",
     'Management calls its brand "a moat no one can cross".',  # not in any verified quote
+    # rivals are named, but the advantage is the company's
+    "The company differentiates itself from competitors with a strong competitive advantage in logistics.",
+    "The company leads its peers with a durable moat.",
+    "The company outcompetes rivals with superior scale advantages.",
+    "Rivals have failed to erode Tesla's brand advantage.",
+    "Competitors have limited ability to match Amazon's network effects.",
+    "Peers have lower margins because Lowe's enjoys a cost advantage.",
+    "Competitors have weaker brands, giving Apple a durable moat.",
+    # what would be left is no sentence
+    "The company, but not its rivals, has a moat.",
+    "Growth in cloud, but not retail, gives it a moat.",
+    "The stores, while many, give no cost advantage.",
+    "Sales rose, but margins, which reflect a weak moat, fell.",
+    "The company has three strengths: cash; a moat; and scale.",
+    "**Switching costs** are high for enterprise customers.",
+    "**The company has no moat.**",
+    "The threat to its durable competitive advantage is new entrants.",
 )
 KEPT = (
     "The company competes with Home Depot on price, service and range.",
@@ -62,6 +79,14 @@ KEPT = (
     "Financial durability is moderate, with free cash flow at {free_cash_flow_FY2026}.",
     "Operating cash flow was {operating_cash_flow_FY2025}, indicating strong cash flow durability.",
     "A failed launch could weaken its competitive position.",
+    "Failure to innovate could result in a loss of its competitive position.",
+    "Intense competition threatens its competitive position.",
+    "The biggest risk is losing its competitive advantage to new entrants.",
+    "Tariffs could hurt sales, margins and its competitive position.",
+    "Rivals with cost advantages are gaining share.",
+    "Its peers, which have cost advantages, are growing faster.",
+    "Larger rivals such as Target and Walmart have scale, capital and cost advantages.",
+    "The company faces pressure from larger competitors with a scale advantage.",
     "The company takes advantage of tax credits.",
     "The balance sheet position is strong.",
     "The company faces competition from niche players, which complicates its ability to maintain pricing power.",
@@ -77,6 +102,9 @@ CUT = {
         "The company sells tools, which account for most revenue.",
     "The view hinges on {wacc}, but the lack of a moat is a concern.": "The view hinges on {wacc}.",
     "Although margins widened but its moat is unproven.": "",
+    "**Economic moat** remains unproven, but revenue grew.": "Revenue grew.",
+    "The insurer writes policies in 40 states; it has no moat.": "The insurer writes policies in 40 states.",
+    "Demand stays firm, but the moat is narrow.": "Demand stays firm.",
     "Larger rivals have cost advantages, but the company has network effects.": "Larger rivals have cost advantages.",
 }
 
@@ -124,23 +152,39 @@ class TestUnseenSentences(unittest.TestCase):
 class TestText(unittest.TestCase):
     def test_a_risk_to_the_competitive_position_is_not_a_verdict(self):
         text = "Losing the contract could weaken its competitive position. Margins fell."
-        self.assertEqual(without_moat_verdicts(text), (text, 0, 0))
+        self.assertEqual(without_moat_verdicts(text), (text, 0, ()))
 
     def test_a_sentence_that_points_back_at_a_removed_one_goes_too(self):
         text = "The company has no moat. This raises concerns about growth. Margins fell."
-        self.assertEqual(without_moat_verdicts(text), ("Margins fell.", 2, 0))
+        self.assertEqual(without_moat_verdicts(text), ("Margins fell.", 2, ()))
+        text = "Revenue grew, but it has no moat. This raises concerns about growth. Margins fell."
+        self.assertEqual(without_moat_verdicts(text), ("Revenue grew. Margins fell.", 1, ("Revenue grew.",)))
+        text = "It has no moat, but revenue grew. This supports the stance."  # points at what stayed
+        self.assertEqual(without_moat_verdicts(text).text, "Revenue grew. This supports the stance.")
         points_at_a_fact = "Margins fell. This raises concerns about growth."
-        self.assertEqual(without_moat_verdicts(points_at_a_fact), (points_at_a_fact, 0, 0))
+        self.assertEqual(without_moat_verdicts(points_at_a_fact), (points_at_a_fact, 0, ()))
 
     def test_counts_layout_and_what_leaned_on_a_removed_sentence(self):
         text = ("- **Moat:** It has no moat. This raises concerns. However, revenue rose.\n- Switching costs are high.\n\n"
                 "Sales grew, but its moat is unproven. It competes with Target.")
         self.assertEqual(without_moat_verdicts(text), (
-            "- Revenue rose.\n\nSales grew. It competes with Target.", 3, 1))
+            "- Revenue rose.\n\nSales grew. It competes with Target.", 3, ("Sales grew.",)))
+
+    def test_bold_text_is_a_label_only_in_front_of_a_sentence(self):
+        for text, left in {
+            "**The company has no moat.**\nIt sells tools.": "It sells tools.",
+            "**Economic moat**\nIt has no moat.": "",
+            "- **Switching costs** are high.\n- **Pricing** is flat.": "- **Pricing** is flat.",
+            "**It has no moat.** Revenue rose.": "Revenue rose.",
+            "**Business** It has no moat. It sells tools.": "**Business** It sells tools.",
+        }.items():
+            with self.subTest(text):
+                screened = without_moat_verdicts(text)
+                self.assertEqual((screened.text, screened.removed > 0), (left, True))
 
     def test_text_without_a_verdict_is_untouched(self):
         text = "**Business** It sells tools.\n\n- It competes with Target. This is a crowded market."
-        self.assertEqual(without_moat_verdicts(text), (text, 0, 0))
+        self.assertEqual(without_moat_verdicts(text), (text, 0, ()))
 
 
 if __name__ == "__main__":

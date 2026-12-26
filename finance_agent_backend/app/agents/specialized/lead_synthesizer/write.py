@@ -15,7 +15,7 @@ from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple
 
 from pydantic import BaseModel, Field
 
-from app.agents.shared.facts import FactList, format_value, render_fact_block, screen_fields
+from app.agents.shared.facts import FactList, format_value, render_fact_block, screen_and_fill, screen_fields
 from app.agents.shared.moat_verdicts import without_moat_verdicts
 from app.agents.shared.prompts import render_prompt
 from app.agents.shared.prose_counts import ProseCounts, add_counts
@@ -221,7 +221,8 @@ def screen_prose(
     baseless = sum(_count_sentences(strip_layout(text)) - _count_sentences(backed[key]) for key, text in written.items())
     moats = [without_moat_verdicts(text, quotes) for text in backed.values()] if moat_is_open else []
     baseless += sum(screen.removed for screen in moats)
-    shortened = sum(screen.shortened for screen in moats)  # still there, so neither lost nor one more sentence
+    # A shortened sentence is still there, so neither lost nor one more; one its figure removes next is counted there.
+    shortened = sum(not screen_and_fill(left, facts, quotes).dropped for screen in moats for left in screen.shortened)
     results = screen_fields(texts, facts, quotes, repair=repair, clean=clean, prompt=prompt)
     prose: Dict[str, Optional[str]] = {key: (results[key].text or None) if key in results else None
                                        for key in PROSE_FIELDS}
