@@ -82,13 +82,6 @@ class TestAnswered(AnswerCase):
         self.assertEqual((reply.sources[0].kind, reply.sources[0].quote),
                          ("verbatim", "The Company faces substantial competition from Android OEMs"))
 
-    def test_no_verified_moat_is_an_answer(self):
-        moat = moat_with_evidence().model_copy(update={"economic_moat_type": "None", "moat_assessment": "no_moat"})
-        reply = self.ask({"answer": "The report found {moat_type}: {moat_evidence}."},
-                         record=_record(outputs={"business_moat": moat}))
-        self.assertEqual(reply.status, "answered")
-        self.assertTrue(reply.content.startswith("The report found no moat: no moat was found."))
-
     def test_unknown_net_debt_is_an_answer(self):
         audit = audit_with_provenance()
         balance = audit.balance_sheet

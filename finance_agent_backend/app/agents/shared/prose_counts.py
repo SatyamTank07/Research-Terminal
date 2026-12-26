@@ -19,7 +19,9 @@ class ProseCounts(BaseModel):
     invented_figures: int = Field(0, description="Removed: typed a figure found in neither")
     unknown_slots: int = Field(0, description="Removed: named a slot that does not exist")
     other: int = Field(0, description="Removed for another reason, such as a unit written after a slot")
-    baseless_claims: int = Field(0, description="Removed: a claim with nothing behind it (a report date, a change without a prior year, a figure that was not read)")
+    baseless_claims: int = Field(0, description=
+        "Removed or cut short: a claim with nothing behind it (a report date, a change without a prior year, a figure that was "
+        "not read, a verdict on a moat that was not confirmed)")
     lost: int = Field(0, description="Removed sentences that no repair brought back")
 
     @property

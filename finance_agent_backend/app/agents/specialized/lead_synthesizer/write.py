@@ -4,7 +4,7 @@ The run's facts are the union of the Auditor's, the Forecaster's, the Valuation 
 (segments and revenue lines); the model writes figures only as their slots and sees the other agents' prose in slot
 form too. Prose is screened in code: a sentence with an unknown slot or a typed figure is removed (unless the figure
 sits in a quoted phrase matching a verified moat or risk quote the context shows), invented dates and unsupported
-year-over-year risk claims are stripped, and every field has a deterministic fallback, so a failed LLM call still
+year-over-year risk claims are stripped, so are verdicts on a moat that was not confirmed, and every field has a deterministic fallback, so a failed LLM call still
 yields a complete report.
 """
 
@@ -15,7 +15,8 @@ from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple
 
 from pydantic import BaseModel, Field
 
-from app.agents.shared.facts import FactList, format_value, render_fact_block, screen_fields
+from app.agents.shared.facts import FactList, format_value, render_fact_block, screen_and_fill, screen_fields
+from app.agents.shared.moat_verdicts import without_moat_verdicts
 from app.agents.shared.prompts import render_prompt
 from app.agents.shared.prose_counts import ProseCounts, add_counts
 from app.agents.specialized.business_strategist.facts import strategy_facts
@@ -192,15 +193,17 @@ def screen_prose(
     repair: Optional[Callable[[str], str]] = None,
     prompt: str = "",
     audited_year: Optional[int] = None,
+    moat_is_open: bool = False,
 ) -> ScreenedProse:
     """Keeps only verified prose: no layout, no invented dates, no typed or unknown figures, no baseless YoY claims, and
     with an audit of `audited_year` no claim about a line it could not read (`misstates_the_audit`).
+    When the moat was not confirmed or not assessed (`moat_is_open`), no verdict on it either: code states the status.
     Sentences removed for a typed figure or an unknown slot get one repair call (`repair`) across all fields. `prompt` as in
     `screen_and_fill`."""
     no_risk_baseline = risk_audit is not None and risk_audit.disclosure_changes is None
     unknown = unknown_lines(facts, audited_year) if audited_year is not None else []
 
-    def clean(key: str, text: str) -> str:
+    def drop_baseless(key: str, text: str) -> str:
         text = drop_sentences(strip_layout(text), _DATE_CLAIM.search)
         if no_risk_baseline and key in _RISK_PROSE:
             text = drop_sentences(text, _YOY_CLAIM.search)
@@ -208,9 +211,18 @@ def screen_prose(
             text = drop_sentences(text, lambda sentence: misstates_the_audit(sentence, facts, unknown))
         return text
 
+    def clean(key: str, text: str) -> str:
+        text = drop_baseless(key, text)
+        return without_moat_verdicts(text, quotes).text if moat_is_open else text
+
     written = {key: raw[key] for key in PROSE_FIELDS if isinstance(raw.get(key), str) and raw[key].strip()}
     texts = {key: clean(key, text) for key, text in written.items()}
-    baseless = sum(_count_sentences(strip_layout(text)) - _count_sentences(texts[key]) for key, text in written.items())
+    backed = {key: drop_baseless(key, text) for key, text in written.items()}
+    baseless = sum(_count_sentences(strip_layout(text)) - _count_sentences(backed[key]) for key, text in written.items())
+    moats = [without_moat_verdicts(text, quotes) for text in backed.values()] if moat_is_open else []
+    baseless += sum(screen.removed for screen in moats)
+    # A shortened sentence is still there, so neither lost nor one more; one its figure removes next is counted there.
+    shortened = sum(not screen_and_fill(left, facts, quotes).dropped for screen in moats for left in screen.shortened)
     results = screen_fields(texts, facts, quotes, repair=repair, clean=clean, prompt=prompt)
     prose: Dict[str, Optional[str]] = {key: (results[key].text or None) if key in results else None
                                        for key in PROSE_FIELDS}
@@ -219,7 +231,7 @@ def screen_prose(
     if removed_total:
         logger.warning(f"Synthesis: removed {removed_total} sentence(s) with a typed figure or unknown slot.")
     counts = add_counts([*(result.counts for result in results.values()),
-                         ProseCounts(sentences=baseless, baseless_claims=baseless, lost=baseless)]) if written else None
+                         ProseCounts(sentences=baseless, baseless_claims=baseless + shortened, lost=baseless)]) if written else None
     return ScreenedProse(prose, slots, removed_total, counts)
 
 
@@ -238,12 +250,15 @@ def write_fallback_prose(
     summary: List[str] = [f"{company_name} ({ticker}), FY{fiscal_year} Form 10-K."]
 
     if business_moat is not None:
-        out["business_commentary"] = business_moat.moat_rationale
-        out["pillar_1_business_moat"] = (
-            f"Primary moat: {business_moat.economic_moat_type} ({business_moat.moat_durability} durability, "
-            f"{business_moat.moat_trajectory} trajectory). {business_moat.moat_rationale}"
-        )
-        summary.append(f"The business strategist classifies the primary moat as {business_moat.economic_moat_type}.")
+        if business_moat.moat_assessment == "verified":  # any other status is stated by `state_moat_status`
+            out["business_commentary"] = business_moat.moat_rationale
+            out["pillar_1_business_moat"] = (
+                f"Primary moat: {business_moat.economic_moat_type} ({business_moat.moat_durability} durability, "
+                f"{business_moat.moat_trajectory} trajectory). {business_moat.moat_rationale}"
+            )
+            summary.append(f"The business strategist classifies the primary moat as {business_moat.economic_moat_type}.")
+        else:
+            summary.append(f"Economic moat: {business_moat.moat_wording.label.lower()}.")
     else:
         out["pillar_1_business_moat"] = "The business and moat analysis is unavailable for this report."
 
@@ -335,3 +350,13 @@ def write_fallback_prose(
 def fill_empty_prose(prose: Dict[str, Optional[str]], fallback: Dict[str, str]) -> Dict[str, Optional[str]]:
     """Every field the LLM left empty (or that the screen emptied) takes its deterministic fallback."""
     return {key: prose.get(key) or fallback.get(key) for key in PROSE_FIELDS}
+
+
+def state_moat_status(prose: Dict[str, Optional[str]], route: str, business_moat: Optional[BusinessMoatOutput]) -> Dict[str, Optional[str]]:
+    """The prose with the Strategist's own sentence on the moat in front of Pillar 1 (and of the moat section of a moat-only
+    report) when no moat was verified: what the check found is stated by code, not left to the writer."""
+    sentence = business_moat.moat_wording.sentence if business_moat is not None else ""
+    if not sentence:
+        return prose
+    fields = ("pillar_1_business_moat", *(("business_commentary",) if route == "business_moat_only" else ()))
+    return {**prose, **{key: f"{sentence} {prose.get(key) or ''}".strip() for key in fields}}

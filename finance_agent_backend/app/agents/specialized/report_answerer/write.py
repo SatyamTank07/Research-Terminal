@@ -15,6 +15,15 @@ from app.agents.shared.llm_call import parse_json_content
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.lead_synthesizer.write import strip_layout
 from app.agents.specialized.report_answerer.context import AnswerContext, covered_topics, likely_figures, recent_turns
+from app.agents.specialized.report_answerer.moat_answer import (
+    MOAT_STATUS,
+    READY_MADE,
+    asks_about_a_moat,
+    has_status,
+    is_only_the_status,
+    state_moat_status,
+    without_the_moat,
+)
 from app.agents.specialized.report_answerer.state_report_answerer import AnswerStatus, ReportRecord
 
 logger = logging.getLogger("finance_agent.agents.report_answerer")
@@ -59,18 +68,26 @@ def write_answer(
         return DraftAnswer("failed")
 
     raw, missing = strip_layout(reply["answer"]), _short_phrase(reply.get("missing"))
+    moat = record.outputs.get("business_moat")
+    missing = without_the_moat(missing) if has_status(moat) else missing
+    states_moat = has_status(moat) and asks_about_a_moat(question)
     if not raw:
-        return DraftAnswer("not_in_report", missing=missing)
+        return DraftAnswer("answered", READY_MADE, missing) if states_moat else DraftAnswer("not_in_report", missing=missing)
     raw = _use_declared_slots(raw, reply.get("slots"), context.figures)
     result = screen_fields(
-        {"answer": raw}, context.facts, context.quote_texts, repair=complete,
-        clean=lambda _, text: strip_layout(text), grounded=True,
+        {"answer": state_moat_status(raw, moat, context.quote_texts)}, context.facts, context.quote_texts, repair=complete,
+        clean=lambda _, text: state_moat_status(strip_layout(text), moat, context.quote_texts), grounded=True,
     )["answer"]
     if result.dropped:
         logger.warning(f"Answer for {record.ticker}: removed {result.dropped} sentence(s) that could not be checked.")
-    if not result.template:
+    template = result.template
+    if states_moat and MOAT_STATUS not in template:
+        template = f"{READY_MADE}{chr(10) * 2 if template.startswith(('-', '*', '1.')) else ' '}{template}".strip()
+    elif is_only_the_status(template) and not states_moat and MOAT_STATUS not in reply["answer"]:
+        template = ""  # it only took the place of a verdict: no answer to what was asked
+    if not template:
         return DraftAnswer("not_in_report", missing=missing, unsupported=not missing)
-    return DraftAnswer("answered", template=result.template, missing=missing, dropped=result.dropped)
+    return DraftAnswer("answered", template=template, missing=missing, dropped=result.dropped)
 
 
 def _use_declared_slots(text: str, declared: Any, figures: FactList) -> str:

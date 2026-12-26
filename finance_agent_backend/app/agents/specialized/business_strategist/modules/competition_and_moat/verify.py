@@ -1,6 +1,7 @@
 """Checks the judge's moat and competition claims: each keeps only quotes that exist and name its mechanism.
 
-An unsupported primary moat is replaced by a verified secondary, else downgraded to None / Indeterminate;
+An unsupported primary moat is replaced by a verified secondary, else it is not confirmed (type None, durability
+Indeterminate); a reply that names no moat at all was not assessed;
 "Wide" needs two distinct verified moat quotes; segment moats must name a code-extracted segment; competitive
 threats need a quote about competition.
 """
@@ -21,6 +22,11 @@ from app.agents.specialized.business_strategist.evidence import (
     not_assessed,
     text_of,
     verify_quotes,
+)
+from app.agents.specialized.business_strategist.moat_status import (
+    NO_MOAT_RATIONALE,
+    NOT_CONFIRMED_RATIONALE,
+    blames_the_filing,
 )
 from app.agents.specialized.business_strategist.modules.competition_and_moat.schema import MOAT_TYPES, SegmentMoat
 from app.agents.specialized.business_strategist.modules.competition_and_moat.thresholds import (
@@ -121,6 +127,12 @@ def coerce_moat(value: Any) -> Optional[str]:
     return None
 
 
+def _names_a_moat(claim: Any) -> bool:
+    """The judge proposed a moat here, even one whose type we do not know; "None" is an answer, not a proposal."""
+    named = claim.get("type") if isinstance(claim, dict) else claim
+    return bool(text_of(named)) and coerce_moat(named) != "None"
+
+
 def verify_moats(
     data: Dict[str, Any],
     pool: Pool,
@@ -173,14 +185,17 @@ def verify_moats(
         evidence.extend(p_evidence)
     elif p_type == "None":
         assessment = "no_moat"
-    else:
+    elif any(_names_a_moat(claim) for claim in (data.get("primary_moat"), *raw_secondary)):
         assessment = "unsupported"
         if p_type:
             tally.claims_dropped += 1
         tally.notes.append(
-            f"Primary moat {repr(p_type) if p_type else '(missing)'} had no verified filing quote evidencing its "
-            "mechanism; moat downgraded to None / Indeterminate."
+            f"Primary moat {repr(p_type) if p_type else '(none of a known type)'} had no verified filing quote evidencing its "
+            "mechanism; no moat could be confirmed."
         )
+    else:
+        assessment = "not_assessed"
+        tally.notes.append("The model's reply named no moat and did not say that there is none; the moat was not assessed.")
 
     kept_secondary: List[str] = []
     for s_type, _, s_evidence in secondaries:
@@ -204,11 +219,11 @@ def verify_moats(
     elif assessment == "no_moat":
         durability = durability if durability in ("None", "Indeterminate") else "None"
         trajectory = "Indeterminate" if trajectory == "Expanding" else trajectory
-        rationale = p_rationale or "The filing evidences no structural competitive advantage."
+        rationale = NO_MOAT_RATIONALE if not p_rationale or blames_the_filing(p_rationale) else p_rationale
     else:
         p_type, durability, trajectory = "None", "Indeterminate", "Indeterminate"
         kept_secondary = []
-        rationale = not_assessed("no proposed moat was supported by a verified filing quote that evidences its mechanism")
+        rationale = NOT_CONFIRMED_RATIONALE if assessment == "unsupported" else not_assessed("the model gave no moat answer")
 
     return {
         "economic_moat_type": p_type if assessment == "verified" else "None",

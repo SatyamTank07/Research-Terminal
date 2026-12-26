@@ -75,7 +75,7 @@ def questions_for(record: ReportRecord, context: AnswerContext) -> List[Question
                  (_group(facts, f"revenue_change_FY{year}"),)),
         Question("reason", f"Why did {company}'s operating margin change in FY{year}?",
                  (_group(facts, f"operating_margin_FY{year}", f"operating_margin_change_FY{year}"),), read=True),
-        Question("moat", f"Does {company} have an economic moat?", (_group(facts, "moat_type", "moat_evidence"),)),
+        Question("moat", f"Does {company} have an economic moat?", (_group(facts, "moat_type", "moat_evidence", "moat_status"),)),
         Question("risk", f"What is the biggest risk for {company}, and how severe is it?",
                  (_group(facts, f"risk_{threat}_severity", f"risk_{threat}_impact"),)),
         Question("value", f"What is {company}'s fair value per share and what discount rate is behind it?",

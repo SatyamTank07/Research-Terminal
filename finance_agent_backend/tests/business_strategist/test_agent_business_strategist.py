@@ -249,7 +249,7 @@ class TestEvidenceEnforcement(unittest.TestCase):
         self.assertEqual(out.secondary_moat_types, [])
         self.assertTrue(any("promoted to primary" in n for n in out.data_quality.notes))
 
-    def test_unsupported_moat_downgraded(self):
+    def test_unsupported_moat_not_confirmed(self):
         payload = _llm_payload(
             primary_moat={"type": "Intangible Assets / Brand", "rationale": "brand recognition",
                           "evidence": _ev("i1", "our brand is the most recognized in the world")},
@@ -262,7 +262,8 @@ class TestEvidenceEnforcement(unittest.TestCase):
         self.assertEqual(out.moat_durability, "Indeterminate")
         self.assertEqual(out.moat_trajectory, "Indeterminate")
         self.assertEqual(out.moat_assessment, "unsupported")
-        self.assertTrue(out.moat_rationale.startswith("Not assessed"))
+        self.assertTrue(out.moat_rationale.startswith("Not confirmed"))
+        self.assertEqual(out.moat_wording.label, "Not confirmed")
         self.assertFalse([e for e in out.evidence if e.claim in ("primary_moat", "secondary_moat")])
 
     def test_explicit_no_moat(self):

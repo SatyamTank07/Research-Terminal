@@ -161,6 +161,26 @@ class TestSynthesisRepair(unittest.TestCase):
         self.assertEqual((counts.sentences, counts.baseless_claims, counts.invented, counts.lost), (3, 2, 0, 2))
         self.assertIsNone(screen_prose({}, FactList(), (), risk).counts)
 
+    def test_an_open_moat_leaves_no_verdict_in_any_field_or_rewrite(self):
+        facts = run_facts(mock_audit(), mock_forecast(), mock_dcf())
+        raw = {"executive_summary": "It has no moat. It sells phones, but its moat is unproven. Free cash flow was $98.8B.",
+               "risk_commentary": "Switching costs are low. It competes with Samsung."}
+        reply = json.dumps({"rewrites": ["Free cash flow was {free_cash_flow_FY2025}, but it has no competitive advantage."]})
+        screened = screen_prose(raw, facts, (), None, repair=lambda prompt: reply, moat_is_open=True)
+        self.assertEqual(screened.prose["executive_summary"], "It sells phones. Free cash flow was $98.8B.")
+        self.assertEqual(screened.prose["risk_commentary"], "It competes with Samsung.")
+        counts = screened.counts  # five written: two gone, one cut short, one brought back by the repair
+        self.assertEqual((counts.sentences, counts.baseless_claims, counts.known_figures, counts.lost), (5, 3, 1, 2))
+
+    def test_a_sentence_cut_short_and_then_removed_for_its_figure_is_counted_once(self):
+        raw = {"executive_summary": "Revenue was $987.6B, but it has no moat."}
+        counts = screen_prose(raw, FactList(), (), None, moat_is_open=True).counts
+        self.assertEqual((counts.sentences, counts.removed, counts.baseless_claims, counts.lost), (1, 1, 0, 1))
+
+    def test_a_moat_with_a_finding_is_the_writers_to_describe(self):
+        raw = {"executive_summary": "The analysis found no moat."}
+        self.assertEqual(screen_prose(raw, FactList(), (), None).prose["executive_summary"], raw["executive_summary"])
+
     def test_fallback_prose_uses_the_slot_format(self):
         fallback = write_fallback_prose("AAPL", "Apple Inc.", 2025, None, mock_audit(), None, None, None)
         self.assertIn("free cash flow of $98.8B", fallback["pillar_2_financial_durability"])

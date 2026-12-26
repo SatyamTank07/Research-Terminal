@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from app.agents.shared.filing.sentences import normalize_text
 from app.agents.shared.quotes import find_quote_chunk
 from app.agents.specialized.business_strategist.context import Pool
+from app.agents.specialized.business_strategist.moat_status import NOT_ASSESSED_PREFIX
 
 MAX_QUOTE_CHARS = 300
 MAX_EVIDENCE_PER_CLAIM = 2
@@ -102,4 +103,4 @@ def text_of(value: Any) -> str:
 
 
 def not_assessed(reason: str) -> str:
-    return f"Not assessed: {reason}."
+    return f"{NOT_ASSESSED_PREFIX}{reason}."

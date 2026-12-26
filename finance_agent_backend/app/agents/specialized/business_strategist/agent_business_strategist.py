@@ -193,4 +193,4 @@ def analyze_business(run: RunContext, upstream: Upstream) -> BusinessMoatOutput:
 def summarize_moat(moat: Optional[BusinessMoatOutput]) -> StatusLine:
     if moat is None:
         return "Economic moat analysis unavailable", None
-    return f"Completed economic moat analysis (Moat: {moat.economic_moat_type})", None
+    return f"Completed economic moat analysis (Moat: {moat.moat_wording.label})", None

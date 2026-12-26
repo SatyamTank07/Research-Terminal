@@ -1,0 +1,166 @@
+[
+  {
+    "id": "u01",
+    "sentence": "Competition in generic injectables is intense, and Marlowe Pharma competes with both domestic makers and low-cost importers on price and supply reliability.",
+    "label": "stay",
+    "kept": "Competition in generic injectables is intense, and Marlowe Pharma competes with both domestic makers and low-cost importers on price and supply reliability.",
+    "verified_quotes": [],
+    "why": "plain competition fact"
+  },
+  {
+    "id": "u02",
+    "sentence": "High switching costs keep hospitals on the company's records platform, and renewal revenue reached {subscription_revenue_FY2025}.",
+    "label": "go",
+    "kept": "",
+    "verified_quotes": [],
+    "why": "claims switching costs; joined by a plain 'and', which is not a cut point"
+  },
+  {
+    "id": "u03",
+    "sentence": "With no proprietary technology and short contract terms, Tarnwell Logistics appears to lack any durable advantage over other freight brokers.",
+    "label": "go",
+    "kept": "",
+    "verified_quotes": [],
+    "why": "negative verdict on the company's advantage"
+  },
+  {
+    "id": "u04",
+    "sentence": "Operating margin at Fennimore Tools widened to {operating_margin_FY2025}, suggesting resilience; the evidence for a lasting moat is thin.",
+    "label": "stay",
+    "kept": "Operating margin at Fennimore Tools widened to {operating_margin_FY2025}.",
+    "verified_quotes": [],
+    "why": "mixed: margin fact stays, soft clause and moat verdict are cut"
+  },
+  {
+    "id": "u05",
+    "sentence": "Larger rivals with greater purchasing scale hold a cost advantage over Pinegate Grocers in packaged goods.",
+    "label": "stay",
+    "kept": "Larger rivals with greater purchasing scale hold a cost advantage over Pinegate Grocers in packaged goods.",
+    "verified_quotes": [],
+    "why": "the advantage belongs to rivals"
+  },
+  {
+    "id": "u06",
+    "sentence": "Whether Corvane Therapeutics has a moat beyond its lead patent remains an open question.",
+    "label": "go",
+    "kept": "",
+    "verified_quotes": [],
+    "why": "doubtful verdict on the moat"
+  },
+  {
+    "id": "u07",
+    "sentence": "Long certification cycles act as barriers to entry that protect Aldercroft Aerospace's position in landing-gear components.",
+    "label": "go",
+    "kept": "",
+    "verified_quotes": [],
+    "why": "claims barriers to entry for the company"
+  },
+  {
+    "id": "u08",
+    "sentence": "The filing warns that patent expirations \"could erode our competitive advantage and reduce our revenues\" once generic versions reach the market.",
+    "label": "stay",
+    "kept": "The filing warns that patent expirations \"could erode our competitive advantage and reduce our revenues\" once generic versions reach the market.",
+    "verified_quotes": [
+      "The loss of patent protection for our principal products could erode our competitive advantage and reduce our revenues in the affected markets."
+    ],
+    "why": "the words sit inside a verified filing quote"
+  },
+  {
+    "id": "u09",
+    "sentence": "We rate the shares Fairly Valued because the unproven moat offsets free cash flow of {free_cash_flow_FY2025}.",
+    "label": "go",
+    "kept": "",
+    "verified_quotes": [],
+    "why": "moat verdict used as a reason for the stance; no clean cut"
+  },
+  {
+    "id": "u10",
+    "sentence": "The refiner lowered its costs by switching crude suppliers, and operating income reached {operating_income_FY2025}.",
+    "label": "stay",
+    "kept": "The refiner lowered its costs by switching crude suppliers, and operating income reached {operating_income_FY2025}.",
+    "verified_quotes": [],
+    "why": "business fact that only uses similar words"
+  },
+  {
+    "id": "u11",
+    "sentence": "Brightmoor Foods' moat, which management ties to its regional distribution centers, looks narrow at best.",
+    "label": "go",
+    "kept": "",
+    "verified_quotes": [],
+    "why": "the verdict wraps around the 'which' clause, so it cannot be cut"
+  },
+  {
+    "id": "u12",
+    "sentence": "Quillstone Insurance has yet to show a competitive advantage, but net premiums written rose to {net_premiums_written_FY2025} on higher commercial volumes.",
+    "label": "stay",
+    "kept": "Net premiums written rose to {net_premiums_written_FY2025} on higher commercial volumes.",
+    "verified_quotes": [],
+    "why": "mixed: verdict comes first and is cut, premium fact stays"
+  },
+  {
+    "id": "u13",
+    "sentence": "Harborline Bancorp holds a stronger competitive position than most regional lenders, thanks to its dense branch network and low-cost deposits.",
+    "label": "go",
+    "kept": "",
+    "verified_quotes": [],
+    "why": "positive verdict on strength of competitive position"
+  },
+  {
+    "id": "u14",
+    "sentence": "Several of the company's cloud competitors benefit from network effects and longer operating histories.",
+    "label": "stay",
+    "kept": "Several of the company's cloud competitors benefit from network effects and longer operating histories.",
+    "verified_quotes": [],
+    "why": "the mechanism is given to rivals"
+  },
+  {
+    "id": "u15",
+    "sentence": "Network effects draw more merchants to the Paylark platform, while its scale leaves smaller processors unable to match its unit costs.",
+    "label": "go",
+    "kept": "",
+    "verified_quotes": [],
+    "why": "both sides of 'while' are verdicts: network effects and cost advantage"
+  },
+  {
+    "id": "u16",
+    "sentence": "Low leverage and free cash flow of {free_cash_flow_FY2025} give Ostrander Industries a strong and durable financial position.",
+    "label": "stay",
+    "kept": "Low leverage and free cash flow of {free_cash_flow_FY2025} give Ostrander Industries a strong and durable financial position.",
+    "verified_quotes": [],
+    "why": "financial strength, not competitive advantage"
+  },
+  {
+    "id": "u17",
+    "sentence": "The retailer does not enjoy a cost advantage, and rivals can copy its private-label range within a season.",
+    "label": "go",
+    "kept": "",
+    "verified_quotes": [],
+    "why": "denies a named moat mechanism for the company"
+  },
+  {
+    "id": "u18",
+    "sentence": "Management says its \"brand recognition and store locations are a competitive advantage\" in the pet-supply category.",
+    "label": "stay",
+    "kept": "Management says its \"brand recognition and store locations are a competitive advantage\" in the pet-supply category.",
+    "verified_quotes": [
+      "We believe our brand recognition and store locations are a competitive advantage in the markets we serve."
+    ],
+    "why": "the words sit inside a verified filing quote"
+  },
+  {
+    "id": "u19",
+    "sentence": "Stonebay Software grew subscription revenue to {subscription_revenue_FY2025}, which points to meaningful switching costs among its enterprise customers.",
+    "label": "stay",
+    "kept": "Stonebay Software grew subscription revenue to {subscription_revenue_FY2025}.",
+    "verified_quotes": [],
+    "why": "mixed: revenue fact stays, switching-cost claim is cut"
+  },
+  {
+    "id": "u20",
+    "sentence": "Our view would turn more favorable if the insurer demonstrated that its competitive position is defensible through a full underwriting cycle.",
+    "label": "go",
+    "kept": "",
+    "verified_quotes": [],
+    "why": "competitive-position verdict used as a condition for changing the view"
+  }
+]

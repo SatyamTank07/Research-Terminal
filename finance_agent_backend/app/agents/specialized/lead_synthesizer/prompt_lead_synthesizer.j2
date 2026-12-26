@@ -101,6 +101,8 @@ Forecast Schedule Table:
 {% include "financial_audit_context.j2" %}
 {% endif %}
 
+{# With no confirmed moat and no finding that there is none, code states the status and the writer leaves the moat out. #}
+{% set moat_left_out = business_moat and business_moat.moat_is_open %}
 {% if business_moat %}
 [BUSINESS & MOAT STRATEGIST FINDINGS]
 - Summary: {{ business_moat.business_summary }}
@@ -109,7 +111,11 @@ Forecast Schedule Table:
 - Statutory Reportable Segments (ASC 280): {{ business_moat.reportable_segments | join(', ') }}
 {% endif %}
 - Commercial Revenue Lines (ASC 606): {{ business_moat.primary_product_segments | join(', ') }}
+{% if business_moat.moat_assessment != "verified" %}
+- Moat status: {{ business_moat.moat_wording.sentence }}
+{% else %}
 - Primary Economic Moat: {{ business_moat.economic_moat_type }} (Durability: {{ business_moat.moat_durability }}, Trajectory: {{ business_moat.moat_trajectory }}; evidence status: {{ business_moat.moat_assessment }})
+{% endif %}
 {% if business_moat.segment_table_markdown %}
 - Verified Segment Table:
 {{ business_moat.segment_table_markdown }}
@@ -121,13 +127,20 @@ Forecast Schedule Table:
 {% for e in business_moat.evidence %}
 - Evidence [{{ e.claim }} | {{ e.chunk_id }} | {{ e.item }}]: "{{ e.quote }}"
 {% endfor %}
-{% if business_moat.data_quality.notes %}
-- Business data-quality notes: {{ business_moat.data_quality.notes | join(" | ") }}
+{% set notes = business_moat.data_quality.notes %}
+{% if moat_left_out %}
+{% set notes = [] %}
+{% for note in business_moat.data_quality.notes if "moat" not in note | lower %}{% set _ = notes.append(note) %}{% endfor %}
+{% endif %}
+{% if notes %}
+- Business data-quality notes: {{ notes | join(" | ") }}
 {% endif %}
 {% if business_moat.secondary_moat_types %}
 - Secondary Moats: {{ business_moat.secondary_moat_types | join(', ') }}
 {% endif %}
+{% if business_moat.moat_assessment == "verified" %}
 - Moat Rationale: {{ business_moat.moat_rationale }}
+{% endif %}
 {% if business_moat.segment_specific_moats %}
 - Segment-Specific Moats:
   {% for sm in business_moat.segment_specific_moats %}
@@ -180,8 +193,13 @@ Fields to write for route `{{ query_type }}` (leave every other field null):
 - `pillar_2_financial_durability` (40–80 words): the earnings-quality and balance-sheet conclusion.
 {% elif query_type == "business_moat_only" %}
 - `executive_summary` (80–140 words): the operating model and how the company makes money.
+{% if moat_left_out %}
+- `business_commentary` (80–140 words): how the segments and offerings differ, who the company competes with and on what, and the strongest pressure on it.
+- `pillar_1_business_moat` (40–80 words): what the business is built on and its named competitors; nothing about a moat (rule 5).
+{% else %}
 - `business_commentary` (100–170 words): why the moat classification holds (or is weak), segment-level differences, and the strongest counter-evidence.
 - `pillar_1_business_moat` (40–80 words): the core moat thesis.
+{% endif %}
 {% elif query_type == "risk_factors_only" %}
 - `risk_commentary`: exactly 3 markdown bullets — the primary existential threat; the overall profile and the Severe risks; {% if risk_audit and risk_audit.disclosure_changes %}the most important year-over-year disclosure change{% else %}the largest filing-stated exposure (quoted exactly) — NO prior-year baseline exists{% endif %}.
 - `bear_case_commentary` (70–120 words): how the primary threat could impair terminal value and which forecast / valuation inputs a bear case should stress.
@@ -191,6 +209,9 @@ Fields to write for route `{{ query_type }}` (leave every other field null):
 - `executive_summary` (120–180 words): the investment case in one paragraph — business quality, financial durability, valuation vs price, key risk.
 - `bottom_line` (1–2 sentences): the stance and what would change it.
 - `pillar_1_business_moat`, `pillar_2_financial_durability`, `pillar_3_valuation_asymmetry` (50–90 words each).
+{% if moat_left_out %}
+  `pillar_1_business_moat` covers what the business is built on and who it competes with; nothing about a moat (rule 5).
+{% endif %}
 - `business_commentary` (60–110 words), `earnings_quality_commentary` (60–110 words), `forecast_commentary` (60–110 words).
 - `valuation_commentary` (80–140 words): include EVERY valuation data-quality warning in plain words.
 - `risk_commentary` (60–110 words): primary threat, profile and Severe risks.
@@ -208,8 +229,13 @@ Rules:
    text. Write "free cash flow was {free_cash_flow_FY{{ fiscal_year }}} on revenue of {revenue_FY{{ fiscal_year }}}", NOT "free cash flow was $X.XB ...".
 3. Do not state an analysis date, report date, or "as of" date other than dates in the context.
 4. Be balanced: name the strongest bull and bear argument the data supports. Never invent risks, mitigations, segments or guidance.
-{% if business_moat and business_moat.moat_assessment != "verified" %}
-5. The moat evidence status is `{{ business_moat.moat_assessment }}`: describe the competitive position as unproven by the filing; do not assert a durable moat.
+{% if moat_left_out %}
+5. Whether the company has a moat is an open question here, and code prints the sentence that says so. Write nothing about a moat,
+   a competitive advantage or the strength of the competitive position, neither for nor against, and rest no stance, concern or
+   condition on it. Naming who the company competes with, and on what, is fine.
+{% elif business_moat and business_moat.moat_assessment == "no_moat" %}
+5. Our analysis found no {{ "company-wide " if "company-wide" in business_moat.moat_wording.sentence }}moat. You may say so as a finding of the analysis; never write that the filing does not support, show or
+   disclose one, and do not assert a durable moat.
 {% endif %}
 {% if risk_audit and not risk_audit.disclosure_changes %}
 6. No prior-year risk baseline exists: make no year-over-year, prior-year, or "new / heightened" risk claims.

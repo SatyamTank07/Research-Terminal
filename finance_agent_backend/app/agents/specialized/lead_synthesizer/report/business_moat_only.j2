@@ -3,7 +3,7 @@
 {% set title_suffix = company_name ~ " (" ~ ticker ~ ")" %}
 {% set m = business_moat %}
 # Business Operations & Economic Moat Analysis: {{ title_suffix }}
-> **Filing Source**: SEC Form 10-K (FY{{ fiscal_year }}) | **Primary Moat**: **{{ m.economic_moat_type }}** | **Durability**: **{{ m.moat_durability }}** | **Trajectory**: **{{ m.moat_trajectory }}**
+> **Filing Source**: SEC Form 10-K (FY{{ fiscal_year }}) | **Primary Moat**: **{{ m.moat_wording.label }}** | **Durability**: **{{ m.moat_durability }}** | **Trajectory**: **{{ m.moat_trajectory }}**
 {{ b.provenance_note() }}
 
 ## 1. Executive Summary & Revenue Architecture

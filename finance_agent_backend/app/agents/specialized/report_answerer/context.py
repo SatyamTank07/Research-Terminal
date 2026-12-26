@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from app.agents.shared.facts import Fact, FactList, WordFact, merge_facts
+from app.agents.shared.moat_verdicts import without_moat_verdicts
 from app.agents.specialized.lead_synthesizer.write import run_facts, verified_quotes
 from app.agents.specialized.report_answerer.findings import report_findings, report_quotes
 from app.agents.specialized.report_answerer.state_report_answerer import ReportRecord
@@ -45,9 +46,13 @@ def build_context(record: ReportRecord) -> AnswerContext:
     findings, quotes = report_findings(out), report_quotes(out)
     texts = [fact.text for fact in quotes if isinstance(fact, WordFact)]
     texts += verified_quotes(out.get("business_moat"), out.get("risk_audit"))
+    texts = list(dict.fromkeys(texts))
+    prose, moat = _prose(record), out.get("business_moat")
+    if moat is not None and moat.moat_is_open:  # a report saved before the writer's prose was screened may say "no moat"
+        prose = {key: said for key, text in prose.items() if (said := without_moat_verdicts(text, texts).text)}
     return AnswerContext(
         figures=figures, findings=findings, quotes=quotes, facts=merge_facts(figures, findings, quotes),
-        quote_texts=tuple(dict.fromkeys(texts)), prose=_prose(record),
+        quote_texts=tuple(texts), prose=prose,
     )
 
 

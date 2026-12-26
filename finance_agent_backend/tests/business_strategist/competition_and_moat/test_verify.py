@@ -2,6 +2,7 @@
 
 import unittest
 
+from app.agents.specialized.business_strategist.moat_status import NO_MOAT_RATIONALE
 from app.agents.specialized.business_strategist.modules.competition_and_moat.verify import (
     coerce_moat,
     not_assessed_competition,
@@ -63,17 +64,40 @@ class TestMoats(unittest.TestCase):
         self.assertEqual(out.evidence[0].claim, "primary_moat")
         self.assertEqual((out.tally.quotes_off_topic, out.tally.claims_dropped), (1, 1))
 
-    def test_unsupported_moat_is_downgraded(self):
+    def test_unsupported_moat_is_not_confirmed(self):
         out = _run(primary_moat=_moat("Network Effects", "i2", OFF_TOPIC), moat_durability="Wide", moat_trajectory="Expanding")
         self.assertEqual((out.economic_moat_type, out.moat_durability, out.moat_trajectory, out.moat_assessment),
                          ("None", "Indeterminate", "Indeterminate", "unsupported"))
-        self.assertTrue(out.moat_rationale.startswith("Not assessed"))
+        self.assertTrue(out.moat_rationale.startswith("Not confirmed"))
+        self.assertIn("no moat could be confirmed", out.tally.notes[-1])
+
+    def test_a_reply_that_names_no_moat_is_not_assessed(self):
+        for data in ({}, {"primary_moat": None}, {"primary_moat": {"rationale": "Strong."}}, {"primary_moat": {"type": " "}},
+                     {"secondary_moats": [{"type": "None"}, "none", None]}):
+            with self.subTest(data=data):
+                out = _run(**data)
+                self.assertEqual((out.moat_assessment, out.economic_moat_type), ("not_assessed", "None"))
+                self.assertEqual(out.moat_rationale, "Not assessed: the model gave no moat answer.")
+                self.assertEqual(out.tally.claims_dropped, 0)
+
+    def test_a_moat_proposed_in_any_form_is_not_confirmed(self):
+        for data in ({"primary_moat": {"type": "Moat-ish"}}, {"primary_moat": "Network Effects"},
+                     {"secondary_moats": [_moat("Cost Advantage", "i2", OFF_TOPIC)]}):
+            with self.subTest(data=data):
+                self.assertEqual(_run(**data).moat_assessment, "unsupported")
 
     def test_explicit_no_moat(self):
         out = _run(primary_moat={"type": "none", "rationale": "", "evidence": []}, moat_durability="Narrow",
                    moat_trajectory="Expanding")
         self.assertEqual((out.moat_assessment, out.moat_durability, out.moat_trajectory), ("no_moat", "None", "Indeterminate"))
-        self.assertEqual(out.moat_rationale, "The filing evidences no structural competitive advantage.")
+        self.assertEqual(out.moat_rationale, NO_MOAT_RATIONALE)
+
+    def test_a_no_moat_reason_that_blames_the_filing_is_replaced(self):
+        reason = {"type": "None", "evidence": []}
+        blaming = _run(primary_moat=reason | {"rationale": "The filing does not support a durable moat."})
+        self.assertEqual(blaming.moat_rationale, NO_MOAT_RATIONALE)
+        plain = _run(primary_moat=reason | {"rationale": "It sells a commodity at market prices."})
+        self.assertEqual(plain.moat_rationale, "It sells a commodity at market prices.")
 
     def test_segment_moats_match_extracted_segments(self):
         out = _run(primary_moat=_moat("Network Effects", "i1", NETWORK), segment_moats=[

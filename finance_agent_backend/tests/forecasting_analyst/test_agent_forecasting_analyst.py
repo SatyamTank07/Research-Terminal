@@ -31,6 +31,7 @@ from tests.forecast_fixtures import (
     make_chunk,
     make_forecast_output,
 )
+from tests.lead_synthesizer.report_fixtures import mock_moat
 from tests.valuation_fixtures import make_market
 
 LOCATE = "app.agents.specialized.forecasting_analyst.context.locate_section_chunks"
@@ -59,6 +60,24 @@ RATIONALES: Dict[str, Any] = {
 def _replies(*replies: Union[Dict[str, Any], str, Exception]) -> List[Any]:
     """Judge replies in call order: a dict is sent as JSON, a string as-is, an exception is raised."""
     return [json.dumps(r) if isinstance(r, dict) else r for r in replies]
+
+
+class TestMoatInTheQuery(unittest.TestCase):
+    """A moat that could not be confirmed is no evidence against growth, so the model that sets growth is not told of it."""
+
+    def context_line(self, status, moat_type="None", durability="Indeterminate"):
+        moat = mock_moat().model_copy(update={"moat_assessment": status, "economic_moat_type": moat_type, "moat_durability": durability})
+        query = ForecastingAnalystAgent()._render_query(
+            "AAPL", 2025, build_forecast_baseline(make_aapl_audit()), assess_mdna_guidance(INFORMATIVE), [], moat, None, 0.025)
+        self.assertEqual("moat" in query.lower(), status in ("verified", "no_moat"))
+        return next(line for line in query.split("\n") if line.startswith("Business context"))
+
+    def test_each_status(self):
+        segments = "Business context: segments iPhone, Services, Wearables, Home & Accessories, Mac, iPad"
+        for status in ("unsupported", "not_assessed"):
+            self.assertEqual(self.context_line(status), f"{segments}.")
+        self.assertEqual(self.context_line("no_moat", durability="None"), f"{segments}; no moat found.")
+        self.assertEqual(self.context_line("verified", "Network Effects", "Wide"), f"{segments}; moat Network Effects (Wide).")
 
 
 class TestForecastingAnalystAgent(unittest.TestCase):

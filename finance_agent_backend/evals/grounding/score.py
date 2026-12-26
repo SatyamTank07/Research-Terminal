@@ -103,7 +103,7 @@ def describe(s: GroundingScore, grades: Optional[QuoteGrades] = None) -> List[st
         p = s.prose.get(writer)
         lines.append(f"  {writer:<20} " + ("not counted" if p is None else
                      f"sentences removed {_of(p.removed, p.sentences)}: invented figure {p.invented_figures}, unknown slot "
-                     f"{p.unknown_slots}, right figure typed by hand {p.known_figures}, baseless date or year "
+                     f"{p.unknown_slots}, right figure typed by hand {p.known_figures}, baseless claim "
                      f"{p.baseless_claims}, other {p.other}; lost after the repair {p.lost}"))
     unprinted = [f.fact_id for f in s.figures if not f.printed]
     checked = sum(t.checked for t in s.figure_texts)
