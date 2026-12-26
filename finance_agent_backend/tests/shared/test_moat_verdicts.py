@@ -1,0 +1,125 @@
+"""What the moat screen removes, what it keeps, and where it may cut a sentence in two."""
+
+import unittest
+
+from app.agents.shared.moat_verdicts import cut_verdict, without_moat_verdicts
+
+# Sentences a report writer really wrote about a moat that was only "not confirmed", with what may stay of each.
+WRITTEN = {
+    "The lack of a proven economic moat raises concerns about long-term sustainability in a rapidly evolving market.": "",
+    "Amazon's competitive position remains unproven, with no verified evidence supporting a durable economic moat.": "",
+    "However, the lack of a clearly defined competitive advantage raises questions about long-term profitability.": "",
+    "Casey’s competitive position remains unproven, as the filing does not support a durable economic moat.": "",
+    "However, the lack of a clearly defined competitive advantage raises concerns about long-term sustainability in a highly "
+    "competitive environment.": "",
+    "Datadog's competitive position remains unproven, with no supported evidence of a durable economic moat.": "",
+    "Financially, Lowe's reported free cash flow of {free_cash_flow_FY2026}, indicating some durability, but the lack of a proven "
+    "competitive moat raises concerns about long-term sustainability.":
+        "Financially, Lowe's reported free cash flow of {free_cash_flow_FY2026}.",
+    "The investment stance is cautious due to the lack of a proven competitive moat and negative book equity.": "",
+    "A significant improvement in financial stability or a clear competitive advantage would change this view.": "",
+    "Lowe's competitive position is currently unproven, with no evidence supporting a durable economic moat.": "",
+    "The company is focused on enhancing customer experience through an omnichannel approach, but the lack of a verified "
+    "competitive advantage raises questions about its long-term growth potential.":
+        "The company is focused on enhancing customer experience through an omnichannel approach.",
+    "QNITY's competitive position remains unproven, lacking a clearly defined economic moat.": "",
+    "The company has positioned itself to capitalize on emerging technologies, but its competitive advantages are not "
+    "well-supported by the filing, leaving its long-term prospects uncertain.":
+        "The company has positioned itself to capitalize on emerging technologies.",
+    "However, the absence of a proven economic moat raises concerns about long-term competitive positioning.": "",
+    "Reddit's current valuation reflects a strong recovery trajectory, but the lack of a durable competitive moat and reliance on "
+    "a concentrated revenue stream warrant caution.": "Reddit's current valuation reflects a strong recovery trajectory.",
+    "Reddit's competitive position remains unproven, with no verified evidence supporting a durable economic moat.": "",
+    "Additionally, the lack of a proven economic moat could exacerbate competitive pressures.": "",
+    "TPL's competitive position remains unproven, as the filing does not support a durable economic moat.": "",
+}
+REMOVED = (
+    "Strong network effects protect the marketplace.",
+    "High switching costs keep clients in place.",
+    "It enjoys a switching-cost advantage.",
+    "The company has a cost advantage over its rivals.",
+    "Unlike its rivals, the company has a scale advantage.",
+    "It competes with larger rivals and holds a clear competitive edge.",
+    "Rivals have no answer to its cost advantage.",
+    "The industry has high barriers to entry.",
+    "Its market position is strong.",
+    "While the company has no moat, revenue rose to {revenue_FY2025}.",
+    "The company, which has no moat, reported revenue of {revenue_FY2025}.",
+    "Although revenue grew, which suggests a moat, margins fell.",
+    "It is not only a leader but also has switching costs.",
+    'Management calls its brand "a moat no one can cross".',  # not in any verified quote
+)
+KEPT = (
+    "The company competes with Home Depot on price, service and range.",
+    "Competition is intense, and customers can change supplier at any time.",
+    "Larger rivals enjoy cost advantages and deeper ranges.",
+    "The company competes with global retailers that have a scale advantage.",
+    "It competes against rivals with greater scale advantages.",
+    "Competitors' cost advantages could pressure margins.",
+    "A price war would hand larger rivals a cost advantage.",
+    "Financial durability is moderate, with free cash flow at {free_cash_flow_FY2026}.",
+    "Operating cash flow was {operating_cash_flow_FY2025}, indicating strong cash flow durability.",
+    "A failed launch could weaken its competitive position.",
+    "The company takes advantage of tax credits.",
+    "The balance sheet position is strong.",
+    "The company faces competition from niche players, which complicates its ability to maintain pricing power.",
+)
+CUT = {
+    "The company has no clear moat, but free cash flow was {free_cash_flow_FY2025}.": "Free cash flow was {free_cash_flow_FY2025}.",
+    "Its moat is unproven; however, the company holds net cash of {net_cash_FY2025}.": "The company holds net cash of {net_cash_FY2025}.",
+    "The company has no clear moat but generates strong cash.": "",  # the second half has no subject of its own
+    "The company has no clear moat; this is offset by its cash.": "",
+    "Revenue rose to {revenue_FY2025}; its moat is unproven; margins fell.": "Revenue rose to {revenue_FY2025}; margins fell.",
+    "Revenue rose to {revenue_FY2025}, while its moat stays unproven.": "Revenue rose to {revenue_FY2025}.",
+    "The company sells tools, which account for most revenue, but lacks a moat.":
+        "The company sells tools, which account for most revenue.",
+    "The view hinges on {wacc}, but the lack of a moat is a concern.": "The view hinges on {wacc}.",
+    "Although margins widened but its moat is unproven.": "",
+    "Larger rivals have cost advantages, but the company has network effects.": "Larger rivals have cost advantages.",
+}
+
+
+class TestOneSentence(unittest.TestCase):
+    def test_written_sentences(self):
+        for sentence, left in WRITTEN.items():
+            with self.subTest(sentence):
+                self.assertEqual(cut_verdict(sentence), left)
+
+    def test_a_verdict_goes_whether_it_praises_or_criticises(self):
+        for sentence in REMOVED:
+            with self.subTest(sentence):
+                self.assertEqual(cut_verdict(sentence), "")
+
+    def test_facts_stay_word_for_word(self):
+        for sentence in KEPT:
+            with self.subTest(sentence):
+                self.assertEqual(cut_verdict(sentence), sentence)
+
+    def test_a_mixed_sentence_is_cut_only_where_a_full_sentence_is_left(self):
+        for sentence, left in CUT.items():
+            with self.subTest(sentence):
+                self.assertEqual(cut_verdict(sentence), left)
+                self.assertTrue(not left or (left[0].isupper() or left[0] == "{") and left.endswith("."))
+
+    def test_the_filings_own_words_stay_in_quotation_marks(self):
+        quotes = ("We believe our brand is a competitive advantage in every market we serve.",)
+        said = 'The filing says "our brand is a competitive advantage in every market".'
+        self.assertEqual(cut_verdict(said, quotes), said)
+        self.assertEqual(cut_verdict(said), "")
+        self.assertEqual(cut_verdict(said.replace(".", ", which proves its moat."), quotes), said)
+
+
+class TestText(unittest.TestCase):
+    def test_counts_layout_and_what_leaned_on_a_removed_sentence(self):
+        text = ("- **Moat:** It has no moat. This raises concerns. However, revenue rose.\n- Switching costs are high.\n\n"
+                "Sales grew, but its moat is unproven. It competes with Target.")
+        self.assertEqual(without_moat_verdicts(text), (
+            "- Revenue rose.\n\nSales grew. It competes with Target.", 3, 1))
+
+    def test_text_without_a_verdict_is_untouched(self):
+        text = "**Business** It sells tools.\n\n- It competes with Target. This is a crowded market."
+        self.assertEqual(without_moat_verdicts(text), (text, 0, 0))
+
+
+if __name__ == "__main__":
+    unittest.main()

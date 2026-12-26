@@ -54,6 +54,18 @@ class TestReport(unittest.TestCase):
                     self.assertTrue(report.three_pillar_thesis.pillar_1_business_moat.startswith(sentence))
                     self.assertFalse(any(sentence in text for text in report.prose_slots.values()))  # not the writer's words
 
+    def test_the_writers_own_verdict_is_removed_only_while_the_moat_is_open(self):
+        prose = FULL_PROSE.model_copy(update={
+            "pillar_1_business_moat": "Its competitive position is unproven. It sells phones worldwide.",
+            "business_commentary": "The filing does not support a moat. It competes with Samsung."})
+        for status in (*SENTENCES, "verified"):
+            for route in ("full_10k_report", "business_moat_only"):
+                with self.subTest(status=status, route=route):
+                    markdown = self.report(status, route, mock_llm(prose)).full_markdown_report
+                    is_open = status in ("unsupported", "not_assessed")
+                    self.assertEqual("does not support a moat" not in markdown, is_open)
+                    self.assertIn("It competes with Samsung.", markdown)
+
     def test_table_and_header_carry_the_label(self):
         for status, label in LABELS.items():
             with self.subTest(status=status):

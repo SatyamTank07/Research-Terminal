@@ -102,7 +102,7 @@ Forecast Schedule Table:
 {% endif %}
 
 {# With no confirmed moat and no finding that there is none, code states the status and the writer leaves the moat out. #}
-{% set moat_left_out = business_moat and business_moat.moat_assessment in ("unsupported", "not_assessed") %}
+{% set moat_left_out = business_moat and business_moat.moat_is_open %}
 {% if business_moat %}
 [BUSINESS & MOAT STRATEGIST FINDINGS]
 - Summary: {{ business_moat.business_summary }}

@@ -128,3 +128,8 @@ class BusinessMoatOutput(BaseModel):
         before this field existed has it too."""
         return moat_wording(self.moat_assessment, self.economic_moat_type, self.moat_rationale,
                             [(m.segment_name, m.moat_type) for m in self.segment_specific_moats if m.moat_type != "None"])
+
+    @property
+    def moat_is_open(self) -> bool:
+        """The check found nothing either way, so only code may speak of a moat; "no moat found" is a finding."""
+        return self.moat_assessment in ("unsupported", "not_assessed")

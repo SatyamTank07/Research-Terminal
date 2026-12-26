@@ -254,7 +254,7 @@ def screen_and_fill(
                 after_removed = True
                 continue
             if after_removed:
-                sentence = _drop_connector(sentence)
+                sentence = drop_connector(sentence)
             if label and not _BOLD_LABEL.match(sentence):
                 sentence = label + sentence
             label, after_removed = "", False
@@ -308,7 +308,8 @@ def _open_quote(text: str) -> bool:
     return text.count('"') % 2 == 1 or text.count("“") > text.count("”")
 
 
-def _drop_connector(sentence: str) -> str:
+def drop_connector(sentence: str) -> str:
+    """The sentence without the "However," that leaned on the one before it, for when that one was removed."""
     lead = _BOLD_LABEL.match(sentence)
     head, rest = (lead.group(1), sentence[lead.end():]) if lead else ("", sentence)
     stripped, count = _CONNECTOR.subn("", rest, count=1)
@@ -556,6 +557,7 @@ __all__ = [
     "Unit",
     "WordFact",
     "change_id",
+    "drop_connector",
     "fill_slots",
     "format_fact",
     "format_value",
