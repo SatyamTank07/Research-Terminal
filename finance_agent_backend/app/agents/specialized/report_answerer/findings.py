@@ -1,6 +1,6 @@
 """The run's checked words as slots: ratings and labels that code set, and the verified filing quotes.
 
-A question such as "does it have a moat?" can have the right answer "none was verified", with no figure and no quote
+A question such as "does it have a moat?" can have the right answer "it could not be confirmed", with no figure and no quote
 behind it. Offering the rating as a slot lets that answer rest on something code set, like a figure does. A quote's
 slot fills to its citation marker only.
 """
@@ -11,15 +11,10 @@ from app.agents.shared.facts import FactList
 from app.agents.specialized.business_strategist import BusinessMoatOutput
 from app.agents.specialized.financial_auditor import FinancialAuditOutput
 from app.agents.specialized.forecasting_analyst import ForecastOutput
+from app.agents.specialized.report_answerer.moat_answer import MOAT_STATUS, has_status
 from app.agents.specialized.risk_analyst import RiskAuditOutput
 from app.agents.specialized.valuation_specialist import DCFValuationOutput
 
-MOAT_ASSESSMENTS = {
-    "verified": "backed by verified filing quotes",
-    "no_moat": "no moat was found",
-    "unsupported": "a moat was proposed but no filing quote supported it",
-    "not_assessed": "the moat was not assessed",
-}
 FORECAST_BASES = {
     "mdna_informed": "drivers informed by management's discussion in the 10-K and screened in code",
     "historical_fade": "a fade of the company's own history, without management guidance",
@@ -44,14 +39,13 @@ def report_findings(outputs: Dict[str, Any]) -> FactList:
 
 
 def _add_moat(facts: FactList, moat: BusinessMoatOutput) -> None:
-    facts.add_words("moat_type", "Primary economic moat", _none_in_prose(moat.economic_moat_type))
-    facts.add_words("moat_durability", "Moat durability", _none_in_prose(moat.moat_durability))
+    if has_status(moat):
+        facts.add_words(MOAT_STATUS, "What the report says about a moat", moat.moat_wording.chat)
+        return
+    facts.add_words("moat_type", "Primary economic moat", moat.economic_moat_type)
+    facts.add_words("moat_durability", "Moat durability", moat.moat_durability)
     facts.add_words("moat_trajectory", "Moat trajectory", moat.moat_trajectory)
-    facts.add_words("moat_evidence", "Evidence behind the moat rating", MOAT_ASSESSMENTS.get(moat.moat_assessment))
-
-
-def _none_in_prose(rating: str) -> str:
-    return "no moat" if rating == "None" else rating
+    facts.add_words("moat_evidence", "Evidence behind the moat rating", moat.moat_wording.chat)
 
 
 def _add_audit(facts: FactList, audit: FinancialAuditOutput) -> None:

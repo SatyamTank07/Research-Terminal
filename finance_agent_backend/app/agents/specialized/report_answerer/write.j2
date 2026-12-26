@@ -17,7 +17,11 @@ BUSINESS
 {% if moat.primary_product_segments %}
 - Revenue lines: {{ moat.primary_product_segments | join(", ") }}
 {% endif %}
+{% if slot("moat_status") %}
+- Moat: {{ slot("moat_status") }}. In full: {{ moat.moat_wording.sentence }}
+{% else %}
 - Moat: {{ slot("moat_type") }}, durability {{ slot("moat_durability") }}, {{ slot("moat_evidence") }}. Reasoning: {{ moat.moat_rationale }}
+{% endif %}
 {% for sm in moat.segment_specific_moats %}
 - Moat of {{ sm.segment_name }}: {{ sm.moat_type }}. {{ sm.moat_rationale }}
 {% endfor %}
