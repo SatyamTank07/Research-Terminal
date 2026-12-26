@@ -1,8 +1,9 @@
 from typing import Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 from app.agents.specialized.business_strategist.evidence import StrategyEvidence
+from app.agents.specialized.business_strategist.moat_status import MoatWording, moat_wording
 from app.agents.specialized.business_strategist.modules.business_model import SegmentDetail
 from app.agents.specialized.business_strategist.modules.competition_and_moat import MoatType, SecondaryMoatType, SegmentMoat
 from app.agents.specialized.business_strategist.modules.revenue_mix import RevenueLineFigure, SegmentFigure
@@ -95,8 +96,8 @@ class BusinessMoatOutput(BaseModel):
     )
     moat_assessment: Literal["verified", "no_moat", "unsupported", "not_assessed"] = Field(
         "not_assessed",
-        description="verified: backed by filing quotes; no_moat: the model found none; unsupported: claim lacked a "
-        "verified quote and was downgraded; not_assessed: no qualitative analysis ran",
+        description="verified: backed by filing quotes; no_moat: the model found none; unsupported: a moat was proposed "
+        "but no quote passed the check; not_assessed: no analysis ran, or its reply named no moat",
     )
 
     # 3. Moat Stress-Testing (Competition & Counter-Evidence)
@@ -119,3 +120,11 @@ class BusinessMoatOutput(BaseModel):
     citations: List[Dict[str, Any]] = Field(
         default_factory=list, description="Chunk IDs, breadcrumbs, and sections retrieved"
     )
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def moat_wording(self) -> MoatWording:
+        """The moat status in words, for every reader of this output. Worked out from the stored status, so a run saved
+        before this field existed has it too."""
+        return moat_wording(self.moat_assessment, self.economic_moat_type, self.moat_rationale,
+                            [(m.segment_name, m.moat_type) for m in self.segment_specific_moats if m.moat_type != "None"])

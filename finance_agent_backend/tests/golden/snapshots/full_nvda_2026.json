@@ -907,6 +907,11 @@
    "moat_durability": "Narrow",
    "moat_rationale": "A growing developer base and installed base make the platform more valuable to each customer.",
    "moat_trajectory": "Expanding",
+   "moat_wording": {
+    "chat": "backed by verified filing quotes",
+    "label": "Network Effects",
+    "sentence": ""
+   },
    "pricing_power_assessment": "Cheaper competing products have lowered selling prices for some NVIDIA products.",
    "primary_product_segments": [
     "Data Center",

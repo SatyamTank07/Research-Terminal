@@ -715,6 +715,11 @@
    "moat_durability": "Narrow",
    "moat_rationale": "Branded service and support products.",
    "moat_trajectory": "Stable",
+   "moat_wording": {
+    "chat": "backed by verified filing quotes",
+    "label": "Intangible Assets / Brand",
+    "sentence": ""
+   },
    "pricing_power_assessment": "Filing states: \"iPhone net sales increased during 2025 compared to 2024 due to higher net sales of Pro models.\"",
    "primary_product_segments": [
     "iPhone",
