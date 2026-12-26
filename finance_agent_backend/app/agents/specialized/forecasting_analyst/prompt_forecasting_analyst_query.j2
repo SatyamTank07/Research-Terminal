@@ -15,7 +15,7 @@ Baseline built by code:
 - Terminal growth used by the valuation: {{ pct(terminal_growth) }}
 {% if moat %}
 
-Business context: segments {{ moat.primary_product_segments | join(", ") }}; moat {{ moat.economic_moat_type }} ({{ moat.moat_durability }}).
+Business context: segments {{ moat.primary_product_segments | join(", ") }}{% if moat.moat_assessment == "verified" %}; moat {{ moat.economic_moat_type }} ({{ moat.moat_durability }}){% elif not moat.moat_is_open %}; no moat found{% endif %}.
 {% endif %}
 {% if risk_lines %}
 
