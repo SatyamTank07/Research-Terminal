@@ -4,7 +4,12 @@ import unittest
 
 from app.agents.specialized.report_answerer import ReportAnswererAgent
 from app.agents.specialized.report_answerer.context import build_context
-from app.agents.specialized.report_answerer.moat_answer import READY_MADE, state_moat_status
+from app.agents.specialized.report_answerer.moat_answer import (
+    READY_MADE,
+    asks_about_a_moat,
+    state_moat_status,
+    without_the_moat,
+)
 from tests.lead_synthesizer.report_fixtures import moat_with_evidence
 from tests.report_answerer.test_agent_report_answerer import AnswerCase, _record
 
@@ -75,17 +80,46 @@ class TestMoatAnswer(AnswerCase):
                         self.assertTrue(content.startswith(f"{said} Revenue was $416.2B"), content)
 
     def test_the_status_is_never_the_whole_answer_to_another_question(self):
-        reply = self.answer("unsupported", {"answer": "It has a weak moat, rated {risk_R1_severity}."}, question="What is the biggest risk?")
-        self.assertEqual(reply.status, "not_in_report")
+        for text in ("It has a weak moat, rated {risk_R1_severity}.", "- It has a weak moat.", "1. It has a weak moat."):
+            reply = self.answer("unsupported", {"answer": text}, question="What is the biggest risk?")
+            self.assertEqual(reply.status, "not_in_report", text)
         risk = "The biggest risk is losing its competitive advantage to new entrants, rated {risk_R1_severity}."
         reply = self.answer("unsupported", {"answer": risk}, question="What is the biggest risk?")
         self.assertTrue(reply.content.startswith("The biggest risk is losing its competitive advantage to new entrants, rated Severe."))
 
-    def test_a_finding_of_no_moat_is_not_contradicted_and_its_reason_stays(self):
-        for text in ("The analysis found a wide moat {quote_moat_2}.", "The filing does not support a moat {quote_moat_2}."):
-            self.assertTrue(self.answer("no_moat", {"answer": text}).content.startswith(f"{SAID['no_moat']}\n\n_From the"))
-        why = "It has no moat because Android makers compete hard {quote_moat_2}."
-        self.assertIn("It has no moat because Android makers compete hard", self.answer("no_moat", {"answer": why}).content)
+    def test_a_finding_of_no_moat_is_not_contradicted(self):
+        for text in ("The analysis found a wide moat {quote_moat_2}.", "The filing does not support a moat {quote_moat_2}.",
+                     "The company has a wide moat that is not easily copied {quote_moat_2}.",
+                     "It has a durable competitive advantage, and no rival comes close {quote_moat_2}.",
+                     "There is no doubt it has a strong moat {quote_moat_2}.", "High switching costs protect it {quote_moat_2}.",
+                     "The disclosures do not support a moat {quote_moat_2}.", "The document provides no evidence of a moat {quote_moat_2}."):
+            with self.subTest(text):
+                self.assertTrue(self.answer("no_moat", {"answer": text}).content.startswith(f"{SAID['no_moat']}\n\n_From the"))
+
+    def test_what_backs_a_finding_of_no_moat_stays(self):
+        for text in ("It has no moat because Android makers compete hard {quote_moat_2}.", "It does not have a moat {quote_moat_2}.",
+                     "Switching costs are low, so customers can leave {quote_moat_2}.", "It has low switching costs {quote_moat_2}.",
+                     "The lack of strong network effects shows {quote_moat_2}."):
+            with self.subTest(text):
+                self.assertIn(text.split(" {")[0], self.answer("no_moat", {"answer": text}).content)
+        reply = self.answer("no_moat", {"answer": "The biggest risk is low barriers to entry, rated {risk_R1_severity}."},
+                            question="What is the biggest risk?")
+        self.assertTrue(reply.content.startswith("The biggest risk is low barriers to entry, rated Severe."))
+
+    def test_what_counts_as_a_question_about_a_moat(self):
+        for question in ("What is Apple's edge?", "Does it have any advantages?", "Could it lose its competitive position?",
+                         "How strong is its market position?", "Does it have an edge over Samsung?", "Are switching costs high?"):
+            self.assertTrue(asks_about_a_moat(question), question)
+        for question in ("How much revenue comes from Medicare Advantage?", "How big is its leading-edge node revenue?",
+                         "What does the cutting-edge chip line earn?", "How large is its edge AI business?", "Does Microsoft Edge make money?",
+                         "What are the advantages of the new segment reporting?", "What are its tax advantages?", "What is its biggest risk?"):
+            self.assertFalse(asks_about_a_moat(question), question)
+
+    def test_only_the_moat_is_taken_out_of_what_is_missing(self):
+        for missing, left in {"its economic moat and CEO pay": "CEO pay", "moat evidence or CEO pay": "CEO pay", "CEO pay": "CEO pay",
+                              "its moat type and durability": "", "the economic moat and its sources": "",
+                              "revenue and margins": "revenue and margins"}.items():
+            self.assertEqual(without_the_moat(missing), left, missing)
 
     def test_what_else_is_missing_is_still_named(self):
         reply = self.answer("unsupported", {"answer": "{moat_status}.", "missing": "its economic moat and CEO pay"})

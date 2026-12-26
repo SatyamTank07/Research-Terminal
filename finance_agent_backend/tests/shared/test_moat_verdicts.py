@@ -67,6 +67,27 @@ REMOVED = (
     "**Switching costs** are high for enterprise customers.",
     "**The company has no moat.**",
     "The threat to its durable competitive advantage is new entrants.",
+    # a risk is named, but not to the position: the position is still rated
+    "Its scale can reduce costs and strengthen its competitive position.",
+    "Its scale can reduce unit costs, a competitive advantage.",
+    "Lower prices may pressure margins and widen its competitive advantage.",
+    "Tariffs could hurt margins, although its competitive position is strong.",
+    "Tariffs could hurt margins and its competitive position is weak.",
+    "A higher discount rate would reduce fair value because its competitive position is unproven.",
+    "A price war could hurt margins, as there is little evidence of a competitive advantage.",
+    "A loss of customers is unlikely given its competitive advantages.",
+    "Rivals could erode its formidable competitive advantage.",
+    "Rivals could erode its hard-won competitive advantage.",
+    "There is no threat to its competitive position.",
+    "Nothing threatens its competitive position.",
+    "The company is not losing its competitive edge.",
+    # the company by name or by description
+    "Although rivals have cut prices, Costco retains a cost advantage.",
+    "Competitors have higher costs, and Amazon retains a scale advantage.",
+    "Peers have weaker networks, so Visa enjoys strong network effects.",
+    "Medtronic is a global company that holds strong competitive advantages.",
+    "The main concern is not leverage but the lack of a moat.",
+    "The main concern is not leverage, but the lack of a moat.",
 )
 KEPT = (
     "The company competes with Home Depot on price, service and range.",
@@ -84,6 +105,13 @@ KEPT = (
     "The biggest risk is losing its competitive advantage to new entrants.",
     "Tariffs could hurt sales, margins and its competitive position.",
     "Rivals with cost advantages are gaining share.",
+    "The company loses customers to rivals with cost advantages.",
+    "Growth slowed because of competitors with cost advantages.",
+    "There are larger competitors with cost advantages.",
+    "The company lags larger rivals with cost advantages.",
+    "A price war could cost the company its competitive edge.",
+    "Failure to hire engineers may harm its reputation and competitive position.",
+    "Delays could hurt sales, damage its brand and weaken its competitive position.",
     "Its peers, which have cost advantages, are growing faster.",
     "Larger rivals such as Target and Walmart have scale, capital and cost advantages.",
     "The company faces pressure from larger competitors with a scale advantage.",
@@ -105,6 +133,10 @@ CUT = {
     "**Economic moat** remains unproven, but revenue grew.": "Revenue grew.",
     "The insurer writes policies in 40 states; it has no moat.": "The insurer writes policies in 40 states.",
     "Demand stays firm, but the moat is narrow.": "Demand stays firm.",
+    "Margins are strong, but without a moat, they may not last.": "Margins are strong.",
+    "Free cash flow covers the dividend, but in our view, the moat is unproven.": "Free cash flow covers the dividend.",
+    "The company has net cash, but as a smaller player, it lacks a moat.": "The company has net cash.",
+    "Net debt, while elevated, is falling, but the moat is unproven.": "Net debt, while elevated, is falling.",
     "Larger rivals have cost advantages, but the company has network effects.": "Larger rivals have cost advantages.",
 }
 
@@ -159,8 +191,15 @@ class TestText(unittest.TestCase):
         self.assertEqual(without_moat_verdicts(text), ("Margins fell.", 2, ()))
         text = "Revenue grew, but it has no moat. This raises concerns about growth. Margins fell."
         self.assertEqual(without_moat_verdicts(text), ("Revenue grew. Margins fell.", 1, ("Revenue grew.",)))
-        text = "It has no moat, but revenue grew. This supports the stance."  # points at what stayed
-        self.assertEqual(without_moat_verdicts(text).text, "Revenue grew. This supports the stance.")
+        for text, left in {  # these point at what stayed, or name their own subject
+            "It has no moat, but revenue grew. This supports the stance.": "Revenue grew. This supports the stance.",
+            "Revenue grew, which suggests a moat, but margins fell. This raises concerns.": "Revenue grew, but margins fell. This raises concerns.",
+            "Revenue grew; the moat is unproven; margins fell. This reflects wages.": "Revenue grew; margins fell. This reflects wages.",
+            "Revenue grew, but it has no moat. This increased capital spending weighs on cash.":
+                "Revenue grew. This increased capital spending weighs on cash.",
+        }.items():
+            with self.subTest(text):
+                self.assertEqual(without_moat_verdicts(text).text, left)
         points_at_a_fact = "Margins fell. This raises concerns about growth."
         self.assertEqual(without_moat_verdicts(points_at_a_fact), (points_at_a_fact, 0, ()))
 

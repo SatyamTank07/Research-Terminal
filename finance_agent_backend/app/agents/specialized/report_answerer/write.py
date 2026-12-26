@@ -20,6 +20,7 @@ from app.agents.specialized.report_answerer.moat_answer import (
     READY_MADE,
     asks_about_a_moat,
     has_status,
+    is_only_the_status,
     state_moat_status,
     without_the_moat,
 )
@@ -82,7 +83,7 @@ def write_answer(
     template = result.template
     if states_moat and MOAT_STATUS not in template:
         template = f"{READY_MADE}{chr(10) * 2 if template.startswith(('-', '*', '1.')) else ' '}{template}".strip()
-    elif template == READY_MADE and not states_moat and MOAT_STATUS not in reply["answer"]:
+    elif is_only_the_status(template) and not states_moat and MOAT_STATUS not in reply["answer"]:
         template = ""  # it only took the place of a verdict: no answer to what was asked
     if not template:
         return DraftAnswer("not_in_report", missing=missing, unsupported=not missing)

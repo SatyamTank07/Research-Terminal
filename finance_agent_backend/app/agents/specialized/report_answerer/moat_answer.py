@@ -15,9 +15,28 @@ from app.agents.specialized.business_strategist import BusinessMoatOutput
 
 MOAT_STATUS = "moat_status"
 READY_MADE = f"The report says that {{{MOAT_STATUS}}}."
-_ASKS_FOR_AN_EDGE = re.compile(r"\b(?:edge(?! computing)|(?<!tax )(?<!take )advantages?)\b", re.IGNORECASE)
-_DENIES = re.compile(r"\b(?:no|not|none|never|lacks?|lacking|without|absence)\b|n['’]t\b", re.IGNORECASE)
-_NAMES_THE_FILING = re.compile(r"\b(?:filing|10-K|annual report)\b", re.IGNORECASE)
+# An advantage the company would have, not a product or a benefit: "Medicare Advantage", "leading-edge chips", "tax advantages".
+_ASKS_FOR_AN_EDGE = re.compile(
+    r"(?:\b[Ii]ts|\b[Tt]heir|['’]s|\b(?:have|has)(?: an?| any)?) (?:(?!tax\b)\w+ )?(?:edge|advantages?)"
+    r"(?=[?.,!]|$| (?:over|against|in|and|or)\b)"
+    r"|\b(?:edge|advantages?) (?:over|against)\b|\badvantages? (?:does|do)\b"
+    r"|\bcompetitive (?:position|advantage|edge)|\b[Hh]ow (?:strong|weak|durable|defensible)\b.*\bposition\b")
+_SOURCE = r"(?:filing|10-K|annual report|disclosures?|document)"
+_BLAMES_THE_FILING = re.compile(
+    rf"\b{_SOURCE}\b[^.;,]{{0,30}}(?:\b(?:not|no|cannot|lacks?|fails?|little)\b|n['’]t\b)"
+    rf"|\b(?:not|no|never|without|lack)\b[^.;,]{{0,60}}\b(?:by|in|from) (?:the|its|this) {_SOURCE}\b", re.IGNORECASE)
+_TERM = (r"(?:moats?|(?:competitive|cost|scale|brand)(?: \w+)? (?:advantages?|edge)|network effects?|switching costs?|barriers to entry|"
+         r"competitive position)\b")
+_WEAK = r"(?:no|not|little|few|limited|weak|low|fragile|falling|eroding)\b"
+# The company is said to have one, against the finding; "no doubt it has" is no denial, "does not have" is.
+_CLAIMS_ONE = re.compile(
+    rf"(?:has|have|had|enjoys?|holds?|possess(?:es)?|benefits? from|finds?|found|built|maintains?|there (?:is|are)) "
+    rf"(?:(?!{_WEAK})[\w-]+,? ){{0,4}}?{_TERM}"
+    rf"|(?:strong|high|wide|durable|powerful|significant|sustainable|clear) (?:(?!{_WEAK})[\w-]+ )?{_TERM}", re.IGNORECASE)
+_DENIED = re.compile(r"(?:\b(?:no|not|never|without|lacks?|lacking|(?:lack|absence) of|cannot)|n['’]t)"
+                     r"(?: [\w-]+)?(?: an?)? $", re.IGNORECASE)
+_ATTRIBUTE = re.compile(r"^(?:(?:its|their|the) .*|"
+                        r"(?:type|durability|trajectory|sources?|strength|evidence|width|rating)s?)$", re.IGNORECASE)
 _LINE_PREFIX = re.compile(r"^(\s*(?:[-*+]|\d+\.)\s+|\s*)")
 
 
@@ -26,26 +45,35 @@ def has_status(moat: Optional[BusinessMoatOutput]) -> bool:
     return moat is not None and moat.moat_assessment != "verified"
 
 
-def is_about_a_moat(text: str) -> bool:
-    return cut_verdict(text) != text
-
-
 def asks_about_a_moat(question: str) -> bool:
-    return is_about_a_moat(question) or bool(_ASKS_FOR_AN_EDGE.search(question))
+    return cut_verdict(question) != question or bool(_ASKS_FOR_AN_EDGE.search(question)) and "risk" not in question.lower()
+
+
+def is_only_the_status(answer: str) -> bool:
+    return _LINE_PREFIX.sub("", answer, count=1) == READY_MADE
 
 
 def without_the_moat(missing: str) -> str:
     """The rest of a "what is missing" phrase: the status of the moat is in the report, whatever the model says."""
-    if not is_about_a_moat(missing):
+    if cut_verdict(missing) == missing:
         return missing
-    return " and ".join(part for part in re.split(r",\s*(?:and\s+)?|\s+and\s+", missing) if part and not is_about_a_moat(part))
+    left: List[str] = []
+    after_the_moat = False
+    for part in re.split(r",\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+", missing):
+        if cut_verdict(part) != part:
+            after_the_moat = True
+        elif part and not (after_the_moat and _ATTRIBUTE.match(part)):
+            left.append(part)
+    return " and ".join(left)
 
 
 def _screened(sentence: str, moat: BusinessMoatOutput, quotes: Sequence[str]) -> str:
     left = cut_verdict(sentence, quotes)
     if left == sentence or moat.moat_is_open:
         return left
-    return sentence if _DENIES.search(sentence) and not _NAMES_THE_FILING.search(sentence) else left
+    said = SLOT.sub(" ", sentence)
+    claims_one = any(not _DENIED.search(said[:match.start()]) for match in _CLAIMS_ONE.finditer(said))
+    return left if claims_one or _BLAMES_THE_FILING.search(said) else sentence
 
 
 def state_moat_status(text: str, moat: Optional[BusinessMoatOutput], quotes: Sequence[str]) -> str:
@@ -73,4 +101,5 @@ def state_moat_status(text: str, moat: Optional[BusinessMoatOutput], quotes: Seq
     return "\n".join(lines).strip()
 
 
-__all__ = ["MOAT_STATUS", "READY_MADE", "asks_about_a_moat", "has_status", "state_moat_status", "without_the_moat"]
+__all__ = ["MOAT_STATUS", "READY_MADE", "asks_about_a_moat", "has_status", "is_only_the_status", "state_moat_status",
+           "without_the_moat"]
