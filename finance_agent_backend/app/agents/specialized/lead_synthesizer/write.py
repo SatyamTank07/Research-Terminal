@@ -238,12 +238,15 @@ def write_fallback_prose(
     summary: List[str] = [f"{company_name} ({ticker}), FY{fiscal_year} Form 10-K."]
 
     if business_moat is not None:
-        out["business_commentary"] = business_moat.moat_rationale
-        out["pillar_1_business_moat"] = (
-            f"Primary moat: {business_moat.economic_moat_type} ({business_moat.moat_durability} durability, "
-            f"{business_moat.moat_trajectory} trajectory). {business_moat.moat_rationale}"
-        )
-        summary.append(f"The business strategist classifies the primary moat as {business_moat.economic_moat_type}.")
+        if business_moat.moat_assessment == "verified":  # any other status is stated by `state_moat_status`
+            out["business_commentary"] = business_moat.moat_rationale
+            out["pillar_1_business_moat"] = (
+                f"Primary moat: {business_moat.economic_moat_type} ({business_moat.moat_durability} durability, "
+                f"{business_moat.moat_trajectory} trajectory). {business_moat.moat_rationale}"
+            )
+            summary.append(f"The business strategist classifies the primary moat as {business_moat.economic_moat_type}.")
+        else:
+            summary.append(f"Economic moat: {business_moat.moat_wording.label.lower()}.")
     else:
         out["pillar_1_business_moat"] = "The business and moat analysis is unavailable for this report."
 
@@ -335,3 +338,13 @@ def write_fallback_prose(
 def fill_empty_prose(prose: Dict[str, Optional[str]], fallback: Dict[str, str]) -> Dict[str, Optional[str]]:
     """Every field the LLM left empty (or that the screen emptied) takes its deterministic fallback."""
     return {key: prose.get(key) or fallback.get(key) for key in PROSE_FIELDS}
+
+
+def state_moat_status(prose: Dict[str, Optional[str]], route: str, business_moat: Optional[BusinessMoatOutput]) -> Dict[str, Optional[str]]:
+    """The prose with the Strategist's own sentence on the moat in front of Pillar 1 (and of the moat section of a moat-only
+    report) when no moat was verified: what the check found is stated by code, not left to the writer."""
+    sentence = business_moat.moat_wording.sentence if business_moat is not None else ""
+    if not sentence:
+        return prose
+    fields = ("pillar_1_business_moat", *(("business_commentary",) if route == "business_moat_only" else ()))
+    return {**prose, **{key: f"{sentence} {prose.get(key) or ''}".strip() for key in fields}}

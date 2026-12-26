@@ -10,6 +10,7 @@ from app.agents.specialized.financial_auditor import FinancialAuditorAgent
 from app.agents.specialized.risk_analyst import AGENT as RISK
 from app.agents.specialized.risk_analyst import RiskAnalystAgent
 from tests.forecast_fixtures import make_aapl_audit
+from tests.lead_synthesizer.report_fixtures import mock_moat
 from tests.pipeline.fixtures import make_run_context
 
 
@@ -48,8 +49,10 @@ class TestPhaseOneSpecs(unittest.TestCase):
         self.assertEqual(RISK.milestone(None), ("Analyzed Item 1A risks & threats (no risk output)", None))
 
     def test_strategist_milestone_names_the_moat(self):
-        self.assertEqual(STRATEGIST.milestone(SimpleNamespace(economic_moat_type="Network Effects"))[0],
-                         "Completed economic moat analysis (Moat: Network Effects)")
+        for status, words in (("verified", "High Switching Costs"), ("no_moat", "No moat found"),
+                              ("unsupported", "Not confirmed"), ("not_assessed", "Not assessed")):
+            self.assertEqual(STRATEGIST.milestone(mock_moat().model_copy(update={"moat_assessment": status}))[0],
+                             f"Completed economic moat analysis (Moat: {words})")
 
     def test_auditor_milestone_counts_high_and_medium_findings(self):
         message, _ = AUDITOR.milestone(make_aapl_audit())

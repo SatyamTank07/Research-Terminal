@@ -74,8 +74,8 @@ _{{ what }} is unavailable for this report.{% for note in notes %} {{ note }}{% 
 {{ "" }}
 | Moat Dimension | Assessment |
 | :--- | :--- |
-| Primary moat{{ cite.evidence("primary_moat") }} | **{{ moat.economic_moat_type }}** ({{ moat.moat_assessment | replace("_", " ") }}) |
-| Secondary moats{{ cite.evidence("secondary_moat") }} | {{ moat.secondary_moat_types | join(", ") if moat.secondary_moat_types else "None identified" }} |
+| Primary moat{{ cite.evidence("primary_moat") }} | **{{ moat.moat_wording.label }}**{{ " (verified)" if moat.moat_assessment == "verified" else "" }} |
+| Secondary moats{{ cite.evidence("secondary_moat") }} | {{ moat.secondary_moat_types | join(", ") if moat.secondary_moat_types else {"verified": "None identified", "not_assessed": "Not assessed"}.get(moat.moat_assessment, "None confirmed") }} |
 | Durability / trajectory | {{ moat.moat_durability }} / {{ moat.moat_trajectory }} |
 {% for sm in moat.segment_specific_moats %}
 | {{ sm.segment_name }}{{ cite.evidence("segment_moat", sm.segment_name) }} | {{ sm.moat_type }}: {{ sm.moat_rationale }} |

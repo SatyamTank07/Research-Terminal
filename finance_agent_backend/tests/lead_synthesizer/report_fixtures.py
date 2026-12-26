@@ -105,6 +105,7 @@ def mock_moat() -> BusinessMoatOutput:
         moat_durability="Wide",
         moat_trajectory="Expanding",
         moat_rationale="Proprietary integrated ecosystem creates immense consumer lock-in and high switching barriers across 2.2B+ active devices.",
+        moat_assessment="verified",
         pricing_power_assessment="High premium pricing power evidenced by stable >45% gross margins.",
         customer_concentration="No single customer accounted for 10% or more of net sales in FY25.",
         citations=[{"chunk_id": "narrative-chunk-item1-01", "item": "Item 1"}],

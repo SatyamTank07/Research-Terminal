@@ -34,6 +34,7 @@ from app.agents.specialized.lead_synthesizer.write import (
     render_write_prompts,
     run_facts,
     screen_prose,
+    state_moat_status,
     verified_quotes,
     write_fallback_prose,
 )
@@ -109,6 +110,7 @@ class LeadSynthesizerAgent:
         prose = fill_empty_prose(screened.prose, write_fallback_prose(ticker, company_name, fiscal_year, **artifacts))
 
         citer, cited_prose = cite_prose(prose, fiscal_year, artifacts, notes, screened.slots, facts)
+        prose, cited_prose = (state_moat_status(fields, query_type, business_moat) for fields in (prose, cited_prose))
         markdown = render_report(
             layout=coverage.layout, ticker=ticker, company_name=company_name, fiscal_year=fiscal_year,
             year_substituted=year_substituted, prose=cited_prose, notes=notes, provenance=provenance,
