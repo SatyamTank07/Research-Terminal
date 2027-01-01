@@ -1,0 +1,158 @@
+[
+  {
+    "ticker": "NVDA",
+    "fiscal_year": 2026,
+    "risks": [
+      {
+        "title": "Adverse Economic Conditions",
+        "summary": "Global economic uncertainties, including inflation and geopolitical tensions, could adversely affect NVIDIA's operations and financial results. Economic downturns may lead to reduced demand for products and increased operational costs.",
+        "label": "Weak economy, inflation, currencies and selling abroad",
+        "reason": "Recession, inflation and world tension lower demand and raise costs.",
+        "unsure": false,
+        "user_checked": false
+      },
+      {
+        "title": "Customer Concentration Risk",
+        "summary": "A significant portion of revenue is derived from a limited number of customers, increasing vulnerability to changes in their purchasing behavior.",
+        "label": "A few customers bring in a large part of revenue",
+        "reason": "Two direct customers are 22% and 14% of sales; a change in what they buy hits revenue.",
+        "unsure": false,
+        "user_checked": false
+      },
+      {
+        "title": "Dependency on Third-Party Suppliers",
+        "summary": "NVIDIA relies heavily on third-party suppliers for manufacturing, assembly, and testing of its semiconductor products. This dependency reduces control over product quality and delivery schedules, which could lead to significant mismatches between supply and demand, adversely affecting revenue and market share.",
+        "label": "Dependence on a few outside chip makers and assemblers, mostly in Asia",
+        "reason": "Outside factories make, assemble and test the products; less control over quality and delivery leads to lost sales.",
+        "unsure": false,
+        "user_checked": false
+      },
+      {
+        "title": "Export Control Risks",
+        "summary": "Changes in export regulations, particularly concerning China, could adversely affect revenue and operational capabilities.",
+        "label": "U.S. export controls shut NVIDIA out of China and can spread to other markets",
+        "reason": "Changes in export rules on China cut sales; the quote is about H20 sales under licence.",
+        "unsure": false,
+        "user_checked": false
+      },
+      {
+        "title": "Export Controls and Regulatory Compliance",
+        "summary": "NVIDIA faces significant risks from complex export controls and regulatory compliance, particularly concerning AI technologies. These restrictions could limit market access, increase operational costs, and negatively impact revenue, especially in key markets like China.",
+        "label": "U.S. export controls shut NVIDIA out of China and can spread to other markets",
+        "reason": "U.S. export rules limit access to China and already caused the $4.5 billion H20 charge.",
+        "unsure": false,
+        "user_checked": false
+      },
+      {
+        "title": "Indirect Customer Concentration Risk",
+        "summary": "Revenue is significantly dependent on a limited number of indirect customers, some of whom represent 10% or more of total revenue.",
+        "label": "A few customers bring in a large part of revenue",
+        "reason": "Sales depend on a small number of indirect customers, some 10% or more each; losing one would hit revenue.",
+        "unsure": false,
+        "user_checked": false
+      },
+      {
+        "title": "International Revenue Exposure",
+        "summary": "A significant portion of revenue is generated from international sales, exposing the company to geopolitical and economic risks.",
+        "label": "Weak economy, inflation, currencies and selling abroad",
+        "reason": "31% of sales come from abroad, so general political and economic trouble there can hurt the company.",
+        "unsure": false,
+        "user_checked": false
+      },
+      {
+        "title": "Market Competition and Demand Volatility",
+        "summary": "Intense competition in the semiconductor market, coupled with fluctuating demand driven by trends such as cryptocurrency mining, poses a risk to NVIDIA's market share and revenue stability. The inability to accurately forecast demand could lead to excess inventory or missed sales opportunities.",
+        "label": "Rivals and customers' own chips take sales or push prices down",
+        "reason": "Strong competition costs market share, named first in title and summary; but it also joins crypto demand swings (\"Crypto and resale markets make gaming chip demand jump\") and wrong forecasts (\"Huge advance supply orders can miss real demand\").",
+        "unsure": true,
+        "user_checked": false
+      },
+      {
+        "title": "Pending Securities Litigation",
+        "summary": "NVIDIA is involved in ongoing securities litigation that could result in financial penalties or operational restrictions. The outcome of this litigation remains uncertain and could adversely affect the company's financial condition and reputation.",
+        "label": "Shareholder lawsuits over crypto-mining statements",
+        "reason": "The open securities class action against NVIDIA and its executives could bring penalties and harm its name.",
+        "unsure": false,
+        "user_checked": false
+      },
+      {
+        "title": "Product Quality and Defects",
+        "summary": "Defects in NVIDIA's products can lead to significant remediation costs and damage to reputation. As products become more complex, the risk of defects increases, which could adversely affect customer satisfaction and financial performance.",
+        "label": "Product defects and warranty costs",
+        "reason": "Faults and security holes in products cause repair costs and lost trust.",
+        "unsure": false,
+        "user_checked": false
+      }
+    ]
+  },
+  {
+    "ticker": "BMY",
+    "fiscal_year": 2025,
+    "risks": [
+      {
+        "title": "Clinical Development Delays and Impairment of Intangible Assets",
+        "summary": "Delays or difficulties in clinical development could lead to a material impairment of our intangible assets, significantly impacting our financial position.",
+        "label": "Costly acquisitions and write-downs",
+        "reason": "The harm named is a write-down of the $19.1 billion of intangible assets; the cause, trial delays, could point to \"New drugs may not arrive in time to replace lost sales\" instead.",
+        "unsure": true,
+        "user_checked": false
+      },
+      {
+        "title": "Dependence on Key Products for Revenue",
+        "summary": "BMS relies heavily on a few key products for a significant portion of its revenues. Any decline in sales from these products due to competition, loss of exclusivity, or regulatory issues could materially impact financial performance.",
+        "label": "A few medicines bring in most of the revenue",
+        "reason": "Most revenue comes from a few products, so a drop in any one of them, for whatever reason, hits the whole company.",
+        "unsure": false,
+        "user_checked": false
+      },
+      {
+        "title": "Global Economic and Political Risks",
+        "summary": "Adverse changes in U.S. and global economic and political conditions could adversely affect our operations and profitability, particularly given our significant international revenue exposure.",
+        "label": "World economy, politics, currencies and pandemics",
+        "reason": "Bad economic or political conditions hurt the 31% of sales made abroad and profit in general.",
+        "unsure": false,
+        "user_checked": false
+      },
+      {
+        "title": "High Indebtedness and Financial Flexibility",
+        "summary": "BMS's significant debt levels could limit its financial flexibility and ability to invest in growth opportunities. Increased interest expenses and potential downgrades in credit ratings could adversely affect operations.",
+        "label": "High debt after acquisitions",
+        "reason": "Large debt brings interest cost, less room to invest and a lower credit rating.",
+        "unsure": false,
+        "user_checked": false
+      },
+      {
+        "title": "Impact of the Inflation Reduction Act (IRA) on Pricing and Reimbursement",
+        "summary": "The IRA imposes government-set prices for certain drugs, which could significantly reduce revenues and profit margins for BMS. This includes penalties for non-compliance and potential renegotiation of previously set prices, leading to accelerated revenue erosion.",
+        "label": "Governments push medicine prices down",
+        "reason": "The government sets prices under the IRA, which cuts revenue and margins.",
+        "unsure": false,
+        "user_checked": false
+      },
+      {
+        "title": "Litigation Risks Related to Intellectual Property",
+        "summary": "BMS is involved in multiple patent litigations that could adversely affect its revenues and market position. Ongoing legal challenges against generic competitors may lead to significant financial liabilities or operational disruptions.",
+        "label": "Main medicines lose patent protection and cheap copies take over",
+        "reason": "Court fights with generic makers over Eliquis patents; losing them means early copies and lost sales.",
+        "unsure": false,
+        "user_checked": false
+      },
+      {
+        "title": "Pending Litigation Related to the IRA",
+        "summary": "BMS is involved in litigation challenging the constitutionality of the IRA's drug pricing program, which could have significant implications for its pricing strategies and financial performance.",
+        "label": "Governments push medicine prices down",
+        "reason": "BMS's own lawsuit against government price setting under the IRA; losing it means lower prices stay.",
+        "unsure": false,
+        "user_checked": false
+      },
+      {
+        "title": "Supply Chain Disruptions and Manufacturing Challenges",
+        "summary": "BMS faces risks from potential disruptions in its supply chain and manufacturing processes, which could lead to product shortages and impact revenues. This includes risks from geopolitical factors, compliance issues, and reliance on third-party suppliers.",
+        "label": "Manufacturing and supply problems, above all for cell and radioactive therapies",
+        "reason": "Production and delivery problems, also at suppliers, lead to shortages and lost sales.",
+        "unsure": false,
+        "user_checked": false
+      }
+    ]
+  }
+]
