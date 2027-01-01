@@ -1,0 +1,112 @@
+{
+  "model": "openai/gpt-4o-mini",
+  "answer_key": "91bcb295ddaa",
+  "scores": {
+    "top risks that are in the report": {
+      "count": 7,
+      "of": 11
+    },
+    "reported risks that deserve their place": {
+      "count": 11,
+      "of": 16
+    },
+    "main threats among the first top labels": {
+      "count": 1,
+      "of": 2
+    }
+  },
+  "filings": {
+    "NVDA FY2026": {
+      "top risk U.S. export controls shut NVIDIA out of China and can spread to other markets": {
+        "outcome": "in the report",
+        "good": true
+      },
+      "top risk Rivals and customers' own chips take sales or push prices down": {
+        "outcome": "in the report",
+        "good": true
+      },
+      "top risk A few customers bring in a large part of revenue": {
+        "outcome": "in the report",
+        "good": true
+      },
+      "top risk Dependence on a few outside chip makers and assemblers, mostly in Asia": {
+        "outcome": "in the report",
+        "good": true
+      },
+      "top risk AI build-out may slow: customers cannot build, or spend less on AI": {
+        "outcome": "missed",
+        "good": false
+      },
+      "top risk Huge advance supply orders can miss real demand": {
+        "outcome": "missed",
+        "good": false
+      },
+      "reported U.S. export controls shut NVIDIA out of China and can spread to other markets": {
+        "outcome": "duplicate",
+        "good": false
+      },
+      "reported A few customers bring in a large part of revenue": {
+        "outcome": "duplicate",
+        "good": false
+      },
+      "reported Product defects and warranty costs": {
+        "outcome": "right",
+        "good": null
+      },
+      "reported Shareholder lawsuits over crypto-mining statements": {
+        "outcome": "right",
+        "good": null
+      },
+      "main threat": {
+        "outcome": "a top label",
+        "good": true
+      }
+    },
+    "BMY FY2025": {
+      "top risk Main medicines lose patent protection and cheap copies take over": {
+        "outcome": "in the report",
+        "good": true
+      },
+      "top risk Governments push medicine prices down": {
+        "outcome": "in the report",
+        "good": true
+      },
+      "top risk A few medicines bring in most of the revenue": {
+        "outcome": "in the report",
+        "good": true
+      },
+      "top risk New drugs may not arrive in time to replace lost sales": {
+        "outcome": "missed",
+        "good": false
+      },
+      "top risk Royalty income from other companies is ending": {
+        "outcome": "missed",
+        "good": false
+      },
+      "reported World economy, politics, currencies and pandemics": {
+        "outcome": "generic",
+        "good": false
+      },
+      "reported Costly acquisitions and write-downs": {
+        "outcome": "right",
+        "good": null
+      },
+      "reported Manufacturing and supply problems, above all for cell and radioactive therapies": {
+        "outcome": "right",
+        "good": null
+      },
+      "reported Cyber-attacks, IT failures and use of AI tools": {
+        "outcome": "generic",
+        "good": false
+      },
+      "reported Governments push medicine prices down": {
+        "outcome": "duplicate",
+        "good": false
+      },
+      "main threat": {
+        "outcome": "not a top label",
+        "good": false
+      }
+    }
+  }
+}

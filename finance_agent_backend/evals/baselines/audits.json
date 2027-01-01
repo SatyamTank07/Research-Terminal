@@ -1,0 +1,186 @@
+{
+  "model": "openai/gpt-4o-mini",
+  "answer_key": "86f221251c83",
+  "scores": {
+    "one-offs that are not small, found": {
+      "count": 2,
+      "of": 12
+    },
+    "items taken out that are one-offs": {
+      "count": 4,
+      "of": 6
+    },
+    "right items with the right amount, direction and place": {
+      "count": 2,
+      "of": 4
+    },
+    "warnings given that are right": {
+      "count": 1,
+      "of": 4
+    },
+    "warnings needed that were given": {
+      "count": 1,
+      "of": 1
+    }
+  },
+  "filings": {
+    "BMY FY2025": {
+      "one-off FY2023 AstraZeneca CTLA-4 settlement income": {
+        "outcome": "missed",
+        "good": false
+      },
+      "one-off FY2023 Nimbus TYK2 change of control income": {
+        "outcome": "missed",
+        "good": false
+      },
+      "one-off FY2024 Acquisition related charges (pay-out of unvested share awards)": {
+        "outcome": "missed",
+        "good": false
+      },
+      "one-off FY2023 Non-U.S. tax ruling": {
+        "outcome": "missed",
+        "good": false
+      },
+      "taken out FY2025 Provision for restructuring": {
+        "outcome": "normal cost",
+        "good": false
+      },
+      "taken out FY2025 Loss on debt redemption": {
+        "outcome": "right, its tax not taken off",
+        "good": true
+      },
+      "normal operating margin FY2023": {
+        "outcome": "+0.0 points from the key",
+        "good": true,
+        "error": 0.0
+      },
+      "normal operating margin FY2024": {
+        "outcome": "-1.5 points from the key",
+        "good": false,
+        "error": 1.5
+      },
+      "normal operating margin FY2025": {
+        "outcome": "+1.0 points from the key",
+        "good": false,
+        "error": 1.0
+      },
+      "warning on receivables": {
+        "outcome": "rightly silent",
+        "good": true
+      },
+      "warning on inventory": {
+        "outcome": "rightly silent",
+        "good": true
+      },
+      "warning on cash": {
+        "outcome": "false alarm",
+        "good": false
+      }
+    },
+    "KO FY2025": {
+      "one-off FY2025 BodyArmor trademark write-down": {
+        "outcome": "found",
+        "good": true
+      },
+      "one-off FY2025 Africa bottling held-for-sale charge": {
+        "outcome": "found",
+        "good": true
+      },
+      "one-off FY2024 BodyArmor trademark write-down": {
+        "outcome": "missed",
+        "good": false
+      },
+      "one-off FY2024 fairlife contingent consideration revaluation": {
+        "outcome": "missed",
+        "good": false
+      },
+      "one-off FY2023 fairlife contingent consideration revaluation": {
+        "outcome": "missed",
+        "good": false
+      },
+      "one-off FY2025 Coke Consolidated stake sale gain": {
+        "outcome": "missed",
+        "good": false
+      },
+      "one-off FY2024 Philippines bottling refranchising gain": {
+        "outcome": "missed",
+        "good": false
+      },
+      "one-off FY2024 Thailand stake sale gain": {
+        "outcome": "missed",
+        "good": false
+      },
+      "taken out FY2025 BodyArmor trademark write-down + Latin America trademark write-down + Asia Pacific trademark and equipment write-down": {
+        "outcome": "right, wrong place, its tax not taken off",
+        "good": false
+      },
+      "taken out FY2025 Asia Pacific trademark and equipment write-down": {
+        "outcome": "right, wrong place, its tax not taken off",
+        "good": false
+      },
+      "taken out FY2025 Latin America investee impairment + Latin America joint venture impairment": {
+        "outcome": "partly normal cost",
+        "good": false
+      },
+      "taken out FY2025 Africa bottling held-for-sale charge + Nigeria finished product operations sale charge + Ghana bottling refranchising charge": {
+        "outcome": "right, its tax not taken off",
+        "good": true
+      },
+      "normal operating margin FY2023": {
+        "outcome": "-3.9 points from the key",
+        "good": false,
+        "error": 3.9
+      },
+      "normal operating margin FY2024": {
+        "outcome": "-8.7 points from the key",
+        "good": false,
+        "error": 8.7
+      },
+      "normal operating margin FY2025": {
+        "outcome": "-2.3 points from the key",
+        "good": false,
+        "error": 2.3
+      },
+      "warning on receivables": {
+        "outcome": "rightly silent",
+        "good": true
+      },
+      "warning on inventory": {
+        "outcome": "rightly silent",
+        "good": true
+      },
+      "warning on cash": {
+        "outcome": "rightly silent",
+        "good": true
+      }
+    },
+    "NVDA FY2026": {
+      "warning on receivables": {
+        "outcome": "rightly silent",
+        "good": true
+      },
+      "warning on inventory": {
+        "outcome": "right warning",
+        "good": true
+      },
+      "warning on cash": {
+        "outcome": "false alarm",
+        "good": false
+      }
+    },
+    "LOW FY2026": {
+      "warning on receivables": {
+        "outcome": "false alarm",
+        "good": false
+      },
+      "warning on inventory": {
+        "outcome": "rightly silent",
+        "good": true
+      },
+      "warning on cash": {
+        "outcome": "rightly silent",
+        "good": true
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "model": "openai/gpt-4o-mini",
+  "answer_key": "391c14d3e9b3",
+  "scores": {
+    "company: reported moats that are right": {
+      "count": 1,
+      "of": 1
+    },
+    "company: supported moats found": {
+      "count": 1,
+      "of": 1
+    },
+    "company: unsupported moats left alone": {
+      "count": 9,
+      "of": 9
+    },
+    "segments: reported moats that are right": {
+      "count": 0,
+      "of": 0
+    },
+    "segments: supported moats found": {
+      "count": 0,
+      "of": 0
+    },
+    "segments: unsupported moats left alone": {
+      "count": 2,
+      "of": 2
+    }
+  },
+  "filings": {
+    "KO FY2025": {
+      "company, Intangible Assets / Brand": {
+        "outcome": "right",
+        "good": true
+      },
+      "company, High Switching Costs": {
+        "outcome": "rightly left alone",
+        "good": true
+      },
+      "company, Network Effects": {
+        "outcome": "rightly left alone",
+        "good": true
+      },
+      "company, Cost Advantage": {
+        "outcome": "rightly left alone",
+        "good": true
+      },
+      "company, Efficient Scale": {
+        "outcome": "rightly left alone",
+        "good": true
+      },
+      "North America, High Switching Costs": {
+        "outcome": "never asked about",
+        "good": null
+      },
+      "North America, Intangible Assets / Brand": {
+        "outcome": "never asked about",
+        "good": null
+      }
+    },
+    "AMZN FY2025": {
+      "company, High Switching Costs": {
+        "outcome": "rightly left alone",
+        "good": true
+      },
+      "company, Network Effects": {
+        "outcome": "rightly left alone",
+        "good": true
+      },
+      "company, Cost Advantage": {
+        "outcome": "rightly left alone",
+        "good": true
+      },
+      "company, Intangible Assets / Brand": {
+        "outcome": "rightly left alone",
+        "good": true
+      },
+      "company, Efficient Scale": {
+        "outcome": "rightly left alone",
+        "good": true
+      },
+      "AWS, High Switching Costs": {
+        "outcome": "rightly left alone",
+        "good": true
+      },
+      "AWS, Cost Advantage": {
+        "outcome": "rightly left alone",
+        "good": true
+      }
+    }
+  }
+}
