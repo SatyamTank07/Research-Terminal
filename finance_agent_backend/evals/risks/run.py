@@ -1,27 +1,31 @@
-"""Does the Risk Analyst pick the risks a careful analyst would pick? Scores the saved reports against the answer key.
+"""Does the Risk Analyst pick the risks a careful analyst would pick?
 
-Free: no model is called. The scores come from files alone. Where a missed risk was lost and whether the reports are out of
-date also needs the stored filings; without the database both are "unknown". A report holding a risk that nobody has
-matched to a label yet is not scored: its open risks are printed, to be added to matches.json.
+Free: no model is called. Today's Risk Analyst is run again on the replies that `evals.risks.play --pay` has kept. When a
+reply is missing, or the database is, the saved report is scored instead and the output says so. A result holding a risk
+that nobody has matched to a label yet is not scored: its open risks are printed, to be added to matches.json.
 
 Usage (inside the backend container):
     docker exec finance_agent python -m evals.risks.run
     docker exec finance_agent python -m evals.risks.run --only BMY
+    docker exec finance_agent python -m evals.risks.run --save-baseline
 """
 
 import argparse
 import json
 import logging
-from typing import List, Optional, Sequence
+from typing import List, Optional, Sequence, Tuple
 
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.agents.specialized.risk_analyst import RiskAuditOutput
+from app.agents.specialized.risk_analyst import RiskAnalystAgent, RiskAuditOutput
 from app.agents.specialized.supervisor.context import FilingCatalogError, load_filing_catalog
 from evals.filing_quotes import stored_chunks
 from evals.grounding.reports import load_report
-from evals.risks.labels import NOT_WORTH_LISTING, FilingLabels, RiskLabel, load_labels, misplaced_quotes
+from evals.judgement_baseline import Judged, finish, key_version
+from evals.risks import baseline
+from evals.risks.labels import LABELS, NOT_WORTH_LISTING, FilingLabels, RiskLabel, load_labels, misplaced_quotes
 from evals.risks.matches import Matches, RiskText, load_matches, unmatched
+from evals.risks.play import NotPlayed, play_kept
 from evals.risks.score import (
     DUPLICATE,
     GENERIC,
@@ -54,6 +58,17 @@ def saved_risks(filing: FilingLabels) -> Optional[RiskAuditOutput]:
     return report.outputs.get("risk_audit") if report is not None and report.fiscal_year == filing.fiscal_year else None
 
 
+def audit_to_score(filing: FilingLabels) -> Tuple[Optional[RiskAuditOutput], Replies, Optional[str]]:
+    """Today's result when its replies are kept, else the saved report's; with the replies behind it and, for a saved
+    report, why it had to be that one."""
+    try:
+        today = play_kept(filing)
+        return today.audit, today.replies, None
+    except NotPlayed as e:
+        saved = saved_risks(filing)
+        return saved, Replies(None, None, False) if saved is None else kept_replies(saved), str(e)
+
+
 def played_again(filing: FilingLabels, replies: Replies) -> Optional[Replay]:
     """Today's Risk Analyst on the kept replies; None when the first reply or the list of stored years is missing."""
     if replies.judge is None:
@@ -66,8 +81,10 @@ def played_again(filing: FilingLabels, replies: Replies) -> Optional[Replay]:
 
 
 def describe_filing(score: FilingScore, audit: RiskAuditOutput, matches: Matches, replies: Replies,
-                    played: Optional[Replay]) -> List[str]:
-    lines = [f"\n== {score.filing.name} ==", f"report: {freshness(score.filing, audit, replies, played)}"]
+                    played: Optional[Replay], not_today: Optional[str]) -> List[str]:
+    source = ("today's Risk Analyst, replayed from kept replies" if not_today is None else
+              f"THE SAVED REPORT, {not_today}\nsaved report: {freshness(score.filing, audit, replies, played)}")
+    lines = [f"\n== {score.filing.name} ==", f"scored: {source}"]
     lines += describe_scores([score])
     lines.append(f"  main threat: {_main_threat(score)}")
     lines += [f"      the report's note: {note}" for note in audit.data_quality.notes if note.startswith("Primary threat re-pointed")]
@@ -135,7 +152,8 @@ def describe_totals(scores: Sequence[FilingScore], matches: Sequence[Matches]) -
     pairs = [match for held in matches for match in held.values()]
     if labels:
         lines.append(f"  {labels} label(s) not yet checked by the user")
-    unchecked, unsure = sum(not m.user_checked for m in pairs), sum(m.unsure for m in pairs)
+    unchecked = sum(not match.user_checked for match in pairs)
+    unsure = sum(result.match.unsure for score in scores for result in score.results)
     if unchecked:
         lines.append(f"  {unchecked} match(es) not yet checked by the user")
     if unsure:
@@ -146,7 +164,10 @@ def describe_totals(scores: Sequence[FilingScore], matches: Sequence[Matches]) -
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--only", metavar="TICKER", help="score one labelled company")
+    parser.add_argument("--save-baseline", action="store_true", help="keep the results of all labelled companies in git")
     args = parser.parse_args()
+    if args.only and args.save_baseline:
+        parser.error("a baseline holds every labelled company")
     logging.getLogger("finance_agent").setLevel(logging.CRITICAL)
 
     filings = load_labels()
@@ -156,26 +177,36 @@ def main() -> int:
         parser.error(f"{args.only} has no labels")
 
     scores: List[FilingScore] = []
+    judged = Judged(RiskAnalystAgent().model_name, key_version(LABELS))
     for filing in filings:
         chunks = stored_chunks(filing.ticker, filing.fiscal_year)
         for problem in misplaced_quotes(filing, chunks) if chunks else ():
             print(f"LABEL PROBLEM {problem}")
-        audit, known = saved_risks(filing), matches[filing.name]
+            judged.doubts.append(problem)
+        (audit, replies, not_today), known = audit_to_score(filing), matches[filing.name]
+        if not_today is not None:
+            judged.blocked[filing.name] = f"today's Risk Analyst cannot be replayed, {not_today}"
         if audit is None or audit.data_quality.coverage_mode == "not_provided":
             why = "no saved risk result" if audit is None else "the 10-K gives no risk factors"
             print(f"\n== {filing.name} ==\n  not scored: {why}")
+            judged.blocked.setdefault(filing.name, why)
             continue
         if unmatched(risk_texts(audit), known):
             print("\n".join(describe_unmatched(filing, audit, known)))
+            judged.blocked.setdefault(filing.name, "it holds risks that are not matched to a label yet")
             continue
-        replies = kept_replies(audit)
         played = played_again(filing, replies) if chunks else None
         scores.append(grade(filing, audit, known))
-        print("\n".join(describe_filing(scores[-1], audit, known, replies, played)))
+        print("\n".join(describe_filing(scores[-1], audit, known, replies, played, not_today)))
+        if filing.name not in judged.blocked:
+            judged.filings[filing.name] = baseline.graded(scores[-1])
+        if not all(entry.user_checked for entry in (*filing.labels, *known.values())):
+            judged.doubts.append(f"{filing.name}: a label or match is not checked by the user")
     if not scores:
         return 1
     print("\n".join(describe_totals(scores, [matches[score.filing.name] for score in scores])))
-    return 0
+    judged.scores = baseline.scores(scores)
+    return finish(judged, baseline.BASELINE, args.save_baseline)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ matched to a label yet gets no one-off score: its open items are printed, to be 
 Usage (inside the backend container):
     docker exec finance_agent python -m evals.audits.run
     docker exec finance_agent python -m evals.audits.run --only KO
+    docker exec finance_agent python -m evals.audits.run --save-baseline
 """
 
 import argparse
@@ -14,10 +15,11 @@ import json
 import logging
 from typing import Any, List, Optional, Sequence, Tuple
 
-from app.agents.specialized.financial_auditor import FinancialAuditOutput
+from app.agents.specialized.financial_auditor import FinancialAuditOutput, FinancialAuditorAgent
 from app.agents.specialized.financial_auditor.modules.earnings_normalization import NormalizationAdjustment
+from evals.audits import baseline
 from evals.audits.flags import FlagResult, describe_flag, describe_flag_scores, grade_flags
-from evals.audits.labels import FilingLabels, OneOffLabel, load_labels, misplaced_quotes
+from evals.audits.labels import LABELS, FilingLabels, OneOffLabel, load_labels, misplaced_quotes
 from evals.audits.matches import FilingMatches, Match, fingerprint, load_matches, match_of, unmatched
 from evals.audits.one_offs import (
     OUTCOMES,
@@ -34,6 +36,7 @@ from evals.audits.play import JudgeNotPaid, NotPlayed, Played, play_kept
 from evals.audits.trace import lost_proposals, rejection, where_lost
 from evals.filing_quotes import stored_chunks
 from evals.grounding.reports import load_report
+from evals.judgement_baseline import Judged, finish, key_version
 
 Source = Tuple[Optional[FinancialAuditOutput], Optional[Played], str]  # the audit to score, its replay, and what it is
 
@@ -129,7 +132,10 @@ def _unchecked(what: str, entries: Sequence[Any]) -> List[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--only", metavar="TICKER", help="score one labelled company")
+    parser.add_argument("--save-baseline", action="store_true", help="keep the results of all labelled companies in git")
     args = parser.parse_args()
+    if args.only and args.save_baseline:
+        parser.error("a baseline holds every labelled company")
     logging.getLogger("finance_agent").setLevel(logging.CRITICAL)
 
     filings = load_labels()
@@ -141,31 +147,46 @@ def main() -> int:
     scored: List[FilingLabels] = []
     scores: List[OneOffScore] = []
     flags: List[FlagResult] = []
+    judged = Judged(FinancialAuditorAgent().model_name, key_version(LABELS))
     for filing in filings:
         chunks = stored_chunks(filing.ticker, filing.fiscal_year)
         for problem in misplaced_quotes(filing, chunks) if chunks else ():
             print(f"LABEL PROBLEM {problem}")
+            judged.doubts.append(problem)
         audit, played, source = audit_to_score(filing)
         print(f"\n== {filing.name} ==\nscored: {source if audit is not None else f'nothing, there is no saved audit either ({source})'}")
+        if played is None:
+            judged.blocked[filing.name] = f"today's Auditor cannot be replayed ({source})"
         if audit is None:
             continue
         scored.append(filing)
-        known = matches[filing.name]
-        open_items = unmatched(reported_items(audit), filing, known)
+        known, scored_one_offs = matches[filing.name], None
+        open_items = unmatched(reported_items(audit), filing, known) if filing.one_offs else []
         if not filing.one_offs:
             print("\n".join(describe_unlabelled(audit)))
         elif open_items:
+            judged.blocked.setdefault(filing.name, "it holds items that are not matched to a label yet")
             print("\n".join(describe_unmatched(open_items, played)))
         else:
-            scores.append(grade(filing, audit, known))
-            print("\n".join(describe_one_offs(scores[-1], known, played)))
+            scored_one_offs = grade(filing, audit, known)
+            scores.append(scored_one_offs)
+            print("\n".join(describe_one_offs(scored_one_offs, known, played)))
         results = grade_flags(filing, audit)
         flags += results
         print("\n".join(["Flags, latest year", *describe_flag_scores(results), *(line for r in results for line in describe_flag(r))]))
+        if filing.name not in judged.blocked:
+            judged.filings[filing.name] = baseline.graded(scored_one_offs, results)
     if not scored:
         return 1
     print("\n".join(describe_totals(scored, scores, flags, [matches[filing.name] for filing in scored])))
-    return 0
+    judged.scores = baseline.scores(scores, flags)
+    judged.doubts += [f"{filing.name}: a label or match is not checked by the user"
+                      for filing in scored if not _all_checked(filing, matches[filing.name])]
+    return finish(judged, baseline.BASELINE, args.save_baseline)
+
+
+def _all_checked(filing: FilingLabels, matches: FilingMatches) -> bool:
+    return all(entry.user_checked for entry in (*filing.one_offs, *filing.flags, *matches.items.values(), *matches.rows))
 
 
 if __name__ == "__main__":

@@ -288,8 +288,11 @@ class TestRunner(unittest.TestCase):
     def setUp(self):
         app_log = logging.getLogger("finance_agent")  # the runner silences it for the whole process
         self.addCleanup(app_log.setLevel, app_log.level)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.baseline = Path(folder.name) / "moats.json"
 
-    def _run(self, *reports, answered=None, stored=PROOF, played=None, keys=None):
+    def _run(self, *reports, answered=None, stored=PROOF, played=None, keys=None, args=()):
         """One labelled filing per report; `stored` is the text of its one chunk, or the error the database raises."""
         chunk = FilingChunk(chunk_id="c1", chunk_index=1, chunk_type="narrative", item="Item 1", content=str(stored))
         filing = {"side_effect": stored} if isinstance(stored, Exception) else {"return_value": [chunk]}
@@ -298,7 +301,8 @@ class TestRunner(unittest.TestCase):
                 patch("evals.filing_quotes.load_filing_chunks", **filing), \
                 patch.object(runner, "kept_reply", return_value=answered), \
                 patch.object(runner, "replay", return_value=played) as self.replayed, \
-                patch("sys.argv", ["run"]), patch("builtins.print") as shown:
+                patch.object(runner.baseline, "BASELINE", self.baseline), \
+                patch("sys.argv", ["run", *args]), patch("builtins.print") as shown:
             code = runner.main()
         return code, "\n".join(str(call.args[0]) for call in shown.call_args_list)
 
@@ -348,6 +352,32 @@ class TestRunner(unittest.TestCase):
             self.assertNotIn("recall", text)
         _, text = self._run(None, moat(SWITCHING))
         self.assertIn("1 filing(s), 5 labels", text)
+
+    def test_a_saved_baseline_names_what_a_later_run_changed(self):
+        def run(kept, *args):
+            return self._run(moat(kept), answered=reply(primary=kept), played=Replay(PROOF, True, moat(kept)), args=args)
+        code, text = run(BRAND, "--save-baseline")
+        self.assertEqual((code, self.baseline.exists()), (0, True), text)
+        self.assertIn("no change", run(BRAND)[1])
+        _, text = run(SWITCHING)
+        for part in (f"BETTER ACME FY2025, company, {SWITCHING}: missed -> right",
+                     f"BETTER ACME FY2025, company, {BRAND}: wrong -> rightly left alone",
+                     "company: reported moats that are right: 0 of 1 -> 1 of 1"):
+            self.assertIn(part, text)
+
+    def test_only_a_result_proven_to_be_todays_can_be_a_baseline(self):
+        today = Replay(PROOF, True, moat(BRAND))
+        filing = key()
+        unchecked = replace(filing, labels=(replace(filing.labels[0], user_checked=False), *filing.labels[1:]))
+        for report, played, more, why in (
+                (moat(BRAND), replace(today, same_request=False), {}, "not proven to be what today's Strategist gives"),
+                (moat(BRAND), replace(today, same_request=None), {}, "not proven"),
+                (moat(SWITCHING), today, {}, "not proven"),
+                (moat(BRAND), today, {"stored": "Another text."}, "a quote is not in chunk"),
+                (moat(BRAND), today, {"keys": [unchecked]}, "not checked by the user")):
+            code, text = self._run(report, answered=reply(primary=BRAND), played=played, args=["--save-baseline"], **more)
+            self.assertEqual((code, self.baseline.exists()), (1, False))
+            self.assertIn(why, text.split("Baseline NOT saved:")[1])
 
     def test_a_report_on_another_year_is_not_the_labelled_filing(self):
         report = type("Report", (), {"fiscal_year": 2024, "outputs": {"business_moat": moat(BRAND)}})
