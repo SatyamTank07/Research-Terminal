@@ -12,8 +12,9 @@ from app.main import app
 from app.models import ADMIN_ROLE, AiCall, ChatMessage, User
 from app.routers.auth import SESSION_COOKIE
 from app.services import auth_service, gateway_keys
-from app.services.ai_usage import CHAT
+from app.services.ai_usage import CHAT, UPLOAD
 from app.services.gateway_keys import NO_CREDIT, UNREADABLE, GatewayKeyError, open_account, set_key
+from app.services.ingestion.embedder import SECBatchEmbedder
 from tests.auth.fixtures import PASSWORD, TEST_DOMAIN, AuthTestCase
 from tests.test_ai_usage import FakeGateway, answered_by
 
@@ -119,6 +120,35 @@ class ChatOnOwnKeyTests(GatewayKeyCase):
                 self.assertTrue(last["message"].startswith(sentence), last["message"])
                 kept = self.db.get(ChatMessage, last["message_id"])
                 self.assertEqual((kept.content, kept.is_error), (last["message"], True))
+
+
+class UploadOnOwnKeyTests(GatewayKeyCase):
+    def upload(self, gateway):
+        def ingest(path, progress_callback=None):
+            SECBatchEmbedder().embed_texts(["Item 1. Business"])
+            return {"ticker": "AAPL"}
+
+        with answered_by(gateway), patch("app.routers.documents.SECIngestionPipeline") as pipeline:
+            pipeline.return_value.run.side_effect = ingest
+            return self.client(self.person).post("/api/documents/upload", files={"file": ("a.htm", b"<html>", "text/html")})
+
+    def test_an_upload_runs_on_the_uploaders_key_and_is_saved_as_an_upload(self):
+        set_key(self.db, self.person, KEY)
+        gateway = FakeGateway()
+        self.upload(gateway)
+        self.assertEqual([key for key, _ in gateway.sent], [f"Bearer {KEY}"])
+        call = self.db.query(AiCall).filter(AiCall.user_id == self.person.id).one()
+        self.assertEqual((call.purpose, call.agent, call.ticker, call.route), (UPLOAD, "ingestion", "AAPL", None))
+
+    def test_a_person_without_a_key_uploads_nothing(self):
+        gateway = FakeGateway()
+        response = self.upload(gateway)
+        self.assertEqual((response.status_code, response.json()["detail"]), (403, NO_CREDIT))
+        self.assertEqual(gateway.sent, [])
+
+    def test_a_used_up_key_ends_the_upload_with_a_plain_sentence(self):
+        set_key(self.db, self.person, KEY)
+        self.assertIn("Your credit is used up.", self.upload(FakeGateway(status=402)).text)
 
 
 if __name__ == "__main__":

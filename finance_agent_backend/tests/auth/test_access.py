@@ -15,6 +15,8 @@ from app.config import settings
 from app.main import app
 from app.models import ChatMessage, Conversation
 from app.routers.auth import SESSION_COOKIE
+from app.routers.documents import upload_account
+from app.services.ai_usage import UPLOAD, AiAccount
 from app.services.gateway_keys import NO_CREDIT
 from app.services import auth_service
 from tests.auth.fixtures import PASSWORD, AuthTestCase
@@ -103,18 +105,25 @@ class TwoPeopleTests(AuthTestCase):
         process_chat.assert_not_called()
         stream_chat.assert_not_called()
 
+    def _pays_for_uploads(self, user):
+        app.dependency_overrides[upload_account] = lambda: AiAccount(user.id, UPLOAD, "test-key")
+        self.addCleanup(app.dependency_overrides.pop, upload_account)
+
     def test_ingest_reads_only_filing_files(self):
+        self._pays_for_uploads(self.other)
         with patch("app.routers.documents.SECIngestionPipeline") as pipeline:
             response = self._client(self.other).post("/api/documents/ingest", json={"file_path": ".env"})
         self.assertEqual(response.status_code, 400)
         pipeline.assert_not_called()
 
     def test_an_upload_stays_in_its_own_folder_and_is_removed(self):
+        self._pays_for_uploads(self.other)
         seen = []
 
         def read(path, progress_callback=None):
             with open(path, "rb") as f:
                 seen.append((path, f.read()))
+            return {"ticker": "AAPL"}
 
         with patch("app.routers.documents.SECIngestionPipeline") as pipeline:
             pipeline.return_value.run.side_effect = read

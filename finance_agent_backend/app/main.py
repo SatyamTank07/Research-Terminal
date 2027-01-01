@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database import init_db
 from app.routers import admin, auth, chat, conversations, documents, health, users
+from app.services.ai_usage import require_accounts
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -19,7 +20,9 @@ async def lifespan(app: FastAPI):
         init_db()
     except Exception as e:
         logger.error(f"Error initializing database tables/seeding: {e}")
+    require_accounts()
     yield
+    require_accounts(False)
 
 
 app = FastAPI(title="LangChain Agent API", lifespan=lifespan)

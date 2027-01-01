@@ -116,6 +116,13 @@ class RecordingTests(AiUsageCase):
             ai_gateway.chat_model("openai/gpt-4o-mini").invoke("hi")
         self.assertEqual(self.calls(self.users[0]), [])
 
+    def test_the_running_app_refuses_a_call_that_nobody_is_charged_for(self):
+        ai_usage.require_accounts()
+        self.addCleanup(ai_usage.require_accounts, False)
+        with self.assertRaises(RuntimeError):
+            ai_gateway.chat_model("openai/gpt-4o-mini").invoke("hi")
+        self.assertEqual(self.gateway.sent, [])
+
     def test_the_answer_arrives_when_the_save_fails(self):
         with charged_to(AiAccount(self.users[0], CHAT, "vck_first")), \
                 patch.object(ai_usage, "SessionLocal", side_effect=RuntimeError("database down")), \

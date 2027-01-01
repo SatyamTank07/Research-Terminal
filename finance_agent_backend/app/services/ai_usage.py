@@ -54,8 +54,21 @@ _ACCOUNT: ContextVar[Optional[AiAccount]] = ContextVar("ai_account", default=Non
 _AGENT: ContextVar[Optional[str]] = ContextVar("ai_agent", default=None)
 
 
+_every_call_needs_one = False
+
+
+def require_accounts(required: bool = True) -> None:
+    """In the running app a call without an account is a bug, and would spend the admin's credit: it is refused."""
+    global _every_call_needs_one
+    _every_call_needs_one = required
+
+
 def current_account() -> Optional[AiAccount]:
-    return _ACCOUNT.get()
+    """The open account; None in scripts and evals. Raises in the running app when none is open."""
+    account = _ACCOUNT.get()
+    if account is None and _every_call_needs_one:
+        raise RuntimeError("An AI call was started without an account to charge it to.")
+    return account
 
 
 @contextmanager
@@ -83,14 +96,14 @@ def calling_agent(name: str) -> Iterator[None]:
 
 def stop_if_refused() -> None:
     """Ends a turn whose key was refused, instead of letting every later agent fail on the same key."""
-    account = current_account()
+    account = _ACCOUNT.get()
     if account is not None and account.refusal:
         raise KeyRefused(account.refusal)
 
 
 def label_turn(route: Optional[str] = None, ticker: Optional[str] = None) -> None:
     """Notes the report type and company of the open account, also on its calls that were made before they were known."""
-    account = current_account()
+    account = _ACCOUNT.get()
     if account is None:
         return
     account.route, account.ticker = route, ticker
@@ -128,7 +141,7 @@ def read_call(reply: Dict[str, Any]) -> Dict[str, Any]:
 def record_reply(response: Any) -> None:
     """Response hook of the gateway's HTTP client: saves one call. Never raises: a paid answer is worth more than its
     record, so a failed save is logged with its cost instead."""
-    account = current_account()
+    account = _ACCOUNT.get()
     if account is None:
         return  # scripts and evals
     if response.status_code in REFUSALS:
