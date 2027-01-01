@@ -23,6 +23,7 @@ from evals.risks import run as runner
 from evals.risks import trace
 from evals.risks.labels import ACCEPTABLE, NOT_WORTH_LISTING, TOP, FilingLabels, RiskLabel
 from evals.risks.matches import Match, load_matches, unmatched
+from evals.risks.play import NotPaid, Played
 from evals.risks.score import DUPLICATE, FEW, GENERIC, NO_LABEL, RIGHT, describe_scores, grade, too_few
 from evals.risks.trace import (
     NOT_GIVEN,
@@ -386,21 +387,27 @@ class TestRunner(unittest.TestCase):
     def setUp(self):
         app_log = logging.getLogger("finance_agent")  # the runner silences it for the whole process
         self.addCleanup(app_log.setLevel, app_log.level)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.baseline = Path(folder.name) / "risks.json"
 
     def _run(self, *reports, replies=Replies(None, None, False), again=None, stored=PROOF, key=KEY, known=None,
-             years=lambda _: [2025, 2024]):
-        """`stored` is the text of the filing's one chunk, or the error the database raises."""
+             years=lambda _: [2025, 2024], today=None, args=()):
+        """`stored` is the text of the filing's one chunk, or the error the database raises. `today` is today's result, when
+        its replies are kept; else `reports` are the saved ones."""
         chunk = FilingChunk(chunk_id="c1", chunk_index=1, chunk_type="narrative", item="Item 1A", content=str(stored))
         filing = {"side_effect": stored} if isinstance(stored, Exception) else {"return_value": [chunk]}
-        titles = [t for report in reports if report for t, _ in risk_texts(report)] + [t for t, _ in replies.proposals()]
-        with patch.object(runner, "load_labels", return_value=[key] * len(reports)), \
+        titles = [t for report in (*reports, today) if report for t, _ in risk_texts(report)] + [t for t, _ in replies.proposals()]
+        with patch.object(runner, "load_labels", return_value=[key] * (len(reports) or 1)), \
+                patch.object(runner, "play_kept", side_effect=[Played(today, replies)] if today else NotPaid("not kept")), \
+                patch.object(runner.baseline, "BASELINE", self.baseline), \
                 patch.object(runner, "load_matches", return_value={key.name: matched(titles) if known is None else known}), \
                 patch.object(runner, "saved_risks", side_effect=reports), \
                 patch("evals.filing_quotes.load_filing_chunks", **filing), \
                 patch.object(runner, "load_filing_catalog", side_effect=years), \
                 patch.object(runner, "kept_replies", return_value=replies), \
                 patch.object(runner, "replay", return_value=again) as self.replayed, \
-                patch("sys.argv", ["run"]), patch("builtins.print") as shown:
+                patch("sys.argv", ["run", *args]), patch("builtins.print") as shown:
             code = runner.main()
         return code, "\n".join(str(call.args[0]) for call in shown.call_args_list)
 
@@ -412,7 +419,7 @@ class TestRunner(unittest.TestCase):
         code, told = self._run(report, replies=replies, again=again)
         self.assertEqual(code, 0)
         self.replayed.assert_called_once_with("ACME", 2025, [2025, 2024], replies)
-        for part in ("its risks are up to date", "RIGHT: R1 'Customers' -> Customers (top 1), from the first call",
+        for part in ("THE SAVED REPORT, not kept", "its risks are up to date", "RIGHT: R1 'Customers' -> Customers (top 1), from the first call",
                      "DUPLICATE: R2 'Customers 2' -> Customers (top 1), from the repair call",
                      "GENERIC: R3 'Economy' -> Economy (not worth listing)", "NO LABEL: R4 'Weather' -> no label",
                      f"MISSED: Supply (top 2)\n      {NOT_PROPOSED}", f"MISSED: Patents (top 4)\n      {REMOVED} cut it",
@@ -422,6 +429,38 @@ class TestRunner(unittest.TestCase):
             self.assertIn(part, told)
         self.assertNotIn("LABEL PROBLEM", told)
         self.assertNotIn("not yet checked", told)
+
+    def test_todays_result_is_scored_when_its_replies_are_kept(self):
+        code, told = self._run(today=audit("Customers", "Economy"))
+        self.assertEqual(code, 0)
+        self.assertIn("scored: today's Risk Analyst", told)
+        self.assertNotIn("SAVED REPORT", told)
+        self.assertIn("1 of 5 top risks are in the report", told)
+
+    def test_a_saved_baseline_names_what_a_later_run_changed(self):
+        code, told = self._run(today=audit("Customers", "Economy", "Weather", "Lawsuit"), args=["--save-baseline"])
+        self.assertEqual((code, self.baseline.exists()), (0, True), told)
+        self.assertIn("no change", self._run(today=audit("Customers", "Economy", "Weather", "Lawsuit"))[1])
+        _, told = self._run(today=audit("Supply", "Supply 2", "Patents", threat="R3"))
+        for part in ("WORSE ACME FY2025, top risk Customers: in the report -> missed",
+                     "BETTER ACME FY2025, top risk Supply: missed -> in the report",
+                     "BETTER ACME FY2025, reported Economy: generic -> not there",
+                     "WORSE ACME FY2025, reported Supply: not there -> duplicate",
+                     "WORSE ACME FY2025, main threat: a top label -> not a top label",
+                     "CHANGED ACME FY2025, reported 'Weather': no label -> not there",
+                     "CHANGED ACME FY2025, reported Lawsuit: right -> not there",
+                     "top risks that are in the report: 1 of 5 -> 2 of 5"):
+            self.assertIn(part, told)
+
+    def test_a_baseline_is_refused_when_a_result_is_not_final(self):
+        today, known = audit("Customers"), matched(["Customers"])
+        unchecked = {text("Customers"): replace(known[text("Customers")], user_checked=False)}
+        for reports, more, why in (((today,), {}, "today's Risk Analyst cannot be replayed, not kept"),
+                                   ((), {"today": today, "known": unchecked}, "not checked by the user"),
+                                   ((), {"today": today, "stored": "Another text."}, "a quote is not in chunk")):
+            code, told = self._run(*reports, args=["--save-baseline"], **more)
+            self.assertEqual((code, self.baseline.exists()), (1, False))
+            self.assertIn(why, told.split("Baseline NOT saved:")[1])
 
     def test_a_changed_report_asks_for_new_matches_and_is_not_scored(self):
         code, told = self._run(audit("Customers", "Supply"), known=matched(["Customers"]))
