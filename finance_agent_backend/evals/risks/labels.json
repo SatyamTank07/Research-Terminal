@@ -1,0 +1,1211 @@
+[
+  {
+    "ticker": "NVDA",
+    "fiscal_year": 2026,
+    "labels": [
+      {
+        "name": "U.S. export controls shut NVIDIA out of China and can spread to other markets",
+        "group": "top",
+        "rank": 1,
+        "covers": "U.S. export and licensing rules on chips, systems and networking (China, Middle East, Russia or worldwide): lost sales, stranded stock such as the H20 charge, licence terms such as the 25% tariff on H200, and rivals gaining ground because NVIDIA is kept out.",
+        "does_not_cover": "Steps taken by the Chinese government itself (see \"Chinese government steers buyers to local chips\" and \"China antitrust finding on the Mellanox deal\"); inventory write-downs not caused by export rules (see \"Huge advance supply orders can miss real demand\").",
+        "size": "$4.5 billion H20 charge in fiscal 2026 (Item 1A, Item 7), about 2% of revenue; revenue from China-headquartered customers fell from $25.0 billion to $19.7 billion, about 9% of revenue (Item 15, geographic revenue table).",
+        "quotes": [
+          {
+            "chunk_id": "bcc6724f-ce7d-4c92-9add-554203d6b62a",
+            "item": "Item 1A",
+            "quote": "As of the end of fiscal year 2026, we were effectively foreclosed from competing in China's data center computing/compute market, and our effective foreclosure from the China market helped our competitors build larger developer and customer ecosystems to challenge us worldwide."
+          },
+          {
+            "chunk_id": "5c2d382f-6bb3-49de-8459-e8a211a690be",
+            "item": "Item 1A",
+            "quote": "As a result of these requirements, we incurred a $4.5 billion charge in the first quarter of fiscal year 2026 associated with H20 for excess inventory and purchase obligations, as the demand for H20 products diminished."
+          },
+          {
+            "chunk_id": "cb68929a-0bc7-4e20-8941-4edc6019d0d0",
+            "item": "Item 1A",
+            "quote": "Our competitive position has been harmed by export controls, and our competitive position and future results will be further harmed, over the long term, if the restrictions remain in place or are expanded in geographic, customer, or product scope"
+          }
+        ],
+        "reason": "It has already happened: the company is locked out of a very large market, took a multi-billion charge, and says rivals are growing stronger because of it.",
+        "user_checked": true
+      },
+      {
+        "name": "AI build-out may slow: customers cannot build, or spend less on AI",
+        "group": "top",
+        "rank": 2,
+        "covers": "Fewer or later AI data centers across customers in general: they cannot build (not enough electricity, land, water, permits, buildings or financing, also for young AI companies), or demand for AI computing, AI cloud services or AI models turns out lower, so they spend less.",
+        "does_not_cover": "One big customer leaving or cutting orders (see \"A few customers bring in a large part of revenue\"); unsold stock and order penalties once demand drops (see \"Huge advance supply orders can miss real demand\"); customers switching to other chips (see \"Rivals and customers' own chips\"); NVIDIA losing money it invested or guaranteed (see \"Money put into, or guaranteed for\"); AI slowed by laws or public worry (see \"AI rules and worries about harmful AI\").",
+        "size": "Exposed business: Data Center revenue $193.7 billion, about 90% of fiscal 2026 revenue (Item 15, revenue by end market). The filing gives no size for the risk itself.",
+        "quotes": [
+          {
+            "chunk_id": "54c35137-cf82-4b89-8cee-df31c0197853",
+            "item": "Item 1A",
+            "quote": "The availability of data centers, energy, and capital to support the buildout of NVIDIA AI infrastructure by our customers and partners is crucial, and any shortage of these and other necessary resources could impact our future revenue and financial performance."
+          },
+          {
+            "chunk_id": "9808eef0-bfff-4bcc-a4ab-6fabdf4ddc73",
+            "item": "Item 1A",
+            "quote": "Factors that have caused and/or could in the future cause us to underestimate or overestimate demand, and impact the timing and volume of our revenue, include",
+            "decisive": false
+          },
+          {
+            "chunk_id": "54c35137-cf82-4b89-8cee-df31c0197853",
+            "item": "Item 1A",
+            "quote": "the demand for accelerated computing, AI-related cloud services, or large language models",
+            "decisive": false
+          }
+        ],
+        "reason": "About nine tenths of sales depend on others paying for and powering new data centers; if they cannot build, or want less AI computing, sales slow down.",
+        "user_checked": true
+      },
+      {
+        "name": "Rivals and customers' own chips take sales or push prices down",
+        "group": "top",
+        "rank": 3,
+        "covers": "Competing chips, systems and cloud services, and big customers designing their own chips instead of buying from NVIDIA; lower prices or lost market share as a result.",
+        "does_not_cover": "Rivals helped by NVIDIA being barred from China (see \"U.S. export controls\"); NVIDIA's own new products not being adopted (see \"New software, services and markets may not pay off\").",
+        "quotes": [
+          {
+            "chunk_id": "423ee885-1e6e-4201-b887-85bb498df305",
+            "item": "Item 1A",
+            "quote": "Some of our customers have in-house expertise and internal development capabilities similar to some of ours and can use or develop their own solutions to replace those we are providing."
+          },
+          {
+            "chunk_id": "423ee885-1e6e-4201-b887-85bb498df305",
+            "item": "Item 1A",
+            "quote": "may be cheaper or provide better functionality or features than ours, which has resulted and may in the future result in lower-than-expected selling prices or demand for our products"
+          }
+        ],
+        "reason": "The largest buyers are able to build their own chips, which could take away both sales and the very high margins for good.",
+        "user_checked": true
+      },
+      {
+        "name": "A few customers bring in a large part of revenue",
+        "group": "top",
+        "rank": 4,
+        "covers": "Dependence on a small number of direct and indirect customers and partners: losing one, one buying much less or cancelling, or trouble collecting what they owe.",
+        "does_not_cover": "Why a customer leaves for its own or a rival chip (see \"Rivals and customers' own chips\"); customers in general being unable to build or spending less on AI (see \"AI build-out may slow\").",
+        "size": "Two direct customers were 22% and 14% of fiscal 2026 revenue (Item 1A, Item 7); three direct customers were 25%, 18% and 13% of accounts receivable (Item 15, Note 9).",
+        "quotes": [
+          {
+            "chunk_id": "c2848aff-12f1-4d34-a784-04ca5aaaaf99",
+            "item": "Item 1A",
+            "quote": "For fiscal year 2026, sales to one direct customer represented 22% of total revenue and sales to another direct customer represented 14% of total revenue, all of which were primarily attributable to the Compute & Networking segment."
+          },
+          {
+            "chunk_id": "c2848aff-12f1-4d34-a784-04ca5aaaaf99",
+            "item": "Item 1A",
+            "quote": "Because most of our sales are made on a purchase order basis, our customers can generally cancel, change, or delay product purchase commitments with little notice to us and without penalty.",
+            "decisive": false
+          },
+          {
+            "chunk_id": "c2848aff-12f1-4d34-a784-04ca5aaaaf99",
+            "item": "Item 1A",
+            "quote": "We generate a significant amount of our revenue from a limited number of indirect customers, and we estimate some individually representing 10% or more of our revenue."
+          }
+        ],
+        "reason": "Two buyers alone are over a third of sales and can cancel without penalty, so one decision by one customer can move the whole company.",
+        "user_checked": true
+      },
+      {
+        "name": "Huge advance supply orders can miss real demand",
+        "group": "top",
+        "rank": 5,
+        "covers": "NVIDIA orders and prepays far ahead, often without the right to cancel: too much leads to write-downs, penalties and lower margin; too little leads to shortages and lost sales (including the expected Gaming shortage). Includes wrong demand forecasts.",
+        "does_not_cover": "The drop in AI demand or building itself (see \"AI build-out may slow\"); suppliers failing to deliver (see \"Dependence on a few outside chip makers and assemblers\"); the H20 charge caused by export rules (see \"U.S. export controls\"); problems from launching new chips each year (see \"Yearly new chip generations\").",
+        "size": "$95.2 billion of supply and capacity commitments, about 44% of revenue (Item 15, Note 12); $7.2 billion of inventory and purchase provisions in fiscal 2026, of which $4.5 billion H20, net effect 2.6% on gross margin (Item 7).",
+        "quotes": [
+          {
+            "chunk_id": "90e0ab18-5a33-4d0c-84c2-2ab400c9bbbf",
+            "item": "Item 1A",
+            "quote": "Significant mismatches between supply and demand have varied across our market platforms, resulted in both product shortages and excess inventory, significantly harmed our financial results and could reoccur."
+          },
+          {
+            "chunk_id": "9808eef0-bfff-4bcc-a4ab-6fabdf4ddc73",
+            "item": "Item 1A",
+            "quote": "These risks have increased and may continue to increase as our purchase obligations and prepaids have grown and are expected to continue to grow and become a greater portion of our total supply.",
+            "decisive": false
+          },
+          {
+            "chunk_id": "718620e7-2de9-4677-9934-c9eff6440487",
+            "item": "Item 15",
+            "quote": "As of January 25, 2026, these commitments were $ 95.2 billion, of which substantially all will be paid through fiscal year 2027.",
+            "decisive": false
+          }
+        ],
+        "reason": "The company has promised to buy supplies worth almost half a year of sales; if demand drops it is stuck with them, and this has already cost margin.",
+        "user_checked": true
+      },
+      {
+        "name": "Dependence on a few outside chip makers and assemblers, mostly in Asia",
+        "group": "top",
+        "rank": 6,
+        "covers": "NVIDIA makes nothing itself: lack of capacity, poor yields, lost suppliers, or a stop in supply from Taiwan, South Korea or elsewhere through conflict, disaster or new rules; also delays in moving production to the U.S.",
+        "does_not_cover": "NVIDIA itself ordering too much or too little (see \"Huge advance supply orders can miss real demand\"); its own staff and work in Israel (see \"Conflict around Israel\").",
+        "quotes": [
+          {
+            "chunk_id": "32c047a5-0504-4961-905a-28aeacd341f1",
+            "item": "Item 1A",
+            "quote": "We depend on foundries to manufacture our semiconductor wafers using their fabrication equipment and techniques. We do not assemble, test, or package our products, but instead contract with independent subcontractors."
+          },
+          {
+            "chunk_id": "5def504c-40ce-464c-88ed-b9d331c20d04",
+            "item": "Item 1A",
+            "quote": "Finally, our business depends on our ability to receive consistent and reliable supply from our overseas partners, especially in Taiwan and South Korea."
+          },
+          {
+            "chunk_id": "efc79359-e6a7-4f38-945a-1e19837913e2",
+            "item": "Item 1A",
+            "quote": "limited number and geographic concentration of global suppliers, foundries, contract manufacturers, assembly and test providers and memory manufacturers"
+          }
+        ],
+        "reason": "Nearly every product passes through a handful of outside factories in one tense region; if they stop, sales stop, and there is no quick replacement.",
+        "user_checked": true
+      },
+      {
+        "name": "Yearly new chip generations are hard to launch without delays and extra cost",
+        "group": "top",
+        "rank": 7,
+        "debatable": true,
+        "debatable_why": "The margin drop is over 3 points, but part of it comes from the H20 charge and a different product mix, not from a failed launch; some would also fold this into the supply and demand risk.",
+        "covers": "Problems caused by replacing chip platforms every year: customers waiting for the next one, low yields, production delays, quality costs and lower margin during the change.",
+        "does_not_cover": "Order volumes that turn out wrong for other reasons (see \"Huge advance supply orders can miss real demand\"); faults found after sale (see \"Product defects and warranty costs\").",
+        "size": "Gross margin fell from 75.0% to 71.1%, which the filing explains by the move from Hopper to full Blackwell systems and by the H20 charge (Item 7).",
+        "quotes": [
+          {
+            "chunk_id": "af57964e-8164-41f6-8200-c8072d6ce192",
+            "item": "Item 1A",
+            "quote": "The increased frequency of these transitions and the larger number of products and product configurations may magnify the challenges associated with managing our supply and demand which may further create volatility in our revenue."
+          },
+          {
+            "chunk_id": "af57964e-8164-41f6-8200-c8072d6ce192",
+            "item": "Item 1A",
+            "quote": "For example, our gross margins in the second quarter of fiscal year 2025 were negatively impacted by inventory provisions for low-yielding Blackwell material."
+          },
+          {
+            "chunk_id": "83e7828c-8a93-4f03-a8ba-71bf5ed1901e",
+            "item": "Item 7",
+            "quote": "Gross margin decreased in fiscal year 2026 as our business model transitioned from offering Hopper HGX systems to Blackwell full-scale datacenter solutions.",
+            "decisive": false
+          }
+        ],
+        "reason": "Each yearly change touches almost all sales, and the last one came with a drop in profit per dollar sold.",
+        "user_checked": true
+      },
+      {
+        "name": "Chinese government steers buyers to local chips",
+        "group": "acceptable",
+        "debatable": true,
+        "debatable_why": "It is already happening and China is still about 9% of revenue, but U.S. rules already keep the main products out, so the extra damage is unclear.",
+        "covers": "Steps by the Chinese government that cut demand for NVIDIA products: telling customers to buy local or avoid NVIDIA, questions about chip security, data center efficiency standards, gaming limits.",
+        "does_not_cover": "U.S. rules that block sales to China (see \"U.S. export controls\"); the merger case by China's antitrust regulator (see \"China antitrust finding on the Mellanox deal\").",
+        "size": "Revenue from China-headquartered customers was $19.7 billion, about 9% of revenue (Item 15, geographic revenue table); no size is given for the risk itself.",
+        "quotes": [
+          {
+            "chunk_id": "2c7ce65f-44a5-43b8-8972-d09497146fc5",
+            "item": "Item 1A",
+            "quote": "The Chinese government has encouraged customers to purchase from our China-based competitors and discouraged customers from purchasing, importing, or using our data center products, including any China-specific product designed to comply with U.S. export controls."
+          }
+        ],
+        "reason": "Even if the U.S. allowed sales again, China itself is pushing its companies away from NVIDIA.",
+        "user_checked": true
+      },
+      {
+        "name": "China antitrust finding on the Mellanox deal",
+        "group": "acceptable",
+        "covers": "The Chinese antitrust regulator's preliminary finding that NVIDIA broke the conditions for its Mellanox purchase: possible fines, limits on doing business in China or on the networking business.",
+        "does_not_cover": "Information requests by competition authorities in other countries (see \"Competition authorities around the world are asking questions\"); China steering buyers away (see \"Chinese government steers buyers to local chips\").",
+        "quotes": [
+          {
+            "chunk_id": "e54def9f-5989-475b-a189-7fd485e78920",
+            "item": "Item 1A",
+            "quote": "China’s antitrust regulators published their preliminary finding that our compliance with applicable U.S. export controls, which required us to offer degraded products to the Chinese market, discriminated unfairly against customers in the China market"
+          },
+          {
+            "chunk_id": "e54def9f-5989-475b-a189-7fd485e78920",
+            "item": "Item 1A",
+            "quote": "we could be subject to financial penalties, restrictions on our ability to conduct our business, restrictions or other orders regarding our networking business, products, and services"
+          }
+        ],
+        "reason": "A regulator has already ruled against the company in a first step, but the penalty is not known.",
+        "user_checked": true
+      },
+      {
+        "name": "Competition authorities around the world are asking questions",
+        "group": "acceptable",
+        "covers": "Inquiries and information requests by competition regulators (EU, U.S., UK, France, South Korea, China, Japan) because of NVIDIA's strong position in AI, including its supply allocation, investments and partnerships.",
+        "does_not_cover": "The Chinese finding on the Mellanox purchase (see \"China antitrust finding on the Mellanox deal\"); rules on AI itself (see \"AI rules and worries about harmful AI\").",
+        "quotes": [
+          {
+            "chunk_id": "a9d3ab76-18a5-41b1-903e-0e7e781615d4",
+            "item": "Item 1A",
+            "quote": "We have also received, and continue to receive, broad requests for information from competition regulators in the European Union, the United States, the United Kingdom, China, and South Korea regarding our sales of GPUs and other NVIDIA products"
+          },
+          {
+            "chunk_id": "a9d3ab76-18a5-41b1-903e-0e7e781615d4",
+            "item": "Item 1A",
+            "quote": "Our position in markets relating to AI has led to increased interest in our business from regulators worldwide",
+            "decisive": false
+          }
+        ],
+        "reason": "Regulators are looking at how NVIDIA uses its strong position, but so far these are only questions, not charges.",
+        "user_checked": true
+      },
+      {
+        "name": "AI rules and worries about harmful AI",
+        "group": "acceptable",
+        "covers": "Laws on AI (EU AI Act, U.S. state laws) and public, ethical or legal trouble over how AI is used: slower adoption, higher costs, liability or damage to the name.",
+        "does_not_cover": "Export controls (see \"U.S. export controls\"); U.S. limits on Chinese AI models and parts (see \"U.S. limits on Chinese-origin AI models and technology\"); general privacy law (see \"Data privacy laws\").",
+        "quotes": [
+          {
+            "chunk_id": "f4ad5f7a-abc2-43ab-a21c-657c9cf78502",
+            "item": "Item 1A",
+            "quote": "could increase the costs and burdens to us and our customers, delay or halt deployment of new systems using our products, and reduce the number of new entrants and customers, negatively impacting our business and financial results"
+          },
+          {
+            "chunk_id": "02a69067-134b-405b-8dc2-e04862e09f4f",
+            "item": "Item 1A",
+            "quote": "Our failure to adequately address concerns and regulations relating to the responsible use of AI by us or others could undermine public confidence in AI and slow adoption of AI in our products and services or cause reputational or financial harm."
+          }
+        ],
+        "reason": "NVIDIA lives from AI, so rules that slow AI down would slow its sales; no effect is visible yet.",
+        "user_checked": true
+      },
+      {
+        "name": "U.S. limits on Chinese-origin AI models and technology",
+        "group": "acceptable",
+        "covers": "U.S. rules on imports or use of Chinese-origin items: not being allowed to support open models such as DeepSeek or Qwen, and \"Connected Vehicle\" limits that touch the automotive business.",
+        "does_not_cover": "Rules on selling NVIDIA products abroad (see \"U.S. export controls\"); AI safety laws (see \"AI rules and worries about harmful AI\").",
+        "quotes": [
+          {
+            "chunk_id": "487eec3c-9694-4e78-8f19-668825a6c4d6",
+            "item": "Item 1A",
+            "quote": "Any regulatory control or other restriction that limits our ability to provide products and services that support third-party applications and models, including applications built on foundation models originating in China such as DeepSeek, Qwen, or KIMMI, could have a material impact"
+          },
+          {
+            "chunk_id": "1ee9b6a4-399f-4d62-8f09-bb199f2ab604",
+            "item": "Item 1A",
+            "quote": "the USG adopted “Connected Vehicle” restrictions on the import and sale of certain automotive products in the United States",
+            "decisive": false
+          }
+        ],
+        "reason": "Many developers use these Chinese models, so a ban could make NVIDIA products less useful, but it is only being considered.",
+        "user_checked": true
+      },
+      {
+        "name": "Money put into, or guaranteed for, its own customers and partners may be lost",
+        "group": "acceptable",
+        "debatable": true,
+        "debatable_why": "Together the sums are well above 5% of revenue and go to companies that also buy its chips, but the stakes show gains so far, the guarantees are small, and a loss would not hit the core business directly.",
+        "covers": "Losses on money NVIDIA puts into, or stands behind for, other companies in its own market: stakes in private and listed firms (many of them young AI companies, some of them customers; includes the possible OpenAI investment), lease guarantees, longer payment terms, capacity commitments and possible financing for partners who then cannot pay or finish their projects.",
+        "does_not_cover": "Lower chip sales because customers cannot build or spend less (see \"AI build-out may slow\"); unpaid bills of the few biggest buyers (see \"A few customers bring in a large part of revenue\"); the Groq licence (see \"Groq licence may not pay off\"); buying and integrating whole companies (see \"General acquisition problems\").",
+        "size": "$17.5 billion invested in private companies and funds in fiscal 2026, about 8% of revenue (Item 7); $22.3 billion of non-marketable stakes on the balance sheet and $11.4 billion of further commitments (Item 15, Notes 8 and 12); $3.5 billion maximum exposure from lease guarantees, with $712 million held in escrow (Item 15, Note 10).",
+        "quotes": [
+          {
+            "chunk_id": "b32da84e-d37e-4b94-92d2-028e948b1364",
+            "item": "Item 1A",
+            "quote": "To the extent any of the companies in which we invest are not successful, we could recognize an impairment and/or lose all or part of our investment."
+          },
+          {
+            "chunk_id": "d902b26e-50e0-45c1-b935-ed557ddfbd47",
+            "item": "Item 1A",
+            "quote": "Commercial arrangements expose us to counterparty risk, including customers' or partners' inability to fulfill their financial commitments and secure necessary financing or infrastructure, the occurrence of significant project delays, and counterparty financial distress or insolvency"
+          },
+          {
+            "chunk_id": "ce9e4e9a-6b64-431e-a9e2-e2b308e9ea32",
+            "item": "Item 7",
+            "quote": "These investments include AI model makers that purchase our products directly or through CSPs.",
+            "decisive": false
+          }
+        ],
+        "reason": "NVIDIA gives money and guarantees to firms that also buy its chips, so if the AI boom cools, it can lose the money and the sales together.",
+        "user_checked": true
+      },
+      {
+        "name": "Groq licence may not pay off",
+        "group": "acceptable",
+        "covers": "The $17 billion paid and owed for Groq's technology and staff bringing too little: delays, weak adoption, or a write-down.",
+        "does_not_cover": "Shares in other companies (see \"Money put into, or guaranteed for\"); ordinary acquisitions (see \"General acquisition problems\").",
+        "size": "$13.0 billion paid plus $4 billion payable within a year; $14.4 billion recorded as goodwill (Item 15, Note 2).",
+        "quotes": [
+          {
+            "chunk_id": "7975d48d-c6c8-45a4-b748-69a73038e4be",
+            "item": "Item 1A",
+            "quote": "We have entered into an intellectual property license arrangement with Groq, Inc., or Groq, that required significant, nonrefundable payments.",
+            "decisive": false
+          },
+          {
+            "chunk_id": "7975d48d-c6c8-45a4-b748-69a73038e4be",
+            "item": "Item 1A",
+            "quote": "The economic outcomes of this arrangement depend on our ability to translate the licensed technology into commercially viable products and services over time, and we may be unable to recover the associated costs or realize an adequate return on this spend."
+          }
+        ],
+        "reason": "A very large one-time payment that cannot be taken back, for a technology that still has to prove itself; NVIDIA can afford the loss.",
+        "user_checked": true
+      },
+      {
+        "name": "Long cloud service contracts may not be worth their cost",
+        "group": "acceptable",
+        "covers": "Multi-year promises to rent cloud capacity for NVIDIA's own research: shifting availability, costs and timing, or too little benefit.",
+        "does_not_cover": "Orders for chips and components (see \"Huge advance supply orders can miss real demand\"); selling its own cloud and software services (see \"New software, services and markets may not pay off\").",
+        "size": "$27 billion of commitments, of which $7 billion due in fiscal 2027 (Item 15, Note 12).",
+        "quotes": [
+          {
+            "chunk_id": "7975d48d-c6c8-45a4-b748-69a73038e4be",
+            "item": "Item 1A",
+            "quote": "The timing and availability of these cloud services have changed and may continue to shift, impacting our revenue, expenses, and development timelines, and these arrangements may not deliver anticipated benefits."
+          }
+        ],
+        "reason": "The bill is fixed for years whether or not the computing power is needed, but it is about 3% of sales a year.",
+        "user_checked": true
+      },
+      {
+        "name": "New software, services and markets may not pay off",
+        "group": "acceptable",
+        "covers": "NVIDIA failing to develop or sell new technologies, software (AI Enterprise, Omniverse, DRIVE), cloud services or products for new markets, or missing industry changes.",
+        "does_not_cover": "Losing existing chip sales to rivals (see \"Rivals and customers' own chips\"); trouble switching between chip generations (see \"Yearly new chip generations\").",
+        "quotes": [
+          {
+            "chunk_id": "7975d48d-c6c8-45a4-b748-69a73038e4be",
+            "item": "Item 1A",
+            "quote": "These business models or strategies may not be successful, and we may fail to sell any meaningful standalone software or services."
+          },
+          {
+            "chunk_id": "ff3cde84-ec90-480e-b4c1-55352144899a",
+            "item": "Item 1A",
+            "quote": "We have invested in research and development in markets where we have a limited operating history, which may not produce meaningful revenue for several years, if at all."
+          }
+        ],
+        "reason": "These bets cost money and may fail, but today almost all income comes from data center hardware.",
+        "user_checked": true
+      },
+      {
+        "name": "Product defects and warranty costs",
+        "group": "acceptable",
+        "covers": "Faults or security holes in NVIDIA hardware or software found in use: repairs, replacements, recalls, lost trust.",
+        "does_not_cover": "Low yields and delays before a new chip ships (see \"Yearly new chip generations\"); hacker attacks on NVIDIA's own systems (see \"Cyber-attacks and data breaches\").",
+        "size": "Warranty liability rose from $1.3 billion to $2.8 billion; additions of $2.5 billion in fiscal 2026, about 1% of revenue (Item 15, Note 12).",
+        "quotes": [
+          {
+            "chunk_id": "9248ecfb-d038-433a-9792-e8613909fbd2",
+            "item": "Item 1A",
+            "quote": "Such defects have in the past had an adverse effect on our cost and supply of components and finished goods and may in the future cause us to incur significant warranty, support, and repair or replacement costs as part of a product recall or otherwise"
+          },
+          {
+            "chunk_id": "ab13dc93-f9ef-4aac-96ef-fe5369e1ca28",
+            "item": "Item 15",
+            "quote": "In fiscal years 2026, 2025, and 2024 the additions in product warranty liabilities primarily related to our Compute & Networking segment.",
+            "decisive": false
+          }
+        ],
+        "reason": "The systems are getting more complex and repair costs more than doubled, but they are still small next to sales.",
+        "user_checked": true
+      },
+      {
+        "name": "Crypto and resale markets make gaming chip demand jump",
+        "group": "acceptable",
+        "covers": "Sudden swings in demand for gaming chips from cryptocurrency mining or other fashions, and used or grey-market cards competing with new ones.",
+        "does_not_cover": "The lawsuit about what NVIDIA said on crypto in 2017 and 2018 (see \"Shareholder lawsuits over crypto-mining statements\"); general forecasting errors (see \"Huge advance supply orders can miss real demand\").",
+        "size": "Exposed business: Gaming revenue $16.0 billion, about 7% of revenue (Item 15, revenue by end market).",
+        "quotes": [
+          {
+            "chunk_id": "d9a061d3-ec51-4e2a-9f12-e6096b09b8af",
+            "item": "Item 1A",
+            "quote": "The use of our GPUs for new, mercurial, or trendy applications, has impacted and can impact in the future, demand for our products, including by leading to inconsistent spikes and drops in demand."
+          },
+          {
+            "chunk_id": "d9a061d3-ec51-4e2a-9f12-e6096b09b8af",
+            "item": "Item 1A",
+            "quote": "This has created and may in the future create increased aftermarket sales of our GPUs, which could negatively impact retail prices for our GPUs and reduce demand for our new GPUs."
+          }
+        ],
+        "reason": "It hurt in the past, but gaming is now a small part of the company.",
+        "user_checked": true
+      },
+      {
+        "name": "Conflict around Israel",
+        "group": "acceptable",
+        "covers": "War or boycotts disturbing NVIDIA's own staff and work in Israel, above all the development of networking products.",
+        "does_not_cover": "Tension around Taiwan, Korea or China that stops chip supply (see \"Dependence on a few outside chip makers and assemblers\").",
+        "size": "About 6,000 employees in the region (Item 1A).",
+        "quotes": [
+          {
+            "chunk_id": "d02f52f8-bc62-418b-bdab-7bd216547be9",
+            "item": "Item 1A",
+            "quote": "We have experienced periods where some of our employees in the region have been on active military duty for an extended period, which caused limited disruption to our product development or operations."
+          },
+          {
+            "chunk_id": "d02f52f8-bc62-418b-bdab-7bd216547be9",
+            "item": "Item 1A",
+            "quote": "however, if the conflict is further extended or expanded, it could impact future product development, operations, and revenue or create other uncertainty for our business"
+          }
+        ],
+        "reason": "An important development team works in a conflict area; the company says the impact so far was limited.",
+        "user_checked": true
+      },
+      {
+        "name": "Lower tax rate depends on one U.S. tax break for foreign sales",
+        "group": "acceptable",
+        "covers": "A higher tax bill from a cut to the U.S. deduction for foreign-derived income (FDDEI), higher tax rates, global minimum tax rules or lost tax audits.",
+        "does_not_cover": "Tariffs and licence fees on chips for China (see \"U.S. export controls\").",
+        "size": "The deduction lowered tax by $4.2 billion, 3.0 points of the tax rate (Item 15, Note 13); tax rate 15.1% against the 21% U.S. rate; $4.0 billion of uncertain tax positions (Item 7).",
+        "quotes": [
+          {
+            "chunk_id": "63eb1685-f301-445f-9392-b375bd39543e",
+            "item": "Item 1A",
+            "quote": "If U.S. tax rates increase or the FDDEI deduction is reduced, our provision for income taxes, results of operations, net income, and cash flows would be adversely affected."
+          }
+        ],
+        "reason": "A change in one law would cost a few billion dollars of profit a year, but no such change is announced.",
+        "user_checked": true
+      },
+      {
+        "name": "Shareholder lawsuits over crypto-mining statements",
+        "group": "acceptable",
+        "covers": "The securities class action and related suits claiming that NVIDIA misled investors in 2017 and 2018 about channel stock and crypto-mining demand.",
+        "does_not_cover": "Present demand swings from crypto (see \"Crypto and resale markets\"); inquiries by regulators (see \"Competition authorities around the world\").",
+        "size": "No amount is accrued and the company says a possible loss cannot be estimated (Item 15, Note 12).",
+        "quotes": [
+          {
+            "chunk_id": "30b16ee7-ff21-40f8-b94d-7d027d9d4582",
+            "item": "Item 1A",
+            "quote": "we are defending a securities class action lawsuit from multiple shareholders asserting claims that we and certain of our officers made false and/or misleading statements related to channel inventory and the impact of cryptocurrency mining on GPU demand in 2017 and 2018"
+          },
+          {
+            "chunk_id": "61035e42-73ae-4ba1-b5a4-0466b5a4b214",
+            "item": "Item 15",
+            "quote": "As of January 25, 2026, there are no accrued contingent liabilities associated with the legal proceedings described above based on our belief that liabilities, while reasonably possible, are not probable.",
+            "decisive": false
+          }
+        ],
+        "reason": "A real and open case that went back to the lower court, but old and not expected to threaten the company.",
+        "user_checked": true
+      },
+      {
+        "name": "Cyber-attacks and data breaches",
+        "group": "not worth listing",
+        "covers": "Hackers, ransomware, insider mistakes or failures at IT suppliers hitting NVIDIA's systems or data, including past GeForce NOW incidents.",
+        "does_not_cover": "Security holes in products already sold (see \"Product defects and warranty costs\").",
+        "quotes": [
+          {
+            "chunk_id": "4de9e740-d512-45c3-a03f-428b81844865",
+            "item": "Item 1A",
+            "quote": "Security breaches, computer malware, social-engineering attacks, denial-of-service attacks, software bugs, server malfunctions, software or hardware failures, loss of data or other information technology assets, and other cyber-attacks are becoming increasingly sophisticated"
+          }
+        ],
+        "reason": "Every company prints this, and the filing says past events had no material effect.",
+        "user_checked": true
+      },
+      {
+        "name": "Weak economy, inflation, currencies and selling abroad",
+        "group": "not worth listing",
+        "covers": "Recession, inflation, interest rates, general tariffs, bank failures, exchange rates and the usual risks of doing business in other countries.",
+        "does_not_cover": "Customers lacking funds for AI data centers or cutting their AI spending (see \"AI build-out may slow\"); export rules (see \"U.S. export controls\").",
+        "size": "31% of revenue from outside the United States (Item 1A).",
+        "quotes": [
+          {
+            "chunk_id": "163f0179-d91a-4ad5-88fc-1a364493c5c1",
+            "item": "Item 1A",
+            "quote": "Economic and industry uncertainty or changes, including recession or slowing growth, inflation, changes or uncertainty in fiscal, monetary, or trade policy, disruptions to capital markets and the banking system, currency fluctuations"
+          },
+          {
+            "chunk_id": "d472328e-b5f6-4d39-80f1-ee9c735f01b3",
+            "item": "Item 1A",
+            "quote": "we generated 31% of our revenue in fiscal year 2026 from sales outside the United States",
+            "decisive": false
+          }
+        ],
+        "reason": "True for any large company; nothing here is special to NVIDIA.",
+        "user_checked": true
+      },
+      {
+        "name": "Losing key people",
+        "group": "not worth listing",
+        "covers": "Not being able to hire or keep skilled staff and the long-serving leadership team.",
+        "does_not_cover": "Staff called to military duty in Israel (see \"Conflict around Israel\").",
+        "quotes": [
+          {
+            "chunk_id": "7e473d90-41d4-4fed-bde6-045686ad4ce4",
+            "item": "Item 1A",
+            "quote": "Additionally, we are highly dependent on the services of our longstanding executive team."
+          }
+        ],
+        "reason": "Standard text in almost every filing; no departure or shortage is reported.",
+        "user_checked": true
+      },
+      {
+        "name": "Climate change, natural disasters and sustainability demands",
+        "group": "not worth listing",
+        "covers": "Earthquakes, wildfires, heat or power cuts at NVIDIA sites (many in California), climate rules, and criticism of its sustainability goals or the energy use of its chips.",
+        "does_not_cover": "Customers not getting enough power for new data centers (see \"AI build-out may slow\"); disasters at chip makers in Asia (see \"Dependence on a few outside chip makers\").",
+        "quotes": [
+          {
+            "chunk_id": "d11c19cb-dc5d-4b40-a367-4eafe9d4c383",
+            "item": "Item 1A",
+            "quote": "Climate change may have an increasingly adverse impact on our business and on our customers, partners and vendors."
+          },
+          {
+            "chunk_id": "d8e4843d-877f-43a6-a0aa-8fa2a4852aab",
+            "item": "Item 1A",
+            "quote": "making our operations vulnerable to natural disasters such as earthquakes, wildfires or other business disruptions occurring in these geographical areas"
+          }
+        ],
+        "reason": "Any company with offices in California could print this, and no loss is reported.",
+        "user_checked": true
+      },
+      {
+        "name": "Patent and other IP disputes",
+        "group": "not worth listing",
+        "covers": "Others claiming NVIDIA uses their inventions, or NVIDIA failing to protect its own.",
+        "does_not_cover": "The Groq licence (see \"Groq licence may not pay off\").",
+        "quotes": [
+          {
+            "chunk_id": "cae7c2aa-f007-4c66-8332-07f17b117797",
+            "item": "Item 1A",
+            "quote": "Claims that our products or processes infringe the IP rights of others, regardless of their merit, could cause us to incur significant costs to respond to, defend, and resolve such claims"
+          }
+        ],
+        "reason": "Standard text for a technology company; the legal note names no open patent case.",
+        "user_checked": true
+      },
+      {
+        "name": "Data privacy laws",
+        "group": "not worth listing",
+        "covers": "The cost and fines linked to GDPR, state privacy laws and rules on moving personal data.",
+        "does_not_cover": "Breaches by hackers (see \"Cyber-attacks and data breaches\"); AI laws (see \"AI rules and worries about harmful AI\").",
+        "quotes": [
+          {
+            "chunk_id": "0a7d9709-1560-448b-a271-eb670122c6ec",
+            "item": "Item 1A",
+            "quote": "If we fail, or are perceived to have failed, to address or comply with data privacy and security obligations, we could face significant consequences"
+          }
+        ],
+        "reason": "The same laws apply to almost every international company, and NVIDIA does not live from personal data.",
+        "user_checked": true
+      },
+      {
+        "name": "General acquisition problems",
+        "group": "not worth listing",
+        "covers": "The usual risks of buying companies: no approval, difficult integration, overpaying.",
+        "does_not_cover": "Minority stakes in AI companies (see \"Money put into, or guaranteed for\"); Groq (see \"Groq licence may not pay off\"); the Mellanox case in China (see \"China antitrust finding on the Mellanox deal\").",
+        "quotes": [
+          {
+            "chunk_id": "1891a8d7-b7db-4151-9ed3-5364a86e80f0",
+            "item": "Item 1A",
+            "quote": "Acquisitions or investments involve significant challenges and risks and could impair our ability to grow our business, develop new products or sell our products and ultimately could have a negative impact on our financial results."
+          }
+        ],
+        "reason": "A standard list that fits any company that buys others.",
+        "user_checked": true
+      },
+      {
+        "name": "Takeover defences",
+        "group": "not worth listing",
+        "covers": "Delaware law, the company's by-laws and Microsoft's right to match a bid for 30% or more of the shares making a takeover harder.",
+        "does_not_cover": "Regulators blocking NVIDIA's own purchases (see \"General acquisition problems\").",
+        "quotes": [
+          {
+            "chunk_id": "24c726cb-983f-4ac0-872b-7ff5c42fe01c",
+            "item": "Item 1A",
+            "quote": "Under our agreement with Microsoft for the Xbox, if someone makes an offer to purchase at least 30% of our outstanding common stock, Microsoft may have first and last rights of refusal to purchase the stock."
+          }
+        ],
+        "reason": "Almost every Delaware company prints this; the Microsoft clause is unusual but does not affect the business.",
+        "user_checked": true
+      }
+    ]
+  },
+  {
+    "ticker": "BMY",
+    "fiscal_year": 2025,
+    "labels": [
+      {
+        "name": "Main medicines lose patent protection and cheap copies take over",
+        "group": "top",
+        "rank": 1,
+        "covers": "Sales lost when patents or exclusivity end, on schedule or early: generics and biosimilars for Revlimid, Pomalyst, Sprycel, Abraxane, later Eliquis and Opdivo; includes the European and U.S. court fights over Eliquis patents and early generic launches.",
+        "does_not_cover": "New drugs failing to fill the gap (see \"New drugs may not arrive in time\"); being dependent on few products for any other reason (see \"A few medicines bring in most of the revenue\"); rival brand drugs (see \"Better or cheaper rival brand drugs\").",
+        "size": "Revlimid fell 49% from $5.8 billion to $3.0 billion; Legacy Portfolio fell 15% from $25.7 billion to $21.8 billion, about 8% of revenue (Item 7). U.S. exclusivity for Eliquis ($14.4 billion) and Opdivo ($10.0 billion) is estimated to end in 2028 (Item 1, Item 7).",
+        "quotes": [
+          {
+            "chunk_id": "87ca1dc6-c8fb-4229-a944-85e71064b144",
+            "item": "Item 1A",
+            "quote": "when market exclusivity expires and generic versions are approved and marketed or when biosimilars are introduced (even if only for a competing product), there are usually very substantial and rapid declines in a product’s revenues"
+          },
+          {
+            "chunk_id": "9ba7122e-9b37-481b-a817-d1c2e7d2e6b1",
+            "item": "Item 1A",
+            "quote": "certain companies have begun marketing generic lenalidomide pursuant to licenses, which as of January 31, 2026, are no longer volume-limited"
+          },
+          {
+            "chunk_id": "a8a64083-f87c-45a8-9f14-3bf48bd37df6",
+            "item": "Item 7",
+            "quote": "We expect continued generic erosion within our Legacy Portfolio in 2026 primarily due to Revlimid and Pomalyst in the U.S.",
+            "decisive": false
+          }
+        ],
+        "reason": "It is happening now, costs billions of sales each year, and the two biggest medicines are next in 2028.",
+        "user_checked": true
+      },
+      {
+        "name": "Governments push medicine prices down",
+        "group": "top",
+        "rank": 2,
+        "covers": "Lower prices set or forced by governments: U.S. Medicare price setting under the IRA (Eliquis, Pomalyst, Orencia), Medicare and Medicaid rebates, the December 2025 agreement with the U.S. government, state price boards, price cuts abroad; includes BMS's lawsuit against the IRA.",
+        "does_not_cover": "The 340B hospital discount programme (see \"340B discount programme keeps growing\"); pressure from private insurers and drug-plan managers (see \"Insurers and drug-plan managers\").",
+        "size": "U.S. discounts and rebates rose from 49% to 53% of gross sales; average U.S. net prices fell 4% (Item 7). Eliquis, the first medicine with a government price, is $14.4 billion, 30% of revenue (Item 7).",
+        "quotes": [
+          {
+            "chunk_id": "1f922b5c-dbb2-4b0e-94ec-be2c89b52dde",
+            "item": "Item 1A",
+            "quote": "In particular, the IRA has and will continue to have the effect of reducing prices and reimbursements for certain of our products, which could significantly impact our business."
+          },
+          {
+            "chunk_id": "1f922b5c-dbb2-4b0e-94ec-be2c89b52dde",
+            "item": "Item 1A",
+            "quote": "the HHS announced the \"maximum fair price\" for a 30-day equivalent supply of Eliquis, which applies to the U.S. Medicare channel effective January 1, 2026"
+          },
+          {
+            "chunk_id": "1ff38909-e12d-499b-a2ae-7e274767e767",
+            "item": "Item 1A",
+            "quote": "provide Eliquis for free to the Medicaid program effective January 1, 2026"
+          }
+        ],
+        "reason": "The government now sets the price of the biggest product for older Americans, and two more products follow, so each sale earns less.",
+        "user_checked": true
+      },
+      {
+        "name": "New drugs may not arrive in time to replace lost sales",
+        "group": "top",
+        "rank": 3,
+        "covers": "Drug candidates or new uses failing in trials, being delayed, not approved, or selling poorly after launch, so that lost revenue is not replaced.",
+        "does_not_cover": "The loss of old products itself (see \"Main medicines lose patent protection\"); overpaying for or writing down bought companies and products, also when a trial delay or failure causes the write-down (see \"Costly acquisitions and write-downs\").",
+        "size": "$10.0 billion of research spending in 2025, about 21% of revenue (Item 7); $385 million (2025) and $980 million (2024) of write-downs on drugs in development (Item 7).",
+        "quotes": [
+          {
+            "chunk_id": "f7c715d0-4d36-4ff5-9683-9e89306d2e19",
+            "item": "Item 1A",
+            "quote": "Our ability to replace revenue from products that lose patent protection is directly dependent on our ability to successfully develop and commercialize new products in a timely manner."
+          },
+          {
+            "chunk_id": "f7c715d0-4d36-4ff5-9683-9e89306d2e19",
+            "item": "Item 1A",
+            "quote": "Compounds or products may appear promising in development but fail to reach market within the expected timeframe, or at all. We have experienced setbacks and may continue to do so."
+          },
+          {
+            "chunk_id": "87ca1dc6-c8fb-4229-a944-85e71064b144",
+            "item": "Item 1A",
+            "quote": "Failure to do so in the short-term or long-term can have a material adverse effect on our business, results of operations, cash flow, financial condition and prospects.",
+            "decisive": false
+          }
+        ],
+        "reason": "With so much old revenue going away, the company shrinks for good unless new medicines succeed, and most attempts in this industry fail.",
+        "user_checked": true
+      },
+      {
+        "name": "A few medicines bring in most of the revenue",
+        "group": "top",
+        "rank": 4,
+        "covers": "Dependence on a handful of products (Eliquis, Opdivo, Orencia, Reblozyl, Yervoy): any single problem with one of them, such as side effects, supply, demand or coverage, hits the whole company.",
+        "does_not_cover": "The patent end of these products as such (see \"Main medicines lose patent protection\"); dependence on a few wholesalers (see \"Three wholesalers handle most U.S. sales\").",
+        "size": "Eliquis $14.4 billion (30% of revenue) and Opdivo $10.0 billion (21%): together about half of $48.2 billion (Item 7).",
+        "quotes": [
+          {
+            "chunk_id": "59ded597-6264-410e-a942-e5efc5b63a82",
+            "item": "Item 1A",
+            "quote": "We derive a majority of our revenue and earnings from several key products. We expect that Eliquis, Opdivo, Opdivo Qvantig, Orencia, Reblozyl and Yervoy will represent a significant percentage of our revenue, earnings and cash flows during the next few years."
+          },
+          {
+            "chunk_id": "59ded597-6264-410e-a942-e5efc5b63a82",
+            "item": "Item 1A",
+            "quote": "A reduction in revenue from any of these products due to loss of market exclusivity or other factors could adversely impact our earnings and cash flows."
+          }
+        ],
+        "reason": "Two medicines are half of all sales, so a problem with just one would be felt everywhere.",
+        "user_checked": true
+      },
+      {
+        "name": "Royalty income from other companies is ending",
+        "group": "top",
+        "rank": 5,
+        "covers": "The end of payments BMS gets for licensed patents and sold businesses: diabetes royalties (ended December 2025), Keytruda and Tecentriq (end December 2026).",
+        "does_not_cover": "Falling sales of BMS's own medicines (see \"Main medicines lose patent protection\").",
+        "size": "About $2.7 billion of pretax income in 2025 (Item 1A), about 29% of pretax earnings of $9.3 billion (Item 7); of this, diabetes royalties $1.1 billion and Keytruda $588 million (Item 8, Note 4).",
+        "quotes": [
+          {
+            "chunk_id": "d65c5046-6f36-474f-b196-4c5b87f28f4a",
+            "item": "Item 1A",
+            "quote": "Pretax income generated from royalties was approximately $2.7 billion in 2025. Our pretax income could be adversely affected as the royalty streams decline in future periods."
+          },
+          {
+            "chunk_id": "d65c5046-6f36-474f-b196-4c5b87f28f4a",
+            "item": "Item 1A",
+            "quote": "royalties related to Keytruda* are expected to terminate on December 31, 2026"
+          },
+          {
+            "chunk_id": "d65c5046-6f36-474f-b196-4c5b87f28f4a",
+            "item": "Item 1A",
+            "quote": "royalties related to the divestiture of our diabetes business terminated on December 31, 2025"
+          }
+        ],
+        "reason": "This money is nearly pure profit, and large parts of it stop on fixed dates, one of which has already passed.",
+        "user_checked": true
+      },
+      {
+        "name": "Lawsuit over a $6.4 billion payment from the Celgene deal",
+        "group": "top",
+        "rank": 6,
+        "debatable": true,
+        "debatable_why": "The amount is far above 5% of revenue and the case moves forward, but BMS disputes it, no trial date is set and the company expects no material effect on its financial position.",
+        "covers": "The suits by holders and trustees of the contingent value rights, who say BMS did not try hard enough to get Breyanzi approved in time and so avoided the payment.",
+        "does_not_cover": "Celgene's older shareholder suits (see \"Celgene shareholder lawsuits\"); suits about Revlimid and Pomalyst pricing and patents (see \"Antitrust suits over Revlimid, Thalomid and Pomalyst\").",
+        "size": "$6.4 billion alleged obligation, about 13% of 2025 revenue (Item 8, Note 20).",
+        "quotes": [
+          {
+            "chunk_id": "15ccb554-7525-4e83-ae9c-aceb58165f84",
+            "item": "Item 8",
+            "quote": "by allegedly failing to use “diligent efforts” to obtain FDA approval of liso-cel ( Breyanzi ) before a contractual milestone date, thereby allegedly avoiding a $ 6.4 billion potential obligation to holders of the contingent value rights"
+          },
+          {
+            "chunk_id": "74780cff-39d3-4ed8-b24e-3db414f76702",
+            "item": "Item 8",
+            "quote": "In December 2025, the court denied that motion in substantial part, finding the plaintiff to be the successor trustee, but dismissed two of the five claims asserted in the amended complaint.",
+            "decisive": false
+          }
+        ],
+        "reason": "The sum at stake is most of a year's profit, and in December 2025 the court let the main case go ahead.",
+        "user_checked": true
+      },
+      {
+        "name": "Costly acquisitions and write-downs",
+        "group": "top",
+        "rank": 7,
+        "debatable": true,
+        "debatable_why": "The 2024 write-downs were about 6% of revenue, but those of 2025 only about 2%, and they cost no cash at the time.",
+        "covers": "Bought companies, products or licences (Celgene, Mirati, Karuna, RayzeBio, Orbital, BioNTech deal) earning less than paid for: write-downs, integration trouble, failed deals or sales of businesses. Includes a write-down caused by a trial delay or failure.",
+        "does_not_cover": "The debt taken on to pay for them (see \"High debt after acquisitions\"); trial failures as a threat to future sales (see \"New drugs may not arrive in time\").",
+        "size": "Write-downs of $949 million in 2025 and $2.9 billion in 2024; $19.1 billion of intangible assets still on the books (Item 8, Note 15); $3.7 billion of upfront deal costs in 2025 (Item 7).",
+        "quotes": [
+          {
+            "chunk_id": "0898efe5-c564-4589-84a3-22df02005e5a",
+            "item": "Item 1A",
+            "quote": "We might also incur asset impairment charges related to acquisitions or divestitures that reduce our earnings. The value allocated to certain of our assets could be substantially impaired due to a number of factors beyond our control."
+          },
+          {
+            "chunk_id": "cc95dfba-c12d-4472-b347-a2f4c9ff6ff5",
+            "item": "Item 1A",
+            "quote": "future revenues, profits and cash flows of an acquired company’s products, technologies and pipeline candidates may not materialize due to low product uptake, delayed or missed pipeline opportunities"
+          },
+          {
+            "chunk_id": "7d2b1599-99a9-4b9b-b735-598230b2b7b6",
+            "item": "Item 8",
+            "quote": "Other intangible asset impairments were $ 949 million in 2025, $ 2.9 billion in 2024 and $ 136 million in 2023.",
+            "decisive": false
+          }
+        ],
+        "reason": "BMS buys much of its future, and it has already had to admit several times that what it bought was worth less.",
+        "user_checked": true
+      },
+      {
+        "name": "High debt after acquisitions",
+        "group": "acceptable",
+        "debatable": true,
+        "debatable_why": "Debt is almost a year of revenue and the downgrade already happened, but debt is falling and the rating is still solid.",
+        "covers": "The large debt from buying Mirati, Karuna and RayzeBio: interest cost, less room for investment and dividends, risk of a lower credit rating.",
+        "does_not_cover": "The bought businesses themselves disappointing (see \"Costly acquisitions and write-downs\").",
+        "size": "$45.1 billion of debt, $34.0 billion after cash; $1.9 billion of interest in 2025, about 4% of revenue (Item 7).",
+        "quotes": [
+          {
+            "chunk_id": "97ee7d2a-2f55-4402-a6a0-774a0a5c94df",
+            "item": "Item 1A",
+            "quote": "Although we have recently taken measures to reduce our debt, this could reduce our financial flexibility to continue capital investments, develop new products and declare future dividends."
+          },
+          {
+            "chunk_id": "97ee7d2a-2f55-4402-a6a0-774a0a5c94df",
+            "item": "Item 1A",
+            "quote": "Standard & Poor’s downgraded BMS’s long term-credit rating from A+ to A (with a stable long-term credit outlook)"
+          }
+        ],
+        "reason": "The debt is large and already cost a rating step, but the company earns $14 billion of cash a year and is paying it down.",
+        "user_checked": true
+      },
+      {
+        "name": "340B discount programme keeps growing",
+        "group": "acceptable",
+        "covers": "More sales going through the U.S. 340B programme with its forced discounts for hospitals and clinics, state laws on contract pharmacies, penalties; includes BMS's lawsuit about a cash rebate model.",
+        "does_not_cover": "Medicare and Medicaid prices and rebates (see \"Governments push medicine prices down\").",
+        "size": "Not stated separately; all charge-backs and cash discounts together rose 22% to $14.1 billion (Item 7).",
+        "quotes": [
+          {
+            "chunk_id": "f0e2f899-0a98-4f5a-8e11-d59948c21d6a",
+            "item": "Item 1A",
+            "quote": "The expanded utilization of the 340B program in recent years has negatively affected our revenues and profit margins."
+          },
+          {
+            "chunk_id": "1ba40302-6671-4b8d-91f1-69a14a139d7f",
+            "item": "Item 8",
+            "quote": "In May 2025, the U.S. District Court for the District of Columbia granted HRSA summary judgment on BMS’s claims.",
+            "decisive": false
+          }
+        ],
+        "reason": "It already lowers sales and margins and BMS lost the first round in court, but the filing does not say how much it costs.",
+        "user_checked": true
+      },
+      {
+        "name": "Insurers and drug-plan managers demand discounts or refuse cover",
+        "group": "acceptable",
+        "covers": "Private insurers, pharmacy benefit managers and merging buyers pressing for rebates, limiting which medicines they pay for, or copying Medicare prices.",
+        "does_not_cover": "Prices set by governments (see \"Governments push medicine prices down\"); a wholesaler failing to pay (see \"Three wholesalers handle most U.S. sales\").",
+        "quotes": [
+          {
+            "chunk_id": "18749117-9854-4681-8371-5c09c7ef34e2",
+            "item": "Item 1A",
+            "quote": "We expect that consolidation and integration of pharmacy chains, wholesalers and pharmacy benefit managers will increase competitive and pricing pressures on pharmaceutical manufacturers, including us."
+          },
+          {
+            "chunk_id": "b6d95e16-52ea-4ac9-87c2-e5e096a4bb90",
+            "item": "Item 1A",
+            "quote": "Any reduction in cost or other containment measures may similarly be adopted by commercial plans. Coverage policies and reimbursement rates for commercial plans may change at any time."
+          }
+        ],
+        "reason": "A few big buyers decide which medicines patients can get, which weakens the price BMS can ask.",
+        "user_checked": true
+      },
+      {
+        "name": "Better or cheaper rival brand drugs",
+        "group": "acceptable",
+        "covers": "New medicines from other companies that work better, are safer, easier to use or better covered, and take patients from BMS brands.",
+        "does_not_cover": "Generic or biosimilar copies of BMS products (see \"Main medicines lose patent protection\").",
+        "size": "Example: U.S. sales of Abecma fell 14% because of competition (Item 7).",
+        "quotes": [
+          {
+            "chunk_id": "1aeeacaf-0433-40a4-b8cb-ec6131e31a2a",
+            "item": "Item 1A",
+            "quote": "If we are unable to compete successfully against our competitors’ products in the marketplace, this could have a material negative impact on our revenues and earnings."
+          },
+          {
+            "chunk_id": "b387dc43-4c52-440c-bf39-4ae1b72ccb76",
+            "item": "Item 7",
+            "quote": "U.S. revenues decreased 14% in 2025, primarily due to lower demand from increased competition in BCMA targeted therapies.",
+            "decisive": false
+          }
+        ],
+        "reason": "Rivals have already taken sales from one cell therapy, but the named damage is small so far.",
+        "user_checked": true
+      },
+      {
+        "name": "Three wholesalers handle most U.S. sales",
+        "group": "acceptable",
+        "covers": "McKesson, Cencora and Cardinal Health buying most U.S. product: late or missing payment, or disruption, if one gets into trouble.",
+        "does_not_cover": "Pressure on prices from merging buyers (see \"Insurers and drug-plan managers\"); dependence on few products (see \"A few medicines bring in most of the revenue\").",
+        "size": "36%, 29% and 22% of U.S. gross revenue, together about 87% (Item 8, Note 2; Item 7).",
+        "quotes": [
+          {
+            "chunk_id": "18749117-9854-4681-8371-5c09c7ef34e2",
+            "item": "Item 1A",
+            "quote": "most of our products are distributed through wholesalers, and if one of these wholesalers should encounter financial or other difficulties, we might be unable to timely collect the amounts that the wholesaler owes us"
+          }
+        ],
+        "reason": "The dependence is very high, but these firms only pass the medicines on; patients would still need them.",
+        "user_checked": true
+      },
+      {
+        "name": "Manufacturing and supply problems, above all for cell and radioactive therapies",
+        "group": "acceptable",
+        "covers": "Medicines not being made or delivered: difficult production of CAR-T and radiopharmaceuticals, plant or quality failures, sole-source suppliers.",
+        "does_not_cover": "Tariffs (see \"Tariffs on medicines\"); research and sales partners (see \"Dependence on alliance partners\"); safety warnings about CAR-T (see \"New safety findings\").",
+        "size": "Exposed cell therapies: Breyanzi $1.4 billion and Abecma $0.4 billion, about 4% of revenue (Item 7).",
+        "quotes": [
+          {
+            "chunk_id": "0190dbea-f7c2-4b9a-a44e-8f10e887a615",
+            "item": "Item 1A",
+            "quote": "even slight deviations at any point in the production process for our CAR-T cell therapies or in material used in our CAR-T cell therapies could result in loss of product or regulatory remedial action"
+          },
+          {
+            "chunk_id": "36f8275e-af1d-441b-a931-51b94af0e07e",
+            "item": "Item 1A",
+            "quote": "Our product supply and related patient access has been, and could in the future be, negatively impacted by difficulties, delays and disruptions in the manufacturing, distribution and sale of our products."
+          }
+        ],
+        "reason": "Each cell therapy is made for one patient and one small mistake ruins it; these products are growing but still small.",
+        "user_checked": true
+      },
+      {
+        "name": "Tariffs on medicines",
+        "group": "acceptable",
+        "covers": "New import duties on medicines or ingredients, or the end of the exemption BMS has until January 2029.",
+        "does_not_cover": "Price promises made in the same government agreement (see \"Governments push medicine prices down\"); other supply trouble (see \"Manufacturing and supply problems\").",
+        "quotes": [
+          {
+            "chunk_id": "778da799-2483-4c23-9f04-ce6ef4bac20e",
+            "item": "Item 1A",
+            "quote": "While pharmaceuticals are largely exempt from the tariffs imposed in 2025, such exemptions may be terminated or may not apply to any future tariffs. In accordance with the U.S. Government Agreement, BMS will receive certain U.S. tariff relief until January 2029."
+          }
+        ],
+        "reason": "BMS makes medicines in Ireland, Switzerland and the Netherlands, so duties would cost it, but for now it is protected.",
+        "user_checked": true
+      },
+      {
+        "name": "New safety findings or label changes, such as the CAR-T cancer warning",
+        "group": "acceptable",
+        "covers": "Side effects or study results after approval leading to warnings, smaller patient groups, withdrawals or injury claims, including problems found in similar drugs of others.",
+        "does_not_cover": "Candidates failing before approval (see \"New drugs may not arrive in time\"); production mistakes (see \"Manufacturing and supply problems\").",
+        "size": "Exposed CAR-T products: Breyanzi $1.4 billion and Abecma $0.4 billion, about 4% of revenue (Item 7).",
+        "quotes": [
+          {
+            "chunk_id": "8d2c852e-3e31-4128-908f-14161be599aa",
+            "item": "Item 1A",
+            "quote": "the FDA determined that safety labeling changes were needed for approved CAR-T cell therapies, including a “boxed warning” about the possible risk of T-cell malignancies in patients treated with CAR-T cell therapy"
+          }
+        ],
+        "reason": "The strongest type of warning is already on two BMS products, yet their sales still grew.",
+        "user_checked": true
+      },
+      {
+        "name": "Dependence on alliance partners and outside contractors",
+        "group": "acceptable",
+        "covers": "Partners such as Pfizer (Eliquis) or Ono (Opdivo), research contractors and other service providers failing, disagreeing, or ending a contract.",
+        "does_not_cover": "Suppliers of materials and finished product (see \"Manufacturing and supply problems\"); royalties that end by contract (see \"Royalty income from other companies is ending\").",
+        "size": "Revenue from alliances was $15.0 billion, 31% of the total (Item 8, Note 3).",
+        "quotes": [
+          {
+            "chunk_id": "c6cd09cc-8dd4-4f29-b550-5439f71ec50c",
+            "item": "Item 1A",
+            "quote": "disagreements could cause delays in, or termination of, the research, development or commercialization of the product or result in litigation or arbitration"
+          },
+          {
+            "chunk_id": "c6cd09cc-8dd4-4f29-b550-5439f71ec50c",
+            "item": "Item 1A",
+            "quote": "The failure of any critical third party to satisfactorily meet its obligations, including for future royalty and milestone payments",
+            "decisive": false
+          }
+        ],
+        "reason": "The biggest product is shared with a partner, but the filing reports no conflict.",
+        "user_checked": true
+      },
+      {
+        "name": "Tax dispute with the IRS over profits booked abroad",
+        "group": "acceptable",
+        "covers": "Tax authorities, above all the IRS for 2008 to 2012, demanding more tax on dealings between BMS companies; also new tax laws such as the global minimum tax.",
+        "does_not_cover": "Tariffs (see \"Tariffs on medicines\").",
+        "size": "$1.5 billion of uncertain tax positions plus $0.5 billion of accrued interest (Item 8, Note 7).",
+        "quotes": [
+          {
+            "chunk_id": "937e9901-39da-43f3-8d17-8cd82f670cd0",
+            "item": "Item 1A",
+            "quote": "We have faced, and may continue to face, audit challenges on how we apply a tax law or regulation. The ultimate resolution of any tax matter may result in payments greater or less than amounts accrued"
+          },
+          {
+            "chunk_id": "7a2ecf83-aa33-4bf5-a03c-51cee00c6c0e",
+            "item": "Item 8",
+            "quote": "Timing of the final resolution of these complex matters is uncertain and could have a material impact on BMS’s financial statements.",
+            "decisive": false
+          }
+        ],
+        "reason": "An old and still open dispute that could be costly, but money has been set aside for it.",
+        "user_checked": true
+      },
+      {
+        "name": "Antitrust suits over Revlimid, Thalomid and Pomalyst",
+        "group": "acceptable",
+        "covers": "Claims by various buyers and payers that Celgene and BMS kept cheaper copies off the market through patents, settlements and copay support.",
+        "does_not_cover": "Generic makers attacking the patents themselves (see \"Main medicines lose patent protection\"); investor suits (see \"Celgene shareholder lawsuits\").",
+        "quotes": [
+          {
+            "chunk_id": "698e5bac-8cf7-48c5-881f-4b8c6766156e",
+            "item": "Item 8",
+            "quote": "alleging that Celgene violated various antitrust, consumer protection, and unfair competition laws in connection with, among other things, activities related to obtaining and litigating certain Revlimid patents"
+          },
+          {
+            "chunk_id": "51b720e5-555b-4824-b88b-660ce4e1901b",
+            "item": "Item 8",
+            "quote": "asserting claims under various antitrust, consumer protection, and unjust enrichment laws in connection with activities related to obtaining and litigating certain Pomalyst patents"
+          }
+        ],
+        "reason": "These were very big products, so damages could be high, but the Pomalyst case was dismissed once and no trial date is set.",
+        "user_checked": true
+      },
+      {
+        "name": "Celgene shareholder lawsuits",
+        "group": "acceptable",
+        "covers": "The 2018 class action and single suits claiming Celgene misled its investors, now being settled.",
+        "does_not_cover": "The suits about the $6.4 billion contingent payment (see \"Lawsuit over a $6.4 billion payment from the Celgene deal\").",
+        "size": "Amount of the settlement not stated; all litigation and other settlements cost $434 million in 2025 (Item 7).",
+        "quotes": [
+          {
+            "chunk_id": "201299f8-7a1a-41fc-a2d0-0c3ce10459ac",
+            "item": "Item 8",
+            "quote": "In September 2025, the parties reached a settlement in principle to resolve the Celgene Securities Class Action."
+          }
+        ],
+        "reason": "A real case with a cost, but it is nearly closed.",
+        "user_checked": true
+      },
+      {
+        "name": "Texas lawsuit over Plavix marketing",
+        "group": "acceptable",
+        "covers": "The Texas attorney general's suit against BMS and Sanofi about how Plavix was labelled, sold and promoted.",
+        "does_not_cover": "Other pricing and antitrust suits (see \"Antitrust suits over Revlimid, Thalomid and Pomalyst\").",
+        "quotes": [
+          {
+            "chunk_id": "ef14069d-69e4-4bd8-8328-5efca7ec780f",
+            "item": "Item 8",
+            "quote": "In November 2025, BMS and certain Sanofi entities were named defendants in a Texas state court action in Harris County, Texas brought by the attorney general of Texas"
+          },
+          {
+            "chunk_id": "ef14069d-69e4-4bd8-8328-5efca7ec780f",
+            "item": "Item 8",
+            "quote": "relating to the labeling, sales, and promotion of Plavix*",
+            "decisive": false
+          }
+        ],
+        "reason": "A new case by a state, which can lead to large fines; it has only just begun.",
+        "user_checked": true
+      },
+      {
+        "name": "Large reorganisation and cost cutting may backfire",
+        "group": "acceptable",
+        "covers": "The programme to save about $2 billion and change how BMS works: savings not reached, lost staff, weaker morale or execution.",
+        "does_not_cover": "General difficulty of hiring (see \"Finding and keeping staff\"); joining bought companies to BMS (see \"Costly acquisitions and write-downs\").",
+        "size": "About $2.0 billion of savings expected by the end of 2027 (Item 7); restructuring plan cost about $2.5 billion, $1.8 billion spent so far (Item 8, Note 6).",
+        "quotes": [
+          {
+            "chunk_id": "cc95dfba-c12d-4472-b347-a2f4c9ff6ff5",
+            "item": "Item 1A",
+            "quote": "manage change from our operating model evolution or manage our costs effectively, our operating results and financial condition could be negatively impacted"
+          },
+          {
+            "chunk_id": "97ee7d2a-2f55-4402-a6a0-774a0a5c94df",
+            "item": "Item 1A",
+            "quote": "we periodically adjust our personnel needs in response to changing macroeconomic conditions, market opportunities, management changes, acquisitions, cost levels and other internal and external considerations, which may adversely impact our workplace culture"
+          }
+        ],
+        "reason": "Profit now leans on these savings while old products shrink, but so far costs are falling as planned.",
+        "user_checked": true
+      },
+      {
+        "name": "Cyber-attacks, IT failures and use of AI tools",
+        "group": "not worth listing",
+        "covers": "Hackers, system outages, data theft, and mistakes by AI programs used inside the company.",
+        "does_not_cover": "Privacy and other legal duties (see \"Healthcare and other laws in general\").",
+        "quotes": [
+          {
+            "chunk_id": "8a96d02c-1b82-4a28-858d-838489e7a5b1",
+            "item": "Item 1A",
+            "quote": "We have faced, and will continue to face, risks of incidents, whether through cyber attacks or cyber intrusions through the Cloud, the Internet, phishing attempts, ransomware and other forms of malware"
+          }
+        ],
+        "reason": "Every company prints this, and no damaging incident is reported.",
+        "user_checked": true
+      },
+      {
+        "name": "World economy, politics, currencies and pandemics",
+        "group": "not worth listing",
+        "covers": "Recession, inflation, a strong dollar, wars, a new pandemic, or hospitals abroad paying late.",
+        "does_not_cover": "Tariffs (see \"Tariffs on medicines\"); price cuts by governments (see \"Governments push medicine prices down\").",
+        "size": "About 31% of revenue from outside the U.S. (Item 1A).",
+        "quotes": [
+          {
+            "chunk_id": "104b986e-5462-461e-a843-311aa360e404",
+            "item": "Item 1A",
+            "quote": "We generated approximately 31% of our revenues outside of the U.S. in 2025. As such, a global economic downturn could create or amplify a variety of risks to our business and could negatively affect our growth."
+          }
+        ],
+        "reason": "True for any international company, and people need medicines in bad times too.",
+        "user_checked": true
+      },
+      {
+        "name": "Finding and keeping staff",
+        "group": "not worth listing",
+        "covers": "Competition for scientists, doctors and managers.",
+        "does_not_cover": "Effects of BMS's own cost cutting (see \"Large reorganisation and cost cutting may backfire\").",
+        "quotes": [
+          {
+            "chunk_id": "97ee7d2a-2f55-4402-a6a0-774a0a5c94df",
+            "item": "Item 1A",
+            "quote": "We cannot be sure that we will be able to attract and retain quality talent or that the costs of doing so will not materially increase."
+          }
+        ],
+        "reason": "Standard text in almost every filing; no shortage is reported.",
+        "user_checked": true
+      },
+      {
+        "name": "Environmental, social and governance expectations",
+        "group": "not worth listing",
+        "covers": "Reporting duties, climate rules and criticism of the company's social or environmental goals.",
+        "does_not_cover": "Cleaning up old polluted sites (see \"Clean-up of old industrial sites\").",
+        "quotes": [
+          {
+            "chunk_id": "d82dd057-1c56-4b35-9b24-11c86ce0f5af",
+            "item": "Item 1A",
+            "quote": "we risk negative stakeholder reaction, including from proxy advisory services"
+          }
+        ],
+        "reason": "Any large company could print this, and no cost is named.",
+        "user_checked": true
+      },
+      {
+        "name": "Counterfeit, stolen or diverted medicines",
+        "group": "not worth listing",
+        "covers": "Fake or stolen products sold under the BMS name.",
+        "does_not_cover": "Legal generic copies (see \"Main medicines lose patent protection\").",
+        "quotes": [
+          {
+            "chunk_id": "0ea01d14-c533-46ac-8d11-cea2052bfecb",
+            "item": "Item 1A",
+            "quote": "Our reputation and business could suffer harm as a result of counterfeit drugs sold under our brand name or diverted products. The prevalence of counterfeit medicines is an industry-wide issue"
+          }
+        ],
+        "reason": "The filing itself calls it an issue for the whole industry and reports no case.",
+        "user_checked": true
+      },
+      {
+        "name": "Healthcare and other laws in general",
+        "group": "not worth listing",
+        "covers": "The general duty to follow healthcare, anti-bribery, privacy and other laws, and lawsuits in general, without a named case.",
+        "does_not_cover": "Price laws (see \"Governments push medicine prices down\"); any of the named lawsuits, which have their own labels.",
+        "quotes": [
+          {
+            "chunk_id": "3c386f5f-903b-41a3-bd9f-a76efaa3eda5",
+            "item": "Item 1A",
+            "quote": "The costs of compliance with such laws and regulations, or the negative results of non-compliance, could adversely affect our business, our operating results and our financial condition."
+          }
+        ],
+        "reason": "Every drug maker could print the same list; it names no actual problem.",
+        "user_checked": true
+      },
+      {
+        "name": "Others claiming BMS uses their patents",
+        "group": "not worth listing",
+        "covers": "Third parties suing BMS for infringing their inventions.",
+        "does_not_cover": "Attacks on BMS's own patents by generic makers (see \"Main medicines lose patent protection\").",
+        "quotes": [
+          {
+            "chunk_id": "e96a9949-dab5-4986-8d37-fe5f0e7667d8",
+            "item": "Item 1A",
+            "quote": "A successful claim of patent or other intellectual property infringement could subject us to significant damages and/or an injunction preventing the manufacture, sale, or use of the affected product or products."
+          }
+        ],
+        "reason": "Standard text; the legal note names no open case of this kind against BMS.",
+        "user_checked": true
+      },
+      {
+        "name": "Clean-up of old industrial sites",
+        "group": "not worth listing",
+        "covers": "The cost of removing pollution at present and former plants and waste sites.",
+        "does_not_cover": "New environmental rules and goals (see \"Environmental, social and governance expectations\").",
+        "size": "$61 million estimated share of future costs, about 0.1% of revenue (Item 8, Note 20).",
+        "quotes": [
+          {
+            "chunk_id": "1e121610-adae-4836-8f54-ec2013bf8069",
+            "item": "Item 8",
+            "quote": "BMS estimated its share of future costs for these sites to be $ 61 million as of December 31, 2025"
+          }
+        ],
+        "reason": "It is a real cost, but tiny for a company of this size, and common for old manufacturers.",
+        "user_checked": true
+      }
+    ]
+  }
+]

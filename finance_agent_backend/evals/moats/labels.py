@@ -20,20 +20,14 @@ from typing import Any, Dict, List, Sequence, Tuple
 from app.agents.shared.quotes import match_quote
 from app.agents.specialized.business_strategist import FilingChunk
 from app.agents.specialized.business_strategist.modules.competition_and_moat import MOAT_TYPES
+from evals import filing_quotes
+from evals.filing_quotes import LabelQuote
 
 LABELS = Path(__file__).resolve().parent / "labels.json"
 SUPPORTED, NOT_SUPPORTED, DEBATABLE = "supported", "not supported", "debatable"
 VERDICTS = (SUPPORTED, NOT_SUPPORTED, DEBATABLE)
 COMPANY = "company"
 TYPES = tuple(moat for moat in MOAT_TYPES if moat != "None")
-
-
-@dataclass(frozen=True)
-class LabelQuote:
-    chunk_id: str
-    item: str
-    quote: str
-    decisive: bool = True  # False: it backs the label up, but would not be enough without the other quote
 
 
 @dataclass(frozen=True)
@@ -102,11 +96,5 @@ def _problems(filing: FilingLabels) -> List[str]:
 
 def misplaced_quotes(filing: FilingLabels, chunks: Sequence[FilingChunk]) -> List[str]:
     """Labels whose quote is not word for word in its chunk and Item, which a re-ingested filing can cause."""
-    held = {chunk.chunk_id: (chunk.item, " ".join(chunk.content.split())) for chunk in chunks}
-    found = []
-    for label in filing.labels:
-        for quote in label.quotes:
-            item, text = held.get(quote.chunk_id, (None, ""))
-            if item != quote.item or " ".join(quote.quote.split()) not in text:
-                found.append(f"{filing.name}, {label.scope}, {label.moat}: a quote is not in chunk {quote.chunk_id} of {quote.item}")
-    return found
+    return filing_quotes.misplaced_quotes(
+        [(f"{filing.name}, {label.scope}, {label.moat}", label.quotes) for label in filing.labels], chunks)

@@ -295,7 +295,7 @@ class TestRunner(unittest.TestCase):
         filing = {"side_effect": stored} if isinstance(stored, Exception) else {"return_value": [chunk]}
         with patch.object(runner, "load_labels", return_value=keys or [key() for _ in reports]), \
                 patch.object(runner, "saved_moat", side_effect=reports), \
-                patch.object(runner, "load_filing_chunks", **filing), \
+                patch("evals.filing_quotes.load_filing_chunks", **filing), \
                 patch.object(runner, "kept_reply", return_value=answered), \
                 patch.object(runner, "replay", return_value=played) as self.replayed, \
                 patch("sys.argv", ["run"]), patch("builtins.print") as shown:
