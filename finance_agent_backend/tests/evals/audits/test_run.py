@@ -1,8 +1,10 @@
 """Where a missed one-off was lost, and what the runner prints."""
 
 import logging
+import tempfile
 import unittest
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -95,6 +97,9 @@ class TestRunner(unittest.TestCase):
     def setUp(self):
         app_log = logging.getLogger("finance_agent")  # the runner silences it for the whole process
         self.addCleanup(app_log.setLevel, app_log.level)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.baseline = Path(folder.name) / "audits.json"
 
     def _run(self, played, *args, key=KEY, known=None, saved=None, saved_year=2025, stored=PROOF):
         report = SimpleNamespace(fiscal_year=saved_year, outputs={"financial_audit": saved}) if saved else None
@@ -103,6 +108,7 @@ class TestRunner(unittest.TestCase):
                 patch.object(runner, "load_matches", return_value={key.name: known or matches()}), \
                 patch.object(runner, "play_kept", side_effect=[played]), patch.object(runner, "load_report", return_value=report), \
                 patch.object(runner, "stored_chunks", return_value=[chunk]), \
+                patch.object(runner.baseline, "BASELINE", self.baseline), \
                 patch("sys.argv", ["run", *args]), patch("builtins.print") as shown:
             code = runner.main()
         return code, "\n".join(str(call.args[0]) for call in shown.call_args_list)
@@ -160,6 +166,36 @@ class TestRunner(unittest.TestCase):
         for part in ("1 label(s) not yet checked", "1 match(es) by a reader not yet checked", "UNSURE: two plants",
                      "Plant write-down (one-off, 290 of 300)", "LABEL PROBLEM ACME"):
             self.assertIn(part, told)
+
+    KEY_IN_PLACE = replace(KEY, one_offs=KEY.one_offs[:-1])  # the last label stands in a chunk these tests do not store
+
+    def test_a_saved_baseline_names_what_a_later_run_changed(self):
+        code, told = self._run(self._played(item("Yearly restructuring", 250)), "--save-baseline", key=self.KEY_IN_PLACE)
+        self.assertEqual((code, self.baseline.exists()), (0, True), told)
+        _, told = self._run(self._played(item("Yearly restructuring", 250)), key=self.KEY_IN_PLACE)
+        self.assertIn("no change", told)
+        _, told = self._run(self._played(item("Stake sale gain", 500, "inflated")), key=self.KEY_IN_PLACE)
+        for part in ("BETTER ACME FY2025, one-off FY2025 Stake sale gain: missed -> found",
+                     "BETTER ACME FY2025, taken out FY2025 Yearly restructuring: normal cost -> not there",
+                     "WORSE ACME FY2025, taken out FY2025 Stake sale gain: not there -> right, wrong place",
+                     "one-offs that are not small, found: 0 of 3 -> 1 of 3"):
+            self.assertIn(part, told)
+
+    def test_a_baseline_is_refused_when_a_result_is_not_final(self):
+        one = item("Impairment", 300)
+        open_match = replace(held_by(one, "Plant write-down"), user_checked=False)
+        for played, more, why in (
+                (self._played(one), {}, "not matched to a label yet"),
+                (self._played(one), {"known": matches(open_match)}, "not checked by the user"),
+                (self._played(), {"stored": "Another text."}, "a quote is not in chunk"),
+                (JudgeNotPaid("not kept"), {"saved": audit()}, "today's Auditor cannot be replayed")):
+            code, told = self._run(played, "--save-baseline", key=self.KEY_IN_PLACE, **more)
+            self.assertEqual((code, self.baseline.exists()), (1, False))
+            self.assertIn(why, told.split("Baseline NOT saved:")[1])
+
+    def test_one_company_is_no_baseline(self):
+        with patch("sys.stderr"), self.assertRaises(SystemExit):
+            self._run(self._played(), "--only", "ACME", "--save-baseline")
 
     def test_an_unknown_company_is_refused(self):
         with patch("sys.stderr"), self.assertRaises(SystemExit):

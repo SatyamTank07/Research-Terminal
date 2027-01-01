@@ -10,7 +10,7 @@ refused.
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, List, Optional, Set
+from typing import Any, List, Optional, Set, Tuple
 
 from openai import APIStatusError
 
@@ -115,10 +115,23 @@ def freshness(filing: FilingLabels, moat: BusinessMoatOutput, played: Optional[R
         return "unknown whether its moats are out of date"
     if not played.same_request:
         return "OUT OF DATE, today's Strategist sends the model another request (prompt, filing text, settings or model)"
-    saved, today = ({(c.scope, c.moat) for c in reported_moats(m, filing)} for m in (moat, played.moat))
+    saved, today = _saved_and_today(filing, moat, played)
     if saved != today:
         return f"OUT OF DATE, today's checks keep {_names(today)} of the same reply, the report holds {_names(saved)}"
     return "its moats are up to date, today's Strategist sends the same request and keeps the same moats of the reply"
+
+
+def is_current(filing: FilingLabels, moat: BusinessMoatOutput, played: Optional[Replay]) -> bool:
+    """Whether the saved moats are proven to be what today's Strategist gives."""
+    if played is None or not played.same_request:
+        return False
+    saved, today = _saved_and_today(filing, moat, played)
+    return saved == today
+
+
+def _saved_and_today(filing: FilingLabels, moat: BusinessMoatOutput, played: Replay) -> Tuple[Set[Moat], Set[Moat]]:
+    saved, today = ({(c.scope, c.moat) for c in reported_moats(m, filing)} for m in (moat, played.moat))
+    return saved, today
 
 
 def _names(moats: Set[Moat]) -> str:

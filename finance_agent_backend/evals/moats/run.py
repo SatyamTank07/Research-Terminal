@@ -6,16 +6,19 @@ been given the proof of a missed moat, also needs the stored filings; without th
 Usage (inside the backend container):
     docker exec finance_agent python -m evals.moats.run
     docker exec finance_agent python -m evals.moats.run --only KO
+    docker exec finance_agent python -m evals.moats.run --save-baseline
 """
 
 import argparse
 import logging
 from typing import List, Optional, Sequence
 
-from app.agents.specialized.business_strategist import BusinessMoatOutput
+from app.agents.specialized.business_strategist import BusinessMoatOutput, BusinessStrategistAgent
 from evals.filing_quotes import stored_chunks
 from evals.grounding.reports import load_report
-from evals.moats.labels import COMPANY, SUPPORTED, FilingLabels, load_labels, misplaced_quotes
+from evals.judgement_baseline import Judged, finish, key_version
+from evals.moats import baseline
+from evals.moats.labels import COMPANY, LABELS, SUPPORTED, FilingLabels, load_labels, misplaced_quotes
 from evals.moats.score import (
     MISSED,
     NOT_ASKED,
@@ -29,7 +32,7 @@ from evals.moats.score import (
     proposed_moats,
     score,
 )
-from evals.moats.trace import Replay, Reply, freshness, kept_reply, replay, where_lost
+from evals.moats.trace import Replay, Reply, freshness, is_current, kept_reply, replay, where_lost
 
 
 def saved_moat(filing: FilingLabels) -> Optional[BusinessMoatOutput]:
@@ -90,7 +93,10 @@ def describe_totals(results: Sequence[Result], filings: Sequence[FilingLabels]) 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--only", metavar="TICKER", help="score one labelled company")
+    parser.add_argument("--save-baseline", action="store_true", help="keep the results of all labelled companies in git")
     args = parser.parse_args()
+    if args.only and args.save_baseline:
+        parser.error("a baseline holds every labelled company")
     logging.getLogger("finance_agent").setLevel(logging.CRITICAL)
 
     filings = [f for f in load_labels() if not args.only or f.ticker == args.only.upper()]
@@ -99,16 +105,20 @@ def main() -> int:
 
     scored: List[FilingLabels] = []
     results: List[Result] = []
+    judged = Judged(BusinessStrategistAgent().model_name, key_version(LABELS))
     for filing in filings:
         chunks = stored_chunks(filing.ticker, filing.fiscal_year)
         for problem in misplaced_quotes(filing, chunks) if chunks else ():
             print(f"LABEL PROBLEM {problem}")
+            judged.doubts.append(problem)
         moat = saved_moat(filing)
         if moat is None:
             print(f"\n== {filing.name} ==\n  not scored: no saved Strategist result for this filing")
+            judged.blocked[filing.name] = "no saved Strategist result"
             continue
         if moat.data_quality.llm_status != "ok":
             print(f"\n== {filing.name} ==\n  not scored: the Strategist got no answer (model call: {moat.data_quality.llm_status})")
+            judged.blocked[filing.name] = "the Strategist got no answer"
             continue
         found = grade(filing, moat)
         reply = kept_reply(moat)
@@ -116,10 +126,17 @@ def main() -> int:
         print("\n".join(describe_filing(filing, moat, found, reply, played)))
         scored.append(filing)
         results += found
+        if is_current(filing, moat, played):
+            judged.filings[filing.name] = baseline.graded(found)
+        else:
+            judged.blocked[filing.name] = "the saved report is not proven to be what today's Strategist gives"
     if not scored:
         return 1
     print("\n".join(describe_totals(results, scored)))
-    return 0
+    judged.scores = baseline.scores(results)
+    judged.doubts += [f"{filing.name}: a label is not checked by the user"
+                      for filing in scored if not all(label.user_checked for label in filing.labels)]
+    return finish(judged, baseline.BASELINE, args.save_baseline)
 
 
 if __name__ == "__main__":
