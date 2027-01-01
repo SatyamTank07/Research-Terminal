@@ -28,7 +28,7 @@
      }
     ],
     "reason": "Footnotes 2, 3 and 4 of the table name the three write-downs: 44 (Latin America trademark), 960 (BodyArmor) and 29 (Asia Pacific trademark). Together 1,033; the other 12 of the Asia Pacific event are fixed assets and stand in another row.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "fiscal_year": 2025,
@@ -41,7 +41,7 @@
      }
     ],
     "reason": "Footnote 4 of the table: 12 is the write-down of the fixed assets of the Asia Pacific business. The other 29 of that event is the trademark.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "fiscal_year": 2025,
@@ -56,7 +56,7 @@
      }
     ],
     "reason": "Footnotes 5 and 6 of the table: 40 for the partly owned company and 25 for the joint venture, both in Latin America. Together 65.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "fiscal_year": 2025,
@@ -76,7 +76,7 @@
      }
     ],
     "reason": "Footnote 1 of the table: 1,274 for Africa, 235 for the written-off Nigeria assets and 28 for the Ghana assets. Together 1,537; the 158 currency part of Nigeria and the later 8 loss on Ghana are not in this amount.",
-    "user_checked": false
+    "user_checked": true
    }
   ],
   "rows": [
@@ -115,7 +115,7 @@
      }
     ],
     "reason": "Note 18 lists everything in the 1,261 of 2025: nine charges that add up exactly.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "fiscal_year": 2024,
@@ -149,7 +149,7 @@
      }
     ],
     "reason": "Note 18 lists everything in the 4,163 of 2024: seven charges of 4,165 less a benefit of 2 for tax litigation. Adds up exactly.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "fiscal_year": 2023,
@@ -177,7 +177,7 @@
      }
     ],
     "reason": "Note 18 lists everything in the 1,951 of 2023: six charges that add up exactly.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "fiscal_year": 2025,
@@ -197,7 +197,7 @@
      }
     ],
     "reason": "Footnotes 2, 3 and 4 of the table: 960 + 44 + 29 = 1,033.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "fiscal_year": 2024,
@@ -213,7 +213,7 @@
      }
     ],
     "reason": "Footnotes 2 and 3 of the table: 760 + 126 = 886.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "fiscal_year": 2025,
@@ -234,7 +234,7 @@
      }
     ],
     "reason": "Footnote 1 of the table: 1,274 + 235 + 28 = 1,537.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "fiscal_year": 2025,
@@ -270,7 +270,7 @@
      }
     ],
     "reason": "Total of the table; footnotes 1 to 6 explain each 2025 row of it. 1,537 + 1,033 + 65 + 12 = 2,647.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "fiscal_year": 2024,
@@ -292,7 +292,7 @@
      }
     ],
     "reason": "Total of the table; the footnotes explain each row of it. 886 + 34 + 63 = 983.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "fiscal_year": 2025,
@@ -323,7 +323,7 @@
      }
     ],
     "reason": "1,952 + 331 + 102 + 31 - 1,274 - 393 - 36 is exactly the printed 713.",
-    "user_checked": false,
+    "user_checked": true,
     "unsure": "The filing never says what this cash flow line holds. The sum is exact in 2025, but the same way of adding misses in 2024 and 2023."
    },
    {
@@ -346,7 +346,7 @@
      }
     ],
     "reason": "595 + 506 + 338 + 303 is 1,742, close to the printed 1,737.",
-    "user_checked": false,
+    "user_checked": true,
     "unsure": "The filing never says what this cash flow line holds. The sum is close, never exact."
    }
   ]
