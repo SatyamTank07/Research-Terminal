@@ -38,6 +38,7 @@ class GatewayKeyCase(AuthTestCase):
         self.db.rollback()
         mine = self.db.query(User.id).filter(User.email.like(f"%{TEST_DOMAIN}"))
         self.db.query(AiCall).filter(AiCall.user_id.in_(mine)).delete(synchronize_session=False)
+        self.db.commit()  # the next step begins with a rollback
         super()._purge()
 
     def client(self, user):
@@ -111,6 +112,13 @@ class ChatOnOwnKeyTests(GatewayKeyCase):
         saved = self.db.query(AiCall).filter(AiCall.user_id == self.person.id)
         self.assertEqual({call.agent for call in saved}, {"supervisor"})
         self.assertEqual(saved.count(), len(gateway.sent))
+
+    def test_the_admin_sees_what_each_person_has_spent(self):
+        gateway = FakeGateway()
+        self.ask(gateway)
+        spent = {u["id"]: u["spent_usd"] for u in self.client(self.admin).get("/admin/users").json()}
+        self.assertAlmostEqual(spent[self.person.id], 0.0012291 * len(gateway.sent))
+        self.assertEqual(spent[self.admin.id], 0)
 
     def test_a_used_up_key_ends_the_chat_with_a_plain_sentence(self):
         for status, sentence in ((402, "Your credit is used up."), (401, "Your AI key no longer works.")):
