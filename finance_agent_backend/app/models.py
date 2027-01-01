@@ -202,6 +202,10 @@ class CreditEntry(Base):
     note = Column(String(200), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
+    def to_dict(self) -> dict:
+        return {"id": self.id, "amount_usd": float(self.amount_usd), "note": self.note,
+                "created_at": self.created_at.isoformat()}
+
 
 # Filing type the research agents analyze. Ingestion can also store other forms (e.g. 10-Q) for the
 # same ticker/year, so every agent-facing retrieval scopes to this type explicitly.

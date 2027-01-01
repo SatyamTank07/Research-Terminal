@@ -118,5 +118,42 @@ class BlockTests(CreditCase):
         self.assertEqual(len(gateway.sent), made)
 
 
+class CreditRouteTests(CreditCase):
+    def setUp(self):
+        super().setUp()
+        self.as_admin, self.url = self.client(self.admin), f"/admin/users/{self.user.id}/credit"
+
+    def test_the_admin_adds_credit_and_sees_every_entry(self):
+        added = self.as_admin.post(self.url, json={"amount_usd": 10, "note": "paid in cash"})
+        self.assertEqual((added.status_code, added.json()["credit"]),
+                         (201, {"credit_usd": 10, "left_usd": 10, "state": FINE}))
+        self.as_admin.post(self.url, json={"amount_usd": -2.5})
+        entries = [(entry["amount_usd"], entry["note"]) for entry in self.as_admin.get(self.url).json()]
+        self.assertEqual(entries, [(-2.5, None), (10, "paid in cash")])
+
+    def test_a_refused_amount_gives_the_reason(self):
+        refused = self.as_admin.post(self.url, json={"amount_usd": 5000})
+        self.assertEqual(refused.status_code, 400)
+        self.assertIn("at most $1000", refused.json()["detail"])
+
+    def test_the_list_marks_who_is_low_and_gives_the_admin_no_credit(self):
+        self.top_up("10")
+        self.spend("8.5")
+        listed = {row["id"]: row for row in self.as_admin.get("/admin/users").json()}
+        self.assertEqual((listed[self.user.id]["credit"]["state"], listed[self.user.id]["spent_usd"]), (LOW, 8.5))
+        self.assertIsNone(listed[self.admin.id]["credit"])
+
+    def test_a_person_reads_only_their_own_credit_and_adds_none(self):
+        self.top_up("10")
+        other = self.client(self.person)
+        self.assertEqual(other.get("/user/credit").json()["left_usd"], 5)
+        self.assertEqual(self.client(self.user).get("/user/credit").json()["left_usd"], 10)
+        self.assertEqual(other.get(self.url).status_code, 403)
+        own = f"/admin/users/{self.person.id}/credit"
+        self.assertEqual(other.post(own, json={"amount_usd": 100}).status_code, 403)
+        self.assertEqual(credit_of(self.db, self.person).added, 5)
+        self.assertIsNone(self.as_admin.get("/user/credit").json())
+
+
 if __name__ == "__main__":
     unittest.main()

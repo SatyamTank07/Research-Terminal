@@ -38,6 +38,9 @@ class Credit:
     def left(self) -> Decimal:
         return self.added - self.spent
 
+    def to_dict(self) -> dict:
+        return {"credit_usd": float(self.added), "left_usd": float(self.left), "state": self.state}
+
     @property
     def state(self) -> str:
         """The warning counts from what was there after the latest top-up. Counted over everything ever paid, a person
