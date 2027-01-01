@@ -12,10 +12,8 @@ import argparse
 import logging
 from typing import List, Optional, Sequence
 
-from sqlalchemy.exc import SQLAlchemyError
-
-from app.agents.specialized.business_strategist import BusinessMoatOutput, FilingChunk
-from app.agents.specialized.business_strategist.context import load_filing_chunks
+from app.agents.specialized.business_strategist import BusinessMoatOutput
+from evals.filing_quotes import stored_chunks
 from evals.grounding.reports import load_report
 from evals.moats.labels import COMPANY, SUPPORTED, FilingLabels, load_labels, misplaced_quotes
 from evals.moats.score import (
@@ -38,18 +36,6 @@ def saved_moat(filing: FilingLabels) -> Optional[BusinessMoatOutput]:
     """The Strategist's part of the saved report on this very filing."""
     report = load_report(filing.ticker)
     return report.outputs.get("business_moat") if report is not None and report.fiscal_year == filing.fiscal_year else None
-
-
-def stored_chunks(filing: FilingLabels) -> List[FilingChunk]:
-    """The stored filing; empty, and said so, when the database does not give it."""
-    try:
-        chunks = load_filing_chunks(filing.ticker, filing.fiscal_year)
-    except SQLAlchemyError as e:
-        print(f"\n{filing.name}: the stored filing cannot be read ({type(e).__name__})")
-        return []
-    if not chunks:
-        print(f"\n{filing.name}: the filing is not stored")
-    return chunks
 
 
 def describe_filing(filing: FilingLabels, moat: BusinessMoatOutput, results: Sequence[Result], reply: Optional[Reply],
@@ -114,7 +100,7 @@ def main() -> int:
     scored: List[FilingLabels] = []
     results: List[Result] = []
     for filing in filings:
-        chunks = stored_chunks(filing)
+        chunks = stored_chunks(filing.ticker, filing.fiscal_year)
         for problem in misplaced_quotes(filing, chunks) if chunks else ():
             print(f"LABEL PROBLEM {problem}")
         moat = saved_moat(filing)
