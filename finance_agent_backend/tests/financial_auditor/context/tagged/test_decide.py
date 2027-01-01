@@ -44,7 +44,7 @@ CALM = Confidence(0.99, None, False, None, True)
 
 
 def reply(*answers):
-    return json.dumps({"answers": [{"id": question_id(*key), "choice": choice, "reason": "r"}
+    return json.dumps({"answers": [{"id": question_id(*key), "reason": "r", "choice": choice}
                                    for key, choice in answers]})
 
 
@@ -65,12 +65,18 @@ class PromptTests(unittest.TestCase):
         self.assertNotIn("our pick", prompt.lower())
         self.assertNotIn("current", prompt.lower())
 
+    def test_the_reason_is_asked_for_before_the_choice(self):
+        """A choice written first is not changed by the reason that follows it."""
+        tree, results, options = setup(full_tree())
+        form = decision_prompt(tree, {REVENUE: options[REVENUE]}).split("## Answer")[1]
+        self.assertLess(form.index('"reason"'), form.index('"choice"'))
+
 
 class CalculatedOptionTests(unittest.TestCase):
     """A calculated amount is shown with every part it is made of."""
 
     DEBT = ("short_term_debt", P)
-    CALCULATED = "Some options are calculated"
+    CALCULATED = "A calculated option lists its parts"
 
     def setup(self):
         current = {"parent": "LiabilitiesCurrentAbstract"}
@@ -86,9 +92,10 @@ class CalculatedOptionTests(unittest.TestCase):
         tree, _, options = self.setup()
         prompt = decision_prompt(tree, {self.DEBT: options[self.DEBT]})
         self.assertIn("(FinanceLeaseLiabilityCurrent): 70,000,000\n"
-                      "    + Short-term debt: 20,000,000 (Balance sheet)\n"
-                      "    + Current maturities: 60,000,000 (Balance sheet)\n"
-                      "    - Finance leases: 10,000,000 (a note, tagged FinanceLeaseLiabilityCurrent)\n- [", prompt)
+                      "    + Short-term debt: 20,000,000 (printed in Balance sheet above; tag ShortTermBorrowings)\n"
+                      "    + Current maturities: 60,000,000 (printed in Balance sheet above; "
+                      "tag LongTermDebtAndCapitalLeaseObligationsCurrent)\n"
+                      "    - Finance leases: 10,000,000 (printed in a note; tag FinanceLeaseLiabilityCurrent)\n- [", prompt)
         self.assertIn(self.CALCULATED, prompt)
 
     def test_a_reviewer_sees_how_an_amount_was_read_and_never_our_doubt(self):
@@ -105,7 +112,7 @@ class CalculatedOptionTests(unittest.TestCase):
         tree, _, options = self.setup()
         prompt = decision_prompt(tree, {("long_term_debt", P): options[("long_term_debt", P)]})
         self.assertNotIn(self.CALCULATED, prompt)
-        self.assertNotIn("(Balance sheet)", prompt)
+        self.assertNotIn("(printed in", prompt)
 
     def test_parts_that_do_not_add_up_are_not_shown(self):
         tree, results, _ = self.setup()
@@ -114,12 +121,19 @@ class CalculatedOptionTests(unittest.TestCase):
         prompt = decision_prompt(tree, {self.DEBT: build_options(tree, results)[self.DEBT]})
         self.assertIn("75,000,000", prompt)
         self.assertNotIn(self.CALCULATED, prompt)
-        self.assertNotIn("(Balance sheet)", prompt)
+        self.assertNotIn("(printed in", prompt)
 
     def test_the_confidence_question_does_not_change(self):
         tree, _, options = self.setup()
         (question,) = questions_for({self.DEBT: options[self.DEBT]})
         self.assertNotIn("Current maturities: 60,000,000 (", str(question))
+
+    def test_how_to_read_signs_is_told_only_when_an_option_is_calculated(self):
+        tree, _, options = self.setup()
+        rule = "Check the sign of every part against the row it is printed in"
+        self.assertIn(rule, decision_prompt(tree, {self.DEBT: options[self.DEBT]}))
+        other = ("long_term_debt", P)
+        self.assertNotIn(rule, decision_prompt(tree, {other: options[other]}))
 
     def test_a_negative_part_shows_the_way_it_moves_the_total(self):
         tree, results, _ = self.setup()
@@ -127,7 +141,7 @@ class CalculatedOptionTests(unittest.TestCase):
         facts = tuple(replace(f, value=-f.value) if "Finance" in f.concept else f for f in chosen.facts)
         results[self.DEBT] = replace(results[self.DEBT], value=90 * M, chosen=replace(chosen, value=90 * M, facts=facts))
         prompt = decision_prompt(tree, {self.DEBT: build_options(tree, results)[self.DEBT]})
-        self.assertIn("    + Finance leases: 10,000,000 (a note", prompt)
+        self.assertIn("    + Finance leases: 10,000,000 (printed in a note", prompt)
 
 
 class ReadTests(unittest.TestCase):

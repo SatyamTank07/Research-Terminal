@@ -32,9 +32,10 @@ from app.agents.shared.llm_call import complete_once
 from app.agents.specialized.financial_auditor.context.tagged.adapter import year_of_period
 from app.agents.specialized.financial_auditor.context.tagged.backup import backup_candidates
 from app.agents.specialized.financial_auditor.context.tagged.decide import (
-    apply_decisions, decision_prompt, printed_on, read_decisions,
+    apply_decisions, decision_prompt, read_decisions,
 )
 from app.agents.specialized.financial_auditor.context.tagged.maths import tolerance
+from app.agents.specialized.financial_auditor.context.tagged.evidence import printed_on
 from app.agents.specialized.financial_auditor.context.tagged.options import build_options
 from app.agents.specialized.financial_auditor.context.tagged.resolve import FieldResult, Status, resolve_filing
 from app.agents.specialized.financial_auditor.context.tagged.roles import Candidate, Source, local

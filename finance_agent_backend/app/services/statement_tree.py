@@ -136,6 +136,8 @@ class FilingTree:
     footnotes: Dict[str, Dict[str, str]] = field(default_factory=dict)  # table chunk -> mark -> text
     # (amount, period end) -> the balance-sheet lines the filing says hold it, concept names without their prefix
     named_lines: Dict[Tuple[str, str], Tuple[str, ...]] = field(default_factory=dict)
+    texts: Dict[str, str] = field(default_factory=dict)  # chunk id -> its text as stored
+    prose: Tuple[str, ...] = ()  # the texts that are not tables, in reading order
 
     def statement_role(self, kind: str) -> Optional[Role]:
         uri = self.statement_roles.get(kind)
@@ -311,7 +313,8 @@ def read_named_lines(rows: Iterable[Tuple[str, str, Dict[str, str], str]]) -> Di
 def build_tree(facts: Iterable[TreeFact], arcs: Iterable[TreeArc], statement_chunks: Iterable[StatementChunk],
                period_end: str, ticker: str = "", fiscal_year: int = 0,
                footnotes: Optional[Dict[str, Dict[str, str]]] = None,
-               named_lines: Optional[Dict[Tuple[str, str], Tuple[str, ...]]] = None) -> FilingTree:
+               named_lines: Optional[Dict[Tuple[str, str], Tuple[str, ...]]] = None,
+               texts: Optional[Dict[str, str]] = None, prose: Sequence[str] = ()) -> FilingTree:
     facts, arcs, chunks = list(facts), list(arcs), list(statement_chunks)
     by_concept: Dict[str, List[TreeFact]] = defaultdict(list)
     for fact in facts:
@@ -347,7 +350,7 @@ def build_tree(facts: Iterable[TreeFact], arcs: Iterable[TreeArc], statement_chu
                       if not f.is_instant and not f.dimensions and _period_key(f) and f.period_end <= period_end},
                      reverse=True)
     return FilingTree(period_end, tuple(periods), roles, statement_roles, parenthetical, dict(tables), dict(by_concept),
-                      ticker, fiscal_year, footnotes or {}, named_lines or {})
+                      ticker, fiscal_year, footnotes or {}, named_lines or {}, texts or {}, tuple(prose))
 
 
 def load_tree(ticker: str, fiscal_year: int) -> Optional[FilingTree]:
@@ -374,11 +377,14 @@ def load_tree(ticker: str, fiscal_year: int) -> Optional[FilingTree]:
             meta = c.metadata_ or {}
             if meta.get("statement") in STATEMENT_KINDS:
                 chunks.append(StatementChunk(c.id, meta["statement"], c.content, float(meta.get("statement_score") or 0)))
-        texts = (db.query(DocumentChunk.id, DocumentChunk.content).filter(DocumentChunk.document_id == doc.id)
-                 .order_by(DocumentChunk.chunk_index).all())
-        footnotes = read_footnotes([(chunk_id, content or "") for chunk_id, content in texts])
+        stored = [(chunk_id, content or "", chunk_type) for chunk_id, content, chunk_type in
+                  db.query(DocumentChunk.id, DocumentChunk.content, DocumentChunk.chunk_type)
+                  .filter(DocumentChunk.document_id == doc.id).order_by(DocumentChunk.chunk_index)]
+        footnotes = read_footnotes([(chunk_id, content) for chunk_id, content, _ in stored])
         named = read_named_lines((n.concept, n.period_end, n.dimensions or {}, n.line) for n in
                                  db.query(FilingLineName).filter(FilingLineName.document_id == doc.id))
-        return build_tree(facts, arcs, chunks, doc.period_end_date, ticker, fiscal_year, footnotes, named)
+        return build_tree(facts, arcs, chunks, doc.period_end_date, ticker, fiscal_year, footnotes, named,
+                          texts={chunk_id: content for chunk_id, content, _ in stored},
+                          prose=[content for _, content, chunk_type in stored if chunk_type == "narrative"])
     finally:
         db.close()

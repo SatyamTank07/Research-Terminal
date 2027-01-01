@@ -44,7 +44,7 @@ class Settings:
     EXTRACTION_CONFIDENCE_MODEL: str = os.getenv("EXTRACTION_CONFIDENCE_MODEL", "typesafe-ai/jev-1.14.0")
     # Kept after the decision step's eval run: review switched no right pick to a wrong value.
     EXTRACTION_CONFIDENCE_CUTOFF: float = float(os.getenv("EXTRACTION_CONFIDENCE_CUTOFF", "0.95"))
-    EXTRACTION_DECISION_MODEL: str = os.getenv("EXTRACTION_DECISION_MODEL", "anthropic/claude-sonnet-5.5")
+    EXTRACTION_DECISION_MODEL: str = os.getenv("EXTRACTION_DECISION_MODEL", "deepseek/deepseek-v4.1-flash-1214")
 
     @property
     def database_url(self) -> str:
