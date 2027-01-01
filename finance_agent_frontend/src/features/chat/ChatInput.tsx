@@ -16,6 +16,8 @@ interface ChatInputProps {
   disabled?: boolean
   isLoading?: boolean
   onDocumentIngested?: () => void
+  /** After every upload, also a failed one. */
+  onUploadEnded?: () => void
   /** Text to load into the input (e.g. a quick-prompt prefix); a new nonce re-applies the same text. */
   prefill?: { text: string; nonce: number } | null
 }
@@ -25,6 +27,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   disabled,
   isLoading,
   onDocumentIngested,
+  onUploadEnded,
   prefill,
 }) => {
   const [input, setInput] = useState('')
@@ -90,11 +93,14 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     setUploadMessage('Uploading...')
 
     try {
-      await uploadFilingWithSSE(file, (event: IngestionProgressEvent) => {
+      const last = await uploadFilingWithSSE(file, (event: IngestionProgressEvent) => {
         setUploadProgress(event.progress)
         setUploadStage(event.stage)
         setUploadMessage(event.message)
       })
+
+      // A failure midway arrives as an event, not as an exception
+      if (last.stage === 'error') throw new Error(last.message)
 
       setUploadProgress(100)
       setUploadStage('completed')
@@ -107,6 +113,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
       console.error('File upload error:', err)
       setUploadStage('error')
       setUploadMessage(err instanceof Error ? err.message : 'Upload failed')
+    } finally {
+      onUploadEnded?.()
     }
   }
 

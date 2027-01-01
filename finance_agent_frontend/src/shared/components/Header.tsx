@@ -1,6 +1,8 @@
 import React from 'react'
 import { Button } from '@/shared/ui/button'
+import { dollars } from '@/shared/lib/utils'
 import type { BackendStatus } from '@/shared/types/common'
+import type { Credit } from '@/shared/types/credit'
 import type { UserProfile } from '@/shared/types/user'
 import {
   TrendingUp,
@@ -12,6 +14,8 @@ import {
 
 interface HeaderProps {
   user: UserProfile
+  /** Null for the admin, and until it is known. */
+  credit: Credit | null
   onLogOut: () => void
   onToggleAdmin: () => void
   isAdminOpen: boolean
@@ -27,8 +31,15 @@ const STATUS_STYLE: Record<BackendStatus, { label: string; dot: string; text: st
   checking: { label: 'CONNECTING', dot: 'bg-acc animate-pulse', text: 'text-acc' },
 }
 
+const CREDIT_STYLE: Record<Exclude<Credit['state'], 'none'>, string> = {
+  fine: 'border-line-strong text-fg',
+  low: 'border-acc-dim bg-acc-bg text-acc',
+  used_up: 'border-neg-dim bg-neg-bg text-neg',
+}
+
 export const Header: React.FC<HeaderProps> = ({
   user,
+  credit,
   onLogOut,
   onToggleAdmin,
   isAdminOpen,
@@ -60,7 +71,7 @@ export const Header: React.FC<HeaderProps> = ({
           <TrendingUp className="w-4 h-4 stroke-[2.4]" />
         </div>
         <div className="min-w-0">
-          <h1 className="font-mono text-[13px] font-semibold tracking-[0.12em] text-fg-strong leading-tight whitespace-nowrap">
+          <h1 className="font-mono text-[13px] font-semibold tracking-[0.12em] text-fg-strong leading-tight truncate">
             RESEARCH TERMINAL
           </h1>
           <p className="text-[11px] text-faint hidden @2xl:block leading-tight whitespace-nowrap">
@@ -90,6 +101,16 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="font-semibold">
               {documentsCount} FILING{documentsCount > 1 ? 'S' : ''} READY
             </span>
+          </div>
+        )}
+
+        {credit && credit.state !== 'none' && (
+          <div
+            title="Your credit left"
+            className={`flex items-center h-[26px] px-2 rounded-xs border ${CREDIT_STYLE[credit.state]}`}
+          >
+            {/* A report may end a few cents over; the person only needs to know that nothing is left */}
+            {dollars(Math.max(credit.left_usd, 0))} LEFT
           </div>
         )}
 
