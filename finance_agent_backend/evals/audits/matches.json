@@ -1,0 +1,381 @@
+[
+ {
+  "ticker": "BMY",
+  "fiscal_year": 2025,
+  "searched_tables": "26d0a072f49c337f7ed04f311bb4c594d2078b59c7140045f37be32967c78447",
+  "items": [],
+  "rows": [
+   {
+    "fiscal_year": 2023,
+    "chunk_id": "3879929a-9cbd-43de-a253-019094e7a440",
+    "row": "| Litigation and other settlements (a) | 434 | 84 | ( 390 ) |",
+    "amount": 390,
+    "holds": [
+     {
+      "label": "Litigation and other settlements"
+     }
+    ],
+    "reason": "The row is this event itself: net income of 390 in 2023.",
+    "user_checked": false
+   },
+   {
+    "fiscal_year": 2023,
+    "chunk_id": "f0269b21-733e-4f55-b662-951bcf58ed99",
+    "row": "| Non-U.S. tax ruling | — | —% | ( 656 ) | ( 7.8 )% |",
+    "amount": 656,
+    "holds": [
+     {
+      "label": "Non-U.S. tax ruling"
+     }
+    ],
+    "reason": "The row prints the event alone; the text after the table says the ruling includes a deferred tax benefit of 656.",
+    "user_checked": false
+   }
+  ]
+ },
+ {
+  "ticker": "KO",
+  "fiscal_year": 2025,
+  "searched_tables": "265ce64f6b7de23de4de895dd8827c1c472bc4b3e73dddfb74506b4c2df8c51a",
+  "items": [
+   {
+    "fiscal_year": 2025,
+    "item": "Impairment of intangible assets",
+    "amount": 1033.0,
+    "holds": [
+     {
+      "label": "BodyArmor trademark write-down"
+     },
+     {
+      "label": "Latin America trademark write-down"
+     },
+     {
+      "label": "Asia Pacific trademark and equipment write-down",
+      "amount": 29
+     }
+    ],
+    "reason": "Footnotes 2, 3 and 4 of the table name the three write-downs: 44 (Latin America trademark), 960 (BodyArmor) and 29 (Asia Pacific trademark). Together 1,033; the other 12 of the Asia Pacific event are fixed assets and stand in another row.",
+    "user_checked": false
+   },
+   {
+    "fiscal_year": 2025,
+    "item": "Impairment of property, plant and equipment",
+    "amount": 12.0,
+    "holds": [
+     {
+      "label": "Asia Pacific trademark and equipment write-down",
+      "amount": 12
+     }
+    ],
+    "reason": "Footnote 4 of the table: 12 is the write-down of the fixed assets of the Asia Pacific business. The other 29 of that event is the trademark.",
+    "user_checked": false
+   },
+   {
+    "fiscal_year": 2025,
+    "item": "Other-than-temporary impairment charges",
+    "amount": 65.0,
+    "holds": [
+     {
+      "label": "Latin America investee impairment"
+     },
+     {
+      "label": "Latin America joint venture impairment"
+     }
+    ],
+    "reason": "Footnotes 5 and 6 of the table: 40 for the partly owned company and 25 for the joint venture, both in Latin America. Together 65.",
+    "user_checked": false
+   },
+   {
+    "fiscal_year": 2025,
+    "item": "Loss on assets held for sale",
+    "amount": 1537.0,
+    "holds": [
+     {
+      "label": "Africa bottling held-for-sale charge"
+     },
+     {
+      "label": "Nigeria finished product operations sale charge",
+      "amount": 235
+     },
+     {
+      "label": "Ghana bottling refranchising charge",
+      "amount": 28
+     }
+    ],
+    "reason": "Footnote 1 of the table: 1,274 for Africa, 235 for the written-off Nigeria assets and 28 for the Ghana assets. Together 1,537; the 158 currency part of Nigeria and the later 8 loss on Ghana are not in this amount.",
+    "user_checked": false
+   }
+  ],
+  "rows": [
+   {
+    "fiscal_year": 2025,
+    "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+    "row": "| Other operating charges | 1,261 | 4,163 | 1,951 |",
+    "amount": 1261,
+    "holds": [
+     {
+      "label": "BodyArmor trademark write-down"
+     },
+     {
+      "label": "Productivity and reinvestment program"
+     },
+     {
+      "label": "fairlife contingent consideration revaluation"
+     },
+     {
+      "label": "Latin America trademark write-down"
+     },
+     {
+      "label": "Asia Pacific trademark and equipment write-down"
+     },
+     {
+      "label": "Refranchising indemnification"
+     },
+     {
+      "label": "BodyArmor noncompete amortization"
+     },
+     {
+      "label": "Divestiture transaction costs"
+     },
+     {
+      "label": "Tax litigation expense"
+     }
+    ],
+    "reason": "Note 18 lists everything in the 1,261 of 2025: nine charges that add up exactly.",
+    "user_checked": false
+   },
+   {
+    "fiscal_year": 2024,
+    "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+    "row": "| Other operating charges | 1,261 | 4,163 | 1,951 |",
+    "amount": 4163,
+    "holds": [
+     {
+      "label": "fairlife contingent consideration revaluation"
+     },
+     {
+      "label": "BodyArmor trademark write-down"
+     },
+     {
+      "label": "Productivity and reinvestment program"
+     },
+     {
+      "label": "Latin America trademark write-down"
+     },
+     {
+      "label": "BodyArmor noncompete amortization"
+     },
+     {
+      "label": "Refranchising indemnification"
+     },
+     {
+      "label": "Divestiture transaction costs"
+     },
+     {
+      "label": "Tax litigation expense"
+     }
+    ],
+    "reason": "Note 18 lists everything in the 4,163 of 2024: seven charges of 4,165 less a benefit of 2 for tax litigation. Adds up exactly.",
+    "user_checked": false
+   },
+   {
+    "fiscal_year": 2023,
+    "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+    "row": "| Other operating charges | 1,261 | 4,163 | 1,951 |",
+    "amount": 1951,
+    "holds": [
+     {
+      "label": "fairlife contingent consideration revaluation"
+     },
+     {
+      "label": "Productivity and reinvestment program"
+     },
+     {
+      "label": "Asia Pacific manufacturing discontinued"
+     },
+     {
+      "label": "North America operating unit restructuring"
+     },
+     {
+      "label": "BodyArmor noncompete amortization"
+     },
+     {
+      "label": "Tax litigation expense"
+     }
+    ],
+    "reason": "Note 18 lists everything in the 1,951 of 2023: six charges that add up exactly.",
+    "user_checked": false
+   },
+   {
+    "fiscal_year": 2025,
+    "chunk_id": "46403c2e-8d73-4b47-bb5c-33c05b0413ec",
+    "row": "| Impairment of intangible assets | ( 1,033 ) | 2,3,4 | ( 886 ) | 2,3 |",
+    "amount": 1033,
+    "holds": [
+     {
+      "label": "BodyArmor trademark write-down"
+     },
+     {
+      "label": "Latin America trademark write-down"
+     },
+     {
+      "label": "Asia Pacific trademark and equipment write-down",
+      "amount": 29
+     }
+    ],
+    "reason": "Footnotes 2, 3 and 4 of the table: 960 + 44 + 29 = 1,033.",
+    "user_checked": false
+   },
+   {
+    "fiscal_year": 2024,
+    "chunk_id": "46403c2e-8d73-4b47-bb5c-33c05b0413ec",
+    "row": "| Impairment of intangible assets | ( 1,033 ) | 2,3,4 | ( 886 ) | 2,3 |",
+    "amount": 886,
+    "holds": [
+     {
+      "label": "BodyArmor trademark write-down"
+     },
+     {
+      "label": "Latin America trademark write-down"
+     }
+    ],
+    "reason": "Footnotes 2 and 3 of the table: 760 + 126 = 886.",
+    "user_checked": false
+   },
+   {
+    "fiscal_year": 2025,
+    "chunk_id": "46403c2e-8d73-4b47-bb5c-33c05b0413ec",
+    "row": "| Assets held for sale | $( 1,537 ) | 1 | $— |  |",
+    "amount": 1537,
+    "holds": [
+     {
+      "label": "Africa bottling held-for-sale charge"
+     },
+     {
+      "label": "Nigeria finished product operations sale charge",
+      "amount": 235
+     },
+     {
+      "label": "Ghana bottling refranchising charge",
+      "amount": 28
+     }
+    ],
+    "reason": "Footnote 1 of the table: 1,274 + 235 + 28 = 1,537.",
+    "user_checked": false
+   },
+   {
+    "fiscal_year": 2025,
+    "chunk_id": "46403c2e-8d73-4b47-bb5c-33c05b0413ec",
+    "row": "| Total | $( 2,647 ) |  | $( 983 ) |  |",
+    "amount": 2647,
+    "holds": [
+     {
+      "label": "Africa bottling held-for-sale charge"
+     },
+     {
+      "label": "Nigeria finished product operations sale charge",
+      "amount": 235
+     },
+     {
+      "label": "Ghana bottling refranchising charge",
+      "amount": 28
+     },
+     {
+      "label": "BodyArmor trademark write-down"
+     },
+     {
+      "label": "Latin America trademark write-down"
+     },
+     {
+      "label": "Asia Pacific trademark and equipment write-down"
+     },
+     {
+      "label": "Latin America investee impairment"
+     },
+     {
+      "label": "Latin America joint venture impairment"
+     }
+    ],
+    "reason": "Total of the table; footnotes 1 to 6 explain each 2025 row of it. 1,537 + 1,033 + 65 + 12 = 2,647.",
+    "user_checked": false
+   },
+   {
+    "fiscal_year": 2024,
+    "chunk_id": "46403c2e-8d73-4b47-bb5c-33c05b0413ec",
+    "row": "| Total | $( 2,647 ) |  | $( 983 ) |  |",
+    "amount": 983,
+    "holds": [
+     {
+      "label": "BodyArmor trademark write-down"
+     },
+     {
+      "label": "Latin America trademark write-down"
+     },
+     {
+      "label": "Latin America investee impairment"
+     },
+     {
+      "label": "Prototypes write-down"
+     }
+    ],
+    "reason": "Total of the table; the footnotes explain each row of it. 886 + 34 + 63 = 983.",
+    "user_checked": false
+   },
+   {
+    "fiscal_year": 2025,
+    "chunk_id": "701d4ec2-60f0-4864-bcbe-cd06245dadea",
+    "row": "| Significant (gains) losses — net | (713) | (1,737) | (492) |",
+    "amount": 713,
+    "holds": [
+     {
+      "label": "Coke Consolidated stake sale gain"
+     },
+     {
+      "label": "CCEP stake sale gain"
+     },
+     {
+      "label": "India bottling refranchising gain"
+     },
+     {
+      "label": "China joint venture liquidation gain"
+     },
+     {
+      "label": "Africa bottling held-for-sale charge"
+     },
+     {
+      "label": "Nigeria finished product operations sale charge"
+     },
+     {
+      "label": "Ghana bottling refranchising charge"
+     }
+    ],
+    "reason": "1,952 + 331 + 102 + 31 - 1,274 - 393 - 36 is exactly the printed 713.",
+    "user_checked": false,
+    "unsure": "The filing never says what this cash flow line holds. The sum is exact in 2025, but the same way of adding misses in 2024 and 2023."
+   },
+   {
+    "fiscal_year": 2024,
+    "chunk_id": "701d4ec2-60f0-4864-bcbe-cd06245dadea",
+    "row": "| Significant (gains) losses — net | (713) | (1,737) | (492) |",
+    "amount": 1737,
+    "holds": [
+     {
+      "label": "Philippines bottling refranchising gain"
+     },
+     {
+      "label": "Thailand stake sale gain"
+     },
+     {
+      "label": "Coke Consolidated stake sale gain"
+     },
+     {
+      "label": "India bottling refranchising gain"
+     }
+    ],
+    "reason": "595 + 506 + 338 + 303 is 1,742, close to the printed 1,737.",
+    "user_checked": false,
+    "unsure": "The filing never says what this cash flow line holds. The sum is close, never exact."
+   }
+  ]
+ }
+]
