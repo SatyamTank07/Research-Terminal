@@ -21,7 +21,8 @@ from fastapi.testclient import TestClient
 from app.agents.pipeline.orchestrator import MultiAgentOrchestrator, TurnReply
 from app.agents.pipeline.run_state import FinishedRun
 from app.main import app
-from app.models import ChatMessage, Conversation, User
+from app.models import ADMIN_ROLE, ChatMessage, Conversation, User
+from app.routers.auth import current_user
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.services.chat_service import (
     _finalize_assistant_turn,
@@ -37,6 +38,11 @@ class TestUnifiedChatEndpoint(unittest.TestCase):
 
     def setUp(self):
         self.client = TestClient(app)
+
+    def _log_in_admin(self):
+        admin = User(id=1, username="admin", role=ADMIN_ROLE, is_active=True)
+        app.dependency_overrides[current_user] = lambda: admin
+        self.addCleanup(app.dependency_overrides.pop, current_user)
 
     def test_01_chat_request_schema_defaults(self):
         """Verify ChatRequest defaults stream=True when omitted and ignores the retired agent_type field."""
@@ -56,14 +62,10 @@ class TestUnifiedChatEndpoint(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 404)
 
-    @patch("app.routers.chat.get_single_user")
     @patch("app.routers.chat.process_chat")
-    def test_03_post_chat_sync_mode(self, mock_process_chat, mock_get_user):
+    def test_03_post_chat_sync_mode(self, mock_process_chat):
         """Verify POST /chat with stream=False returns JSON ChatResponse."""
-        mock_user = MagicMock(spec=User)
-        mock_user.id = 1
-        mock_user.is_active = True
-        mock_get_user.return_value = mock_user
+        self._log_in_admin()
 
         mock_process_chat.return_value = ChatResponse(
             response="Valuation report content",
@@ -90,13 +92,9 @@ class TestUnifiedChatEndpoint(unittest.TestCase):
         self.assertEqual(len(data["sources"]), 1)
         mock_process_chat.assert_called_once()
 
-    @patch("app.routers.chat.get_single_user")
-    def test_04_post_chat_streaming_mode(self, mock_get_user):
+    def test_04_post_chat_streaming_mode(self):
         """Verify POST /chat with stream=True returns StreamingResponse text/event-stream."""
-        mock_user = MagicMock(spec=User)
-        mock_user.id = 1
-        mock_user.is_active = True
-        mock_get_user.return_value = mock_user
+        self._log_in_admin()
 
         async def fake_stream(*args, **kwargs):
             yield 'data: {"type": "status", "node": "supervisor", "message": "Triaging"}\n\n'

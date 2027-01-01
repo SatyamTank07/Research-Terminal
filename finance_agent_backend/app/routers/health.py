@@ -11,17 +11,17 @@ def root():
 
 @router.get("/health")
 def health():
-    db_health = check_db_connection()
+    """Up or down only: anyone can call it, so it names no host, database or error (the log has them)."""
+    connected = check_db_connection().get("status") == "connected"
     return {
-        "status": "healthy" if db_health.get("status") == "connected" else "degraded",
+        "status": "healthy" if connected else "degraded",
         "agent": "ready",
-        "database": db_health,
+        "database": {"status": "connected" if connected else "error"},
     }
 
 
 @router.get("/db-status")
 def db_status():
-    result = check_db_connection()
-    if result.get("status") != "connected":
-        raise HTTPException(status_code=503, detail=result)
-    return result
+    if check_db_connection().get("status") != "connected":
+        raise HTTPException(status_code=503, detail={"status": "error"})
+    return {"status": "connected"}

@@ -49,9 +49,23 @@ docker compose up --build
 This will:
 1. Start the `finance_postgres` container and initialize the database.
 2. Wait for the PostgreSQL healthcheck to report healthy.
-3. Launch `finance_agent`, create the `users` table, and automatically seed the default single user.
+3. Launch `finance_agent`, create its tables, and add the first user, who is the admin.
 
-### 3. Verify Endpoints
+### 3. Set Up Logins
+Every route except the health checks needs a login. Set the admin's email and password once (it asks for the password):
+```bash
+docker exec -it finance_agent python scripts/manage_users.py set-admin owner@example.com
+```
+Add other people by email; each sets their own password at their first login, under "First time here?":
+```bash
+docker exec finance_agent python scripts/manage_users.py add person@example.com
+```
+`list`, `reset`, `disable` and `enable` manage them. Only the admin can start chats and reports for now.
+
+`FRONTEND_ORIGINS` in `.env` must name the address the frontend is served from, and `SESSION_COOKIE_SECURE` must be `true`
+where the app is served over https.
+
+### 4. Verify Endpoints
 
 - **Swagger UI**: Open **[http://localhost:8000/docs](http://localhost:8000/docs)**
 - **Overall Health Check**:
@@ -62,15 +76,15 @@ This will:
   ```bash
   curl http://localhost:8000/db-status
   ```
-- **Single User Profile**:
+- **Log in, then chat** (the login is kept in `cookies.txt`; delete it afterwards):
   ```bash
-  curl http://localhost:8000/user/me
-  ```
-- **Chat Endpoint** (Protected by single user check):
-  ```bash
-  curl -X POST http://localhost:8000/chat \
+  curl -c cookies.txt -X POST http://localhost:8000/auth/login \
     -H "Content-Type: application/json" \
-    -d '{"message": "Hello! Give me a one-sentence financial tip."}'
+    -d '{"email": "owner@example.com", "password": "your password"}'
+  curl -b cookies.txt http://localhost:8000/user/me
+  curl -b cookies.txt -X POST http://localhost:8000/chat \
+    -H "Content-Type: application/json" \
+    -d '{"message": "What can you do?"}'
   ```
 
 ---

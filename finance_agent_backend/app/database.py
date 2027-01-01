@@ -115,7 +115,7 @@ def init_db():
             email = settings.DEFAULT_USER_EMAIL
             full_name = settings.DEFAULT_USER_FULL_NAME
 
-            logger.info(f"Seeding default single user '{username}'...")
+            logger.info(f"Creating the first user '{username}', the admin...")
             default_user = models.User(
                 username=username,
                 email=email,
@@ -126,7 +126,7 @@ def init_db():
             db.add(default_user)
             db.commit()
             db.refresh(default_user)
-            logger.info(f"Default single user seeded successfully with ID {default_user.id}.")
+            logger.info(f"First user created with ID {default_user.id}.")
         elif db.query(models.User).filter(models.User.role == models.ADMIN_ROLE).first() is None:
             # Users from before logins existed: the first one owns the app.
             existing_user.role = models.ADMIN_ROLE
@@ -138,13 +138,3 @@ def init_db():
         raise e
     finally:
         db.close()
-
-
-def get_single_user(db):
-    """Retrieves the single configured user and ensures they are active."""
-    import app.models as models
-
-    user = db.query(models.User).first()
-    if not user:
-        return None
-    return user

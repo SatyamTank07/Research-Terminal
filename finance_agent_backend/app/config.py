@@ -1,4 +1,6 @@
 import os
+from typing import List
+
 from dotenv import load_dotenv
 
 # Load environment variables from .env
@@ -25,10 +27,17 @@ class Settings:
     POSTGRES_PORT: str = os.getenv("POSTGRES_PORT", "5432")
     POSTGRES_DB: str = os.getenv("POSTGRES_DB", "finance_agent_db")
 
-    # Default Authorized Single User
+    # The first user, created in an empty database; it becomes the admin (scripts/manage_users.py set-admin)
     DEFAULT_USER_USERNAME: str = os.getenv("DEFAULT_USER_USERNAME", "finance_user")
     DEFAULT_USER_EMAIL: str = os.getenv("DEFAULT_USER_EMAIL", "user@financeagent.local")
     DEFAULT_USER_FULL_NAME: str = os.getenv("DEFAULT_USER_FULL_NAME", "Finance User")
+
+    # Web addresses the frontend is served from (comma separated); browsers refuse API calls from any other site
+    FRONTEND_ORIGINS: List[str] = [
+        origin.strip().rstrip("/")
+        for origin in os.getenv("FRONTEND_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+        if origin.strip()
+    ]
 
     # Login cookie: set to true wherever the app is served over https (a browser then never sends it unencrypted)
     SESSION_COOKIE_SECURE: bool = os.getenv("SESSION_COOKIE_SECURE", "false").strip().lower() == "true"
