@@ -1,0 +1,4147 @@
+[
+ {
+  "ticker": "BMY",
+  "fiscal_year": 2025,
+  "notes": "BMY prints no operating income line. Operating income here is revenues minus cost of products sold, selling/general/administrative, research and development, Acquired IPRD and amortization of acquired intangibles; it equals pre-tax income plus 'Other (income)/expense, net'. An item that the filing prints in 'Other (income)/expense, net' (legal settlements, restructuring provision, integration and acquisition expense) therefore sits below operating income: removing it from operating income would count it twice. Of the restructuring and integration programmes only the larger part is printed there. net_income is before noncontrolling interest. Keytruda royalties (588, 546, 1,186) fell because the contract rate fell; they are ordinary income and have no label.",
+  "base": [
+   {
+    "fiscal_year": 2025,
+    "revenue": 48194,
+    "operating_income": 10002,
+    "operating_income_derived": "48194 revenues - 13936 cost of products sold - 7267 selling, general and administrative - 9951 research and development - 3721 Acquired IPRD - 3317 amortization of acquired intangible assets = 10002",
+    "pretax_income": 9328,
+    "income_tax": 2272,
+    "net_income": 7055,
+    "quotes": [
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Total Revenues | 48,194 | 48,300 | 45,006 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Cost of products sold (a) | 13,936 | 13,968 | 10,693 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Selling, general and administrative | 7,267 | 8,414 | 7,772 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Research and development | 9,951 | 11,159 | 9,299 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Acquired IPRD | 3,721 | 13,373 | 913 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Amortization of acquired intangible assets | 3,317 | 8,872 | 9,047 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Other (income)/expense, net | 674 | 893 | ( 1,158 ) |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Earnings/(Loss) before income taxes | 9,328 | ( 8,379 ) | 8,440 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Income tax provision | 2,272 | 554 | 400 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Net earnings/(loss) | 7,055 | ( 8,933 ) | 8,040 |"
+     }
+    ]
+   },
+   {
+    "fiscal_year": 2024,
+    "revenue": 48300,
+    "operating_income": -7486,
+    "operating_income_derived": "48300 revenues - 13968 cost of products sold - 8414 selling, general and administrative - 11159 research and development - 13373 Acquired IPRD - 8872 amortization of acquired intangible assets = -7486",
+    "pretax_income": -8379,
+    "income_tax": 554,
+    "net_income": -8933,
+    "quotes": [
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Total Revenues | 48,194 | 48,300 | 45,006 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Cost of products sold (a) | 13,936 | 13,968 | 10,693 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Selling, general and administrative | 7,267 | 8,414 | 7,772 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Research and development | 9,951 | 11,159 | 9,299 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Acquired IPRD | 3,721 | 13,373 | 913 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Amortization of acquired intangible assets | 3,317 | 8,872 | 9,047 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Other (income)/expense, net | 674 | 893 | ( 1,158 ) |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Earnings/(Loss) before income taxes | 9,328 | ( 8,379 ) | 8,440 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Income tax provision | 2,272 | 554 | 400 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Net earnings/(loss) | 7,055 | ( 8,933 ) | 8,040 |"
+     }
+    ]
+   },
+   {
+    "fiscal_year": 2023,
+    "revenue": 45006,
+    "operating_income": 7282,
+    "operating_income_derived": "45006 revenues - 10693 cost of products sold - 7772 selling, general and administrative - 9299 research and development - 913 Acquired IPRD - 9047 amortization of acquired intangible assets = 7282",
+    "pretax_income": 8440,
+    "income_tax": 400,
+    "net_income": 8040,
+    "quotes": [
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Total Revenues | 48,194 | 48,300 | 45,006 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Cost of products sold (a) | 13,936 | 13,968 | 10,693 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Selling, general and administrative | 7,267 | 8,414 | 7,772 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Research and development | 9,951 | 11,159 | 9,299 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Acquired IPRD | 3,721 | 13,373 | 913 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Amortization of acquired intangible assets | 3,317 | 8,872 | 9,047 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Other (income)/expense, net | 674 | 893 | ( 1,158 ) |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Earnings/(Loss) before income taxes | 9,328 | ( 8,379 ) | 8,440 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Income tax provision | 2,272 | 554 | 400 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Net earnings/(loss) | 7,055 | ( 8,933 ) | 8,040 |"
+     }
+    ]
+   }
+  ],
+  "one_offs": [
+   {
+    "name": "Acquired IPRD, whole line",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 3721,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "all upfront, milestone and purchase payments for unfinished drugs bought from others, expensed at once (acquired in-process research and development)",
+    "quotes": [
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Acquired IPRD | 3,721 | 13,373 | 913 |"
+     }
+    ],
+    "reason": "The company buys unfinished drugs every year (3,721, 13,373 and 913), so this is a cost of staying in business. The Orbital purchase inside it has its own label.",
+    "user_checked": true
+   },
+   {
+    "name": "Orbital Therapeutics purchase expensed",
+    "fiscal_year": 2025,
+    "verdict": "debatable",
+    "amount": 1379,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": "Acquired IPRD, whole line",
+    "unusual_amount": 1379,
+    "debatable_why": "Payments for unfinished drugs come every year (normal), but buying a whole company this way happened only in 2024 and 2025, not in 2023. The unusual part would be the whole 1,379.",
+    "covers": "buying the whole company Orbital Therapeutics in December 2025; price booked as Acquired IPRD; no tax relief",
+    "quotes": [
+     {
+      "chunk_id": "cf4a9455-413d-4921-9e2d-395e2c656896",
+      "item": "Item 7",
+      "quote": "| Orbital asset acquisition (Note 4) | 1,379 | — |"
+     },
+     {
+      "chunk_id": "aaa28ea2-558d-4ab8-a16c-5b3f71c9add3",
+      "item": "Item 8",
+      "quote": "| Acquisitions (Note 4) | 1,379 | 12,122 | — |"
+     },
+     {
+      "chunk_id": "e9394917-d40a-467a-8eac-7cca802a53aa",
+      "item": "Item 7",
+      "quote": "a $1.4 billion one-time, non-tax deductible charge for the acquisition of Orbital Therapeutics"
+     }
+    ],
+    "reason": "The filing calls it one-time, but buying unfinished drugs happens every year.",
+    "user_checked": true
+   },
+   {
+    "name": "BioNTech upfront fee",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 1500,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": "Acquired IPRD, whole line",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "first payment for the shared cancer drug pumitamig with BioNTech",
+    "quotes": [
+     {
+      "chunk_id": "cf4a9455-413d-4921-9e2d-395e2c656896",
+      "item": "Item 7",
+      "quote": "| BioNTech upfront fee (Note 3) | 1,500 | — |"
+     },
+     {
+      "chunk_id": "df6eb8f7-cce5-4418-86a7-3ccb22a0cac1",
+      "item": "Item 8",
+      "quote": "BMS made an upfront payment to BioNTech of $ 1.5 billion, which was recorded as Acquired IPRD during 2025."
+     }
+    ],
+    "reason": "A partnership fee. Such fees come every year, and more payments to BioNTech are already agreed.",
+    "user_checked": true
+   },
+   {
+    "name": "Philochem upfront fee",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 350,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Acquired IPRD, whole line",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "first payment for a licence from Philochem",
+    "quotes": [
+     {
+      "chunk_id": "cf4a9455-413d-4921-9e2d-395e2c656896",
+      "item": "Item 7",
+      "quote": "| Philochem upfront fee (Note 4) | 350 | — |"
+     }
+    ],
+    "reason": "A licence fee; such fees come every year.",
+    "user_checked": true
+   },
+   {
+    "name": "SystImmune payments",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 250,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Acquired IPRD, whole line",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "milestone payment for the cancer drug iza-bren",
+    "quotes": [
+     {
+      "chunk_id": "db6947e7-9241-483b-99ea-7cf3e9ba61a8",
+      "item": "Item 8",
+      "quote": "In 2025, BMS recorded a $ 250 million charge as Acquired IPRD following the achievement of a development milestone under the arrangement."
+     }
+    ],
+    "reason": "A milestone in a running partnership; 800 was paid in 2024 and more can follow.",
+    "user_checked": true
+   },
+   {
+    "name": "Acquired IPRD, whole line",
+    "fiscal_year": 2024,
+    "verdict": "debatable",
+    "amount": 13373,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": 12122,
+    "debatable_why": "The cost itself comes back every year, but 2024 is about 4 times 2025 and 15 times 2023. The unusual part is the Karuna purchase, 12,122; the other 1,251 is a normal level.",
+    "covers": "all upfront, milestone and purchase payments for unfinished drugs bought from others, expensed at once; 12,122 of it is Karuna",
+    "quotes": [
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Acquired IPRD | 3,721 | 13,373 | 913 |"
+     },
+     {
+      "chunk_id": "cf4a9455-413d-4921-9e2d-395e2c656896",
+      "item": "Item 7",
+      "quote": "| Acquired IPRD | $3,721 | $13,373 |"
+     }
+    ],
+    "reason": "The line is there every year, but 2024 is far larger because of one purchase, Karuna.",
+    "user_checked": true
+   },
+   {
+    "name": "Karuna purchase expensed",
+    "fiscal_year": 2024,
+    "verdict": "debatable",
+    "amount": 12122,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": "Acquired IPRD, whole line",
+    "unusual_amount": 12122,
+    "debatable_why": "Buying unfinished drugs is a yearly cost, but no other purchase comes near this size. The whole 12,122 is unusual. It gave no tax relief, so removing it must not change tax.",
+    "covers": "buying the whole company Karuna (drug Cobenfy) in March 2024; price booked as Acquired IPRD; no tax relief",
+    "quotes": [
+     {
+      "chunk_id": "cf4a9455-413d-4921-9e2d-395e2c656896",
+      "item": "Item 7",
+      "quote": "| Karuna asset acquisition (Note 4) | $— | $12,122 |"
+     },
+     {
+      "chunk_id": "42e1ed48-3f48-4cca-90e3-d15aebae42b6",
+      "item": "Item 8",
+      "quote": "As a result, $ 12.1 billion was expensed to Acquired IPRD during 2024."
+     },
+     {
+      "chunk_id": "60114366-d850-402f-b6c8-ce9bed6045c0",
+      "item": "Item 7",
+      "quote": "a $12.1 billion one-time, non-tax deductible charge for the acquisition of Karuna"
+     }
+    ],
+    "reason": "One very large purchase that turned 2024 into a loss. It is the same kind of cost as in other years, only far larger.",
+    "user_checked": true
+   },
+   {
+    "name": "SystImmune payments",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 800,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": "Acquired IPRD, whole line",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "first payment for the cancer drug iza-bren",
+    "quotes": [
+     {
+      "chunk_id": "db6947e7-9241-483b-99ea-7cf3e9ba61a8",
+      "item": "Item 8",
+      "quote": "BMS paid an upfront fee of $ 800 million, which was included in Acquired IPRD during 2024."
+     }
+    ],
+    "reason": "A partnership fee; such fees come every year.",
+    "user_checked": true
+   },
+   {
+    "name": "Acquired IPRD, whole line",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 913,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "all upfront, milestone and purchase payments for unfinished drugs bought from others",
+    "quotes": [
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Acquired IPRD | 3,721 | 13,373 | 913 |"
+     }
+    ],
+    "reason": "The same kind of cost is in every year, and 2023 is the lowest.",
+    "user_checked": true
+   },
+   {
+    "name": "LianBio: mavacamten rights bought back",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 445,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": "Acquired IPRD, whole line",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "buying back the rights for mavacamten in China and other Asian areas from LianBio, October 2023",
+    "quotes": [
+     {
+      "chunk_id": "d00c6830-377b-4241-b7ed-72fe5d721ecc",
+      "item": "Item 8",
+      "quote": "The transaction resulted in a $ 445 million Acquired IPRD charge"
+     }
+    ],
+    "reason": "A payment for drug rights, which the company makes every year.",
+    "user_checked": true
+   },
+   {
+    "name": "Amortization of acquired intangible assets",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 3317,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "yearly cost of product rights bought with other companies (for example Revlimid, Pomalyst)",
+    "quotes": [
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Amortization of acquired intangible assets | 3,317 | 8,872 | 9,047 |"
+     }
+    ],
+    "reason": "It is charged every year; it falls only because old product rights are now fully written off.",
+    "user_checked": true
+   },
+   {
+    "name": "Amortization of acquired intangible assets",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 8872,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "yearly cost of product rights bought with other companies (for example Revlimid, Pomalyst)",
+    "quotes": [
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Amortization of acquired intangible assets | 3,317 | 8,872 | 9,047 |"
+     }
+    ],
+    "reason": "It is charged every year; it falls only because old product rights are now fully written off.",
+    "user_checked": true
+   },
+   {
+    "name": "Amortization of acquired intangible assets",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 9047,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "yearly cost of product rights bought with other companies (for example Revlimid, Pomalyst)",
+    "quotes": [
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Amortization of acquired intangible assets | 3,317 | 8,872 | 9,047 |"
+     }
+    ],
+    "reason": "It is charged every year; it falls only because old product rights are now fully written off.",
+    "user_checked": true
+   },
+   {
+    "name": "Write-downs of other intangible assets, whole",
+    "fiscal_year": 2025,
+    "verdict": "debatable",
+    "amount": 949,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": 813,
+    "debatable_why": "Write-downs of drug rights appear in every year shown, so some are normal. 2025 is 813 above 2023 (949 - 136).",
+    "covers": "Augtyro (564) and two cancer research assets (385)",
+    "quotes": [
+     {
+      "chunk_id": "7d2b1599-99a9-4b9b-b735-598230b2b7b6",
+      "item": "Item 8",
+      "quote": "Other intangible asset impairments were $ 949 million in 2025, $ 2.9 billion in 2024 and $ 136 million in 2023."
+     }
+    ],
+    "reason": "There is a write-down every year, but 2025 is about seven times 2023.",
+    "user_checked": true
+   },
+   {
+    "name": "Augtyro write-down",
+    "fiscal_year": 2025,
+    "verdict": "debatable",
+    "amount": 564,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": "Write-downs of other intangible assets, whole",
+    "unusual_amount": 564,
+    "debatable_why": "Write-downs of drug rights appear in every year shown, and this drug was written down in 2024 too. As a single event all 564 is unusual.",
+    "covers": "second write-down of the cancer drug Augtyro, in cost of products sold",
+    "quotes": [
+     {
+      "chunk_id": "7d2b1599-99a9-4b9b-b735-598230b2b7b6",
+      "item": "Item 8",
+      "quote": "In 2025, a $ 564 million impairment charge was recorded in Cost of products sold , representing a partial impairment of Augtyro ."
+     }
+    ],
+    "reason": "A large write-down of one drug, but the same drug was already written down in 2024.",
+    "user_checked": true
+   },
+   {
+    "name": "Write-down of research assets (IPRD)",
+    "fiscal_year": 2025,
+    "verdict": "debatable",
+    "amount": 385,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Write-downs of other intangible assets, whole",
+    "unusual_amount": 385,
+    "debatable_why": "Dropping research projects is part of a drug company's life, and it also happened in 2024 (980), but each write-down is its own event.",
+    "covers": "two cancer assets still in research, one written off fully and one in part",
+    "quotes": [
+     {
+      "chunk_id": "7d2b1599-99a9-4b9b-b735-598230b2b7b6",
+      "item": "Item 8",
+      "quote": "In 2025, $ 385 million of IPRD impairment charges were recorded in Research and development expense ."
+     }
+    ],
+    "reason": "Research assets were written down in 2024 as well.",
+    "user_checked": true
+   },
+   {
+    "name": "Write-downs of other intangible assets, whole",
+    "fiscal_year": 2024,
+    "verdict": "debatable",
+    "amount": 2900,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": 2764,
+    "debatable_why": "Write-downs of drug rights appear in every year shown; 2024 is far larger. Unusual: about 2,764 (2,900 - 136). The filing prints only the rounded 2.9 billion; the two named groups add up to 2,819.",
+    "covers": "Augtyro, Inrebic, Abecma (together 1,839 in the specified items table) and two Celgene research assets (980)",
+    "quotes": [
+     {
+      "chunk_id": "7d2b1599-99a9-4b9b-b735-598230b2b7b6",
+      "item": "Item 8",
+      "quote": "Other intangible asset impairments were $ 949 million in 2025, $ 2.9 billion in 2024 and $ 136 million in 2023."
+     }
+    ],
+    "reason": "Write-downs come every year, but 2024 is about 21 times 2023.",
+    "user_checked": true
+   },
+   {
+    "name": "Write-downs of marketed product rights",
+    "fiscal_year": 2024,
+    "verdict": "debatable",
+    "amount": 1839,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": "Write-downs of other intangible assets, whole",
+    "unusual_amount": 1839,
+    "debatable_why": "Write-downs of drug rights appear in every year shown, but this size is not normal: 564 in 2025 and far less in 2023.",
+    "covers": "Augtyro, Inrebic and Abecma, in cost of products sold",
+    "quotes": [
+     {
+      "chunk_id": "4304481a-6847-4bd2-a503-b70a3bd57da6",
+      "item": "Item 7",
+      "quote": "| Intangible asset impairment | 564 | 1,839 |"
+     },
+     {
+      "chunk_id": "7d2b1599-99a9-4b9b-b735-598230b2b7b6",
+      "item": "Item 8",
+      "quote": "In 2024, $ 1.8 billion of impairment charges were recorded in Cost of products sold"
+     }
+    ],
+    "reason": "Very large write-downs of three drugs already on sale.",
+    "user_checked": true
+   },
+   {
+    "name": "Augtyro write-down",
+    "fiscal_year": 2024,
+    "verdict": "debatable",
+    "amount": 1400,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": "Write-downs of marketed product rights",
+    "unusual_amount": 1400,
+    "debatable_why": "Write-downs of drug rights appear in every year shown, but each drug is its own event.",
+    "covers": "Augtyro, a cancer drug on sale, in cost of products sold",
+    "quotes": [
+     {
+      "chunk_id": "7d2b1599-99a9-4b9b-b735-598230b2b7b6",
+      "item": "Item 8",
+      "quote": "partial impairments of Augtyro ($ 1.4 billion)"
+     }
+    ],
+    "reason": "The drug is expected to earn less than planned.",
+    "user_checked": true
+   },
+   {
+    "name": "Inrebic write-down",
+    "fiscal_year": 2024,
+    "verdict": "debatable",
+    "amount": 280,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Write-downs of marketed product rights",
+    "unusual_amount": 280,
+    "debatable_why": "Write-downs of drug rights appear in every year shown, but each drug is its own event.",
+    "covers": "Inrebic, a cancer drug on sale, in cost of products sold",
+    "quotes": [
+     {
+      "chunk_id": "7d2b1599-99a9-4b9b-b735-598230b2b7b6",
+      "item": "Item 8",
+      "quote": "Inrebic ($ 280 million)"
+     }
+    ],
+    "reason": "The drug is expected to earn less than planned.",
+    "user_checked": true
+   },
+   {
+    "name": "Abecma write-down",
+    "fiscal_year": 2024,
+    "verdict": "debatable",
+    "amount": 122,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Write-downs of marketed product rights",
+    "unusual_amount": 122,
+    "debatable_why": "Write-downs of drug rights appear in every year shown, but each drug is its own event.",
+    "covers": "Abecma, a cancer drug on sale, in cost of products sold",
+    "quotes": [
+     {
+      "chunk_id": "7d2b1599-99a9-4b9b-b735-598230b2b7b6",
+      "item": "Item 8",
+      "quote": "a full impairment of Abecma ($ 122 million)"
+     }
+    ],
+    "reason": "The drug is expected to earn less than planned.",
+    "user_checked": true
+   },
+   {
+    "name": "Write-down of research assets (IPRD)",
+    "fiscal_year": 2024,
+    "verdict": "debatable",
+    "amount": 980,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": "Write-downs of other intangible assets, whole",
+    "unusual_amount": 980,
+    "debatable_why": "Dropped research projects also led to a write-down in 2025, but each is its own event.",
+    "covers": "two assets from the Celgene purchase: an immunology compound (390) and alnuctamab (590), in research and development",
+    "quotes": [
+     {
+      "chunk_id": "4304481a-6847-4bd2-a503-b70a3bd57da6",
+      "item": "Item 7",
+      "quote": "| IPRD impairments | 385 | 980 |"
+     }
+    ],
+    "reason": "Two dropped research projects; the size is well above 2025 (385).",
+    "user_checked": true
+   },
+   {
+    "name": "Celgene immunology compound write-off",
+    "fiscal_year": 2024,
+    "verdict": "debatable",
+    "amount": 390,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": "Write-down of research assets (IPRD)",
+    "unusual_amount": 390,
+    "debatable_why": "Stopping projects is normal for a drug company, but this is a separate event.",
+    "covers": "unnamed immunology compound from the Celgene purchase, development stopped",
+    "quotes": [
+     {
+      "chunk_id": "5e5894c2-c2f9-44a9-a6c0-36309660f7c1",
+      "item": "Item 8",
+      "quote": "In 2024, a $ 390 million IPRD impairment charge was recorded in Research and development expense"
+     }
+    ],
+    "reason": "One research project was stopped.",
+    "user_checked": true
+   },
+   {
+    "name": "Alnuctamab write-off",
+    "fiscal_year": 2024,
+    "verdict": "debatable",
+    "amount": 590,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": "Write-down of research assets (IPRD)",
+    "unusual_amount": 590,
+    "debatable_why": "Stopping projects is normal for a drug company, but this is a separate event.",
+    "covers": "blood disease drug alnuctamab from the Celgene purchase, written off fully",
+    "quotes": [
+     {
+      "chunk_id": "5e5894c2-c2f9-44a9-a6c0-36309660f7c1",
+      "item": "Item 8",
+      "quote": "a $ 590 million IPRD impairment charge for alnuctamab was recorded in Research and development expense"
+     }
+    ],
+    "reason": "One research project was stopped.",
+    "user_checked": true
+   },
+   {
+    "name": "Write-downs of other intangible assets, whole",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 136,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "write-downs of drug rights; the filing does not name the 2023 assets",
+    "quotes": [
+     {
+      "chunk_id": "7d2b1599-99a9-4b9b-b735-598230b2b7b6",
+      "item": "Item 8",
+      "quote": "Other intangible asset impairments were $ 949 million in 2025, $ 2.9 billion in 2024 and $ 136 million in 2023."
+     }
+    ],
+    "reason": "The smallest year of a cost that is there every year.",
+    "user_checked": true
+   },
+   {
+    "name": "Restructuring and integration programmes, whole",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 926,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "2023 Restructuring Plan plus plans after acquisitions: staff pay-offs, integration, site exits, faster depreciation",
+    "quotes": [
+     {
+      "chunk_id": "f47507a4-5e44-4c3f-a980-b9ab6b41e621",
+      "item": "Item 8",
+      "quote": "| Total charges | $926 | $1,131 | $777 |"
+     }
+    ],
+    "reason": "Charged in every year, and the plan runs until 2027. Most of it is printed in Other (income)/expense, net.",
+    "user_checked": true
+   },
+   {
+    "name": "Provision for restructuring",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 563,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": "Restructuring and integration programmes, whole",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "mostly pay for staff who leave under the restructuring plans",
+    "quotes": [
+     {
+      "chunk_id": "3879929a-9cbd-43de-a253-019094e7a440",
+      "item": "Item 8",
+      "quote": "| Provision for restructuring (Note 6) | 563 | 635 | 365 |"
+     }
+    ],
+    "reason": "Charged in every year. Printed in Other (income)/expense, net.",
+    "user_checked": true
+   },
+   {
+    "name": "Integration expenses",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 147,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Restructuring and integration programmes, whole",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "joining bought companies to the group",
+    "quotes": [
+     {
+      "chunk_id": "3879929a-9cbd-43de-a253-019094e7a440",
+      "item": "Item 8",
+      "quote": "| Integration expenses (Note 6) | 147 | 284 | 242 |"
+     }
+    ],
+    "reason": "Charged in every year. Printed in Other (income)/expense, net.",
+    "user_checked": true
+   },
+   {
+    "name": "Acquisition expense",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 9,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "fees for buying companies",
+    "quotes": [
+     {
+      "chunk_id": "3879929a-9cbd-43de-a253-019094e7a440",
+      "item": "Item 8",
+      "quote": "| Acquisition expense | 9 | 50 | 32 |"
+     }
+    ],
+    "reason": "Small and there every year. Printed in Other (income)/expense, net.",
+    "user_checked": true
+   },
+   {
+    "name": "Restructuring and integration programmes, whole",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 1131,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "2023 Restructuring Plan plus plans after acquisitions: staff pay-offs, integration, site exits, faster depreciation",
+    "quotes": [
+     {
+      "chunk_id": "f47507a4-5e44-4c3f-a980-b9ab6b41e621",
+      "item": "Item 8",
+      "quote": "| Total charges | $926 | $1,131 | $777 |"
+     }
+    ],
+    "reason": "Charged in every year, and the plan runs until 2027. Most of it is printed in Other (income)/expense, net.",
+    "user_checked": true
+   },
+   {
+    "name": "Provision for restructuring",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 635,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": "Restructuring and integration programmes, whole",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "mostly pay for staff who leave under the restructuring plans",
+    "quotes": [
+     {
+      "chunk_id": "3879929a-9cbd-43de-a253-019094e7a440",
+      "item": "Item 8",
+      "quote": "| Provision for restructuring (Note 6) | 563 | 635 | 365 |"
+     }
+    ],
+    "reason": "Charged in every year. Printed in Other (income)/expense, net.",
+    "user_checked": true
+   },
+   {
+    "name": "Integration expenses",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 284,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Restructuring and integration programmes, whole",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "joining bought companies to the group",
+    "quotes": [
+     {
+      "chunk_id": "3879929a-9cbd-43de-a253-019094e7a440",
+      "item": "Item 8",
+      "quote": "| Integration expenses (Note 6) | 147 | 284 | 242 |"
+     }
+    ],
+    "reason": "Charged in every year. Printed in Other (income)/expense, net.",
+    "user_checked": true
+   },
+   {
+    "name": "Acquisition expense",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 50,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "fees for buying companies",
+    "quotes": [
+     {
+      "chunk_id": "3879929a-9cbd-43de-a253-019094e7a440",
+      "item": "Item 8",
+      "quote": "| Acquisition expense | 9 | 50 | 32 |"
+     }
+    ],
+    "reason": "Small and there every year. Printed in Other (income)/expense, net.",
+    "user_checked": true
+   },
+   {
+    "name": "Restructuring and integration programmes, whole",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 777,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "2023 Restructuring Plan plus plans after acquisitions: staff pay-offs, integration, site exits, faster depreciation",
+    "quotes": [
+     {
+      "chunk_id": "f47507a4-5e44-4c3f-a980-b9ab6b41e621",
+      "item": "Item 8",
+      "quote": "| Total charges | $926 | $1,131 | $777 |"
+     }
+    ],
+    "reason": "Charged in every year, and the plan runs until 2027. Most of it is printed in Other (income)/expense, net.",
+    "user_checked": true
+   },
+   {
+    "name": "Provision for restructuring",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 365,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": "Restructuring and integration programmes, whole",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "mostly pay for staff who leave under the restructuring plans",
+    "quotes": [
+     {
+      "chunk_id": "3879929a-9cbd-43de-a253-019094e7a440",
+      "item": "Item 8",
+      "quote": "| Provision for restructuring (Note 6) | 563 | 635 | 365 |"
+     }
+    ],
+    "reason": "Charged in every year. Printed in Other (income)/expense, net.",
+    "user_checked": true
+   },
+   {
+    "name": "Integration expenses",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 242,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Restructuring and integration programmes, whole",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "joining bought companies to the group",
+    "quotes": [
+     {
+      "chunk_id": "3879929a-9cbd-43de-a253-019094e7a440",
+      "item": "Item 8",
+      "quote": "| Integration expenses (Note 6) | 147 | 284 | 242 |"
+     }
+    ],
+    "reason": "Charged in every year. Printed in Other (income)/expense, net.",
+    "user_checked": true
+   },
+   {
+    "name": "Acquisition expense",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 32,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "fees for buying companies",
+    "quotes": [
+     {
+      "chunk_id": "3879929a-9cbd-43de-a253-019094e7a440",
+      "item": "Item 8",
+      "quote": "| Acquisition expense | 9 | 50 | 32 |"
+     }
+    ],
+    "reason": "Small and there every year. Printed in Other (income)/expense, net.",
+    "user_checked": true
+   },
+   {
+    "name": "Litigation and other settlements",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 434,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "a dispute on pricing, sales and promotion, and a securities lawsuit",
+    "quotes": [
+     {
+      "chunk_id": "3879929a-9cbd-43de-a253-019094e7a440",
+      "item": "Item 8",
+      "quote": "| Litigation and other settlements (a) | 434 | 84 | ( 390 ) |"
+     },
+     {
+      "chunk_id": "33de083f-9478-40d2-a14e-174a3a706ccd",
+      "item": "Item 8",
+      "quote": "In 2025, the balance reflects charges related to a pricing, sales and promotional practices dispute and a securities litigation matter."
+     }
+    ],
+    "reason": "Two named legal cases, far above the 84 of 2024. Printed in Other (income)/expense, net. The line itself exists every year, so a strict reader could call it debatable.",
+    "user_checked": true
+   },
+   {
+    "name": "Litigation and other settlements",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 84,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "ordinary legal costs, no case named",
+    "quotes": [
+     {
+      "chunk_id": "3879929a-9cbd-43de-a253-019094e7a440",
+      "item": "Item 8",
+      "quote": "| Litigation and other settlements (a) | 434 | 84 | ( 390 ) |"
+     }
+    ],
+    "reason": "A modest amount with no special case named.",
+    "user_checked": true
+   },
+   {
+    "name": "Litigation and other settlements",
+    "fiscal_year": 2023,
+    "verdict": "one-off",
+    "amount": 390,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "net income from AstraZeneca (+384), Nimbus (+400), BeiGene (-322) and smaller items",
+    "quotes": [
+     {
+      "chunk_id": "3879929a-9cbd-43de-a253-019094e7a440",
+      "item": "Item 8",
+      "quote": "| Litigation and other settlements (a) | 434 | 84 | ( 390 ) |"
+     }
+    ],
+    "reason": "A net gain made of separate named deals that do not repeat. Printed in Other (income)/expense, net.",
+    "user_checked": true
+   },
+   {
+    "name": "AstraZeneca CTLA-4 settlement income",
+    "fiscal_year": 2023,
+    "verdict": "one-off",
+    "amount": 384,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": "Litigation and other settlements",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "patent case with AstraZeneca settled in the company's favour",
+    "quotes": [
+     {
+      "chunk_id": "33de083f-9478-40d2-a14e-174a3a706ccd",
+      "item": "Item 8",
+      "quote": "$ 384 million of income related to the settlement of claims in the CTLA-4 litigation with AstraZeneca"
+     }
+    ],
+    "reason": "Money from one legal case. Not in any other year.",
+    "user_checked": true
+   },
+   {
+    "name": "Nimbus TYK2 change of control income",
+    "fiscal_year": 2023,
+    "verdict": "one-off",
+    "amount": 400,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": "Litigation and other settlements",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "payment received because the Nimbus TYK2 drug changed owner",
+    "quotes": [
+     {
+      "chunk_id": "33de083f-9478-40d2-a14e-174a3a706ccd",
+      "item": "Item 8",
+      "quote": "$ 400 million of income related to the change of control provision under the Nimbus TYK2 inhibitor arrangement"
+     }
+    ],
+    "reason": "One contract payment that cannot repeat.",
+    "user_checked": true
+   },
+   {
+    "name": "BeiGene settlement",
+    "fiscal_year": 2023,
+    "verdict": "one-off",
+    "amount": 322,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Litigation and other settlements",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "end of the partnership and disputes with BeiGene",
+    "quotes": [
+     {
+      "chunk_id": "33de083f-9478-40d2-a14e-174a3a706ccd",
+      "item": "Item 8",
+      "quote": "$ 322 million of expense related to the termination and settlement of disputes with BeiGene, Ltd."
+     }
+    ],
+    "reason": "The end of one partnership.",
+    "user_checked": true
+   },
+   {
+    "name": "Loss on debt redemption",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 356,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "paying back 8.7 billion of debt early",
+    "quotes": [
+     {
+      "chunk_id": "75e23292-d252-443c-9dff-ab932ec23cf5",
+      "item": "Item 8",
+      "quote": "| Loss on debt redemption (a) | 356 |"
+     },
+     {
+      "chunk_id": "b8410625-d7dd-436c-b4ed-b38f044ec679",
+      "item": "Item 7",
+      "quote": "Loss on debt redemption resulted from the early redemption of $8.7 billion long-term debt obligations in 2025."
+     }
+    ],
+    "reason": "One early repayment; no such loss in 2024 or 2023.",
+    "user_checked": true
+   },
+   {
+    "name": "Mirati contingent value right revaluation",
+    "fiscal_year": 2025,
+    "verdict": "debatable",
+    "amount": 351,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": 351,
+    "debatable_why": "Only 2025 has it, so it looks like a one-off, but the debt to former owners is still open and its value can change again.",
+    "covers": "higher expected extra payment to former Mirati owners; contingent consideration",
+    "quotes": [
+     {
+      "chunk_id": "3879929a-9cbd-43de-a253-019094e7a440",
+      "item": "Item 8",
+      "quote": "| Contingent consideration (Note 9) | 351 | — | — |"
+     },
+     {
+      "chunk_id": "8ec1492c-4dd6-4fc9-a08a-e306168f2e27",
+      "item": "Item 8",
+      "quote": "During 2025, the change in fair value of $ 351 million reflected revised assumptions primarily related to the probability of achieving the specified regulatory milestone"
+     }
+    ],
+    "reason": "A late price change for a company bought in 2024. Printed in Other (income)/expense, net.",
+    "user_checked": true
+   },
+   {
+    "name": "Gains and losses on equity investments",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 280,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "value changes of shares held in other companies",
+    "quotes": [
+     {
+      "chunk_id": "3879929a-9cbd-43de-a253-019094e7a440",
+      "item": "Item 8",
+      "quote": "| Equity investment (gains)/losses, net (Note 9) | ( 280 ) | ( 16 ) | 160 |"
+     }
+    ],
+    "reason": "It moves up or down every year. It is not part of the drug business, but it is not a one-off.",
+    "user_checked": true
+   },
+   {
+    "name": "Gains and losses on equity investments",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 16,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "value changes of shares held in other companies",
+    "quotes": [
+     {
+      "chunk_id": "3879929a-9cbd-43de-a253-019094e7a440",
+      "item": "Item 8",
+      "quote": "| Equity investment (gains)/losses, net (Note 9) | ( 280 ) | ( 16 ) | 160 |"
+     }
+    ],
+    "reason": "It moves up or down every year. It is not part of the drug business, but it is not a one-off.",
+    "user_checked": true
+   },
+   {
+    "name": "Gains and losses on equity investments",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 160,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "value changes of shares held in other companies",
+    "quotes": [
+     {
+      "chunk_id": "3879929a-9cbd-43de-a253-019094e7a440",
+      "item": "Item 8",
+      "quote": "| Equity investment (gains)/losses, net (Note 9) | ( 280 ) | ( 16 ) | 160 |"
+     }
+    ],
+    "reason": "It moves up or down every year. It is not part of the drug business, but it is not a one-off.",
+    "user_checked": true
+   },
+   {
+    "name": "Diabetes business royalties",
+    "fiscal_year": 2025,
+    "verdict": "debatable",
+    "amount": 1121,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": 1121,
+    "debatable_why": "It came every year, so it is not a one-off by the rule. But the contract ended on 31 December 2025, so future profit will not have it.",
+    "covers": "royalties from AstraZeneca for the diabetes business sold earlier (Farxiga and others)",
+    "quotes": [
+     {
+      "chunk_id": "17832125-132a-4205-aa50-3cea6e0d9f66",
+      "item": "Item 8",
+      "quote": "| Diabetes business - royalties | $1,125 | $1,051 | $846 | $— | $— | $— | $( 1,121 ) | $( 1,097 ) | $( 862 ) |"
+     },
+     {
+      "chunk_id": "1cd5ded0-7c2f-46cb-8955-6fbb66a18a34",
+      "item": "Item 8",
+      "quote": "Royalty payments under this agreement terminated as of December 31, 2025."
+     }
+    ],
+    "reason": "Income in every year, but it stopped at the end of 2025.",
+    "user_checked": true
+   },
+   {
+    "name": "Diabetes business royalties",
+    "fiscal_year": 2024,
+    "verdict": "debatable",
+    "amount": 1097,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": 1097,
+    "debatable_why": "It came every year, so it is not a one-off by the rule. But the contract ended on 31 December 2025, so future profit will not have it.",
+    "covers": "royalties from AstraZeneca for the diabetes business sold earlier (Farxiga and others)",
+    "quotes": [
+     {
+      "chunk_id": "17832125-132a-4205-aa50-3cea6e0d9f66",
+      "item": "Item 8",
+      "quote": "| Diabetes business - royalties | $1,125 | $1,051 | $846 | $— | $— | $— | $( 1,121 ) | $( 1,097 ) | $( 862 ) |"
+     },
+     {
+      "chunk_id": "1cd5ded0-7c2f-46cb-8955-6fbb66a18a34",
+      "item": "Item 8",
+      "quote": "Royalty payments under this agreement terminated as of December 31, 2025."
+     }
+    ],
+    "reason": "Income in every year, but it stopped at the end of 2025.",
+    "user_checked": true
+   },
+   {
+    "name": "Diabetes business royalties",
+    "fiscal_year": 2023,
+    "verdict": "debatable",
+    "amount": 862,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": 862,
+    "debatable_why": "It came every year, so it is not a one-off by the rule. But the contract ended on 31 December 2025, so future profit will not have it.",
+    "covers": "royalties from AstraZeneca for the diabetes business sold earlier (Farxiga and others)",
+    "quotes": [
+     {
+      "chunk_id": "17832125-132a-4205-aa50-3cea6e0d9f66",
+      "item": "Item 8",
+      "quote": "| Diabetes business - royalties | $1,125 | $1,051 | $846 | $— | $— | $— | $( 1,121 ) | $( 1,097 ) | $( 862 ) |"
+     },
+     {
+      "chunk_id": "1cd5ded0-7c2f-46cb-8955-6fbb66a18a34",
+      "item": "Item 8",
+      "quote": "Royalty payments under this agreement terminated as of December 31, 2025."
+     }
+    ],
+    "reason": "Income in every year, but it stopped at the end of 2025.",
+    "user_checked": true
+   },
+   {
+    "name": "Out-licence amendment income",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 170,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "one payment in place of future royalties",
+    "quotes": [
+     {
+      "chunk_id": "d00c6830-377b-4241-b7ed-72fe5d721ecc",
+      "item": "Item 8",
+      "quote": "$ 170 million of income related to the amendment of a pre-existing out-licensing arrangement, which effectively terminates future royalties BMS would have been entitled to earn on international sales"
+     }
+    ],
+    "reason": "One payment that ends a contract's future royalties.",
+    "user_checked": true
+   },
+   {
+    "name": "Immunology assets out-licence income",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 85,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "five early immunology drugs handed to a new company with Bain Capital Life Sciences",
+    "quotes": [
+     {
+      "chunk_id": "d00c6830-377b-4241-b7ed-72fe5d721ecc",
+      "item": "Item 8",
+      "quote": "$ 85 million of income recognized in connection with the out-license of five early-stage immunology assets to a company that was newly-formed with Bain Capital Life Sciences"
+     }
+    ],
+    "reason": "One deal.",
+    "user_checked": true
+   },
+   {
+    "name": "Puerto Rico pension plan settlement",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 119,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "ending one pension plan",
+    "quotes": [
+     {
+      "chunk_id": "33de083f-9478-40d2-a14e-174a3a706ccd",
+      "item": "Item 8",
+      "quote": "Includes pension settlement charges of $ 119 million in 2024 incurred in connection with the termination of the Bristol-Myers Squibb Puerto Rico, Inc. Retirement Income pension plan."
+     }
+    ],
+    "reason": "One plan was closed.",
+    "user_checked": true
+   },
+   {
+    "name": "Acquisition related charges (pay-out of unvested share awards)",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 93,
+    "amount_calculation": "75 in selling, general and administrative + 18 in research and development = 93",
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "cash paid for share awards of staff of bought companies, mainly Orbital (55 + 13)",
+    "quotes": [
+     {
+      "chunk_id": "4304481a-6847-4bd2-a503-b70a3bd57da6",
+      "item": "Item 7",
+      "quote": "| Acquisition related charges (a) | 75 | 372 |"
+     },
+     {
+      "chunk_id": "4304481a-6847-4bd2-a503-b70a3bd57da6",
+      "item": "Item 7",
+      "quote": "| Acquisition related charges (a) | 18 | 348 |"
+     }
+    ],
+    "reason": "Linked to buying a company.",
+    "user_checked": true
+   },
+   {
+    "name": "Acquisition related charges (pay-out of unvested share awards)",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 720,
+    "amount_calculation": "372 in selling, general and administrative + 348 in research and development = 720",
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "cash paid for share awards of staff of Karuna (289), RayzeBio (274) and Mirati (114), and related costs",
+    "quotes": [
+     {
+      "chunk_id": "4304481a-6847-4bd2-a503-b70a3bd57da6",
+      "item": "Item 7",
+      "quote": "| Acquisition related charges (a) | 75 | 372 |"
+     },
+     {
+      "chunk_id": "4304481a-6847-4bd2-a503-b70a3bd57da6",
+      "item": "Item 7",
+      "quote": "| Acquisition related charges (a) | 18 | 348 |"
+     }
+    ],
+    "reason": "Paid once, when three companies were bought early in 2024; 93 in 2025.",
+    "user_checked": true
+   },
+   {
+    "name": "Karuna unvested share awards paid out",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 289,
+    "amount_calculation": "130 + 159 = 289",
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Acquisition related charges (pay-out of unvested share awards)",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "cash paid to Karuna staff for share awards when the company was bought",
+    "quotes": [
+     {
+      "chunk_id": "49d16624-6b71-47d2-9347-e7facd2338db",
+      "item": "Item 8",
+      "quote": "cash-settled unvested equity awards of $ 130 million expensed in Selling, general and administrative and $ 159 million expensed in Research and development during 2024"
+     }
+    ],
+    "reason": "Paid once because of the purchase.",
+    "user_checked": true
+   },
+   {
+    "name": "RayzeBio unvested share awards paid out",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 274,
+    "amount_calculation": "159 + 115 = 274",
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Acquisition related charges (pay-out of unvested share awards)",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "cash paid to RayzeBio staff for share awards when the company was bought",
+    "quotes": [
+     {
+      "chunk_id": "4f2e30fb-febb-4614-9884-5b03dc39a2f0",
+      "item": "Item 8",
+      "quote": "cash settlement for unvested equity awards of $ 159 million expensed in Selling, general and administrative and $ 115 million expensed in Research and development during 2024"
+     }
+    ],
+    "reason": "Paid once because of the purchase.",
+    "user_checked": true
+   },
+   {
+    "name": "Mirati unvested share awards paid out",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 114,
+    "amount_calculation": "60 + 54 = 114",
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Acquisition related charges (pay-out of unvested share awards)",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "cash paid to Mirati staff for share awards when the company was bought",
+    "quotes": [
+     {
+      "chunk_id": "1d20a5ef-80b9-4675-b85d-3616c4fff918",
+      "item": "Item 8",
+      "quote": "cash settlement of unvested equity awards of $ 60 million expensed in Selling, general and administrative and $ 54 million expensed in Research and development during 2024"
+     }
+    ],
+    "reason": "Paid once because of the purchase.",
+    "user_checked": true
+   },
+   {
+    "name": "Inventory purchase price adjustments",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 51,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "higher cost of stock taken over with bought companies",
+    "quotes": [
+     {
+      "chunk_id": "4304481a-6847-4bd2-a503-b70a3bd57da6",
+      "item": "Item 7",
+      "quote": "| Inventory purchase price accounting adjustments | $51 | $47 |"
+     }
+    ],
+    "reason": "Small, in both years where it is shown (2023 is not shown).",
+    "user_checked": true
+   },
+   {
+    "name": "Inventory purchase price adjustments",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 47,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "higher cost of stock taken over with bought companies",
+    "quotes": [
+     {
+      "chunk_id": "4304481a-6847-4bd2-a503-b70a3bd57da6",
+      "item": "Item 7",
+      "quote": "| Inventory purchase price accounting adjustments | $51 | $47 |"
+     }
+    ],
+    "reason": "Small, in both years where it is shown (2023 is not shown).",
+    "user_checked": true
+   },
+   {
+    "name": "Changed rebate estimates for earlier years' sales",
+    "fiscal_year": 2025,
+    "verdict": "debatable",
+    "amount": 485,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": 326,
+    "debatable_why": "A normal yearly correction, but 2025 is 326 above 2024 (485 - 159).",
+    "covers": "gross-to-net (rebate and discount) provisions of earlier years were too high and were reduced; adds to revenue",
+    "quotes": [
+     {
+      "chunk_id": "d535cb84-b709-4f47-a1c7-cff4d8202307",
+      "item": "Item 8",
+      "quote": "Includes reductions of provisions for product sales made in prior periods resulting from changes in estimates of $ 485 million in 2025, $ 159 million in 2024, and $ 134 million in 2023."
+     }
+    ],
+    "reason": "Happens every year, but 2025 is three times the other years.",
+    "user_checked": true
+   },
+   {
+    "name": "Changed rebate estimates for earlier years' sales",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 159,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "rebate provisions of earlier years reduced",
+    "quotes": [
+     {
+      "chunk_id": "d535cb84-b709-4f47-a1c7-cff4d8202307",
+      "item": "Item 8",
+      "quote": "Includes reductions of provisions for product sales made in prior periods resulting from changes in estimates of $ 485 million in 2025, $ 159 million in 2024, and $ 134 million in 2023."
+     }
+    ],
+    "reason": "A correction that comes every year.",
+    "user_checked": true
+   },
+   {
+    "name": "Changed rebate estimates for earlier years' sales",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 134,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "rebate provisions of earlier years reduced",
+    "quotes": [
+     {
+      "chunk_id": "d535cb84-b709-4f47-a1c7-cff4d8202307",
+      "item": "Item 8",
+      "quote": "Includes reductions of provisions for product sales made in prior periods resulting from changes in estimates of $ 485 million in 2025, $ 159 million in 2024, and $ 134 million in 2023."
+     }
+    ],
+    "reason": "A correction that comes every year.",
+    "user_checked": true
+   },
+   {
+    "name": "Release of income tax reserves",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 300,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "U.S. tax years 2019-2020 can no longer be checked",
+    "quotes": [
+     {
+      "chunk_id": "e9394917-d40a-467a-8eac-7cca802a53aa",
+      "item": "Item 7",
+      "quote": "the release of approximately $300 million of income tax reserves related to the lapse of statute for the U.S. federal years 2019-2020"
+     }
+    ],
+    "reason": "Tax reserves are released in every year shown (about 300, 644, 89).",
+    "user_checked": true
+   },
+   {
+    "name": "Added tax reserve for transfer pricing",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 160,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "more tax put aside for prices between group companies",
+    "quotes": [
+     {
+      "chunk_id": "e9394917-d40a-467a-8eac-7cca802a53aa",
+      "item": "Item 7",
+      "quote": "the addition of income tax reserves for certain transfer pricing ($160 million) and other matters"
+     }
+    ],
+    "reason": "Tax reserves go up and down every year.",
+    "user_checked": true
+   },
+   {
+    "name": "Release of income tax reserves",
+    "fiscal_year": 2024,
+    "verdict": "debatable",
+    "amount": 644,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": 555,
+    "debatable_why": "Releases are there every year, but 2024 is far larger: 555 above 2023 (644 - 89).",
+    "covers": "end of the tax audit of Celgene for 2017-2019",
+    "quotes": [
+     {
+      "chunk_id": "60114366-d850-402f-b6c8-ce9bed6045c0",
+      "item": "Item 7",
+      "quote": "a release of income tax reserves of $644 million related to the resolution of Celgene's 2017-2019 IRS audit"
+     },
+     {
+      "chunk_id": "efe4e7a5-8079-4fb3-b920-ecdbcebb3771",
+      "item": "Item 8",
+      "quote": "$ 644 million in 2024 related to the resolution of Celgene's 2017-2019 IRS audit and $ 89 million in 2023"
+     }
+    ],
+    "reason": "One audit ended, but such releases come every year.",
+    "user_checked": true
+   },
+   {
+    "name": "Release of income tax reserves",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 89,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "lapsed or settled tax matters",
+    "quotes": [
+     {
+      "chunk_id": "efe4e7a5-8079-4fb3-b920-ecdbcebb3771",
+      "item": "Item 8",
+      "quote": "$ 89 million in 2023"
+     }
+    ],
+    "reason": "Small, and there every year.",
+    "user_checked": true
+   },
+   {
+    "name": "Non-U.S. tax ruling",
+    "fiscal_year": 2023,
+    "verdict": "one-off",
+    "amount": 656,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "a foreign tax office allowed a deduction for written-down subsidiaries",
+    "quotes": [
+     {
+      "chunk_id": "efe4e7a5-8079-4fb3-b920-ecdbcebb3771",
+      "item": "Item 8",
+      "quote": "The Non-U.S. tax ruling includes a $ 656 million deferred income tax benefit regarding the deductibility of a statutory impairment of subsidiary investments in 2023."
+     },
+     {
+      "chunk_id": "f0269b21-733e-4f55-b662-951bcf58ed99",
+      "item": "Item 8",
+      "quote": "| Non-U.S. tax ruling | — | —% | ( 656 ) | ( 7.8 )% |"
+     }
+    ],
+    "reason": "One decision by a tax office; nothing in 2024.",
+    "user_checked": true
+   },
+   {
+    "name": "Benefit from new guidance on research costs",
+    "fiscal_year": 2023,
+    "verdict": "one-off",
+    "amount": 325,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "new U.S. tax guidance on deducting research costs (GILTI line)",
+    "quotes": [
+     {
+      "chunk_id": "efe4e7a5-8079-4fb3-b920-ecdbcebb3771",
+      "item": "Item 8",
+      "quote": "a benefit of approximately $ 325 million due to the revised 2023 guidance regarding the deductibility of certain research and development expenses"
+     }
+    ],
+    "reason": "A change of guidance happens once.",
+    "user_checked": true
+   },
+   {
+    "name": "Valuation allowance reversal",
+    "fiscal_year": 2023,
+    "verdict": "one-off",
+    "amount": 193,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "tax benefit on share losses that was blocked before",
+    "quotes": [
+     {
+      "chunk_id": "efe4e7a5-8079-4fb3-b920-ecdbcebb3771",
+      "item": "Item 8",
+      "quote": "U.S. Federal valuation allowance includes a $ 193 million reversal related to unrealized equity investment losses in 2023."
+     }
+    ],
+    "reason": "A single reversal.",
+    "user_checked": true
+   },
+   {
+    "name": "Currency effect on tax loss carryforwards",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 123,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "currency moves on old tax losses",
+    "quotes": [
+     {
+      "chunk_id": "efe4e7a5-8079-4fb3-b920-ecdbcebb3771",
+      "item": "Item 8",
+      "quote": "a benefit from the impact of foreign currency on net operating loss and other carryforwards of $ 123 million in 2023"
+     }
+    ],
+    "reason": "Currency moves are ordinary, and the amount is small.",
+    "user_checked": true
+   }
+  ],
+  "flags": [
+   {
+    "question": "receivables",
+    "verdict": "explained",
+    "line": "present",
+    "figures": {
+     "latest_year": 2025,
+     "receivables_latest": 11414,
+     "receivables_prior": 10747,
+     "receivables_growth_pct": 6.2,
+     "sales_latest": 48194,
+     "sales_prior": 48300,
+     "sales_growth_pct": -0.2,
+     "gross_product_sales_latest": 88085,
+     "gross_product_sales_prior": 83671,
+     "gross_product_sales_growth_pct": 5.3,
+     "receivables_sold_latest": 360,
+     "receivables_sold_prior": 477
+    },
+    "quotes": [
+     {
+      "chunk_id": "d0713171-a93e-4bed-9e97-a3deaa18177f",
+      "item": "Item 8",
+      "quote": "| Receivables | 11,414 | 10,747 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Total Revenues | 48,194 | 48,300 | 45,006 |"
+     },
+     {
+      "chunk_id": "4da73154-fa27-4bf8-8c5f-22fd7caac443",
+      "item": "Item 8",
+      "quote": "Wholesalers are initially invoiced at contractual list prices."
+     },
+     {
+      "chunk_id": "f5b0dd4c-a256-4078-af03-b160a8d4e76b",
+      "item": "Item 8",
+      "quote": "| Gross product sales | $88,085 | $83,671 | $73,679 |"
+     },
+     {
+      "chunk_id": "aba61457-1d1e-469e-ae42-84b9d19fb3f6",
+      "item": "Item 8",
+      "quote": "Non-U.S. receivables sold on a nonrecourse basis were $ 360 million in 2025, $ 477 million in 2024 and $ 1.0 billion in 2023."
+     }
+    ],
+    "reason": "Receivables grew 6.2% while sales fell 0.2%. But customers are billed at the full list price, and sales at list price grew 5.3%; also fewer bills were sold to banks. The filing gives these facts but does not itself say that they are the reason.",
+    "debatable_why": null,
+    "user_checked": true
+   },
+   {
+    "question": "inventory",
+    "verdict": "nothing unusual",
+    "line": "present",
+    "figures": {
+     "latest_year": 2025,
+     "inventory_latest": 2690,
+     "inventory_prior": 2557,
+     "inventory_growth_pct": 5.2,
+     "sales_latest": 48194,
+     "sales_prior": 48300,
+     "sales_growth_pct": -0.2,
+     "total_inventory_latest": 4340,
+     "total_inventory_prior": 4126,
+     "total_inventory_growth_pct": 5.2,
+     "finished_goods_latest": 900,
+     "finished_goods_prior": 1257
+    },
+    "quotes": [
+     {
+      "chunk_id": "d0713171-a93e-4bed-9e97-a3deaa18177f",
+      "item": "Item 8",
+      "quote": "| Inventories | 2,690 | 2,557 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Total Revenues | 48,194 | 48,300 | 45,006 |"
+     },
+     {
+      "chunk_id": "457c836b-6b4b-46fc-b824-8e283764ce5c",
+      "item": "Item 8",
+      "quote": "| Total inventories | $4,340 | $4,126 |"
+     },
+     {
+      "chunk_id": "457c836b-6b4b-46fc-b824-8e283764ce5c",
+      "item": "Item 8",
+      "quote": "| Finished goods | $900 | $1,257 |"
+     }
+    ],
+    "reason": "Stock grew 5.2% while sales were flat. That is a small step, and finished goods fell, so there is no sign of unsold products.",
+    "debatable_why": null,
+    "user_checked": true
+   },
+   {
+    "question": "cash",
+    "verdict": "nothing unusual",
+    "line": "present",
+    "figures": {
+     "years": [
+      {
+       "fiscal_year": 2025,
+       "operating_cash_flow": 14156,
+       "net_income": 7055,
+       "ratio": 2.01
+      },
+      {
+       "fiscal_year": 2024,
+       "operating_cash_flow": 15190,
+       "net_income": -8933,
+       "ratio": null
+      },
+      {
+       "fiscal_year": 2023,
+       "operating_cash_flow": 13860,
+       "net_income": 8040,
+       "ratio": 1.72
+      }
+     ]
+    },
+    "quotes": [
+     {
+      "chunk_id": "a6ffa105-5ba2-488a-bed5-24d2297ac361",
+      "item": "Item 8",
+      "quote": "| Net cash provided by operating activities | 14,156 | 15,190 | 13,860 |"
+     },
+     {
+      "chunk_id": "6973b055-80cb-4abb-8be9-ebb6561362a6",
+      "item": "Item 8",
+      "quote": "| Net earnings/(loss) | 7,055 | ( 8,933 ) | 8,040 |"
+     },
+     {
+      "chunk_id": "d9930d95-a1c3-4fb8-8678-e3012517c6e0",
+      "item": "Item 7",
+      "quote": "The $1.0 billion decrease in cash flow provided by operating activities compared to 2024 was primarily driven by higher GTN payments"
+     }
+    ],
+    "reason": "Cash from the business is about twice the profit. It fell 7%, but it is still strong. 2024 was a loss, so there is no ratio for that year.",
+    "debatable_why": null,
+    "user_checked": true
+   }
+  ]
+ },
+ {
+  "ticker": "KO",
+  "fiscal_year": 2025,
+  "notes": "net_income is consolidated net income, before noncontrolling interests. Gains on selling bottler stakes appear in every year shown; each named sale is a one-off because each holding can be sold only once. The 2025 text speaks of higher severance costs but gives no amount, so there is no label for it.",
+  "base": [
+   {
+    "fiscal_year": 2025,
+    "revenue": 47941,
+    "operating_income": 13762,
+    "operating_income_derived": null,
+    "pretax_income": 15998,
+    "income_tax": 2861,
+    "net_income": 13137,
+    "quotes": [
+     {
+      "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+      "item": "Item 8",
+      "quote": "| Net Operating Revenues | $47,941 | $47,061 | $45,754 |"
+     },
+     {
+      "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+      "item": "Item 8",
+      "quote": "| Operating Income | 13,762 | 9,992 | 11,311 |"
+     },
+     {
+      "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+      "item": "Item 8",
+      "quote": "| Income Before Income Taxes | 15,998 | 13,086 | 12,952 |"
+     },
+     {
+      "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+      "item": "Item 8",
+      "quote": "| Income taxes | 2,861 | 2,437 | 2,249 |"
+     },
+     {
+      "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+      "item": "Item 8",
+      "quote": "| Consolidated Net Income | 13,137 | 10,649 | 10,703 |"
+     }
+    ]
+   },
+   {
+    "fiscal_year": 2024,
+    "revenue": 47061,
+    "operating_income": 9992,
+    "operating_income_derived": null,
+    "pretax_income": 13086,
+    "income_tax": 2437,
+    "net_income": 10649,
+    "quotes": [
+     {
+      "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+      "item": "Item 8",
+      "quote": "| Net Operating Revenues | $47,941 | $47,061 | $45,754 |"
+     },
+     {
+      "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+      "item": "Item 8",
+      "quote": "| Operating Income | 13,762 | 9,992 | 11,311 |"
+     },
+     {
+      "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+      "item": "Item 8",
+      "quote": "| Income Before Income Taxes | 15,998 | 13,086 | 12,952 |"
+     },
+     {
+      "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+      "item": "Item 8",
+      "quote": "| Income taxes | 2,861 | 2,437 | 2,249 |"
+     },
+     {
+      "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+      "item": "Item 8",
+      "quote": "| Consolidated Net Income | 13,137 | 10,649 | 10,703 |"
+     }
+    ]
+   },
+   {
+    "fiscal_year": 2023,
+    "revenue": 45754,
+    "operating_income": 11311,
+    "operating_income_derived": null,
+    "pretax_income": 12952,
+    "income_tax": 2249,
+    "net_income": 10703,
+    "quotes": [
+     {
+      "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+      "item": "Item 8",
+      "quote": "| Net Operating Revenues | $47,941 | $47,061 | $45,754 |"
+     },
+     {
+      "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+      "item": "Item 8",
+      "quote": "| Operating Income | 13,762 | 9,992 | 11,311 |"
+     },
+     {
+      "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+      "item": "Item 8",
+      "quote": "| Income Before Income Taxes | 15,998 | 13,086 | 12,952 |"
+     },
+     {
+      "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+      "item": "Item 8",
+      "quote": "| Income taxes | 2,861 | 2,437 | 2,249 |"
+     },
+     {
+      "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+      "item": "Item 8",
+      "quote": "| Consolidated Net Income | 13,137 | 10,649 | 10,703 |"
+     }
+    ]
+   }
+  ],
+  "one_offs": [
+   {
+    "name": "BodyArmor trademark write-down",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 960,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "sports drink brand BodyArmor, North America",
+    "quotes": [
+     {
+      "chunk_id": "ef613df2-cc1d-44d7-b35c-f74bee66043c",
+      "item": "Item 8",
+      "quote": "$ 960 million related to the impairment of our BodyArmor trademark"
+     },
+     {
+      "chunk_id": "3288171e-8a99-49e1-8f18-0dd5af1966a0",
+      "item": "Item 8",
+      "quote": "The 2025 impairment charge was primarily driven by revised projections of future operating results"
+     }
+    ],
+    "reason": "A large write-down of one brand. It is the second for this brand, and the filing warns that another is possible.",
+    "user_checked": true
+   },
+   {
+    "name": "BodyArmor trademark write-down",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 760,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "sports drink brand BodyArmor, North America",
+    "quotes": [
+     {
+      "chunk_id": "c5f968ac-402d-44a0-b17d-288e58fdba43",
+      "item": "Item 8",
+      "quote": "$ 760 million related to the impairment of our BodyArmor trademark"
+     }
+    ],
+    "reason": "A large write-down of one brand; none in 2023.",
+    "user_checked": true
+   },
+   {
+    "name": "fairlife contingent consideration revaluation",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 47,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "final price for the dairy company fairlife; earn-out, milestone payment",
+    "quotes": [
+     {
+      "chunk_id": "ef613df2-cc1d-44d7-b35c-f74bee66043c",
+      "item": "Item 8",
+      "quote": "$ 47 million related to the remeasurement of our contingent consideration liability to fair value in conjunction with our acquisition of fairlife in 2020, which brought the total liability to $ 6,173 million and was paid in March 2025"
+     }
+    ],
+    "reason": "The changing price of one single purchase (fairlife, 2020). The last payment was made in March 2025, so it cannot come back, although the charge is in every year shown.",
+    "user_checked": true
+   },
+   {
+    "name": "fairlife contingent consideration revaluation",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 3109,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "final price for the dairy company fairlife; earn-out, milestone payment",
+    "quotes": [
+     {
+      "chunk_id": "c5f968ac-402d-44a0-b17d-288e58fdba43",
+      "item": "Item 8",
+      "quote": "$ 3,109 million related to the remeasurement of our contingent consideration liability to fair value in conjunction with the fairlife acquisition"
+     }
+    ],
+    "reason": "The changing price of one single purchase (fairlife, 2020). The last payment was made in March 2025, so it cannot come back, although the charge is in every year shown.",
+    "user_checked": true
+   },
+   {
+    "name": "fairlife contingent consideration revaluation",
+    "fiscal_year": 2023,
+    "verdict": "one-off",
+    "amount": 1702,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "final price for the dairy company fairlife; earn-out, milestone payment",
+    "quotes": [
+     {
+      "chunk_id": "c5f968ac-402d-44a0-b17d-288e58fdba43",
+      "item": "Item 8",
+      "quote": "$ 1,702 million related to the remeasurement of our contingent consideration liability to fair value in conjunction with the fairlife acquisition"
+     }
+    ],
+    "reason": "The changing price of one single purchase (fairlife, 2020). The last payment was made in March 2025, so it cannot come back, although the charge is in every year shown.",
+    "user_checked": true
+   },
+   {
+    "name": "Productivity and reinvestment program",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 97,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "cost saving programme that started in 2012",
+    "quotes": [
+     {
+      "chunk_id": "ef3f533c-11bd-407f-8268-a33751d0b692",
+      "item": "Item 8",
+      "quote": "The Company incurred pretax expenses of $ 97 million, $ 133 million and $ 164 million during the years ended December 31, 2025, 2024 and 2023, respectively, related to this program."
+     }
+    ],
+    "reason": "Charged every year since 2012. It is now almost finished.",
+    "user_checked": true
+   },
+   {
+    "name": "Productivity and reinvestment program",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 133,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "cost saving programme that started in 2012",
+    "quotes": [
+     {
+      "chunk_id": "ef3f533c-11bd-407f-8268-a33751d0b692",
+      "item": "Item 8",
+      "quote": "The Company incurred pretax expenses of $ 97 million, $ 133 million and $ 164 million during the years ended December 31, 2025, 2024 and 2023, respectively, related to this program."
+     }
+    ],
+    "reason": "Charged every year since 2012. It is now almost finished.",
+    "user_checked": true
+   },
+   {
+    "name": "Productivity and reinvestment program",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 164,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "cost saving programme that started in 2012",
+    "quotes": [
+     {
+      "chunk_id": "ef3f533c-11bd-407f-8268-a33751d0b692",
+      "item": "Item 8",
+      "quote": "The Company incurred pretax expenses of $ 97 million, $ 133 million and $ 164 million during the years ended December 31, 2025, 2024 and 2023, respectively, related to this program."
+     }
+    ],
+    "reason": "Charged every year since 2012. It is now almost finished.",
+    "user_checked": true
+   },
+   {
+    "name": "BodyArmor noncompete amortization",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 15,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "yearly cost of agreements not to compete",
+    "quotes": [
+     {
+      "chunk_id": "ef613df2-cc1d-44d7-b35c-f74bee66043c",
+      "item": "Item 8",
+      "quote": "$ 15 million for the amortization of noncompete agreements related to the BodyArmor acquisition in 2021"
+     }
+    ],
+    "reason": "The same amount every year.",
+    "user_checked": true
+   },
+   {
+    "name": "BodyArmor noncompete amortization",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 15,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "yearly cost of agreements not to compete",
+    "quotes": [
+     {
+      "chunk_id": "c5f968ac-402d-44a0-b17d-288e58fdba43",
+      "item": "Item 8",
+      "quote": "$ 15 million for the amortization of noncompete agreements related to the BodyArmor acquisition, $ 13 million"
+     }
+    ],
+    "reason": "The same amount every year.",
+    "user_checked": true
+   },
+   {
+    "name": "BodyArmor noncompete amortization",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 15,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "yearly cost of agreements not to compete",
+    "quotes": [
+     {
+      "chunk_id": "c5f968ac-402d-44a0-b17d-288e58fdba43",
+      "item": "Item 8",
+      "quote": "$ 15 million for the amortization of noncompete agreements related to the BodyArmor acquisition and $ 8 million"
+     }
+    ],
+    "reason": "The same amount every year.",
+    "user_checked": true
+   },
+   {
+    "name": "Tax litigation expense",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 10,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "lawyers and costs for the U.S. tax case",
+    "quotes": [
+     {
+      "chunk_id": "ef613df2-cc1d-44d7-b35c-f74bee66043c",
+      "item": "Item 8",
+      "quote": "$ 10 million related to tax litigation expense"
+     }
+    ],
+    "reason": "Small, in every year of the case.",
+    "user_checked": true
+   },
+   {
+    "name": "Tax litigation expense",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 2,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "costs for the U.S. tax case, estimate lowered",
+    "quotes": [
+     {
+      "chunk_id": "c5f968ac-402d-44a0-b17d-288e58fdba43",
+      "item": "Item 8",
+      "quote": "a net benefit of $ 2 million related to a revision of management’s estimates for tax litigation expense"
+     }
+    ],
+    "reason": "Tiny, in every year of the case.",
+    "user_checked": true
+   },
+   {
+    "name": "Tax litigation expense",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 8,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "lawyers and costs for the U.S. tax case",
+    "quotes": [
+     {
+      "chunk_id": "c5f968ac-402d-44a0-b17d-288e58fdba43",
+      "item": "Item 8",
+      "quote": "$ 8 million related to tax litigation expense"
+     }
+    ],
+    "reason": "Small, in every year of the case.",
+    "user_checked": true
+   },
+   {
+    "name": "Divestiture transaction costs",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 12,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "fees for selling bottlers",
+    "quotes": [
+     {
+      "chunk_id": "ef613df2-cc1d-44d7-b35c-f74bee66043c",
+      "item": "Item 8",
+      "quote": "$ 12 million of transaction costs related to our divestiture activities"
+     }
+    ],
+    "reason": "Small; the company often sells bottlers.",
+    "user_checked": true
+   },
+   {
+    "name": "Divestiture transaction costs",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 9,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "fees for selling bottlers",
+    "quotes": [
+     {
+      "chunk_id": "c5f968ac-402d-44a0-b17d-288e58fdba43",
+      "item": "Item 8",
+      "quote": "$ 9 million of transaction costs related to our divestiture activities"
+     }
+    ],
+    "reason": "Small; the company often sells bottlers.",
+    "user_checked": true
+   },
+   {
+    "name": "Latin America trademark write-down",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 44,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "one unnamed brand in Latin America",
+    "quotes": [
+     {
+      "chunk_id": "ef613df2-cc1d-44d7-b35c-f74bee66043c",
+      "item": "Item 8",
+      "quote": "$ 44 million related to the impairment of a trademark in our Latin America operating segment"
+     }
+    ],
+    "reason": "A write-down of one brand.",
+    "user_checked": true
+   },
+   {
+    "name": "Latin America trademark write-down",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 126,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "one unnamed brand in Latin America",
+    "quotes": [
+     {
+      "chunk_id": "c5f968ac-402d-44a0-b17d-288e58fdba43",
+      "item": "Item 8",
+      "quote": "$ 126 million related to the impairment of a trademark that impacted our Latin America operating segment"
+     }
+    ],
+    "reason": "A write-down of one brand.",
+    "user_checked": true
+   },
+   {
+    "name": "Asia Pacific trademark and equipment write-down",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 41,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "brand (29) and fixed assets (12) of one Asia Pacific business",
+    "quotes": [
+     {
+      "chunk_id": "ef613df2-cc1d-44d7-b35c-f74bee66043c",
+      "item": "Item 8",
+      "quote": "$ 41 million related to the impairment of a trademark and property, plant and equipment in our Asia Pacific operating segment"
+     }
+    ],
+    "reason": "A write-down of one small business.",
+    "user_checked": true
+   },
+   {
+    "name": "Refranchising indemnification",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 35,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "promise to cover costs of a buyer of bottling operations",
+    "quotes": [
+     {
+      "chunk_id": "ef613df2-cc1d-44d7-b35c-f74bee66043c",
+      "item": "Item 8",
+      "quote": "$ 35 million related to an indemnification agreement entered into as a part of the refranchising of certain of our bottling operations"
+     }
+    ],
+    "reason": "Linked to an old sale, small.",
+    "user_checked": true
+   },
+   {
+    "name": "Refranchising indemnification",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 13,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "promise to cover costs of a buyer of bottling operations",
+    "quotes": [
+     {
+      "chunk_id": "c5f968ac-402d-44a0-b17d-288e58fdba43",
+      "item": "Item 8",
+      "quote": "$ 13 million related to an indemnification agreement entered into as a part of the refranchising of certain of our bottling operations"
+     }
+    ],
+    "reason": "Linked to an old sale, small.",
+    "user_checked": true
+   },
+   {
+    "name": "Prototypes write-down",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 63,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "prototypes no longer used; in selling, general and administrative expenses",
+    "quotes": [
+     {
+      "chunk_id": "9350ca23-aa25-46d1-9375-75e9b2373e99",
+      "item": "Item 8",
+      "quote": "The Company recorded an asset impairment charge of $ 63 million during the year ended December 31, 2024 related to certain prototypes."
+     }
+    ],
+    "reason": "One decision to stop using certain assets.",
+    "user_checked": true
+   },
+   {
+    "name": "Asia Pacific manufacturing discontinued",
+    "fiscal_year": 2023,
+    "verdict": "one-off",
+    "amount": 35,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "closing some production in Asia Pacific",
+    "quotes": [
+     {
+      "chunk_id": "c5f968ac-402d-44a0-b17d-288e58fdba43",
+      "item": "Item 8",
+      "quote": "$ 35 million related to the discontinuation of certain manufacturing operations that impacted our Asia Pacific operating segment"
+     }
+    ],
+    "reason": "One closure.",
+    "user_checked": true
+   },
+   {
+    "name": "North America operating unit restructuring",
+    "fiscal_year": 2023,
+    "verdict": "one-off",
+    "amount": 27,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "reorganising the North America unit",
+    "quotes": [
+     {
+      "chunk_id": "c5f968ac-402d-44a0-b17d-288e58fdba43",
+      "item": "Item 8",
+      "quote": "$ 27 million related to the restructuring of our North America operating unit"
+     }
+    ],
+    "reason": "Named only in 2023.",
+    "user_checked": true
+   },
+   {
+    "name": "Coke Consolidated stake sale gain",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 1952,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "sale of the whole remaining stake in the U.S. bottler Coca-Cola Consolidated",
+    "quotes": [
+     {
+      "chunk_id": "271ded3e-0491-4d9c-bd1e-5b049e519ad1",
+      "item": "Item 8",
+      "quote": "a gain of $ 1,952 million related to the sale of our ownership interest in Coke Consolidated"
+     }
+    ],
+    "reason": "The whole stake is gone, so this gain cannot come back.",
+    "user_checked": true
+   },
+   {
+    "name": "CCEP stake sale gain",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 331,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "sale of a part of the stake in Coca-Cola Europacific Partners",
+    "quotes": [
+     {
+      "chunk_id": "271ded3e-0491-4d9c-bd1e-5b049e519ad1",
+      "item": "Item 8",
+      "quote": "a gain of $ 331 million related to the sale of a portion of our ownership interest in CCEP"
+     }
+    ],
+    "reason": "A sale of one named holding, a one-off by the rule's own example. But sales of bottler stakes happen in every year shown, so the reviewer may see it differently.",
+    "user_checked": true
+   },
+   {
+    "name": "India bottling refranchising gain",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 102,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "sale of bottling areas in India",
+    "quotes": [
+     {
+      "chunk_id": "271ded3e-0491-4d9c-bd1e-5b049e519ad1",
+      "item": "Item 8",
+      "quote": "a gain of $ 102 million related to the refranchising of our bottling operations in certain territories in India"
+     }
+    ],
+    "reason": "A sale of one named holding, a one-off by the rule's own example. But sales of bottler stakes happen in every year shown, so the reviewer may see it differently.",
+    "user_checked": true
+   },
+   {
+    "name": "China joint venture liquidation gain",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 31,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "closing a joint venture in China",
+    "quotes": [
+     {
+      "chunk_id": "271ded3e-0491-4d9c-bd1e-5b049e519ad1",
+      "item": "Item 8",
+      "quote": "a gain of $ 31 million related to the substantial liquidation of a joint venture in China"
+     }
+    ],
+    "reason": "One joint venture was closed.",
+    "user_checked": true
+   },
+   {
+    "name": "Africa bottling held-for-sale charge",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 1274,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "write-down because the African bottling business (sold to CCHBC) is for sale; caused by old currency losses",
+    "quotes": [
+     {
+      "chunk_id": "271ded3e-0491-4d9c-bd1e-5b049e519ad1",
+      "item": "Item 8",
+      "quote": "a charge of $ 1,274 million related to our bottling operations in Africa that became held for sale"
+     }
+    ],
+    "reason": "One planned sale of a whole business.",
+    "user_checked": true
+   },
+   {
+    "name": "Nigeria finished product operations sale charge",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 393,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "loss on the sale of the Nigeria business; 235 assets and 158 currency losses",
+    "quotes": [
+     {
+      "chunk_id": "271ded3e-0491-4d9c-bd1e-5b049e519ad1",
+      "item": "Item 8",
+      "quote": "a charge of $ 393 million related to the sale of our finished product operations in Nigeria"
+     }
+    ],
+    "reason": "One sale of one business.",
+    "user_checked": true
+   },
+   {
+    "name": "Ghana bottling refranchising charge",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 36,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "loss on selling bottling in Ghana (28 + 8)",
+    "quotes": [
+     {
+      "chunk_id": "271ded3e-0491-4d9c-bd1e-5b049e519ad1",
+      "item": "Item 8",
+      "quote": "a charge of $ 36 million related to the refranchising of certain bottling operations in Ghana"
+     }
+    ],
+    "reason": "One sale.",
+    "user_checked": true
+   },
+   {
+    "name": "Latin America joint venture impairment",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 25,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "joint venture that is being closed",
+    "quotes": [
+     {
+      "chunk_id": "271ded3e-0491-4d9c-bd1e-5b049e519ad1",
+      "item": "Item 8",
+      "quote": "$ 25 million related to a joint venture in Latin America"
+     }
+    ],
+    "reason": "One joint venture is being closed.",
+    "user_checked": true
+   },
+   {
+    "name": "Bangladesh bottling refranchising loss",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 14,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "late correction to the 2024 Bangladesh sale",
+    "quotes": [
+     {
+      "chunk_id": "11c2d6cb-f5c5-46f7-ad61-b746c441f46f",
+      "item": "Item 8",
+      "quote": "the Company recognized an additional loss of $ 14 million related to post-closing adjustments"
+     }
+    ],
+    "reason": "A late part of one sale.",
+    "user_checked": true
+   },
+   {
+    "name": "Bangladesh bottling refranchising loss",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 18,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "sale of bottling in Bangladesh",
+    "quotes": [
+     {
+      "chunk_id": "11c2d6cb-f5c5-46f7-ad61-b746c441f46f",
+      "item": "Item 8",
+      "quote": "recognized a loss of $ 18 million, primarily due to the related reclassification of net foreign currency translation adjustments to income"
+     }
+    ],
+    "reason": "One sale.",
+    "user_checked": true
+   },
+   {
+    "name": "Philippines bottling refranchising gain",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 595,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "sale of bottling in the Philippines",
+    "quotes": [
+     {
+      "chunk_id": "67488631-9f09-4533-9d34-6cc238151972",
+      "item": "Item 8",
+      "quote": "a gain of $ 595 million related to the refranchising of our bottling operations in the Philippines"
+     }
+    ],
+    "reason": "A sale of one named holding, a one-off by the rule's own example. But sales of bottler stakes happen in every year shown, so the reviewer may see it differently.",
+    "user_checked": true
+   },
+   {
+    "name": "Thailand stake sale gain",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 506,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "sale of the stake in a Thai company",
+    "quotes": [
+     {
+      "chunk_id": "67488631-9f09-4533-9d34-6cc238151972",
+      "item": "Item 8",
+      "quote": "a gain of $ 506 million related to the sale of our ownership interest in an equity method investee in Thailand"
+     }
+    ],
+    "reason": "A sale of one named holding, a one-off by the rule's own example. But sales of bottler stakes happen in every year shown, so the reviewer may see it differently.",
+    "user_checked": true
+   },
+   {
+    "name": "Coke Consolidated stake sale gain",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 338,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "sale of a part of the stake in Coca-Cola Consolidated",
+    "quotes": [
+     {
+      "chunk_id": "67488631-9f09-4533-9d34-6cc238151972",
+      "item": "Item 8",
+      "quote": "a gain of $ 338 million related to the sale of a portion of our ownership interest in Coke Consolidated"
+     }
+    ],
+    "reason": "A sale of one named holding, a one-off by the rule's own example. But sales of bottler stakes happen in every year shown, so the reviewer may see it differently.",
+    "user_checked": true
+   },
+   {
+    "name": "India bottling refranchising gain",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 303,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "sale of bottling areas in India",
+    "quotes": [
+     {
+      "chunk_id": "67488631-9f09-4533-9d34-6cc238151972",
+      "item": "Item 8",
+      "quote": "a gain of $ 303 million related to the refranchising of our bottling operations in certain territories in India"
+     }
+    ],
+    "reason": "A sale of one named holding, a one-off by the rule's own example. But sales of bottler stakes happen in every year shown, so the reviewer may see it differently.",
+    "user_checked": true
+   },
+   {
+    "name": "Vietnam bottling refranchising gain",
+    "fiscal_year": 2023,
+    "verdict": "one-off",
+    "amount": 439,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "sale of bottling in Vietnam",
+    "quotes": [
+     {
+      "chunk_id": "67488631-9f09-4533-9d34-6cc238151972",
+      "item": "Item 8",
+      "quote": "a gain of $ 439 million related to the refranchising of our bottling operations in Vietnam"
+     }
+    ],
+    "reason": "A sale of one named holding, a one-off by the rule's own example. But sales of bottler stakes happen in every year shown, so the reviewer may see it differently.",
+    "user_checked": true
+   },
+   {
+    "name": "Pakistan and Indonesia stake sale gain",
+    "fiscal_year": 2023,
+    "verdict": "one-off",
+    "amount": 94,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "Pakistan (82) and Indonesia (12)",
+    "quotes": [
+     {
+      "chunk_id": "67488631-9f09-4533-9d34-6cc238151972",
+      "item": "Item 8",
+      "quote": "a gain of $ 94 million related to the sale of our ownership interests in our equity method investees in Pakistan and Indonesia"
+     }
+    ],
+    "reason": "A sale of one named holding, a one-off by the rule's own example. But sales of bottler stakes happen in every year shown, so the reviewer may see it differently.",
+    "user_checked": true
+   },
+   {
+    "name": "Gains on equity and debt securities",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 409,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "value changes and sales of shares and bonds held",
+    "quotes": [
+     {
+      "chunk_id": "271ded3e-0491-4d9c-bd1e-5b049e519ad1",
+      "item": "Item 8",
+      "quote": "a net gain of $ 409 million related to realized and unrealized gains and losses on equity securities and trading debt securities"
+     }
+    ],
+    "reason": "There is such a gain in every year shown.",
+    "user_checked": true
+   },
+   {
+    "name": "Gains on equity and debt securities",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 290,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "value changes and sales of shares and bonds held",
+    "quotes": [
+     {
+      "chunk_id": "67488631-9f09-4533-9d34-6cc238151972",
+      "item": "Item 8",
+      "quote": "a net gain of $ 290 million related to realized and unrealized gains and losses on equity securities and trading debt securities"
+     }
+    ],
+    "reason": "There is such a gain in every year shown.",
+    "user_checked": true
+   },
+   {
+    "name": "Gains on equity and debt securities",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 289,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "value changes and sales of shares and bonds held",
+    "quotes": [
+     {
+      "chunk_id": "67488631-9f09-4533-9d34-6cc238151972",
+      "item": "Item 8",
+      "quote": "a net gain of $ 289 million related to realized and unrealized gains and losses on equity securities and trading debt securities"
+     }
+    ],
+    "reason": "There is such a gain in every year shown.",
+    "user_checked": true
+   },
+   {
+    "name": "Latin America investee impairment",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 40,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "write-down of a company in Latin America that is partly owned",
+    "quotes": [
+     {
+      "chunk_id": "271ded3e-0491-4d9c-bd1e-5b049e519ad1",
+      "item": "Item 8",
+      "quote": "other-than-temporary impairment charges of $ 40 million related to an equity method investee in Latin America"
+     }
+    ],
+    "reason": "Nearly the same charge in every year shown.",
+    "user_checked": true
+   },
+   {
+    "name": "Latin America investee impairment",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 34,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "write-down of a company in Latin America that is partly owned",
+    "quotes": [
+     {
+      "chunk_id": "67488631-9f09-4533-9d34-6cc238151972",
+      "item": "Item 8",
+      "quote": "an other-than-temporary impairment charge of $ 34 million related to an equity method investee in Latin America"
+     }
+    ],
+    "reason": "Nearly the same charge in every year shown.",
+    "user_checked": true
+   },
+   {
+    "name": "Latin America investee impairment",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 39,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "write-down of a company in Latin America that is partly owned",
+    "quotes": [
+     {
+      "chunk_id": "67488631-9f09-4533-9d34-6cc238151972",
+      "item": "Item 8",
+      "quote": "an other-than-temporary impairment charge of $ 39 million related to an equity method investee in Latin America"
+     }
+    ],
+    "reason": "Nearly the same charge in every year shown.",
+    "user_checked": true
+   },
+   {
+    "name": "Share of investees' significant items",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 21,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "the company's part of special items at partly owned bottlers",
+    "quotes": [
+     {
+      "chunk_id": "760a90b7-f084-41ba-9f98-55f933269b67",
+      "item": "Item 8",
+      "quote": "The Company recorded net charges of $ 21 million, $ 92 million and $ 159 million in equity income (loss) — net during the years ended December 31, 2025, 2024 and 2023, respectively."
+     }
+    ],
+    "reason": "There every year.",
+    "user_checked": true
+   },
+   {
+    "name": "Share of investees' significant items",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 92,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "the company's part of special items at partly owned bottlers",
+    "quotes": [
+     {
+      "chunk_id": "760a90b7-f084-41ba-9f98-55f933269b67",
+      "item": "Item 8",
+      "quote": "The Company recorded net charges of $ 21 million, $ 92 million and $ 159 million in equity income (loss) — net during the years ended December 31, 2025, 2024 and 2023, respectively."
+     }
+    ],
+    "reason": "There every year.",
+    "user_checked": true
+   },
+   {
+    "name": "Share of investees' significant items",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 159,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "the company's part of special items at partly owned bottlers",
+    "quotes": [
+     {
+      "chunk_id": "760a90b7-f084-41ba-9f98-55f933269b67",
+      "item": "Item 8",
+      "quote": "The Company recorded net charges of $ 21 million, $ 92 million and $ 159 million in equity income (loss) — net during the years ended December 31, 2025, 2024 and 2023, respectively."
+     }
+    ],
+    "reason": "There every year.",
+    "user_checked": true
+   },
+   {
+    "name": "Pension special termination and curtailment",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 38,
+    "amount_calculation": "27 + 11 = 38",
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "insurance buy-in for one pension plan outside the U.S.",
+    "quotes": [
+     {
+      "chunk_id": "271ded3e-0491-4d9c-bd1e-5b049e519ad1",
+      "item": "Item 8",
+      "quote": "charges of $ 27 million and $ 11 million for special termination benefits and a curtailment loss, respectively, related to non-U.S. pension activity"
+     }
+    ],
+    "reason": "One pension plan was handed to an insurer.",
+    "user_checked": true
+   },
+   {
+    "name": "Pension and benefit plan settlements",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 21,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "life insurance benefits of retirees handed to an insurer",
+    "quotes": [
+     {
+      "chunk_id": "6db899b4-5454-4e26-a23a-ae442081459a",
+      "item": "Item 7",
+      "quote": "$21 million was due to pension and other postretirement benefit plan settlement gains"
+     }
+    ],
+    "reason": "A small gain from handing over one plan.",
+    "user_checked": true
+   },
+   {
+    "name": "Pension and benefit plan settlements",
+    "fiscal_year": 2023,
+    "verdict": "one-off",
+    "amount": 67,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "lump sum payments to former U.S. staff",
+    "quotes": [
+     {
+      "chunk_id": "67488631-9f09-4533-9d34-6cc238151972",
+      "item": "Item 8",
+      "quote": "charges of $ 67 million due to pension and other postretirement benefit plan settlement losses"
+     }
+    ],
+    "reason": "A change of the U.S. plan in 2023 led to these payments.",
+    "user_checked": true
+   },
+   {
+    "name": "Early debt repayment gain",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 22,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "debt of 485 paid back early; inside interest expense",
+    "quotes": [
+     {
+      "chunk_id": "3a95fa50-be2b-42d4-9492-3e8f0d645a4e",
+      "item": "Item 8",
+      "quote": "the Company extinguished prior to maturity long-term debt of $ 485 million, resulting in a gain of $ 22 million recorded in the line item interest expense"
+     }
+    ],
+    "reason": "One early repayment.",
+    "user_checked": true
+   },
+   {
+    "name": "U.S. manufacturing restructuring",
+    "fiscal_year": 2023,
+    "verdict": "one-off",
+    "amount": 32,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "reorganising factories in the United States; the filing prints it in other income (loss)",
+    "quotes": [
+     {
+      "chunk_id": "67488631-9f09-4533-9d34-6cc238151972",
+      "item": "Item 8",
+      "quote": "charges of $ 32 million related to the restructuring of our manufacturing operations in the United States"
+     }
+    ],
+    "reason": "Named only in 2023.",
+    "user_checked": true
+   },
+   {
+    "name": "Interest on IRS tax deposit",
+    "fiscal_year": 2025,
+    "verdict": "debatable",
+    "amount": 217,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": 217,
+    "debatable_why": "It comes every year while the 6.0 billion deposit for the U.S. tax case is open, so it is not a single event. But it ends with the case, and it may have to be given back if the case is lost. Unusual: all of it.",
+    "covers": "interest on the 6.0 billion paid to the U.S. tax office; lowers the tax line",
+    "quotes": [
+     {
+      "chunk_id": "740b86c9-97a6-4904-8deb-a0ff5c92011a",
+      "item": "Item 8",
+      "quote": "For the years ended December 31, 2025 and 2024, the Company recorded net interest income of $ 217 million and $ 77 million, respectively, related to this tax payment in the line item income taxes"
+     }
+    ],
+    "reason": "Interest income that sits inside the tax line.",
+    "user_checked": true
+   },
+   {
+    "name": "Interest on IRS tax deposit",
+    "fiscal_year": 2024,
+    "verdict": "debatable",
+    "amount": 77,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": 77,
+    "debatable_why": "It comes every year while the 6.0 billion deposit for the U.S. tax case is open, so it is not a single event. But it ends with the case, and it may have to be given back if the case is lost. Unusual: all of it.",
+    "covers": "interest on the 6.0 billion paid to the U.S. tax office; lowers the tax line",
+    "quotes": [
+     {
+      "chunk_id": "740b86c9-97a6-4904-8deb-a0ff5c92011a",
+      "item": "Item 8",
+      "quote": "For the years ended December 31, 2025 and 2024, the Company recorded net interest income of $ 217 million and $ 77 million, respectively, related to this tax payment in the line item income taxes"
+     }
+    ],
+    "reason": "Interest income that sits inside the tax line.",
+    "user_checked": true
+   },
+   {
+    "name": "Agreed foreign tax issues",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 161,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "old tax questions settled with some countries",
+    "quotes": [
+     {
+      "chunk_id": "cbd419f0-9f73-4cb2-bad6-3d58c18daaab",
+      "item": "Item 8",
+      "quote": "Includes net tax expense of $ 161 million (or a 1.2 % impact on our effective tax rate) related to agreed-upon tax issues with certain foreign jurisdictions."
+     }
+    ],
+    "reason": "A settlement of old tax questions.",
+    "user_checked": true
+   },
+   {
+    "name": "Tax return corrections and discrete items",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 118,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "differences between booked tax and the final tax return",
+    "quotes": [
+     {
+      "chunk_id": "cbd419f0-9f73-4cb2-bad6-3d58c18daaab",
+      "item": "Item 8",
+      "quote": "Includes a net tax benefit of $ 118 million (or a 0.9 % impact on our effective tax rate) related to domestic provision to return adjustments, as well as for various discrete tax items."
+     }
+    ],
+    "reason": "Ordinary yearly clean-up of the tax line, and small.",
+    "user_checked": true
+   },
+   {
+    "name": "Philippines and Bangladesh reinvestment tax benefit",
+    "fiscal_year": 2023,
+    "verdict": "one-off",
+    "amount": 88,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "tax effect of planning to sell these two businesses",
+    "quotes": [
+     {
+      "chunk_id": "cbd419f0-9f73-4cb2-bad6-3d58c18daaab",
+      "item": "Item 8",
+      "quote": "Also includes a tax benefit of $ 88 million (or a 0.7 % impact on our effective tax rate) associated with the change in the Company’s indefinite reinvestment assertion for our Philippines and Bangladesh bottling operations."
+     }
+    ],
+    "reason": "Linked to the sale of two businesses.",
+    "user_checked": true
+   },
+   {
+    "name": "Tax incentive grants",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 383,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "lower tax in Brazil, Costa Rica, Singapore and Eswatini",
+    "quotes": [
+     {
+      "chunk_id": "efa0ab37-fd1c-487a-9d01-6326db489725",
+      "item": "Item 8",
+      "quote": "Tax incentive grants favorably impacted our income tax expense by $ 383 million, $ 346 million and $ 332 million for the years ended December 31, 2025, 2024 and 2023, respectively."
+     }
+    ],
+    "reason": "There every year, and the grants run to 2031 or later.",
+    "user_checked": true
+   },
+   {
+    "name": "Tax incentive grants",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 346,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "lower tax in Brazil, Costa Rica, Singapore and Eswatini",
+    "quotes": [
+     {
+      "chunk_id": "efa0ab37-fd1c-487a-9d01-6326db489725",
+      "item": "Item 8",
+      "quote": "Tax incentive grants favorably impacted our income tax expense by $ 383 million, $ 346 million and $ 332 million for the years ended December 31, 2025, 2024 and 2023, respectively."
+     }
+    ],
+    "reason": "There every year, and the grants run to 2031 or later.",
+    "user_checked": true
+   },
+   {
+    "name": "Tax incentive grants",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 332,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "lower tax in Brazil, Costa Rica, Singapore and Eswatini",
+    "quotes": [
+     {
+      "chunk_id": "efa0ab37-fd1c-487a-9d01-6326db489725",
+      "item": "Item 8",
+      "quote": "Tax incentive grants favorably impacted our income tax expense by $ 383 million, $ 346 million and $ 332 million for the years ended December 31, 2025, 2024 and 2023, respectively."
+     }
+    ],
+    "reason": "There every year, and the grants run to 2031 or later.",
+    "user_checked": true
+   }
+  ],
+  "flags": [
+   {
+    "question": "receivables",
+    "verdict": "nothing unusual",
+    "line": "present",
+    "figures": {
+     "latest_year": 2025,
+     "receivables_latest": 3038,
+     "receivables_prior": 3569,
+     "receivables_growth_pct": -14.9,
+     "sales_latest": 47941,
+     "sales_prior": 47061,
+     "sales_growth_pct": 1.9,
+     "receivables_held_for_sale_latest": 389,
+     "receivables_sold_latest": 14710,
+     "receivables_sold_prior": 21873
+    },
+    "quotes": [
+     {
+      "chunk_id": "f6c4d7e2-9822-42d2-904c-da5e32ac0392",
+      "item": "Item 8",
+      "quote": "| Trade accounts receivable, less allowances of $495 and $506 , respectively | 3,038 | 3,569 |"
+     },
+     {
+      "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+      "item": "Item 8",
+      "quote": "| Net Operating Revenues | $47,941 | $47,061 | $45,754 |"
+     },
+     {
+      "chunk_id": "b9cec8e8-02fc-4c8e-804c-66236056dff4",
+      "item": "Item 8",
+      "quote": "| Trade accounts receivable, less allowances | 389 | — |"
+     },
+     {
+      "chunk_id": "1cac4565-49ef-4027-ad8d-0346bd2c932b",
+      "item": "Item 8",
+      "quote": "The Company sold $ 14,710 million and $ 21,873 million of trade accounts receivables under this program during the years ended December 31, 2025 and 2024, respectively."
+     }
+    ],
+    "reason": "Receivables fell 14.9% while sales grew 1.9%. Part of the fall is the African business, which moved to 'held for sale' (389). With it, receivables still fell 4.0%.",
+    "debatable_why": null,
+    "user_checked": true
+   },
+   {
+    "question": "inventory",
+    "verdict": "nothing unusual",
+    "line": "present",
+    "figures": {
+     "latest_year": 2025,
+     "inventory_latest": 4425,
+     "inventory_prior": 4728,
+     "inventory_growth_pct": -6.4,
+     "sales_latest": 47941,
+     "sales_prior": 47061,
+     "sales_growth_pct": 1.9,
+     "inventory_held_for_sale_latest": 466,
+     "inventory_held_for_sale_prior": 23
+    },
+    "quotes": [
+     {
+      "chunk_id": "f6c4d7e2-9822-42d2-904c-da5e32ac0392",
+      "item": "Item 8",
+      "quote": "| Inventories | 4,425 | 4,728 |"
+     },
+     {
+      "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+      "item": "Item 8",
+      "quote": "| Net Operating Revenues | $47,941 | $47,061 | $45,754 |"
+     },
+     {
+      "chunk_id": "b9cec8e8-02fc-4c8e-804c-66236056dff4",
+      "item": "Item 8",
+      "quote": "| Inventories | 466 | 23 |"
+     }
+    ],
+    "reason": "Stock fell 6.4% while sales grew 1.9%. With the stock that moved to 'held for sale' (466 and 23) it grew 2.9%, close to sales.",
+    "debatable_why": null,
+    "user_checked": true
+   },
+   {
+    "question": "cash",
+    "verdict": "explained",
+    "line": "present",
+    "figures": {
+     "years": [
+      {
+       "fiscal_year": 2025,
+       "operating_cash_flow": 7408,
+       "net_income": 13137,
+       "ratio": 0.56
+      },
+      {
+       "fiscal_year": 2024,
+       "operating_cash_flow": 6805,
+       "net_income": 10649,
+       "ratio": 0.64
+      },
+      {
+       "fiscal_year": 2023,
+       "operating_cash_flow": 11599,
+       "net_income": 10703,
+       "ratio": 1.08
+      }
+     ]
+    },
+    "quotes": [
+     {
+      "chunk_id": "701d4ec2-60f0-4864-bcbe-cd06245dadea",
+      "item": "Item 8",
+      "quote": "| Net Cash Provided by Operating Activities | 7,408 | 6,805 | 11,599 |"
+     },
+     {
+      "chunk_id": "645a74fa-474c-437b-9b21-06e8fccf8fa7",
+      "item": "Item 8",
+      "quote": "| Consolidated Net Income | 13,137 | 10,649 | 10,703 |"
+     },
+     {
+      "chunk_id": "109cb79e-5b80-497f-98d6-45b1c62a0009",
+      "item": "Item 7",
+      "quote": "the activity in 2025 included $6.1 billion of the $6.2 billion final milestone payment for fairlife. The activity in 2024 included the $6.0 billion IRS Tax Litigation Deposit."
+     }
+    ],
+    "reason": "Cash was only 56% of profit, which looks weak. The reason is one payment of 6.1 billion for fairlife; without it cash would be about 13.5 billion, a little more than profit. In 2024 a 6.0 billion tax deposit did the same. It is still cash that left the company two years in a row.",
+    "debatable_why": null,
+    "user_checked": true
+   }
+  ]
+ },
+ {
+  "ticker": "NVDA",
+  "fiscal_year": 2026,
+  "notes": null,
+  "base": [],
+  "one_offs": [],
+  "flags": [
+   {
+    "question": "receivables",
+    "verdict": "nothing unusual",
+    "line": "present",
+    "figures": {
+     "latest_year": 2026,
+     "receivables_latest": 38466,
+     "receivables_prior": 23065,
+     "receivables_growth_pct": 66.8,
+     "sales_latest": 215938,
+     "sales_prior": 130497,
+     "sales_growth_pct": 65.5
+    },
+    "quotes": [
+     {
+      "chunk_id": "a33e501f-bf47-41a0-b25f-c0f263267314",
+      "item": "Item 15",
+      "quote": "| Accounts receivable, net | 38,466 | 23,065 |"
+     },
+     {
+      "chunk_id": "e8fbf61c-f2ec-4108-b2f2-024ae843d34a",
+      "item": "Item 15",
+      "quote": "| Revenue | $215,938 | $130,497 | $60,922 |"
+     },
+     {
+      "chunk_id": "9fb174c9-b601-4de2-95d3-27f2b78153da",
+      "item": "Item 15",
+      "quote": "Three direct customers accounted for 25 %, 18 %, and 13 % of our accounts receivable balance as of January 25, 2026."
+     }
+    ],
+    "reason": "Receivables grew 66.8% and sales 65.5%, almost the same. Three customers owe 56% of the total, which is a risk of its own but not growth out of line with sales.",
+    "debatable_why": null,
+    "user_checked": true
+   },
+   {
+    "question": "inventory",
+    "verdict": "real warning",
+    "line": "present",
+    "figures": {
+     "latest_year": 2026,
+     "inventory_latest": 21403,
+     "inventory_prior": 10080,
+     "inventory_growth_pct": 112.3,
+     "sales_latest": 215938,
+     "sales_prior": 130497,
+     "sales_growth_pct": 65.5,
+     "cost_of_revenue_latest": 62475,
+     "cost_of_revenue_prior": 32639,
+     "cost_of_revenue_growth_pct": 91.4,
+     "finished_goods_latest": 8774,
+     "finished_goods_prior": 3273,
+     "finished_goods_growth_pct": 168.1
+    },
+    "quotes": [
+     {
+      "chunk_id": "a33e501f-bf47-41a0-b25f-c0f263267314",
+      "item": "Item 15",
+      "quote": "| Inventories | 21,403 | 10,080 |"
+     },
+     {
+      "chunk_id": "e8fbf61c-f2ec-4108-b2f2-024ae843d34a",
+      "item": "Item 15",
+      "quote": "| Revenue | $215,938 | $130,497 | $60,922 |"
+     },
+     {
+      "chunk_id": "e8fbf61c-f2ec-4108-b2f2-024ae843d34a",
+      "item": "Item 15",
+      "quote": "| Cost of revenue | 62,475 | 32,639 | 16,621 |"
+     },
+     {
+      "chunk_id": "dfccc6eb-990c-4ed4-9949-75a6f7b83b14",
+      "item": "Item 15",
+      "quote": "| Finished goods | 8,774 | 3,273 |"
+     },
+     {
+      "chunk_id": "800eba0a-90b4-474b-b96d-74b534b84029",
+      "item": "Item 7",
+      "quote": "Provisions for inventory and excess inventory purchase obligations totaled $7.2 billion and $3.7 billion for fiscal years 2026 and 2025, respectively, including $4.5 billion associated with H20 excess inventory and purchase obligations for the first quarter of fiscal year 2026."
+     }
+    ],
+    "reason": "Stock grew 112.3%, much faster than sales (65.5%) and cost of sales (91.4%). Finished goods grew 168%, and charges for too much stock almost doubled to 7.2 billion, 4.5 billion of it for a chip that could no longer be sold to China. The other side: the company says it builds stock ahead of demand for new products.",
+    "debatable_why": null,
+    "user_checked": true
+   },
+   {
+    "question": "cash",
+    "verdict": "nothing unusual",
+    "line": "present",
+    "figures": {
+     "years": [
+      {
+       "fiscal_year": 2026,
+       "operating_cash_flow": 102718,
+       "net_income": 120067,
+       "ratio": 0.86
+      },
+      {
+       "fiscal_year": 2025,
+       "operating_cash_flow": 64089,
+       "net_income": 72880,
+       "ratio": 0.88
+      },
+      {
+       "fiscal_year": 2024,
+       "operating_cash_flow": 28090,
+       "net_income": 29760,
+       "ratio": 0.94
+      }
+     ]
+    },
+    "quotes": [
+     {
+      "chunk_id": "6b252134-93c1-4ab5-8675-05ed8ad2abd5",
+      "item": "Item 15",
+      "quote": "| Net cash provided by operating activities | 102,718 | 64,089 | 28,090 |"
+     },
+     {
+      "chunk_id": "6b252134-93c1-4ab5-8675-05ed8ad2abd5",
+      "item": "Item 15",
+      "quote": "| Net income | $120,067 | $72,880 | $29,760 |"
+     },
+     {
+      "chunk_id": "6b252134-93c1-4ab5-8675-05ed8ad2abd5",
+      "item": "Item 15",
+      "quote": "| Gains on non-marketable equity securities and publicly-held equity securities, net | ( 8,918 ) | ( 1,030 ) | ( 238 ) |"
+     }
+    ],
+    "reason": "Cash was 86% of profit, close to 88% the year before, and it grew 60%. Profit includes 8.9 billion of gains on shares that brought no cash in from the business. The ratio has slipped a little each year (94%, 88%, 86%).",
+    "debatable_why": null,
+    "user_checked": true
+   }
+  ]
+ },
+ {
+  "ticker": "LOW",
+  "fiscal_year": 2026,
+  "notes": null,
+  "base": [],
+  "one_offs": [],
+  "flags": [
+   {
+    "question": "receivables",
+    "verdict": "explained",
+    "line": "present",
+    "figures": {
+     "latest_year": 2026,
+     "receivables_latest": 1090,
+     "receivables_prior": 94,
+     "receivables_growth_pct": 1059.6,
+     "sales_latest": 86286,
+     "sales_prior": 83674,
+     "sales_growth_pct": 3.1,
+     "receivables_from_acquisitions": 1114
+    },
+    "quotes": [
+     {
+      "chunk_id": "55ac5b24-ad44-43e8-bb0b-1ea96b5112e7",
+      "item": "Item 8",
+      "quote": "| Receivables - net | 1,090 | 94 |"
+     },
+     {
+      "chunk_id": "5f03821e-d4e3-43db-9976-ef269f62bd04",
+      "item": "Item 8",
+      "quote": "| Net sales | $86,286 | 100.00% | $83,674 | 100.00% | $86,377 | 100.00% |"
+     },
+     {
+      "chunk_id": "5128a200-b8f7-4060-a307-96a95e459281",
+      "item": "Item 8",
+      "quote": "| Receivables | 202 | 912 |"
+     }
+    ],
+    "reason": "Receivables are more than eleven times last year's, but 1,114 came with the two companies bought in the year (ADG 202 and FBM 912). They are only 1.3% of sales.",
+    "debatable_why": null,
+    "user_checked": true
+   },
+   {
+    "question": "inventory",
+    "verdict": "nothing unusual",
+    "line": "present",
+    "figures": {
+     "latest_year": 2026,
+     "inventory_latest": 17300,
+     "inventory_prior": 17409,
+     "inventory_growth_pct": -0.6,
+     "sales_latest": 86286,
+     "sales_prior": 83674,
+     "sales_growth_pct": 3.1,
+     "inventory_from_acquisitions": 591
+    },
+    "quotes": [
+     {
+      "chunk_id": "55ac5b24-ad44-43e8-bb0b-1ea96b5112e7",
+      "item": "Item 8",
+      "quote": "| Merchandise inventory - net | 17,300 | 17,409 |"
+     },
+     {
+      "chunk_id": "5f03821e-d4e3-43db-9976-ef269f62bd04",
+      "item": "Item 8",
+      "quote": "| Net sales | $86,286 | 100.00% | $83,674 | 100.00% | $86,377 | 100.00% |"
+     },
+     {
+      "chunk_id": "5128a200-b8f7-4060-a307-96a95e459281",
+      "item": "Item 8",
+      "quote": "| Merchandise inventory | 106 | 485 |"
+     }
+    ],
+    "reason": "Stock fell 0.6% while sales grew 3.1%, even with 591 of stock from the two companies bought.",
+    "debatable_why": null,
+    "user_checked": true
+   },
+   {
+    "question": "cash",
+    "verdict": "nothing unusual",
+    "line": "present",
+    "figures": {
+     "years": [
+      {
+       "fiscal_year": 2026,
+       "operating_cash_flow": 9864,
+       "net_income": 6654,
+       "ratio": 1.48
+      },
+      {
+       "fiscal_year": 2025,
+       "operating_cash_flow": 9625,
+       "net_income": 6957,
+       "ratio": 1.38
+      },
+      {
+       "fiscal_year": 2024,
+       "operating_cash_flow": 8140,
+       "net_income": 7726,
+       "ratio": 1.05
+      }
+     ]
+    },
+    "quotes": [
+     {
+      "chunk_id": "323f8741-a4e7-4c5f-a395-8086a91d68fd",
+      "item": "Item 8",
+      "quote": "| Net cash provided by operating activities | 9,864 | 9,625 | 8,140 |"
+     },
+     {
+      "chunk_id": "323f8741-a4e7-4c5f-a395-8086a91d68fd",
+      "item": "Item 8",
+      "quote": "| Net earnings | $6,654 | $6,957 | $7,726 |"
+     }
+    ],
+    "reason": "Cash is about one and a half times the profit, and it grew.",
+    "debatable_why": null,
+    "user_checked": true
+   }
+  ]
+ }
+]
