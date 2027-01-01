@@ -31,7 +31,7 @@ class AdminApiTests(AuthTestCase):
     def test_nobody_but_the_admin_gets_in(self):
         other = self._client(self.add("other", PASSWORD))
         routes = [(method, route.path) for route in admin.router.routes for method in route.methods]
-        self.assertEqual(len(routes), 4)
+        self.assertEqual(len(routes), 6)
         for method, path in routes:
             with self.subTest(f"{method} {path}"):
                 response = other.request(method, path.replace("{user_id}", str(self.admin.id)))

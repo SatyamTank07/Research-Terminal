@@ -8,6 +8,8 @@ Validates Hybrid RRF (pgvector HNSW + TSVector GIN) retrieval across real ingest
 
 import unittest
 from unittest.mock import MagicMock, patch
+
+from app.services.ai_usage import CHAT, AiAccount, charged_to
 from app.agents.shared.filing.narrative_search import (
     NarrativeChunkResult,
     retrieve_10k_narrative,
@@ -206,14 +208,16 @@ class TestRAGNarrativeTools(unittest.TestCase):
                 limit=True,
             )
 
-    def test_10_embedder_singleton(self):
-        """Verify _get_embedder returns a cached singleton across repeated calls."""
+    def test_10_each_persons_search_runs_on_their_own_key(self):
+        """A shared search client would charge one person for another's searches."""
         self.patcher.stop()
         try:
             from app.agents.shared.filing.narrative_search import _get_embedder
-            emb1 = _get_embedder()
-            emb2 = _get_embedder()
-            self.assertIs(emb1, emb2, "_get_embedder should return the exact same cached instance")
+            keys = []
+            for key in ("vck_first", "vck_second"):
+                with charged_to(AiAccount(1, CHAT, key)):
+                    keys.append(_get_embedder().openai_api_key.get_secret_value())
+            self.assertEqual(keys, ["vck_first", "vck_second"])
         finally:
             self.patcher.start()
 

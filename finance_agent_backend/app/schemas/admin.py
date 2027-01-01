@@ -1,6 +1,6 @@
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 
 class NewUser(BaseModel):
@@ -10,3 +10,7 @@ class NewUser(BaseModel):
 
 class UserSwitch(BaseModel):
     is_active: bool
+
+
+class GatewayKey(BaseModel):
+    key: SecretStr  # checked by the service: a schema error would repeat the key in its answer

@@ -11,7 +11,7 @@ from app.agents.pipeline.orchestrator import MultiAgentOrchestrator
 from app.agents.shared.citations import strip_markers
 from app.models import ChatMessage, Conversation, User
 from app.schemas.chat import ChatRequest, ChatResponse
-from app.services.ai_gateway import API_KEY_ENV, gateway_api_key
+from app.services.ai_usage import AiAccount, charged_to
 from app.services.langfuse_service import flush_langfuse, langfuse_trace_scope
 from app.services.research_run_store import save_run
 
@@ -124,12 +124,16 @@ def _finalize_assistant_turn(
     return assistant_msg
 
 
-def process_chat(request: ChatRequest, user: User, db: Session) -> ChatResponse:
-    """Orchestrates conversation lookup/creation, message history, agent execution, and persistence."""
-    if not gateway_api_key():
-        raise HTTPException(status_code=500, detail=f"{API_KEY_ENV} is not set.")
+def _error_reply(account: AiAccount, error: str) -> str:
+    """What the chat keeps of a failed turn; a refused key has a plain sentence of its own."""
+    return account.refusal or f"Error communicating with agent: {error}"
 
+
+def process_chat(request: ChatRequest, user: User, db: Session, account: AiAccount) -> ChatResponse:
+    """Orchestrates conversation lookup/creation, message history, agent execution, and persistence. Its AI calls run on
+    the account's key and are charged to it."""
     conversation, user_msg, history_payload = _prepare_chat_turn(request=request, user=user, db=db)
+    account.conversation_id = conversation.id
 
     trace_name = f"finance-agent:{AGENT_TYPE}"
     tags = ["finance-agent", AGENT_TYPE]
@@ -141,7 +145,7 @@ def process_chat(request: ChatRequest, user: User, db: Session) -> ChatResponse:
     }
 
     try:
-        with langfuse_trace_scope(
+        with charged_to(account), langfuse_trace_scope(
             trace_name=trace_name,
             session_id=str(conversation.id),
             user_id=str(user.id),
@@ -181,7 +185,7 @@ def process_chat(request: ChatRequest, user: User, db: Session) -> ChatResponse:
             _finalize_assistant_turn(
                 conversation=conversation,
                 user=user,
-                content=f"Error communicating with agent: {err_str}",
+                content=_error_reply(account, err_str),
                 sources=[],
                 updated_session_state=None,
                 db=db,
@@ -189,20 +193,17 @@ def process_chat(request: ChatRequest, user: User, db: Session) -> ChatResponse:
             )
         except Exception:
             pass
-        raise HTTPException(status_code=500, detail=err_str)
+        raise HTTPException(status_code=402 if account.refusal else 500, detail=err_str)
     finally:
         flush_langfuse()
 
 
 async def stream_chat_service(
-    request: ChatRequest, user: User, db: Session
+    request: ChatRequest, user: User, db: Session, account: AiAccount
 ) -> AsyncIterator[str]:
     """Streams real-time intermediate node progress milestones, token deltas, and final response via SSE."""
-    if not gateway_api_key():
-        yield f"data: {json.dumps({'type': 'error', 'message': f'{API_KEY_ENV} is not set.'})}\n\n"
-        return
-
     conversation, user_msg, history_payload = _prepare_chat_turn(request=request, user=user, db=db)
+    account.conversation_id = conversation.id
 
     trace_name = f"finance-agent:stream:{AGENT_TYPE}"
     tags = ["finance-agent", "streaming", AGENT_TYPE]
@@ -214,7 +215,7 @@ async def stream_chat_service(
     }
 
     try:
-        with langfuse_trace_scope(
+        with charged_to(account), langfuse_trace_scope(
             trace_name=trace_name,
             session_id=str(conversation.id),
             user_id=str(user.id),
@@ -279,7 +280,7 @@ async def stream_chat_service(
                     assistant_msg = _finalize_assistant_turn(
                         conversation=conversation,
                         user=user,
-                        content=f"Error communicating with agent: {error_msg}",
+                        content=_error_reply(account, error_msg),
                         sources=[],
                         updated_session_state=None,
                         db=db,
@@ -305,7 +306,7 @@ async def stream_chat_service(
             _finalize_assistant_turn(
                 conversation=conversation,
                 user=user,
-                content=f"Error communicating with agent: {err_str}",
+                content=_error_reply(account, err_str),
                 sources=[],
                 updated_session_state=None,
                 db=db,

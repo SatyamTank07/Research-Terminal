@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import BigInteger, Boolean, Column, DateTime, Float, ForeignKey, Index, Integer, JSON, String, Text, func
+from sqlalchemy import BigInteger, Boolean, Column, DateTime, Float, ForeignKey, Index, Integer, JSON, Numeric, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import relationship
 
@@ -27,6 +27,8 @@ class User(Base):
     password_hash = Column(String(255), nullable=True)  # None until the person sets a password
     failed_logins = Column(Integer, default=0, server_default="0", nullable=False)  # wrong passwords in a row
     locked_until = Column(DateTime(timezone=True), nullable=True)
+    gateway_key_encrypted = Column(Text, nullable=True)  # the AI key their calls run on (services/gateway_keys.py)
+    gateway_key_last4 = Column(String(4), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
 
@@ -164,6 +166,29 @@ class ResearchRun(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     __table_args__ = (Index("idx_runs_user_ticker_created", "user_id", "ticker", "created_at"),)
+
+
+class AiCall(Base):
+    """One paid AI call and its cost (services/ai_usage.py). It outlives the chat it was made in: a person who deletes
+    a chat does not get its cost back."""
+
+    __tablename__ = "ai_calls"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    purpose = Column(String(20), nullable=False)  # 'chat' or 'upload'
+    turn_id = Column(String(36), nullable=False, index=True)  # all calls of one chat message or one upload
+    conversation_id = Column(String(36), nullable=True)  # no foreign key: the chat may be deleted
+    route = Column(String(32), nullable=True)  # the report type, a key of pipeline/routes.py ROUTES, or 'conversational'
+    ticker = Column(String(10), nullable=True)
+    agent = Column(String(50), nullable=True)
+    model = Column(String(100), nullable=False)
+    input_tokens = Column(Integer, nullable=True)
+    output_tokens = Column(Integer, nullable=True)
+    cost_usd = Column(Numeric(16, 10), nullable=True)  # as the gateway stated it; null when it stated none
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (Index("idx_ai_calls_user_created", "user_id", "created_at"),)
 
 
 # Filing type the research agents analyze. Ingestion can also store other forms (e.g. 10-Q) for the

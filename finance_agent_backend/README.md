@@ -58,10 +58,14 @@ docker exec -it finance_agent python scripts/manage_users.py set-admin owner@exa
 ```
 Add and manage other people on the admin page (the people icon in the header); each sets their own password at their first
 login, under "First time here?". The same script does it without the page (`add`, `list`, `reset`, `disable`, `enable`).
-Only the admin can start chats and reports for now.
 
 `FRONTEND_ORIGINS` in `.env` must name the address the frontend is served from, and `SESSION_COOKIE_SECURE` must be `true`
 where the app is served over https.
+
+**AI keys.** The admin's chats run on `VERCEL_AI_GATEWAY_API_KEY`. Everybody else needs a gateway key of their own before they
+can chat or upload: create it with a budget on the AI Gateway dashboard and set it on the **Users** page. Keys are stored
+encrypted with `GATEWAY_KEYS_SECRET` from `.env` (`.env.example` shows how to create one). The cost of every call is saved in
+the `ai_calls` table.
 
 ### 4. Verify Endpoints
 

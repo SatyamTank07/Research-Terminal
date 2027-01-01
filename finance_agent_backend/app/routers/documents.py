@@ -12,17 +12,35 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal, get_db
-from app.models import Document, DocumentChunk
+from app.models import Document, DocumentChunk, User
 from app.routers.auth import current_user
+from app.services.ai_usage import UPLOAD, AiAccount, calling_agent, charged_to, label_turn
 from app.services.filing_content import get_filing_content, locate_chunk
+from app.services.gateway_keys import GatewayKeyError, open_account
 from app.services.ingestion.pipeline import SECIngestionPipeline
 
 logger = logging.getLogger("finance_agent.routers.documents")
 
-# Filings are shared: every logged-in user can read, add and delete them.
+# Filings are shared: every logged-in user can read and delete them, and add one when they have a key to embed it with.
 router = APIRouter(prefix="/api/documents", tags=["Documents"], dependencies=[Depends(current_user)])
 
 FILING_SUFFIX = ".htm"
+
+
+def upload_account(user: User = Depends(current_user)) -> AiAccount:
+    """Who pays for embedding the filing; 403 for a person without a key."""
+    try:
+        return open_account(user, UPLOAD)
+    except GatewayKeyError as error:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
+
+
+def _ingest(account: AiAccount, db: Session, path: str, progress_callback=None) -> dict:
+    """Runs the ingestion on the account's key. Opened here, because an upload's own thread does not inherit it."""
+    with charged_to(account), calling_agent("ingestion"):
+        result = SECIngestionPipeline(db=db).run(path, progress_callback=progress_callback)
+        label_turn(ticker=result["ticker"])
+        return result
 
 
 class IngestDocumentRequest(BaseModel):
@@ -73,7 +91,8 @@ def _save_upload(file: UploadFile) -> str:
 
 
 @router.post("/ingest", status_code=status.HTTP_200_OK)
-def ingest_filing(request: IngestDocumentRequest, db: Session = Depends(get_db)):
+def ingest_filing(request: IngestDocumentRequest, db: Session = Depends(get_db),
+                  account: AiAccount = Depends(upload_account)):
     """Ingests an SEC Form 10-K / 10-Q filing into PostgreSQL with pgvector embeddings."""
     _require_filing_name(request.file_path)  # any other server file (.env) would become readable as a filing
     try:
@@ -82,19 +101,17 @@ def ingest_filing(request: IngestDocumentRequest, db: Session = Depends(get_db))
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 
     try:
-        pipeline = SECIngestionPipeline(db=db)
-        result = pipeline.run(resolved_path)
-        return result
+        return _ingest(account, db, resolved_path)
     except Exception as e:
         logger.exception(f"Ingestion failed: {e}")
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Ingestion pipeline failed: {str(e)}",
+            status_code=status.HTTP_402_PAYMENT_REQUIRED if account.refusal else status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=account.refusal or f"Ingestion pipeline failed: {str(e)}",
         )
 
 
 @router.post("/upload")
-def upload_and_ingest_filing(file: UploadFile = File(...)):
+def upload_and_ingest_filing(file: UploadFile = File(...), account: AiAccount = Depends(upload_account)):
     """Accepts an uploaded .htm SEC filing and streams real-time SSE progress events."""
     _require_filing_name(file.filename)
     temp_path = _save_upload(file)
@@ -108,12 +125,11 @@ def upload_and_ingest_filing(file: UploadFile = File(...)):
                 def progress_reporter(event_dict):
                     event_queue.put(event_dict)
 
-                pipeline = SECIngestionPipeline(db=worker_db)
-                res = pipeline.run(temp_path, progress_callback=progress_reporter)
+                _ingest(account, worker_db, temp_path, progress_callback=progress_reporter)
                 event_queue.put({"_worker_done": True})
             except Exception as ex:
                 logger.exception(f"Background upload ingestion failed: {ex}")
-                event_queue.put({"stage": "error", "progress": 0, "message": str(ex)})
+                event_queue.put({"stage": "error", "progress": 0, "message": account.refusal or str(ex)})
                 event_queue.put({"_worker_done": True})
             finally:
                 worker_db.close()

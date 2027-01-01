@@ -1,8 +1,16 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Fragment, useCallback, useEffect, useState, type FormEvent } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
-import { addUser, getUsers, resetPassword, switchUser, type ManagedUser } from './adminService'
+import {
+  addUser,
+  getUsers,
+  removeGatewayKey,
+  resetPassword,
+  setGatewayKey,
+  switchUser,
+  type ManagedUser,
+} from './adminService'
 
 interface Notice {
   text: string
@@ -19,6 +27,7 @@ export function AdminPage({ onClose }: AdminPageProps) {
   const [fullName, setFullName] = useState('')
   const [notice, setNotice] = useState<Notice | null>(null)
   const [isBusy, setIsBusy] = useState(false)
+  const [keyFor, setKeyFor] = useState<number | null>(null)
 
   /** Runs one change, then shows its result and the list as the backend now has it. */
   const run = useCallback(async (change: () => Promise<string | null>): Promise<boolean> => {
@@ -70,9 +79,26 @@ export function AdminPage({ onClose }: AdminPageProps) {
     })
   }
 
+  const saveKey = async (user: ManagedUser, key: string) => {
+    const saved = await run(async () => {
+      await setGatewayKey(user.id, key)
+      return `${user.email} now runs on the key ending in ${key.trim().slice(-4)}.`
+    })
+    if (saved) setKeyFor(null)
+  }
+
+  const removeKey = async (user: ManagedUser) => {
+    if (!window.confirm(`Remove the AI key of ${user.email}?\n\nThey cannot start chats, reports or uploads until you set a new one.`)) return
+    const removed = await run(async () => {
+      await removeGatewayKey(user.id)
+      return `${user.email} has no AI key now. Delete the key on the AI Gateway dashboard too.`
+    })
+    if (removed) setKeyFor(null)
+  }
+
   return (
     <section className="flex-1 overflow-y-auto p-4 sm:p-6" aria-label="Users">
-      <div className="max-w-4xl mx-auto">
+      <div className="max-w-5xl mx-auto">
         <div className="flex items-start justify-between gap-4 mb-5">
           <div>
             <h2 className="text-base font-semibold text-fg-strong">Users</h2>
@@ -117,6 +143,8 @@ export function AdminPage({ onClose }: AdminPageProps) {
                   <th className="px-4 py-2.5 font-medium">Person</th>
                   <th className="px-4 py-2.5 font-medium">Status</th>
                   <th className="px-4 py-2.5 font-medium">Added</th>
+                  <th className="px-4 py-2.5 font-medium">AI key</th>
+                  <th className="px-4 py-2.5 font-medium text-right">Spent</th>
                   <th className="px-4 py-2.5 font-medium">
                     <span className="sr-only">Actions</span>
                   </th>
@@ -124,37 +152,62 @@ export function AdminPage({ onClose }: AdminPageProps) {
               </thead>
               <tbody>
                 {users.map((user) => (
-                  <tr key={user.id} className="border-t border-line">
-                    <td className="px-4 py-3">
-                      <div className="text-fg-strong whitespace-nowrap">{user.email || user.username}</div>
-                      {user.full_name && <div className="text-xs text-dim">{user.full_name}</div>}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <Status user={user} />
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-dim font-tabular">
-                      {new Date(user.created_at).toLocaleDateString()}
-                    </td>
-                    <td className="px-4 py-3">
-                      {user.role !== 'admin' && user.email && (
-                        <div className="flex justify-end gap-2">
-                          {user.has_password && (
-                            <Button variant="outline" size="sm" disabled={isBusy} onClick={() => reset(user)}>
-                              Reset password
-                            </Button>
-                          )}
+                  <Fragment key={user.id}>
+                    <tr className="border-t border-line">
+                      <td className="px-4 py-3">
+                        <div className="text-fg-strong whitespace-nowrap">{user.email || user.username}</div>
+                        {user.full_name && <div className="text-xs text-dim">{user.full_name}</div>}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <Status user={user} />
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-dim font-tabular">
+                        {new Date(user.created_at).toLocaleDateString()}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        {user.role === 'admin' ? (
+                          <span className="text-dim">From .env</span>
+                        ) : (
                           <Button
-                            variant={user.is_active ? 'destructive' : 'outline'}
+                            variant="outline"
                             size="sm"
                             disabled={isBusy}
-                            onClick={() => toggle(user)}
+                            aria-expanded={keyFor === user.id}
+                            onClick={() => setKeyFor(keyFor === user.id ? null : user.id)}
                           >
-                            {user.is_active ? 'Switch off' : 'Switch on'}
+                            {user.gateway_key_last4 ? `…${user.gateway_key_last4}` : 'Set key'}
                           </Button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-right text-fg font-tabular">{dollars(user.spent_usd)}</td>
+                      <td className="px-4 py-3">
+                        {user.role !== 'admin' && user.email && (
+                          <div className="flex justify-end gap-2">
+                            {user.has_password && (
+                              <Button variant="outline" size="sm" disabled={isBusy} onClick={() => reset(user)}>
+                                Reset password
+                              </Button>
+                            )}
+                            <Button
+                              variant={user.is_active ? 'destructive' : 'outline'}
+                              size="sm"
+                              disabled={isBusy}
+                              onClick={() => toggle(user)}
+                            >
+                              {user.is_active ? 'Switch off' : 'Switch on'}
+                            </Button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                    {keyFor === user.id && (
+                      <tr className="bg-panel">
+                        <td colSpan={6} className="px-4 pb-4 pt-1">
+                          <KeyForm user={user} isBusy={isBusy} onSave={saveKey} onRemove={removeKey} onCancel={() => setKeyFor(null)} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
@@ -170,4 +223,57 @@ function Status({ user }: { user: ManagedUser }) {
   if (user.role === 'admin') return <span className="text-acc">Admin</span>
   if (!user.has_password) return <span className="text-dim">Has not logged in yet</span>
   return <span className="text-pos">Active</span>
+}
+
+interface KeyFormProps {
+  user: ManagedUser
+  isBusy: boolean
+  onSave: (user: ManagedUser, key: string) => void
+  onRemove: (user: ManagedUser) => void
+  onCancel: () => void
+}
+
+function KeyForm({ user, isBusy, onSave, onRemove, onCancel }: KeyFormProps) {
+  const [key, setKey] = useState('')
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    onSave(user, key)
+  }
+  return (
+    // On a phone the table is wider than the screen: the form stays in view while the table scrolls.
+    <form onSubmit={submit} className="sticky left-4 max-w-[calc(100vw-4rem)] flex flex-wrap items-end gap-3">
+      <label className="flex-1 min-w-[240px]">
+        <span className="block mb-1.5 text-xs text-dim">
+          Create a key with a budget on the AI Gateway dashboard and paste it here.
+          {user.gateway_key_last4 && ' It replaces the current one.'}
+        </span>
+        <Input
+          type="password"
+          required
+          autoFocus
+          autoComplete="off"
+          placeholder="vck_…"
+          aria-label={`AI key of ${user.email}`}
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+        />
+      </label>
+      <Button type="submit" size="sm" disabled={isBusy}>
+        Save key
+      </Button>
+      {user.gateway_key_last4 && (
+        <Button type="button" variant="destructive" size="sm" disabled={isBusy} onClick={() => onRemove(user)}>
+          Remove key
+        </Button>
+      )}
+      <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+        Cancel
+      </Button>
+    </form>
+  )
+}
+
+/** A report costs a few cents, so a smaller amount is named instead of being rounded to nothing. */
+function dollars(amount: number): string {
+  return amount > 0 && amount < 0.01 ? 'under $0.01' : `$${amount.toFixed(2)}`
 }

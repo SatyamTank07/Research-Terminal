@@ -3,10 +3,10 @@
 import asyncio
 import json
 import unittest
-from unittest.mock import patch
 
 from app.models import ChatMessage, Conversation, ResearchRun
 from app.schemas.chat import ChatRequest
+from app.services.ai_usage import CHAT, AiAccount
 from app.services.chat_service import stream_chat_service
 from tests.golden.offline import offline
 from tests.golden.scenarios import SCENARIOS
@@ -18,10 +18,12 @@ class TestQuestionAfterReport(SavedRunCase):
         scenario = SCENARIOS[scenario_name]
         request = ChatRequest(message=scenario.query, conversation_id=self.conversation_id, stream=True)
 
-        async def collect():
-            return [json.loads(line[len("data: "):]) async for line in stream_chat_service(request, self.user, self.db)]
+        account = AiAccount(self.user.id, CHAT, "test-key")
 
-        with offline(scenario.structured_responses()), patch("app.services.chat_service.gateway_api_key", return_value="k"):
+        async def collect():
+            return [json.loads(line[len("data: "):]) async for line in stream_chat_service(request, self.user, self.db, account)]
+
+        with offline(scenario.structured_responses()):
             return asyncio.run(collect())[-1]
 
     def test_the_question_uses_the_run_the_first_turn_saved(self):

@@ -42,6 +42,9 @@ class Settings:
     # Login cookie: set to true wherever the app is served over https (a browser then never sends it unencrypted)
     SESSION_COOKIE_SECURE: bool = os.getenv("SESSION_COOKIE_SECURE", "false").strip().lower() == "true"
 
+    # Encrypts the gateway keys stored per person (services/gateway_keys.py). Lost or changed: every key must be set again.
+    GATEWAY_KEYS_SECRET: str = os.getenv("GATEWAY_KEYS_SECRET", "")
+
     # Valuation market assumptions (fallbacks when live data is unavailable)
     DEFAULT_RISK_FREE_RATE: float = float(os.getenv("DEFAULT_RISK_FREE_RATE", "0.042"))
     # Implied (forward-looking) ERP for the S&P 500 over the T-bond rate: Damodaran, July 1 2026 update (4.42%).
