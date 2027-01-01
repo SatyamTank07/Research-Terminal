@@ -57,7 +57,7 @@
           }
         ],
         "reason": "About nine tenths of sales depend on others paying for and powering new data centers; if they cannot build, or want less AI computing, sales slow down.",
-        "user_checked": false
+        "user_checked": true
       },
       {
         "name": "Rivals and customers' own chips take sales or push prices down",
@@ -320,7 +320,7 @@
           }
         ],
         "reason": "NVIDIA gives money and guarantees to firms that also buy its chips, so if the AI boom cools, it can lose the money and the sales together.",
-        "user_checked": false
+        "user_checked": true
       },
       {
         "name": "Groq licence may not pay off",
@@ -680,7 +680,7 @@
         "group": "top",
         "rank": 3,
         "covers": "Drug candidates or new uses failing in trials, being delayed, not approved, or selling poorly after launch, so that lost revenue is not replaced.",
-        "does_not_cover": "The loss of old products itself (see \"Main medicines lose patent protection\"); overpaying for or writing down bought companies and products (see \"Costly acquisitions and write-downs\").",
+        "does_not_cover": "The loss of old products itself (see \"Main medicines lose patent protection\"); overpaying for or writing down bought companies and products, also when a trial delay or failure causes the write-down (see \"Costly acquisitions and write-downs\").",
         "size": "$10.0 billion of research spending in 2025, about 21% of revenue (Item 7); $385 million (2025) and $980 million (2024) of write-downs on drugs in development (Item 7).",
         "quotes": [
           {
@@ -783,7 +783,7 @@
         "rank": 7,
         "debatable": true,
         "debatable_why": "The 2024 write-downs were about 6% of revenue, but those of 2025 only about 2%, and they cost no cash at the time.",
-        "covers": "Bought companies, products or licences (Celgene, Mirati, Karuna, RayzeBio, Orbital, BioNTech deal) earning less than paid for: write-downs, integration trouble, failed deals or sales of businesses.",
+        "covers": "Bought companies, products or licences (Celgene, Mirati, Karuna, RayzeBio, Orbital, BioNTech deal) earning less than paid for: write-downs, integration trouble, failed deals or sales of businesses. Includes a write-down caused by a trial delay or failure.",
         "does_not_cover": "The debt taken on to pay for them (see \"High debt after acquisitions\"); trial failures as a threat to future sales (see \"New drugs may not arrive in time\").",
         "size": "Write-downs of $949 million in 2025 and $2.9 billion in 2024; $19.1 billion of intangible assets still on the books (Item 8, Note 15); $3.7 billion of upfront deal costs in 2025 (Item 7).",
         "quotes": [

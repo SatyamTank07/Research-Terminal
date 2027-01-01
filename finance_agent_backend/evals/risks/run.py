@@ -135,8 +135,11 @@ def describe_totals(scores: Sequence[FilingScore], matches: Sequence[Matches]) -
     pairs = [match for held in matches for match in held.values()]
     if labels:
         lines.append(f"  {labels} label(s) not yet checked by the user")
-    if any(not match.user_checked for match in pairs):
-        lines.append(f"  {sum(not m.user_checked for m in pairs)} match(es) not yet checked by the user, {sum(m.unsure for m in pairs)} marked unsure")
+    unchecked, unsure = sum(not m.user_checked for m in pairs), sum(m.unsure for m in pairs)
+    if unchecked:
+        lines.append(f"  {unchecked} match(es) not yet checked by the user")
+    if unsure:
+        lines.append(f"  {unsure} match(es) marked unsure: the risk mixes topics and could belong to another label")
     return lines
 
 

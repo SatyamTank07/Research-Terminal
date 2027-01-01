@@ -437,7 +437,7 @@ class TestRunner(unittest.TestCase):
         key = replace(KEY, labels=(replace(KEY.labels[0], user_checked=False), *KEY.labels[1:]))
         known = {text("Supply"): replace(matched(["Supply"])[text("Supply")], user_checked=False, could_be=("Debt", None))}
         _, told = self._run(audit("Supply"), key=key, known=known, stored="Another text.")
-        for part in ("1 label(s) not yet checked", "1 match(es) not yet checked by the user, 1 marked unsure", "UNSURE MATCH (or Debt, no label)",
+        for part in ("1 label(s) not yet checked", "1 match(es) not yet checked by the user", "1 match(es) marked unsure", "UNSURE MATCH (or Debt, no label)",
                      "LABEL PROBLEM ACME FY2025, Customers"):
             self.assertIn(part, told)
 
