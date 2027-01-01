@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from app.agents.specialized.business_strategist import FilingChunk
 from evals.moats.labels import COMPANY, NOT_SUPPORTED, TYPES, load_labels, misplaced_quotes
 
 QUOTE = {"chunk_id": "c1", "item": "Item 1", "quote": "Customers stay because moving their data takes years."}
@@ -50,12 +51,19 @@ class TestLabels(unittest.TestCase):
 
     def test_a_label_needs_a_quote_long_enough_to_be_found(self):
         self._refused("needs a quote", filing(label(scope="Cloud", quotes=())))
-        self._refused("needs a quote", filing(label(scope="Cloud", quotes=({**QUOTE, "quote": "leading brands"},))))
+        self._refused("needs a quote", filing(label(scope="Cloud", quotes=(QUOTE, {**QUOTE, "quote": "leading brands"}))))
+        self._refused("needs a decisive quote", filing(label(scope="Cloud", quotes=({**QUOTE, "decisive": False},))))
+
+    def test_the_user_check_is_a_plain_yes_or_no(self):
+        self._refused("user_checked", filing({**label(scope="Cloud"), "user_checked": "false"}))
 
     def test_a_quote_that_left_its_chunk_is_named(self):
+        def stored(item="Item 1", content="Yes. Customers stay because\nmoving their data takes years. So."):
+            return [FilingChunk(chunk_id="c1", chunk_index=1, chunk_type="narrative", item=item, content=content)]
         held, = self._load(filing())
-        self.assertEqual(misplaced_quotes(held, lambda _: "Yes. Customers stay because\nmoving their data takes years. So."), [])
-        self.assertEqual(len(misplaced_quotes(held, lambda _: "")), 5)
+        self.assertEqual(misplaced_quotes(held, stored()), [])
+        for wrong in (stored(item="Item 7"), stored(content="Something else."), []):
+            self.assertEqual(len(misplaced_quotes(held, wrong)), 5)
 
 
 if __name__ == "__main__":

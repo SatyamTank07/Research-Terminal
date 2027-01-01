@@ -18,7 +18,8 @@
           {
             "chunk_id": "a37b00ac-b051-4fc6-83ea-9a3ffcac7e39",
             "item": "Item 1",
-            "quote": "Our competitive strengths include leading brands with high levels of consumer recognition and loyalty"
+            "quote": "Our competitive strengths include leading brands with high levels of consumer recognition and loyalty",
+            "decisive": false
           },
           {
             "chunk_id": "692c3db6-9267-4160-80be-c94d4341f034",

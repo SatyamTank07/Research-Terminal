@@ -15,9 +15,10 @@ The rules:
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
 from app.agents.shared.quotes import match_quote
+from app.agents.specialized.business_strategist import FilingChunk
 from app.agents.specialized.business_strategist.modules.competition_and_moat import MOAT_TYPES
 
 LABELS = Path(__file__).resolve().parent / "labels.json"
@@ -32,6 +33,7 @@ class LabelQuote:
     chunk_id: str
     item: str
     quote: str
+    decisive: bool = True  # False: it backs the label up, but would not be enough without the other quote
 
 
 @dataclass(frozen=True)
@@ -90,12 +92,21 @@ def _problems(filing: FilingLabels) -> List[str]:
         if label.verdict not in VERDICTS:
             found.append(f"{where}: unknown verdict")
         if not label.quotes or not all(match_quote(quote.quote, quote.quote) for quote in label.quotes):
-            found.append(f"{where}: needs a quote of at least four words")
+            found.append(f"{where}: needs a quote, each of at least four words")
+        elif not any(quote.decisive for quote in label.quotes):
+            found.append(f"{where}: needs a decisive quote")
+        if not isinstance(label.user_checked, bool):
+            found.append(f"{where}: user_checked is true or false")
     return found
 
 
-def misplaced_quotes(filing: FilingLabels, chunk_text: Callable[[str], str]) -> List[str]:
-    """Labels whose quote is not word for word in its chunk, which a re-ingested filing can cause."""
-    return [f"{filing.name}, {label.scope}, {label.moat}: a quote is not in chunk {quote.chunk_id}"
-            for label in filing.labels for quote in label.quotes
-            if " ".join(quote.quote.split()) not in " ".join(chunk_text(quote.chunk_id).split())]
+def misplaced_quotes(filing: FilingLabels, chunks: Sequence[FilingChunk]) -> List[str]:
+    """Labels whose quote is not word for word in its chunk and Item, which a re-ingested filing can cause."""
+    held = {chunk.chunk_id: (chunk.item, " ".join(chunk.content.split())) for chunk in chunks}
+    found = []
+    for label in filing.labels:
+        for quote in label.quotes:
+            item, text = held.get(quote.chunk_id, (None, ""))
+            if item != quote.item or " ".join(quote.quote.split()) not in text:
+                found.append(f"{filing.name}, {label.scope}, {label.moat}: a quote is not in chunk {quote.chunk_id} of {quote.item}")
+    return found
