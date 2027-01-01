@@ -46,7 +46,7 @@ def check_db_connection() -> dict:
 
 
 def init_db():
-    """Creates database tables and seeds the default single user if absent."""
+    """Creates database tables, seeds the first user if there is none, and makes sure there is an admin."""
     import app.models as models
 
     logger.info("Ensuring pgvector extension is enabled...")
@@ -96,40 +96,45 @@ def init_db():
     except Exception as e:
         logger.warning(f"Could not auto-add grounding column to research_runs table: {e}")
 
+    # Idempotent migration: login fields of each user. Not caught: without them nobody can log in.
+    with engine.connect() as conn:
+        conn.execute(text(
+            "ALTER TABLE users "
+            f"ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT '{models.USER_ROLE}', "
+            "ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255), "
+            "ADD COLUMN IF NOT EXISTS failed_logins INTEGER NOT NULL DEFAULT 0, "
+            "ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ;"
+        ))
+        conn.commit()
+
     db = SessionLocal()
     try:
-        existing_user = db.query(models.User).first()
+        existing_user = db.query(models.User).order_by(models.User.id).first()
         if existing_user is None:
             username = settings.DEFAULT_USER_USERNAME
             email = settings.DEFAULT_USER_EMAIL
             full_name = settings.DEFAULT_USER_FULL_NAME
 
-            logger.info(f"Seeding default single user '{username}'...")
+            logger.info(f"Creating the first user '{username}', the admin...")
             default_user = models.User(
                 username=username,
                 email=email,
                 full_name=full_name,
+                role=models.ADMIN_ROLE,
                 is_active=True,
             )
             db.add(default_user)
             db.commit()
             db.refresh(default_user)
-            logger.info(f"Default single user seeded successfully with ID {default_user.id}.")
-        else:
-            logger.info(f"Active single user found: '{existing_user.username}' (ID {existing_user.id}).")
+            logger.info(f"First user created with ID {default_user.id}.")
+        elif db.query(models.User).filter(models.User.role == models.ADMIN_ROLE).first() is None:
+            # Users from before logins existed: the first one owns the app.
+            existing_user.role = models.ADMIN_ROLE
+            db.commit()
+            logger.info(f"User ID {existing_user.id} is now the admin.")
     except Exception as e:
         logger.error(f"Failed to initialize or seed database: {e}")
         db.rollback()
         raise e
     finally:
         db.close()
-
-
-def get_single_user(db):
-    """Retrieves the single configured user and ensures they are active."""
-    import app.models as models
-
-    user = db.query(models.User).first()
-    if not user:
-        return None
-    return user

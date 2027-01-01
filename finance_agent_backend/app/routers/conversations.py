@@ -3,8 +3,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.database import get_db, get_single_user
-from app.models import ChatMessage, Conversation
+from app.database import get_db
+from app.models import ChatMessage, Conversation, User
+from app.routers.auth import current_user
 from app.schemas.conversation import (
     ChatMessageResponse,
     ConversationCreate,
@@ -16,11 +17,8 @@ router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
 
 @router.get("", response_model=List[ConversationResponse])
-def list_conversations(db: Session = Depends(get_db)):
-    """Returns all conversations for the authorized user sorted by most recent activity."""
-    user = get_single_user(db)
-    if not user:
-        raise HTTPException(status_code=403, detail="Unauthorized.")
+def list_conversations(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Returns all conversations for the logged-in user sorted by most recent activity."""
     conversations = (
         db.query(Conversation)
         .filter(Conversation.user_id == user.id, Conversation.is_archived == False)
@@ -31,11 +29,10 @@ def list_conversations(db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=ConversationResponse)
-def create_conversation(req: ConversationCreate, db: Session = Depends(get_db)):
+def create_conversation(
+    req: ConversationCreate, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
     """Creates a new empty conversation session."""
-    user = get_single_user(db)
-    if not user:
-        raise HTTPException(status_code=403, detail="Unauthorized.")
     conv = Conversation(
         user_id=user.id,
         title=req.title or "New Chat",
@@ -47,11 +44,10 @@ def create_conversation(req: ConversationCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/{conversation_id}/messages", response_model=List[ChatMessageResponse])
-def get_conversation_messages(conversation_id: str, db: Session = Depends(get_db)):
+def get_conversation_messages(
+    conversation_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
     """Retrieves all messages for a specific conversation in chronological order."""
-    user = get_single_user(db)
-    if not user:
-        raise HTTPException(status_code=403, detail="Unauthorized.")
     conv = (
         db.query(Conversation)
         .filter(Conversation.id == conversation_id, Conversation.user_id == user.id)
@@ -71,12 +67,12 @@ def get_conversation_messages(conversation_id: str, db: Session = Depends(get_db
 
 @router.patch("/{conversation_id}", response_model=ConversationResponse)
 def update_conversation(
-    conversation_id: str, req: ConversationUpdate, db: Session = Depends(get_db)
+    conversation_id: str,
+    req: ConversationUpdate,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
 ):
     """Renames an existing conversation."""
-    user = get_single_user(db)
-    if not user:
-        raise HTTPException(status_code=403, detail="Unauthorized.")
     conv = (
         db.query(Conversation)
         .filter(Conversation.id == conversation_id, Conversation.user_id == user.id)
@@ -92,11 +88,10 @@ def update_conversation(
 
 
 @router.delete("/{conversation_id}")
-def delete_conversation(conversation_id: str, db: Session = Depends(get_db)):
+def delete_conversation(
+    conversation_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
     """Deletes a conversation and all its associated messages."""
-    user = get_single_user(db)
-    if not user:
-        raise HTTPException(status_code=403, detail="Unauthorized.")
     conv = (
         db.query(Conversation)
         .filter(Conversation.id == conversation_id, Conversation.user_id == user.id)
@@ -110,11 +105,10 @@ def delete_conversation(conversation_id: str, db: Session = Depends(get_db)):
 
 
 @router.delete("/{conversation_id}/messages")
-def clear_conversation_messages(conversation_id: str, db: Session = Depends(get_db)):
+def clear_conversation_messages(
+    conversation_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
     """Clears all messages within a conversation without deleting the thread."""
-    user = get_single_user(db)
-    if not user:
-        raise HTTPException(status_code=403, detail="Unauthorized.")
     conv = (
         db.query(Conversation)
         .filter(Conversation.id == conversation_id, Conversation.user_id == user.id)

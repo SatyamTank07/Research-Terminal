@@ -11,6 +11,10 @@ except ImportError:
 from app.database import Base
 
 
+ADMIN_ROLE = "admin"
+USER_ROLE = "user"
+
+
 class User(Base):
     __tablename__ = "users"
 
@@ -19,6 +23,10 @@ class User(Base):
     email = Column(String(120), unique=True, nullable=True)
     full_name = Column(String(100), nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
+    role = Column(String(20), default=USER_ROLE, server_default=USER_ROLE, nullable=False)
+    password_hash = Column(String(255), nullable=True)  # None until the person sets a password
+    failed_logins = Column(Integer, default=0, server_default="0", nullable=False)  # wrong passwords in a row
+    locked_until = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
 
@@ -35,9 +43,21 @@ class User(Base):
             "username": self.username,
             "email": self.email,
             "full_name": self.full_name,
+            "role": self.role,
             "is_active": self.is_active,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
+
+
+class LoginSession(Base):
+    """One logged-in browser. Only a hash of its session code is stored, so a copy of the table logs nobody in."""
+
+    __tablename__ = "login_sessions"
+
+    token_hash = Column(String(64), primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
 
 
 class Conversation(Base):

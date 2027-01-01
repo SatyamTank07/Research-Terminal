@@ -6,7 +6,8 @@ from fastapi.testclient import TestClient
 
 from app.database import SessionLocal
 from app.main import app
-from app.models import Document, DocumentChunk
+from app.models import Document, DocumentChunk, User
+from app.routers.auth import current_user
 
 TICKER = "ZZCITE"
 CHUNKS = [  # inserted out of order on purpose
@@ -27,6 +28,8 @@ class TestFilingContentApi(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.client = TestClient(app)
+        app.dependency_overrides[current_user] = lambda: User(id=1, username="reader", is_active=True)
+        cls.addClassCleanup(app.dependency_overrides.pop, current_user)
         db = SessionLocal()
         try:
             _purge(db)

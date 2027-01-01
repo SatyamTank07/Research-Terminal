@@ -4,13 +4,17 @@ import type { BackendStatus } from '@/shared/types/common'
 import type { UserProfile } from '@/shared/types/user'
 import {
   TrendingUp,
-  User,
+  LogOut,
+  Users,
   PanelLeft,
   FileText,
 } from 'lucide-react'
 
 interface HeaderProps {
-  user?: UserProfile | null
+  user: UserProfile
+  onLogOut: () => void
+  onToggleAdmin: () => void
+  isAdminOpen: boolean
   onToggleSidebar?: () => void
   isSidebarOpen?: boolean
   documentsCount?: number
@@ -25,11 +29,15 @@ const STATUS_STYLE: Record<BackendStatus, { label: string; dot: string; text: st
 
 export const Header: React.FC<HeaderProps> = ({
   user,
+  onLogOut,
+  onToggleAdmin,
+  isAdminOpen,
   onToggleSidebar,
   isSidebarOpen,
   documentsCount,
   backendStatus,
 }) => {
+  const name = user.full_name || user.email || user.username
   const status = backendStatus ? STATUS_STYLE[backendStatus] : null
 
   return (
@@ -85,23 +93,33 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         )}
 
-        {user ? (
-          <div
-            title={`Analyst: ${user.full_name || user.username} (${user.email || 'Authorized'})`}
-            className="flex items-center gap-1.5 h-[26px] px-2 rounded-xs border border-line-strong text-dim"
+        <div
+          title={`Logged in as ${user.email || name}`}
+          className="flex items-center gap-1.5 h-[26px] px-2 rounded-xs border border-line-strong text-dim"
+        >
+          <div className="w-4 h-4 rounded-xs bg-acc-bg text-acc flex items-center justify-center text-[10px] font-semibold">
+            {name[0].toUpperCase()}
+          </div>
+          <span className="text-fg hidden @md:inline max-w-[180px] truncate">{name}</span>
+          <span className="text-faint hidden @3xl:inline">· {user.role === 'admin' ? 'ADMIN' : 'ANALYST'}</span>
+        </div>
+        {user.role === 'admin' && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onToggleAdmin}
+            aria-pressed={isAdminOpen}
+            className={`h-[26px] w-[26px] p-0 ${isAdminOpen ? 'bg-acc-bg text-acc' : ''}`}
+            title="Users"
           >
-            <div className="w-4 h-4 rounded-xs bg-acc-bg text-acc flex items-center justify-center text-[10px] font-semibold">
-              {(user.username || 'A')[0].toUpperCase()}
-            </div>
-            <span className="text-fg hidden @md:inline">{user.full_name || user.username}</span>
-            <span className="text-faint hidden @3xl:inline">· ANALYST</span>
-          </div>
-        ) : (
-          <div className="flex items-center gap-1.5 h-[26px] px-2 rounded-xs border border-line-strong text-dim">
-            <User className="w-3.5 h-3.5" />
-            <span>ANALYST</span>
-          </div>
+            <Users className="w-3.5 h-3.5" />
+            <span className="sr-only">Users</span>
+          </Button>
         )}
+        <Button variant="ghost" size="sm" onClick={onLogOut} className="h-[26px] w-[26px] p-0" title="Log out">
+          <LogOut className="w-3.5 h-3.5" />
+          <span className="sr-only">Log out</span>
+        </Button>
       </div>
     </header>
   )

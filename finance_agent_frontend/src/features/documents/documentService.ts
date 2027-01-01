@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '@/shared/config/env'
-import { request } from '@/shared/services/apiClient'
+import { apiFetch, request } from '@/shared/services/apiClient'
 
 export interface IngestedDocument {
   id: string
@@ -28,7 +28,7 @@ export async function uploadFilingWithSSE(
   const formData = new FormData()
   formData.append('file', file)
 
-  const response = await fetch(url, {
+  const response = await apiFetch(url, {
     method: 'POST',
     body: formData,
   })

@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '@/shared/config/env'
-import { request } from '@/shared/services/apiClient'
+import { apiFetch, request } from '@/shared/services/apiClient'
 import { toSourceRefs } from '@/shared/types/citations'
 import type {
   AgentMilestone,
@@ -30,7 +30,7 @@ export async function sendChatMessageStream(
   onToken?: (delta: string) => void
 ): Promise<ChatResponse> {
   const url = `${API_BASE_URL}/chat`
-  const response = await fetch(url, {
+  const response = await apiFetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

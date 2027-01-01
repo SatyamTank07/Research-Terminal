@@ -464,8 +464,7 @@ class TestMilestone6FullPipeline(unittest.TestCase):
         """Verify process_chat executes through MultiAgentOrchestrator and persists in PostgreSQL."""
         db = SessionLocal()
         try:
-            from app.database import get_single_user
-            user = get_single_user(db)
+            user = db.query(User).order_by(User.id).first()
             if not user:
                 user = User(username="test_pm", email="pm@fund.com", full_name="Portfolio Manager", is_active=True)
                 db.add(user)

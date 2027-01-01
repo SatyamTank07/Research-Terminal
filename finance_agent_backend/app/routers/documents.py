@@ -1,6 +1,8 @@
 import os
 import json
 import queue
+import shutil
+import tempfile
 import threading
 import logging
 from typing import List, Optional
@@ -11,12 +13,16 @@ from sqlalchemy.orm import Session
 
 from app.database import SessionLocal, get_db
 from app.models import Document, DocumentChunk
+from app.routers.auth import current_user
 from app.services.filing_content import get_filing_content, locate_chunk
 from app.services.ingestion.pipeline import SECIngestionPipeline
 
 logger = logging.getLogger("finance_agent.routers.documents")
 
-router = APIRouter(prefix="/api/documents", tags=["Documents"])
+# Filings are shared: every logged-in user can read, add and delete them.
+router = APIRouter(prefix="/api/documents", tags=["Documents"], dependencies=[Depends(current_user)])
+
+FILING_SUFFIX = ".htm"
 
 
 class IngestDocumentRequest(BaseModel):
@@ -48,9 +54,28 @@ def resolve_filing_path(file_path: str) -> str:
     raise FileNotFoundError(f"Filing file could not be found at '{file_path}' or any known search paths.")
 
 
+def _require_filing_name(file_name: Optional[str]) -> None:
+    if not (file_name or "").lower().endswith(FILING_SUFFIX):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only .htm SEC filing files are supported.",
+        )
+
+
+def _save_upload(file: UploadFile) -> str:
+    """Saves the upload in a folder of its own. Only the last part of its name is kept: a name is the sender's text
+    and could point outside the folder."""
+    name = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
+    path = os.path.join(tempfile.mkdtemp(prefix="filing-upload-"), name)
+    with open(path, "wb") as f:
+        shutil.copyfileobj(file.file, f)
+    return path
+
+
 @router.post("/ingest", status_code=status.HTTP_200_OK)
 def ingest_filing(request: IngestDocumentRequest, db: Session = Depends(get_db)):
     """Ingests an SEC Form 10-K / 10-Q filing into PostgreSQL with pgvector embeddings."""
+    _require_filing_name(request.file_path)  # any other server file (.env) would become readable as a filing
     try:
         resolved_path = resolve_filing_path(request.file_path)
     except FileNotFoundError as e:
@@ -71,19 +96,8 @@ def ingest_filing(request: IngestDocumentRequest, db: Session = Depends(get_db))
 @router.post("/upload")
 def upload_and_ingest_filing(file: UploadFile = File(...)):
     """Accepts an uploaded .htm SEC filing and streams real-time SSE progress events."""
-    if not file.filename.lower().endswith(".htm"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only .htm SEC filing files are supported.",
-        )
-
-    # Save uploaded file to cache folder
-    upload_dir = "/tmp/uploads"
-    os.makedirs(upload_dir, exist_ok=True)
-    temp_path = os.path.join(upload_dir, file.filename)
-
-    with open(temp_path, "wb") as f:
-        f.write(file.file.read())
+    _require_filing_name(file.filename)
+    temp_path = _save_upload(file)
 
     def event_stream():
         event_queue = queue.Queue()
@@ -103,6 +117,7 @@ def upload_and_ingest_filing(file: UploadFile = File(...)):
                 event_queue.put({"_worker_done": True})
             finally:
                 worker_db.close()
+                shutil.rmtree(os.path.dirname(temp_path), ignore_errors=True)
 
         # Emit initial upload received event
         yield f"data: {json.dumps({'stage': 'uploaded', 'progress': 10, 'message': f'Filing uploaded: {file.filename}'})}\n\n"

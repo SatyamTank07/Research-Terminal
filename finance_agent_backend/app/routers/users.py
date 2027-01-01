@@ -1,17 +1,12 @@
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends
 
-from app.database import get_db, get_single_user
+from app.models import User
+from app.routers.auth import current_user
 
 router = APIRouter(prefix="/user", tags=["User"])
 
 
 @router.get("/me")
-def get_current_user(db: Session = Depends(get_db)):
-    """Returns the profile of the single authorized chat user."""
-    user = get_single_user(db)
-    if not user:
-        raise HTTPException(status_code=404, detail="Single user record not found or not initialized.")
-    if not user.is_active:
-        raise HTTPException(status_code=403, detail="Single user account is disabled.")
+def get_current_user(user: User = Depends(current_user)):
+    """Returns the profile of the logged-in user."""
     return user.to_dict()

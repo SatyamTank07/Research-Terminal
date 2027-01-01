@@ -1,6 +1,11 @@
 import { useState, useEffect } from 'react'
 import { Header } from '@/shared/components/Header'
 import { useBackendHealth } from '@/shared/hooks/useBackendHealth'
+import { Button } from '@/shared/ui/button'
+import type { UserProfile } from '@/shared/types/user'
+import { AdminPage } from '@/features/admin/AdminPage'
+import { LoginPage } from '@/features/auth/LoginPage'
+import { useAuth } from '@/features/auth/hooks/useAuth'
 import { ConversationSidebar } from '@/features/conversations/ConversationSidebar'
 import { useConversations } from '@/features/conversations/hooks/useConversations'
 import { ChatWindow } from '@/features/chat/ChatWindow'
@@ -11,12 +16,43 @@ import { FilingViewerPanel } from '@/features/filing-viewer/FilingViewerPanel'
 import { useFilingViewer } from '@/features/filing-viewer/hooks/useFilingViewer'
 
 export function App() {
+  const { auth, check, logInAs, logOut } = useAuth()
+
+  if (auth.status === 'logged-in') {
+    // Keyed by user: nothing of the last user's chats stays on screen for the next one
+    return <Workspace key={auth.user.id} user={auth.user} onLogOut={logOut} />
+  }
+  if (auth.status === 'logged-out') {
+    return <LoginPage expired={auth.expired} onLoggedIn={logInAs} />
+  }
+  return (
+    <main className="min-h-screen bg-canvas text-dim font-mono text-sm flex flex-col items-center justify-center gap-4">
+      {auth.status === 'checking' ? (
+        'CONNECTING'
+      ) : (
+        <>
+          <p role="alert">The backend cannot be reached.</p>
+          <Button variant="outline" size="sm" onClick={check}>
+            Try again
+          </Button>
+        </>
+      )}
+    </main>
+  )
+}
+
+interface WorkspaceProps {
+  user: UserProfile
+  onLogOut: () => void
+}
+
+function Workspace({ user, onLogOut }: WorkspaceProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true
   )
 
-  // 1. Centralized user identity & documents
-  const { user, status: backendStatus } = useBackendHealth()
+  // 1. Backend status & documents
+  const { status: backendStatus } = useBackendHealth()
   const { documents, refreshDocuments } = useDocuments()
 
   // 2. Conversation management and URL state
@@ -36,6 +72,7 @@ export function App() {
     },
   })
   const filingViewer = useFilingViewer()
+  const [isAdminOpen, setIsAdminOpen] = useState(false)
   const [promptPrefill, setPromptPrefill] = useState<{ text: string; nonce: number } | null>(null)
 
   // Initial load of conversations
@@ -45,6 +82,7 @@ export function App() {
 
   // Navigation handlers
   const handleSelectConversation = (convId: string) => {
+    setIsAdminOpen(false)
     filingViewer.close()
     setActiveConversationId(convId)
     if (window.innerWidth < 768) {
@@ -53,6 +91,7 @@ export function App() {
   }
 
   const handleNewChat = () => {
+    setIsAdminOpen(false)
     filingViewer.close()
     setActiveConversationId(null)
     if (window.innerWidth < 768) {
@@ -78,14 +117,22 @@ export function App() {
         {/* Top Header */}
         <Header
           user={user}
+          onLogOut={onLogOut}
+          onToggleAdmin={() => {
+            filingViewer.close()
+            setIsAdminOpen((prev) => !prev)
+          }}
+          isAdminOpen={isAdminOpen}
           onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
           isSidebarOpen={isSidebarOpen}
           documentsCount={documents.length}
           backendStatus={backendStatus}
         />
 
-        {/* Main Research Workspace */}
-        <main className="flex-1 flex flex-col justify-between overflow-hidden relative">
+        {isAdminOpen && <AdminPage onClose={() => setIsAdminOpen(false)} />}
+
+        {/* Main Research Workspace: hidden, not removed, behind the admin page, so a typed draft stays */}
+        <main className={`flex-1 flex-col justify-between overflow-hidden relative ${isAdminOpen ? 'hidden' : 'flex'}`}>
           {/* Memorandum Feed */}
           <ChatWindow
             messages={messages}

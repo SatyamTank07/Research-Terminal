@@ -2,24 +2,23 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
-from app.database import get_db, get_single_user
+from app.database import get_db
+from app.models import ADMIN_ROLE, User
+from app.routers.auth import current_user
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.services.chat_service import process_chat, stream_chat_service
+
+NO_CREDIT = "No credit on your account yet. Ask the admin to add some."
 
 router = APIRouter(tags=["Chat"])
 
 
 @router.post("/chat", responses={200: {"model": ChatResponse, "description": "Chat response JSON or text/event-stream"}})
-def chat(request: ChatRequest, db: Session = Depends(get_db)):
+def chat(request: ChatRequest, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Unified chat endpoint supporting both real-time SSE streaming (stream=True) and synchronous JSON (stream=False)."""
-    # Enforce single user restriction
-    user = get_single_user(db)
-    if not user:
-        raise HTTPException(
-            status_code=403, detail="Unauthorized: No active single user profile configured."
-        )
-    if not user.is_active:
-        raise HTTPException(status_code=403, detail="User account is deactivated.")
+    # Every AI call is paid with the admin's gateway key, so nobody else can start one.
+    if user.role != ADMIN_ROLE:
+        raise HTTPException(status_code=403, detail=NO_CREDIT)
 
     if request.stream:
         return StreamingResponse(

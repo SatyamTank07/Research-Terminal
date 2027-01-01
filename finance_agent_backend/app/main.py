@@ -3,8 +3,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.config import settings
 from app.database import init_db
-from app.routers import chat, conversations, documents, health, users
+from app.routers import admin, auth, chat, conversations, documents, health, users
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -13,7 +14,7 @@ logger = logging.getLogger("finance_agent")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("Initializing database and seeding default single user...")
+    logger.info("Initializing database and the first user...")
     try:
         init_db()
     except Exception as e:
@@ -23,10 +24,10 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="LangChain Agent API", lifespan=lifespan)
 
-# Add CORS Middleware to allow requests from the frontend
+# Only our own frontend may call the API from a browser: the login cookie comes along with its requests
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.FRONTEND_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -34,6 +35,8 @@ app.add_middleware(
 
 # Register routers
 app.include_router(health.router)
+app.include_router(auth.router)
+app.include_router(admin.router)
 app.include_router(users.router)
 app.include_router(conversations.router)
 app.include_router(chat.router)

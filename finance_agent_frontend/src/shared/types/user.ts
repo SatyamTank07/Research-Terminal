@@ -3,6 +3,7 @@ export interface UserProfile {
   username: string
   email: string | null
   full_name: string | null
+  role: 'admin' | 'user'
   is_active: boolean
   created_at: string
 }
