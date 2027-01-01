@@ -8,32 +8,23 @@ by request). Whatever cannot be proven is "unknown", never guessed. No model is 
 refused.
 """
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, List, Mapping, Optional, Set
+from typing import Any, List, Optional, Set
 
 from openai import APIStatusError
 
-from app.agents.shared.llm_call import parse_json_content
 from app.agents.shared.quotes import match_quote
 from app.agents.specialized.business_strategist import BusinessMoatOutput, BusinessStrategistAgent
 from evals.grounding.gateway import NOT_PAID, KeptPosts
-from evals.grounding.reports import CACHE_DIR
+from evals.grounding.replies import REPLIES, Reply, replies_naming
 from evals.moats.labels import COMPANY, TYPES, FilingLabels, MoatLabel
 from evals.moats.score import Moat, asked_about, proposed_moats, reported_moats
 
-REPLIES = CACHE_DIR / "replies"
 NOT_GIVEN = "(a) the proof was not in the text the model was given"
 NOT_PROPOSED = "(b) the model was given the proof but did not propose the moat"
 DROPPED = "(c) the model proposed it and our code dropped it"
 UNKNOWN = "unknown"
-
-
-@dataclass(frozen=True)
-class Reply:
-    text: str
-    answer: Mapping[str, Any]
 
 
 @dataclass(frozen=True)
@@ -48,21 +39,11 @@ class Replay:
 def kept_reply(moat: BusinessMoatOutput, folder: Path = REPLIES) -> Optional[Reply]:
     """The one kept reply this report was made from; None when there is none, or more than one that differs."""
     found = {}
-    for path in sorted(folder.glob("*.json")):
-        text = _content(path)
-        answer = parse_json_content(text) if text and '"primary_moat"' in text else {}
-        summary = answer.get("business_summary")
+    for reply in replies_naming("primary_moat", folder):
+        summary = reply.answer.get("business_summary")
         if isinstance(summary, str) and summary.strip() and summary.strip() == moat.business_summary.strip():
-            found[text] = Reply(text, answer)
+            found[reply.text] = reply
     return next(iter(found.values())) if len(found) == 1 else None
-
-
-def _content(path: Path) -> Optional[str]:
-    try:
-        content = json.loads(path.read_text(encoding="utf-8"))["choices"][0]["message"]["content"]
-    except (ValueError, KeyError, IndexError, TypeError):
-        return None  # an embedding, or another kind of call
-    return content if isinstance(content, str) else None
 
 
 class _Answered(BusinessStrategistAgent):
