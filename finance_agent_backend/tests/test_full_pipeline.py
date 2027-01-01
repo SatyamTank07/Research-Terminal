@@ -32,6 +32,7 @@ from app.agents.specialized.valuation_specialist import DCFValuationOutput, Valu
 from app.database import SessionLocal
 from app.models import ChatMessage, Conversation, User
 from app.schemas.chat import ChatRequest, ChatResponse
+from app.services.ai_usage import CHAT, AiAccount
 from app.services.chat_service import process_chat, stream_chat_service
 from tests.forecast_fixtures import make_forecast_output
 from tests.valuation_fixtures import make_valuation_output
@@ -486,8 +487,7 @@ class TestMilestone6FullPipeline(unittest.TestCase):
                 )
                 mock_orchestrator_cls.return_value = mock_agent
 
-                with patch.dict("os.environ", {"VERCEL_AI_GATEWAY_API_KEY": "test-mock-key"}):
-                    response: ChatResponse = process_chat(request=req, user=user, db=db)
+                response: ChatResponse = process_chat(request=req, user=user, db=db, account=AiAccount(user.id, CHAT, "test-key"))
 
             self.assertIsInstance(response, ChatResponse)
             self.assertTrue(len(response.response) > 100)

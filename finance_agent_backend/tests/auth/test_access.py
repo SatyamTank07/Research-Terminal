@@ -15,7 +15,7 @@ from app.config import settings
 from app.main import app
 from app.models import ChatMessage, Conversation
 from app.routers.auth import SESSION_COOKIE
-from app.routers.chat import NO_CREDIT
+from app.services.gateway_keys import NO_CREDIT
 from app.services import auth_service
 from tests.auth.fixtures import PASSWORD, AuthTestCase
 
@@ -96,7 +96,7 @@ class TwoPeopleTests(AuthTestCase):
 
     @patch("app.routers.chat.stream_chat_service")
     @patch("app.routers.chat.process_chat")
-    def test_only_the_admin_starts_ai_calls(self, process_chat, stream_chat):
+    def test_a_person_without_a_key_starts_no_ai_call(self, process_chat, stream_chat):
         for stream in (True, False):
             response = self._client(self.other).post("/chat", json={"message": "Analyze Tesla", "stream": stream})
             self.assertEqual((response.status_code, response.json()["detail"]), (403, NO_CREDIT))

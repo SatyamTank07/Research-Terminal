@@ -35,9 +35,15 @@ EMBEDDING_MODEL = "openai/text-embedding-3-small"
 THINKING_OFF_PROVIDERS = ("deepseek/",)
 
 
-def gateway_api_key() -> str:
-    """The gateway key from the environment ('' when unset)."""
+def env_api_key() -> str:
+    """The admin's gateway key from the environment ('' when unset)."""
     return os.getenv(API_KEY_ENV, "")
+
+
+def gateway_api_key() -> str:
+    """The key of the person the current work is charged to; the key from the environment for scripts and evals."""
+    account = ai_usage.current_account()
+    return account.api_key if account else env_api_key()
 
 
 @lru_cache(maxsize=1)

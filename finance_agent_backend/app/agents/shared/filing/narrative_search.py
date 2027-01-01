@@ -27,9 +27,6 @@ logger = logging.getLogger("finance_agent.tools.rag_narrative")
 
 VALID_SEARCH_MODES = {"hybrid", "vector", "keyword"}
 
-# Module-level cached embedder singleton
-_CACHED_EMBEDDER: Optional[OpenAIEmbeddings] = None
-
 
 # ==============================================================================
 # 1. Structured Output Data Schema
@@ -66,19 +63,14 @@ def _build_tsquery_expression(query_str: str):
 
 
 def _get_embedder() -> Optional[OpenAIEmbeddings]:
-    """Retrieves or instantiates a singleton OpenAIEmbeddings client."""
-    global _CACHED_EMBEDDER
-    if _CACHED_EMBEDDER is not None:
-        return _CACHED_EMBEDDER
-
+    """A search client on the key of the person the search is for, so it is never shared between people."""
     if not gateway_api_key():
         logger.warning(f"{API_KEY_ENV} is not set. Dense vector search disabled; falling back to TSVector.")
         return None
     try:
-        _CACHED_EMBEDDER = embeddings()
-        return _CACHED_EMBEDDER
+        return embeddings()
     except Exception as e:
-        logger.error(f"Error initializing OpenAIEmbeddings singleton: {e}")
+        logger.error(f"Error initializing the embeddings client: {e}")
         return None
 
 

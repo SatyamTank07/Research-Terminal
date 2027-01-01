@@ -5,9 +5,11 @@ import json
 import re
 import unittest
 import uuid
+from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Iterator
 from unittest.mock import patch
 
 import httpx2  # the client library the OpenAI SDK sends with
@@ -20,7 +22,7 @@ from app.agents.shared.llm_call import complete_once
 from app.database import SessionLocal
 from app.models import AiCall, User
 from app.services import ai_gateway, ai_usage
-from app.services.ai_usage import CHAT, AiAccount, charged_to, label_turn, read_call
+from app.services.ai_usage import CHAT, AiAccount, charged_to, current_account, label_turn, read_call
 from tests.pipeline.fixtures import make_run_context
 
 # The parts of real gateway replies that carry the cost; each kind of call states it in its own place.
@@ -59,12 +61,22 @@ class FakeGateway:
         return httpx2.Response(200, json=next(r for kind, r in REPLIES.items() if request.url.path.endswith(kind)))
 
 
+@contextmanager
+def answered_by(gateway: FakeGateway) -> Iterator[FakeGateway]:
+    """Sends every AI call made inside the block to the fake gateway."""
+    with patch.object(ai_gateway, "http_client", lambda: gateway.client), \
+            patch.object(ai_gateway, "load_dotenv", lambda **_: None):  # it would bring the real key back
+        yield gateway
+
+
 class AiUsageCase(unittest.TestCase):
     def setUp(self):
         self.db = SessionLocal()
         self.addCleanup(self.db.close)
         self.users = [self._user() for _ in range(2)]
-        self.gateway = self.use_gateway(FakeGateway())
+        for context in (patch.dict("os.environ", {"VERCEL_AI_GATEWAY_API_KEY": "vck_admin"}), answered_by(FakeGateway())):
+            self.gateway = context.__enter__()
+            self.addCleanup(context.__exit__, None, None, None)
 
     def _user(self) -> int:
         user = User(username=f"test-{uuid.uuid4().hex[:12]}")
@@ -79,16 +91,6 @@ class AiUsageCase(unittest.TestCase):
         self.db.query(User).filter(User.id == user_id).delete()
         self.db.commit()
 
-    def use_gateway(self, gateway: FakeGateway) -> FakeGateway:
-        for target, value in (("http_client", lambda: gateway.client), ("load_dotenv", lambda **_: None)):
-            patcher = patch.object(ai_gateway, target, value)
-            patcher.start()
-            self.addCleanup(patcher.stop)
-        env = patch.dict("os.environ", {"VERCEL_AI_GATEWAY_API_KEY": "vck_admin"})
-        env.start()
-        self.addCleanup(env.stop)
-        return gateway
-
     def calls(self, user_id):
         self.db.expire_all()
         return self.db.query(AiCall).filter(AiCall.user_id == user_id).order_by(AiCall.created_at).all()
@@ -96,7 +98,7 @@ class AiUsageCase(unittest.TestCase):
 
 class RecordingTests(AiUsageCase):
     def test_every_kind_of_call_is_saved_with_the_cost_the_gateway_stated(self):
-        with charged_to(AiAccount(self.users[0], CHAT, "conv-1")):
+        with charged_to(AiAccount(self.users[0], CHAT, "vck_first", conversation_id="conv-1")):
             ai_gateway.chat_model("openai/gpt-4o-mini").invoke("hi")
             ai_gateway.embeddings().embed_query("revenue")
             ai_gateway.evaluate_choices("typesafe-ai/jev-1.14.0", "text", [])
@@ -109,13 +111,13 @@ class RecordingTests(AiUsageCase):
 
     def test_a_call_made_for_nobody_and_a_refused_call_save_nothing(self):
         ai_gateway.chat_model("openai/gpt-4o-mini").invoke("a script")
-        self.use_gateway(FakeGateway(status=402))
-        with charged_to(AiAccount(self.users[0], CHAT)), self.assertRaises(openai.APIStatusError):
+        with answered_by(FakeGateway(status=402)), charged_to(AiAccount(self.users[0], CHAT, "vck_first")), \
+                self.assertRaises(openai.APIStatusError):
             ai_gateway.chat_model("openai/gpt-4o-mini").invoke("hi")
         self.assertEqual(self.calls(self.users[0]), [])
 
     def test_the_answer_arrives_when_the_save_fails(self):
-        with charged_to(AiAccount(self.users[0], CHAT)), \
+        with charged_to(AiAccount(self.users[0], CHAT, "vck_first")), \
                 patch.object(ai_usage, "SessionLocal", side_effect=RuntimeError("database down")), \
                 self.assertLogs("finance_agent.services.ai_usage", "ERROR") as log:
             self.assertEqual(ai_gateway.chat_model("openai/gpt-4o-mini").invoke("hi").content, "ok")
@@ -125,7 +127,7 @@ class RecordingTests(AiUsageCase):
         self.assertIsNone(read_call({"model": "m", "usage": {"prompt_tokens": 3}})["cost_usd"])
 
     def test_a_turn_is_labelled_on_its_earlier_and_its_later_calls(self):
-        with charged_to(AiAccount(self.users[0], CHAT)):
+        with charged_to(AiAccount(self.users[0], CHAT, "vck_first")):
             complete_once("openai/gpt-4o-mini", "route this")
             label_turn("full_10k_report", "AAPL")
             complete_once("openai/gpt-4o-mini", "write this")
@@ -133,7 +135,7 @@ class RecordingTests(AiUsageCase):
         self.assertEqual(labels, [("full_10k_report", "AAPL")] * 2)
 
     def test_the_cost_stays_when_the_person_is_deleted(self):
-        with charged_to(AiAccount(self.users[0], CHAT)) as account:
+        with charged_to(AiAccount(self.users[0], CHAT, "vck_first")) as account:
             complete_once("openai/gpt-4o-mini", "hi")
         self.db.query(User).filter(User.id == self.users[0]).delete()
         self.db.commit()
@@ -144,11 +146,11 @@ class RecordingTests(AiUsageCase):
 
 
 class ParallelRunTests(AiUsageCase):
-    def test_two_people_running_agents_at_once_each_get_their_own_calls(self):
+    def test_two_people_running_agents_at_once_each_use_and_pay_for_their_own_key(self):
         def agent(name):
             def run(run_ctx, upstream):
                 for _ in range(3):
-                    complete_once("openai/gpt-4o-mini", name)
+                    complete_once("openai/gpt-4o-mini", f"for {current_account().user_id}")
                 return name
             return make_agent_node(AgentSpec(name=name, label=name, output_key=name, run=run, milestone=lambda _: (None, None)))
 
@@ -156,7 +158,7 @@ class ParallelRunTests(AiUsageCase):
 
         async def turn(user_id):
             state: ResearchRunState = {"run": SimpleNamespace(run_context=make_run_context()), "outputs": {}}
-            with charged_to(AiAccount(user_id, CHAT, f"conv-{user_id}")):
+            with charged_to(AiAccount(user_id, CHAT, f"vck_{user_id}", conversation_id=f"conv-{user_id}")):
                 await asyncio.gather(*(node(state) for node in nodes))
 
         async def both():
@@ -168,6 +170,8 @@ class ParallelRunTests(AiUsageCase):
             self.assertEqual(sorted(c.agent for c in calls), sorted(["strategist", "auditor", "risk"] * 3))
             self.assertEqual({c.conversation_id for c in calls}, {f"conv-{user_id}"})
             self.assertEqual(len({c.turn_id for c in calls}), 1)
+        expected = {(f"Bearer vck_{user_id}", f"for {user_id}") for user_id in self.users}
+        self.assertEqual(set(self.gateway.sent), expected)
 
 
 class OneDoorTests(unittest.TestCase):

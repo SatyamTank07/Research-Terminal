@@ -24,6 +24,7 @@ from app.main import app
 from app.models import ADMIN_ROLE, ChatMessage, Conversation, User
 from app.routers.auth import current_user
 from app.schemas.chat import ChatRequest, ChatResponse
+from app.services.ai_usage import CHAT, AiAccount
 from app.services.chat_service import (
     _finalize_assistant_turn,
     _prepare_chat_turn,
@@ -31,6 +32,8 @@ from app.services.chat_service import (
     stream_chat_service,
 )
 from tests.pipeline.fixtures import make_run_context
+
+ACCOUNT = AiAccount(7, CHAT, "test-key")
 
 
 class TestUnifiedChatEndpoint(unittest.TestCase):
@@ -158,13 +161,12 @@ class TestUnifiedChatEndpoint(unittest.TestCase):
         loop = asyncio.new_event_loop()
         events = []
         try:
-            with patch.dict("os.environ", {"VERCEL_AI_GATEWAY_API_KEY": "test-key"}):
-                async def run_gen():
-                    async for chunk in stream_chat_service(req, mock_user, db):
-                        if chunk.startswith("data: "):
-                            events.append(json.loads(chunk[6:].strip()))
+            async def run_gen():
+                async for chunk in stream_chat_service(req, mock_user, db, ACCOUNT):
+                    if chunk.startswith("data: "):
+                        events.append(json.loads(chunk[6:].strip()))
 
-                loop.run_until_complete(run_gen())
+            loop.run_until_complete(run_gen())
         finally:
             loop.close()
 
@@ -213,8 +215,7 @@ class TestUnifiedChatEndpoint(unittest.TestCase):
         req = ChatRequest(message="Analyze Tesla", stream=False)
         db = MagicMock()
 
-        with patch.dict("os.environ", {"VERCEL_AI_GATEWAY_API_KEY": "mocked-test-key"}):
-            resp = process_chat(req, mock_user, db)
+        resp = process_chat(req, mock_user, db, ACCOUNT)
 
         self.assertIsInstance(resp, ChatResponse)
         self.assertEqual(resp.response, "Tesla Valuation: DCF fair value is $245.50.")
@@ -238,7 +239,6 @@ class TestFinishedRunIsSaved(unittest.TestCase):
             (f"{service}._prepare_chat_turn", {"return_value": (self.conversation, MagicMock(), [])}),
             (f"{service}._finalize_assistant_turn", {"return_value": MagicMock(spec=ChatMessage, id="msg-1")}),
             (f"{service}.MultiAgentOrchestrator", {"return_value": self.orchestrator}),
-            (f"{service}.gateway_api_key", {"return_value": "test-key"}),
         ):
             patcher = patch(target, **kwargs)
             patcher.start()
@@ -252,7 +252,7 @@ class TestFinishedRunIsSaved(unittest.TestCase):
             yield {"type": "result", "response": "Report", "sources": [], "updated_session_state": {}, **result}
 
         async def collect():
-            chunks = stream_chat_service(ChatRequest(message="Analyze AAPL"), self.user, MagicMock())
+            chunks = stream_chat_service(ChatRequest(message="Analyze AAPL"), self.user, MagicMock(), ACCOUNT)
             return [json.loads(chunk[6:]) async for chunk in chunks]
 
         self.orchestrator.astream_run = astream_run
@@ -266,14 +266,14 @@ class TestFinishedRunIsSaved(unittest.TestCase):
 
     def test_the_sync_path_saves_the_run(self):
         self.orchestrator.run.return_value = TurnReply(content="Report", research_run=self.RUN)
-        reply = process_chat(ChatRequest(message="Analyze AAPL", stream=False), self.user, MagicMock())
+        reply = process_chat(ChatRequest(message="Analyze AAPL", stream=False), self.user, MagicMock(), ACCOUNT)
         self.save_run.assert_called_once_with(self.RUN, 7, "conv-1", "msg-1")
         self.assertEqual(reply.response, "Report")
 
     def test_a_chat_reply_saves_nothing(self):
         self._stream()
         self.orchestrator.run.return_value = TurnReply(content="Hello.")
-        process_chat(ChatRequest(message="hi", stream=False), self.user, MagicMock())
+        process_chat(ChatRequest(message="hi", stream=False), self.user, MagicMock(), ACCOUNT)
         self.save_run.assert_not_called()
 
 

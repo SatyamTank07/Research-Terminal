@@ -8,7 +8,7 @@ from app.agents.pipeline.contract import AgentSkipped, AgentSpec, Conversation, 
 from app.agents.pipeline.run_state import ResearchRunState
 from app.agents.specialized.report_answerer import ReportAnswererAgent
 from app.agents.specialized.supervisor import TurnResolution, resolve_turn
-from app.services.ai_usage import calling_agent, label_turn
+from app.services.ai_usage import KeyRefused, calling_agent, label_turn, stop_if_refused
 
 logger = logging.getLogger("finance_agent.agents.pipeline")
 
@@ -30,9 +30,13 @@ def _update(spec: AgentSpec, output: Any, notes: List[RunNote]) -> Dict[str, Any
 
 
 async def _in_thread(agent: str, function: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
-    """Runs an agent's blocking work off the event loop, with its AI calls recorded under its name."""
+    """Runs an agent's blocking work off the event loop, with its AI calls recorded under its name. A refused key ends the
+    run here: most agents answer a failed call with a fallback, which would publish a hollow report."""
     with calling_agent(agent):
-        return await asyncio.to_thread(function, *args, **kwargs)
+        try:
+            return await asyncio.to_thread(function, *args, **kwargs)
+        finally:
+            stop_if_refused()
 
 
 def make_agent_node(spec: AgentSpec) -> Callable[[ResearchRunState], Awaitable[Dict[str, Any]]]:
@@ -49,6 +53,8 @@ def make_agent_node(spec: AgentSpec) -> Callable[[ResearchRunState], Awaitable[D
             )
         try:
             output = await _in_thread(spec.name, spec.run, run_ctx, Upstream(outputs, spec.declared, notes))
+        except KeyRefused:
+            raise
         except AgentSkipped as exc:
             if spec.writes_final:
                 raise

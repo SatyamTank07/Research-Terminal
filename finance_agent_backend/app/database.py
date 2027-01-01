@@ -96,14 +96,16 @@ def init_db():
     except Exception as e:
         logger.warning(f"Could not auto-add grounding column to research_runs table: {e}")
 
-    # Idempotent migration: login fields of each user. Not caught: without them nobody can log in.
+    # Idempotent migration: login and AI key fields of each user. Not caught: without them nobody can log in.
     with engine.connect() as conn:
         conn.execute(text(
             "ALTER TABLE users "
             f"ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT '{models.USER_ROLE}', "
             "ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255), "
             "ADD COLUMN IF NOT EXISTS failed_logins INTEGER NOT NULL DEFAULT 0, "
-            "ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ;"
+            "ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ, "
+            "ADD COLUMN IF NOT EXISTS gateway_key_encrypted TEXT, "
+            "ADD COLUMN IF NOT EXISTS gateway_key_last4 VARCHAR(4);"
         ))
         conn.commit()
 

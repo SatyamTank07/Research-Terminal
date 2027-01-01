@@ -1,7 +1,7 @@
 """Who each AI call is made for, and what it cost.
 
-The chat service and the uploads open an account with `charged_to`; every reply that comes back from the gateway while it
-is open is saved as one `ai_calls` row. The gateway states the exact cost in each reply, so no price list is kept here.
+The chat service and the uploads open an account with `charged_to`; while it is open, every call runs on that person's key
+(ai_gateway.py) and every reply is saved as one `ai_calls` row. The gateway states the exact cost in each reply, so no price list is kept here.
 The account follows `asyncio.to_thread` by itself; a plain thread must open it again (routers/documents.py).
 """
 
@@ -25,14 +25,29 @@ UPLOAD = "upload"
 
 @dataclass
 class AiAccount:
-    """The person one chat turn or upload is charged to. `route` and `ticker` are filled in once they are known."""
+    """The person one chat turn or upload is charged to. `route` and `ticker` are filled in once they are known, and
+    `refusal` once the gateway has refused the key: the rest of the turn would be refused too."""
 
     user_id: int
     purpose: str
+    api_key: str = field(repr=False)
+    is_admin: bool = False
     conversation_id: Optional[str] = None
     turn_id: str = field(default_factory=lambda: str(uuid.uuid4()))
     route: Optional[str] = None
     ticker: Optional[str] = None
+    refusal: Optional[str] = None
+
+
+class KeyRefused(RuntimeError):
+    """The gateway refused the person's key; the message is meant for them."""
+
+
+# Status of a refused call -> what the person reads, and what the admin reads about the key in .env.
+REFUSALS = {
+    401: ("Your AI key no longer works. Ask the admin to set a new one.", "The AI gateway no longer accepts the key in .env."),
+    402: ("Your credit is used up. Ask the admin to add more.", "The AI gateway has no credit left for the key in .env."),
+}
 
 
 _ACCOUNT: ContextVar[Optional[AiAccount]] = ContextVar("ai_account", default=None)
@@ -64,6 +79,13 @@ def calling_agent(name: str) -> Iterator[None]:
         yield
     finally:
         _AGENT.reset(token)
+
+
+def stop_if_refused() -> None:
+    """Ends a turn whose key was refused, instead of letting every later agent fail on the same key."""
+    account = current_account()
+    if account is not None and account.refusal:
+        raise KeyRefused(account.refusal)
 
 
 def label_turn(route: Optional[str] = None, ticker: Optional[str] = None) -> None:
@@ -107,8 +129,13 @@ def record_reply(response: Any) -> None:
     """Response hook of the gateway's HTTP client: saves one call. Never raises: a paid answer is worth more than its
     record, so a failed save is logged with its cost instead."""
     account = current_account()
-    if account is None or response.status_code != 200:
-        return  # scripts and evals have no account; a refused call costs nothing
+    if account is None:
+        return  # scripts and evals
+    if response.status_code in REFUSALS:
+        for_user, for_admin = REFUSALS[response.status_code]
+        account.refusal = for_admin if account.is_admin else for_user
+    if response.status_code != 200:
+        return  # a refused call costs nothing
     call: Dict[str, Any] = {}
     try:
         call = read_call(json.loads(response.read()))

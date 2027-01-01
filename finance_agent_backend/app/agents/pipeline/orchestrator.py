@@ -18,6 +18,7 @@ from app.agents.pipeline.run_state import FinishedRun, ResearchRunState
 from app.agents.specialized.lead_synthesizer import Final10KResearchReport
 from app.agents.specialized.report_answerer import ReportAnswer
 from app.agents.specialized.supervisor import supervisor_milestone
+from app.services.ai_usage import KeyRefused
 
 logger = logging.getLogger("finance_agent.agents.orchestrator")
 
@@ -117,6 +118,9 @@ class MultiAgentOrchestrator:
                     for note in update.get("notes") or []:
                         yield {"type": "status", "node": node_name, "message": note.message,
                                "details": {"severity": "warning"}}
+        except KeyRefused as e:
+            yield {"type": "error", "message": str(e)}
+            return
         except Exception as e:
             # Stream an error event instead of tearing the SSE connection down; the chat service persists it.
             logger.exception("astream_run: research pipeline failed")

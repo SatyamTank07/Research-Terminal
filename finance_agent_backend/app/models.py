@@ -27,6 +27,8 @@ class User(Base):
     password_hash = Column(String(255), nullable=True)  # None until the person sets a password
     failed_logins = Column(Integer, default=0, server_default="0", nullable=False)  # wrong passwords in a row
     locked_until = Column(DateTime(timezone=True), nullable=True)
+    gateway_key_encrypted = Column(Text, nullable=True)  # the AI key their calls run on (services/gateway_keys.py)
+    gateway_key_last4 = Column(String(4), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
 
