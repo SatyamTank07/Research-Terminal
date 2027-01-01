@@ -9,6 +9,24 @@ export class ApiError extends Error {
   }
 }
 
+type Listener = () => void
+const loginNeededListeners = new Set<Listener>()
+
+/** Calls `listener` whenever the backend answers that nobody is logged in. Returns the function that stops it. */
+export function onLoginNeeded(listener: Listener): () => void {
+  loginNeededListeners.add(listener)
+  return () => {
+    loginNeededListeners.delete(listener)
+  }
+}
+
+/** `fetch` for every backend call: sends the login cookie and notices when the login has ended. */
+export async function apiFetch(url: string, options: RequestInit = {}): Promise<Response> {
+  const response = await fetch(url, { ...options, credentials: 'include' })
+  if (response.status === 401) loginNeededListeners.forEach((listener) => listener())
+  return response
+}
+
 export async function request<T>(
   endpoint: string,
   options: RequestInit = {}
@@ -26,7 +44,7 @@ export async function request<T>(
     headers['Content-Type'] = 'application/json'
   }
 
-  const res = await fetch(url, {
+  const res = await apiFetch(url, {
     ...options,
     headers,
   })
