@@ -1,0 +1,65 @@
+"""The admin page's routes: who can log in. Only the admin may call them."""
+
+from typing import Callable
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import ADMIN_ROLE, User
+from app.routers.auth import current_user
+from app.schemas.admin import NewUser, UserSwitch
+from app.services import auth_service
+
+
+def require_admin(user: User = Depends(current_user)) -> None:
+    if user.role != ADMIN_ROLE:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the admin can do this.")
+
+
+router = APIRouter(prefix="/admin/users", tags=["Admin"], dependencies=[Depends(require_admin)])
+
+
+def _row(user: User) -> dict:
+    return {**user.to_dict(), "has_password": user.password_hash is not None}
+
+
+def _change(change: Callable[[], User]) -> dict:
+    try:
+        return _row(change())
+    except auth_service.AuthError as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error))
+
+
+def _email_of(db: Session, user_id: int) -> str:
+    user = db.get(User, user_id)
+    if user is None or user.email is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+    return user.email
+
+
+@router.get("")
+def list_users(db: Session = Depends(get_db)):
+    """Every user, the admin first and then the newest."""
+    users = db.query(User).order_by(User.role != ADMIN_ROLE, User.created_at.desc(), User.id.desc()).all()
+    return [_row(user) for user in users]
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+def add_user(new: NewUser, db: Session = Depends(get_db)):
+    """Adds a person by email; they set their own password at their first login."""
+    return _change(lambda: auth_service.add_user(db, new.email, (new.full_name or "").strip() or None))
+
+
+@router.patch("/{user_id}")
+def switch_user(user_id: int, switch: UserSwitch, db: Session = Depends(get_db)):
+    """Switches a person on or off. Off logs them out everywhere; their chats are kept."""
+    email = _email_of(db, user_id)
+    return _change(lambda: auth_service.set_active(db, email, switch.is_active))
+
+
+@router.post("/{user_id}/reset-password")
+def reset_password(user_id: int, db: Session = Depends(get_db)):
+    """Removes a person's password and logs them out; they set a new one as on their first login."""
+    email = _email_of(db, user_id)
+    return _change(lambda: auth_service.reset_password(db, email))

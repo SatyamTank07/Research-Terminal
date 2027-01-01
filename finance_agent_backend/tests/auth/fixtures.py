@@ -2,7 +2,7 @@
 
 import unittest
 
-from app.database import SessionLocal, init_db
+from app.database import SessionLocal
 from app.models import User
 from app.services import auth_service
 
@@ -11,10 +11,6 @@ PASSWORD = "a long enough password"
 
 
 class AuthTestCase(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        init_db()
-
     def setUp(self):
         self.db = SessionLocal()
         self.addCleanup(self.db.close)

@@ -5,6 +5,7 @@ import type { UserProfile } from '@/shared/types/user'
 import {
   TrendingUp,
   LogOut,
+  Users,
   PanelLeft,
   FileText,
 } from 'lucide-react'
@@ -12,6 +13,8 @@ import {
 interface HeaderProps {
   user: UserProfile
   onLogOut: () => void
+  onToggleAdmin: () => void
+  isAdminOpen: boolean
   onToggleSidebar?: () => void
   isSidebarOpen?: boolean
   documentsCount?: number
@@ -27,6 +30,8 @@ const STATUS_STYLE: Record<BackendStatus, { label: string; dot: string; text: st
 export const Header: React.FC<HeaderProps> = ({
   user,
   onLogOut,
+  onToggleAdmin,
+  isAdminOpen,
   onToggleSidebar,
   isSidebarOpen,
   documentsCount,
@@ -98,6 +103,19 @@ export const Header: React.FC<HeaderProps> = ({
           <span className="text-fg hidden @md:inline max-w-[180px] truncate">{name}</span>
           <span className="text-faint hidden @3xl:inline">· {user.role === 'admin' ? 'ADMIN' : 'ANALYST'}</span>
         </div>
+        {user.role === 'admin' && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onToggleAdmin}
+            aria-pressed={isAdminOpen}
+            className={`h-[26px] w-[26px] p-0 ${isAdminOpen ? 'bg-acc-bg text-acc' : ''}`}
+            title="Users"
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span className="sr-only">Users</span>
+          </Button>
+        )}
         <Button variant="ghost" size="sm" onClick={onLogOut} className="h-[26px] w-[26px] p-0" title="Log out">
           <LogOut className="w-3.5 h-3.5" />
           <span className="sr-only">Log out</span>

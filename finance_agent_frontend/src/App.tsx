@@ -3,6 +3,7 @@ import { Header } from '@/shared/components/Header'
 import { useBackendHealth } from '@/shared/hooks/useBackendHealth'
 import { Button } from '@/shared/ui/button'
 import type { UserProfile } from '@/shared/types/user'
+import { AdminPage } from '@/features/admin/AdminPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { ConversationSidebar } from '@/features/conversations/ConversationSidebar'
@@ -71,6 +72,7 @@ function Workspace({ user, onLogOut }: WorkspaceProps) {
     },
   })
   const filingViewer = useFilingViewer()
+  const [isAdminOpen, setIsAdminOpen] = useState(false)
   const [promptPrefill, setPromptPrefill] = useState<{ text: string; nonce: number } | null>(null)
 
   // Initial load of conversations
@@ -80,6 +82,7 @@ function Workspace({ user, onLogOut }: WorkspaceProps) {
 
   // Navigation handlers
   const handleSelectConversation = (convId: string) => {
+    setIsAdminOpen(false)
     filingViewer.close()
     setActiveConversationId(convId)
     if (window.innerWidth < 768) {
@@ -88,6 +91,7 @@ function Workspace({ user, onLogOut }: WorkspaceProps) {
   }
 
   const handleNewChat = () => {
+    setIsAdminOpen(false)
     filingViewer.close()
     setActiveConversationId(null)
     if (window.innerWidth < 768) {
@@ -114,14 +118,21 @@ function Workspace({ user, onLogOut }: WorkspaceProps) {
         <Header
           user={user}
           onLogOut={onLogOut}
+          onToggleAdmin={() => {
+            filingViewer.close()
+            setIsAdminOpen((prev) => !prev)
+          }}
+          isAdminOpen={isAdminOpen}
           onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
           isSidebarOpen={isSidebarOpen}
           documentsCount={documents.length}
           backendStatus={backendStatus}
         />
 
-        {/* Main Research Workspace */}
-        <main className="flex-1 flex flex-col justify-between overflow-hidden relative">
+        {isAdminOpen && <AdminPage onClose={() => setIsAdminOpen(false)} />}
+
+        {/* Main Research Workspace: hidden, not removed, behind the admin page, so a typed draft stays */}
+        <main className={`flex-1 flex-col justify-between overflow-hidden relative ${isAdminOpen ? 'hidden' : 'flex'}`}>
           {/* Memorandum Feed */}
           <ChatWindow
             messages={messages}

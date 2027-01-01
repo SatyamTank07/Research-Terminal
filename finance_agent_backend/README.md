@@ -56,11 +56,9 @@ Every route except the health checks needs a login. Set the admin's email and pa
 ```bash
 docker exec -it finance_agent python scripts/manage_users.py set-admin owner@example.com
 ```
-Add other people by email; each sets their own password at their first login, under "First time here?":
-```bash
-docker exec finance_agent python scripts/manage_users.py add person@example.com
-```
-`list`, `reset`, `disable` and `enable` manage them. Only the admin can start chats and reports for now.
+Add and manage other people on the admin page (the people icon in the header); each sets their own password at their first
+login, under "First time here?". The same script does it without the page (`add`, `list`, `reset`, `disable`, `enable`).
+Only the admin can start chats and reports for now.
 
 `FRONTEND_ORIGINS` in `.env` must name the address the frontend is served from, and `SESSION_COOKIE_SECURE` must be `true`
 where the app is served over https.
