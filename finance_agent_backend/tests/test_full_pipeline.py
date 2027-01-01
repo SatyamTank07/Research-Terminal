@@ -17,6 +17,7 @@ Validates:
 
 import asyncio
 import unittest
+import uuid
 from unittest.mock import MagicMock, patch
 from app.agents import MultiAgentOrchestrator, build_graph
 from app.agents.specialized.business_strategist import BusinessMoatOutput, BusinessStrategistAgent
@@ -464,13 +465,10 @@ class TestMilestone6FullPipeline(unittest.TestCase):
         """Verify process_chat executes through MultiAgentOrchestrator and persists in PostgreSQL."""
         db = SessionLocal()
         try:
-            user = db.query(User).order_by(User.id).first()
-            if not user:
-                user = User(username="test_pm", email="pm@fund.com", full_name="Portfolio Manager", is_active=True)
-                db.add(user)
-                db.commit()
-                db.refresh(user)
-            self.assertIsNotNone(user, "Expected active test user in database")
+            # A user of its own, deleted below with the chat: on a real one, every run would leave a fake chat behind.
+            user = User(username=f"test-{uuid.uuid4().hex[:12]}")
+            db.add(user)
+            db.commit()
 
             req = ChatRequest(
                 message="Calculate DCF fair value and WACC for TSLA",
@@ -508,6 +506,9 @@ class TestMilestone6FullPipeline(unittest.TestCase):
             self.assertIn("TSLA", saved_msg.content)
 
         finally:
+            db.rollback()
+            db.query(User).filter(User.id == user.id).delete()
+            db.commit()
             db.close()
 
 
