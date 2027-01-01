@@ -4,6 +4,7 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { dollars } from '@/shared/lib/utils'
 import { PersonPanel } from './PersonPanel'
+import { UsageTab } from './UsageTab'
 import {
   addCredit,
   addUser,
@@ -20,11 +21,15 @@ interface Notice {
   isError: boolean
 }
 
+type Tab = 'Users' | 'Usage'
+const TABS: Tab[] = ['Users', 'Usage']
+
 interface AdminPageProps {
   onClose: () => void
 }
 
 export function AdminPage({ onClose }: AdminPageProps) {
+  const [tab, setTab] = useState<Tab>('Users')
   const [users, setUsers] = useState<ManagedUser[] | null>(null)
   const [email, setEmail] = useState('')
   const [fullName, setFullName] = useState('')
@@ -106,120 +111,140 @@ export function AdminPage({ onClose }: AdminPageProps) {
     })
 
   return (
-    <section className="flex-1 overflow-y-auto p-4 sm:p-6" aria-label="Users">
+    <section className="flex-1 overflow-y-auto p-4 sm:p-6" aria-label={tab}>
       <div className="max-w-6xl mx-auto">
-        <div className="flex items-start justify-between gap-4 mb-5">
-          <div>
-            <h2 className="text-base font-semibold text-fg-strong">Users</h2>
-            <p className="mt-1 text-sm text-dim">Only people listed here can log in.</p>
+        <div className="flex items-end gap-6 mb-5 border-b border-line">
+          <div role="tablist" aria-label="Admin" className="flex gap-6">
+            {TABS.map((name) => (
+              <button
+                key={name}
+                type="button"
+                role="tab"
+                aria-selected={tab === name}
+                onClick={() => setTab(name)}
+                className={`-mb-px pb-2.5 text-base cursor-pointer ${
+                  tab === name ? 'font-semibold text-fg-strong shadow-[inset_0_-2px_0_var(--color-acc)]' : 'text-dim hover:text-fg'
+                }`}
+              >
+                {name}
+              </button>
+            ))}
           </div>
-          <Button variant="ghost" size="sm" onClick={onClose} title="Back to research">
+          <Button variant="ghost" size="sm" className="ml-auto mb-1" onClick={onClose} title="Back to research">
             <X className="w-4 h-4 mr-1.5" />
             Close
           </Button>
         </div>
 
-        <form onSubmit={submit} className="flex flex-wrap items-end gap-3 mb-5 p-4 border border-line bg-panel">
-          <label className="flex-1 min-w-[200px]">
-            <span className="block mb-1.5 font-mono text-[11px] text-dim">Email</span>
-            <Input type="email" required maxLength={120} value={email} onChange={(e) => setEmail(e.target.value)} />
-          </label>
-          <label className="flex-1 min-w-[160px]">
-            <span className="block mb-1.5 font-mono text-[11px] text-dim">Name (optional)</span>
-            <Input maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} />
-          </label>
-          <Button type="submit" disabled={isBusy}>
-            ADD PERSON
-          </Button>
-        </form>
+        {tab === 'Usage' ? (
+          <UsageTab users={users ?? []} />
+        ) : (
+          <>
+            <p className="mb-5 text-sm text-dim">Only people listed here can log in.</p>
 
-        {notice && (
-          <p
-            role={notice.isError ? 'alert' : 'status'}
-            className={`mb-5 text-sm rounded-xs px-3 py-2 border ${
-              notice.isError ? 'text-neg bg-neg-bg border-neg-dim' : 'text-fg bg-raised border-line-strong'
-            }`}
-          >
-            {notice.text}
-          </p>
-        )}
+            <form onSubmit={submit} className="flex flex-wrap items-end gap-3 mb-5 p-4 border border-line bg-panel">
+              <label className="flex-1 min-w-[200px]">
+                <span className="block mb-1.5 font-mono text-[11px] text-dim">Email</span>
+                <Input type="email" required maxLength={120} value={email} onChange={(e) => setEmail(e.target.value)} />
+              </label>
+              <label className="flex-1 min-w-[160px]">
+                <span className="block mb-1.5 font-mono text-[11px] text-dim">Name (optional)</span>
+                <Input maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} />
+              </label>
+              <Button type="submit" disabled={isBusy}>
+                ADD PERSON
+              </Button>
+            </form>
 
-        {users && (
-          <div className="overflow-x-auto border border-line">
-            <table className="w-full text-sm text-left">
-              <thead className="font-mono text-[11px] text-dim bg-surface">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">Person</th>
-                  <th className="px-4 py-2.5 font-medium">Status</th>
-                  <th className="px-4 py-2.5 font-medium">Added</th>
-                  <th className="px-4 py-2.5 font-medium">AI key</th>
-                  <th className="px-4 py-2.5 font-medium text-right">Credit</th>
-                  <th className="px-4 py-2.5 font-medium text-right">Spent</th>
-                  <th className="px-4 py-2.5 font-medium text-right">Left</th>
-                  <th className="px-4 py-2.5 font-medium">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((user) => (
-                  <Fragment key={user.id}>
-                    <tr className="border-t border-line">
-                      <td className="px-4 py-3">
-                        <div className="text-fg-strong whitespace-nowrap">{user.email || user.username}</div>
-                        {user.full_name && <div className="text-xs text-dim">{user.full_name}</div>}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <Status user={user} />
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-dim font-tabular">
-                        {new Date(user.created_at).toLocaleDateString()}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-dim">
-                        {user.role === 'admin' ? 'From .env' : user.gateway_key_last4 ? `…${user.gateway_key_last4}` : 'No key'}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-right text-fg font-tabular">
-                        {user.credit ? dollars(user.credit.credit_usd) : ''}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-right text-fg font-tabular">{dollars(user.spent_usd)}</td>
-                      <td className="px-4 py-3 whitespace-nowrap text-right font-tabular">
-                        <Left user={user} />
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        {user.role !== 'admin' && user.email && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={isBusy}
-                            aria-expanded={openId === user.id}
-                            onClick={() => setOpenId(openId === user.id ? null : user.id)}
-                          >
-                            Manage
-                          </Button>
-                        )}
-                      </td>
+            {notice && (
+              <p
+                role={notice.isError ? 'alert' : 'status'}
+                className={`mb-5 text-sm rounded-xs px-3 py-2 border ${
+                  notice.isError ? 'text-neg bg-neg-bg border-neg-dim' : 'text-fg bg-raised border-line-strong'
+                }`}
+              >
+                {notice.text}
+              </p>
+            )}
+
+            {users && (
+              <div className="overflow-x-auto border border-line">
+                <table className="w-full text-sm text-left">
+                  <thead className="font-mono text-[11px] text-dim bg-surface">
+                    <tr>
+                      <th className="px-4 py-2.5 font-medium">Person</th>
+                      <th className="px-4 py-2.5 font-medium">Status</th>
+                      <th className="px-4 py-2.5 font-medium">Added</th>
+                      <th className="px-4 py-2.5 font-medium">AI key</th>
+                      <th className="px-4 py-2.5 font-medium text-right">Credit</th>
+                      <th className="px-4 py-2.5 font-medium text-right">Spent</th>
+                      <th className="px-4 py-2.5 font-medium text-right">Left</th>
+                      <th className="px-4 py-2.5 font-medium">
+                        <span className="sr-only">Actions</span>
+                      </th>
                     </tr>
-                    {openId === user.id && (
-                      <tr className="bg-panel">
-                        <td colSpan={8} className="px-4 pb-4 pt-2">
-                          <PersonPanel
-                            user={user}
-                            isBusy={isBusy}
-                            onSaveKey={saveKey}
-                            onRemoveKey={removeKey}
-                            onAddCredit={topUp}
-                            onResetPassword={reset}
-                            onToggle={toggle}
-                            onClose={() => setOpenId(null)}
-                          />
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                  </thead>
+                  <tbody>
+                    {users.map((user) => (
+                      <Fragment key={user.id}>
+                        <tr className="border-t border-line">
+                          <td className="px-4 py-3">
+                            <div className="text-fg-strong whitespace-nowrap">{user.email || user.username}</div>
+                            {user.full_name && <div className="text-xs text-dim">{user.full_name}</div>}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <Status user={user} />
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap text-dim font-tabular">
+                            {new Date(user.created_at).toLocaleDateString()}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap text-dim">
+                            {user.role === 'admin' ? 'From .env' : user.gateway_key_last4 ? `…${user.gateway_key_last4}` : 'No key'}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap text-right text-fg font-tabular">
+                            {user.credit ? dollars(user.credit.credit_usd) : ''}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap text-right text-fg font-tabular">{dollars(user.spent_usd)}</td>
+                          <td className="px-4 py-3 whitespace-nowrap text-right font-tabular">
+                            <Left user={user} />
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            {user.role !== 'admin' && user.email && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={isBusy}
+                                aria-expanded={openId === user.id}
+                                onClick={() => setOpenId(openId === user.id ? null : user.id)}
+                              >
+                                Manage
+                              </Button>
+                            )}
+                          </td>
+                        </tr>
+                        {openId === user.id && (
+                          <tr className="bg-panel">
+                            <td colSpan={8} className="px-4 pb-4 pt-2">
+                              <PersonPanel
+                                user={user}
+                                isBusy={isBusy}
+                                onSaveKey={saveKey}
+                                onRemoveKey={removeKey}
+                                onAddCredit={topUp}
+                                onResetPassword={reset}
+                                onToggle={toggle}
+                                onClose={() => setOpenId(null)}
+                              />
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
         )}
       </div>
     </section>

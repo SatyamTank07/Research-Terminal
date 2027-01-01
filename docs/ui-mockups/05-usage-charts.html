@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: usage and cost charts</title>
+<style>
+:root{--canvas:#0a0a0a;--surface:#0f0f0f;--panel:#121212;--raised:#1a1a1a;--line:#262626;--line-strong:#333;--fg:#d6d6d6;--strong:#fff;--dim:#8a8a8a;--acc:#fb8b1e;--acc-hover:#ffa040;--acc-dim:#7a4310;--acc-bg:#2a1806;--sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--fg);font:14px/1.45 var(--sans)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.note{background:var(--acc-bg);border-bottom:1px solid var(--acc-dim);padding:8px 24px;font-size:13px}
+.page{max-width:1152px;margin:0 auto;padding:24px}
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.tabs span{padding:0 0 10px;color:var(--dim)}
+.tabs .on{color:var(--strong);font-weight:600;border-bottom:2px solid var(--acc);margin-bottom:-1px}
+.tabs .end{margin-left:auto}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:20px}
+.seg{display:flex;border:1px solid var(--line-strong);border-radius:2px}
+.seg button{padding:6px 12px;color:var(--dim);border-right:1px solid var(--line-strong)}
+.seg button:last-child{border:0}
+.seg button[aria-pressed=true]{background:var(--raised);color:var(--strong)}
+select{font:inherit;color:var(--fg);background:var(--raised);border:1px solid var(--line-strong);border-radius:2px;padding:6px 10px}
+.tables{margin-left:auto;color:var(--dim);display:flex;gap:8px;align-items:center}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);margin-bottom:20px}
+.tiles div{padding:14px 16px;border-right:1px solid var(--line)}
+.tiles div:last-child{border:0}
+.tiles span{display:block;color:var(--dim);font-size:13px}
+.tiles b{display:block;color:var(--strong);font-size:26px;font-weight:600;line-height:1.3}
+.card{background:var(--panel);border:1px solid var(--line);padding:16px;margin-bottom:20px;min-width:0}
+.card h3{margin:0;font-size:14px;font-weight:600;color:var(--strong)}
+.card p{margin:2px 0 14px;color:var(--dim);font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.two .card{margin-bottom:20px}
+svg{display:block;width:100%;height:220px;overflow:visible}
+svg text{fill:var(--dim);font:12px var(--sans);font-variant-numeric:tabular-nums}
+svg text.peak{fill:var(--fg)}
+.day{fill:var(--acc)}.hit{fill:transparent;outline:none}
+.hit:hover+.day,.hit:focus+.day{fill:var(--acc-hover)}
+.row{display:grid;grid-template-columns:148px 1fr;gap:12px;align-items:center;padding:6px 4px;width:100%;text-align:left}
+.row .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{display:flex;align-items:center;gap:8px}
+.bar{height:16px;background:var(--acc);border-radius:0 4px 4px 0;min-width:2px}
+.row:hover .bar,.row:focus-visible .bar{background:var(--acc-hover)}
+.row.off .bar{background:#4a4a4a}
+.val{font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse}
+th{font:500 12px var(--sans);color:var(--dim);text-align:left}
+th,td{padding:7px 8px;border-top:1px solid var(--line)}
+th:not(:first-child),td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.scroll{max-height:260px;overflow:auto}
+#tip{position:fixed;pointer-events:none;background:#000;border:1px solid var(--line-strong);border-radius:2px;padding:8px 10px;font-size:13px;display:none;z-index:9;max-width:260px}
+#tip b{color:var(--strong);display:block}#tip span{color:var(--dim);display:block}
+@media(max-width:760px){.page{padding:16px}.two{grid-template-columns:1fr;gap:0}.tiles{grid-template-columns:1fr 1fr}.tiles div:nth-child(2){border-right:0}.tiles div:nth-child(-n+2){border-bottom:1px solid var(--line)}.row{grid-template-columns:120px 1fr}.tables{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="note">Mockup with simulated usage. Only the split of a full report between the agents is real: it comes from the KO report of 1 January 2027 ($0.026).</div>
+<div class="page">
+  <div class="tabs"><span>Users</span><span class="on">Usage</span><span class="end">Close</span></div>
+  <div class="filters">
+    <div class="seg" role="group" aria-label="Period" id="period"></div>
+    <select id="person" aria-label="Person"></select>
+    <label class="tables"><input type="checkbox" id="asTable"> Show as tables</label>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <section class="card"><h3>Cost per day</h3><p id="daySub"></p><div id="days"></div></section>
+  <div class="two">
+    <section class="card"><h3>Cost per person</h3><p>Click a person to see only their usage</p><div id="people"></div></section>
+    <section class="card"><h3>Cost per report type</h3><p>Questions and uploads included</p><div id="types"></div></section>
+  </div>
+  <section class="card"><h3>Cost per agent</h3><p>Which part of the work the money goes to</p><div id="agents"></div></section>
+</div>
+<div id="tip" role="status"></div>
+<script>
+// Real split of one full report; the other types use the same agents' amounts
+const A={'Financial Auditor':.008375,'Risk Analyst':.005604,'Lead Synthesizer':.004814,'Forecasting Analyst':.003216,'Business Strategist':.002744,'Valuation Specialist':.000601,'Supervisor':.000229}
+const pick=(...n)=>Object.fromEntries(n.map(k=>[k,A[k]]))
+const TYPES={'Full 10-K report':A,'DCF valuation':pick('Financial Auditor','Forecasting Analyst','Valuation Specialist','Lead Synthesizer','Supervisor'),'Financial audit':pick('Financial Auditor','Lead Synthesizer','Supervisor'),'Business & moat':pick('Business Strategist','Lead Synthesizer','Supervisor'),'Risk factors':pick('Risk Analyst','Lead Synthesizer','Supervisor'),'Question':{'Report Answerer':.0011,'Supervisor':.0003},'Upload':{'Ingestion':.0021}}
+const PEOPLE=[['admin@example.com',5],['meera@example.com',8],['jonas@example.com',4],['li.wei@example.com',2],['sara@example.com',1]]
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647
+const weighted=l=>{let t=l.reduce((s,x)=>s+x[1],0)*rnd();for(const x of l)if((t-=x[1])<=0)return x[0];return l[0][0]}
+const today=new Date(2027,0,1),runs=[]
+for(let d=89;d>=0;d--){const day=new Date(today);day.setDate(day.getDate()-d);const weekend=[0,6].includes(day.getDay());const n=Math.round((weekend?3:16)*(.4+rnd())*(1.3-d/110))
+ for(let i=0;i<n;i++){const type=weighted([['Full 10-K report',5],['DCF valuation',3],['Financial audit',2],['Business & moat',1.5],['Risk factors',1.5],['Question',9],['Upload',1]]),k=.8+rnd()*.5;const parts=Object.fromEntries(Object.entries(TYPES[type]).map(([a,c])=>[a,c*k]));runs.push({d,day,who:weighted(PEOPLE),type,parts,cost:Object.values(parts).reduce((a,b)=>a+b,0)})}}
+let period=30,person='',asTable=false
+const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const usd=n=>n>0&&n<.01?'under $0.01':'$'+n.toFixed(2),fine=n=>'$'+n.toFixed(3),date=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`,sum=l=>l.reduce((s,r)=>s+r.cost,0)
+function tip(e,title,lines){const t=$('tip');t.replaceChildren(el('b','',title),...lines.map(l=>el('span','',l)));t.style.display='block';const r=e.currentTarget.getBoundingClientRect(),x=e.clientX||r.left+r.width/2,y=e.clientY||r.top;t.style.left=Math.min(x+14,innerWidth-t.offsetWidth-8)+'px';t.style.top=Math.max(8,y-t.offsetHeight-10)+'px'}
+const hover=(n,title,lines)=>{n.onpointermove=n.onfocus=e=>tip(e,title,lines);n.onpointerleave=n.onblur=()=>$('tip').style.display='none'}
+function table(head,rows){const b=el('div','scroll'),t=el('table'),h=el('tr');head.forEach(x=>h.append(el('th','',x)));t.append(h);rows.forEach(r=>{const tr=el('tr');r.forEach(x=>tr.append(el('td','',x)));t.append(tr)});b.append(t);return b}
+const group=(list,key)=>{const m=new Map();list.forEach(r=>{const g=m.get(r[key])||{name:r[key],cost:0,n:0};g.cost+=r.cost;g.n++;m.set(r[key],g)});return[...m.values()].sort((a,b)=>b.cost-a.cost)}
+function bars(rows,lines,click){const box=el('div'),max=Math.max(...rows.map(r=>r.cost));rows.forEach(r=>{const b=el(click?'button':'div','row'+(click&&person&&person!==r.name?' off':''));b.tabIndex=0;const t=el('span','track'),bar=el('span','bar');bar.style.width=`calc((100% - 90px) * ${r.cost/max})`;t.append(bar,el('span','val',usd(r.cost)));b.append(el('span','name',r.name),t);if(click)b.onclick=()=>click(r.name);hover(b,usd(r.cost),[r.name,...lines(r)]);box.append(b)});return box}
+function columns(days){const W=Math.max($('days').clientWidth,280),H=220,L=44,B=24,ph=H-B-14,max=Math.max(...days.map(d=>d.cost),.01),step=[.05,.1,.2,.25,.5,1,2].find(s=>max/s<=4),top=Math.ceil(max/step)*step,bw=(W-L)/days.length,w=Math.min(24,Math.max(2,bw-2))
+ const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),add=(t,a,x)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;s.append(e);return e};s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.setAttribute('role','group');s.setAttribute('aria-label','Cost per day')
+ for(let v=0;v<=top+1e-9;v+=step){const y=14+ph*(1-v/top);add('line',{x1:L,x2:W,y1:y,y2:y,stroke:'#262626'});add('text',{x:L-8,y:y+4,'text-anchor':'end'},'$'+v.toFixed(2))}
+ const every=Math.ceil(days.length/(W<500?4:8)),peak=days.reduce((a,b)=>b.cost>a.cost?b:a)
+ days.forEach((d,i)=>{const x=L+i*bw+(bw-w)/2,h=ph*d.cost/top,y=14+ph-h,r=Math.min(4,w/2,h),hit=add('rect',{class:'hit',x:L+i*bw,y:14,width:bw,height:ph,tabindex:0,'aria-label':`${date(d.day)}: ${usd(d.cost)}`});hover(hit,usd(d.cost),[date(d.day),plural(d.n,'run')])
+  add('path',{class:'day','pointer-events':'none',d:h>0?`M${x},${14+ph}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${14+ph}Z`:''})
+  if((days.length-1-i)%every===0)add('text',{x:L+i*bw+bw/2,y:H-4,'text-anchor':i===days.length-1?'end':'middle'},date(d.day));if(d===peak&&d.cost)add('text',{class:'peak',x:x+w/2,y:y-5,'text-anchor':i>days.length-3?'end':'middle'},usd(d.cost))})
+ return s}
+function draw(){const inTime=runs.filter(r=>r.d<period),list=inTime.filter(r=>!person||r.who===person),full=list.filter(r=>r.type==='Full 10-K report')
+ $('period').replaceChildren(...[7,30,90].map(n=>{const b=el('button','',`${n} days`);b.setAttribute('aria-pressed',n===period);b.onclick=()=>{period=n;draw()};return b}));$('person').value=person
+ $('tiles').replaceChildren(...[['Spent',usd(sum(list))],['Reports and questions',list.filter(r=>r.type!=='Upload').length],['Average full report',full.length?fine(sum(full)/full.length):'None yet'],['People active',new Set(list.map(r=>r.who)).size]].map(([l,v])=>{const d=el('div');d.append(el('span','',l),el('b','',v));return d}))
+ const days=[];for(let d=period-1;d>=0;d--){const day=new Date(today);day.setDate(day.getDate()-d);const l=list.filter(r=>r.d===d);days.push({day,cost:sum(l),n:l.length})}
+ $('daySub').textContent=person||'Everyone'
+ $('days').replaceChildren(asTable?table(['Day','Runs','Cost'],[...days].reverse().map(d=>[date(d.day),d.n,usd(d.cost)])):columns(days))
+ const choose=n=>{person=person===n?'':n;draw()},who=group(inTime,'who'),types=group(list,'type'),agents=new Map();list.forEach(r=>Object.entries(r.parts).forEach(([a,c])=>agents.set(a,(agents.get(a)||0)+c)));const total=sum(list),ag=[...agents].map(([name,cost])=>({name,cost})).sort((a,b)=>b.cost-a.cost),share=c=>Math.round(c/total*100)+'%'
+ $('people').replaceChildren(asTable?table(['Person','Runs','Cost'],who.map(r=>[r.name,r.n,usd(r.cost)])):bars(who,r=>[plural(r.n,'run')],choose))
+ $('types').replaceChildren(asTable?table(['Type','Runs','Average','Cost'],types.map(r=>[r.name,r.n,fine(r.cost/r.n),usd(r.cost)])):bars(types,r=>[plural(r.n,'run'),`${fine(r.cost/r.n)} on average`]))
+ $('agents').replaceChildren(asTable?table(['Agent','Share','Cost'],ag.map(r=>[r.name,share(r.cost),usd(r.cost)])):bars(ag,r=>[`${share(r.cost)} of the cost`]))}
+$('person').append(new Option('Everyone',''),...PEOPLE.map(p=>new Option(p[0],p[0])));$('person').onchange=e=>{person=e.target.value;draw()};$('asTable').onchange=e=>{asTable=e.target.checked;draw()};addEventListener('resize',draw);draw()
+</script>
+</body>
+</html>
