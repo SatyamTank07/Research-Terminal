@@ -12,6 +12,7 @@ from app.agents.shared.citations import strip_markers
 from app.models import ChatMessage, Conversation, User
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.services.ai_gateway import API_KEY_ENV, gateway_api_key
+from app.services.ai_usage import CHAT, AiAccount, charged_to
 from app.services.langfuse_service import flush_langfuse, langfuse_trace_scope
 from app.services.research_run_store import save_run
 
@@ -141,7 +142,7 @@ def process_chat(request: ChatRequest, user: User, db: Session) -> ChatResponse:
     }
 
     try:
-        with langfuse_trace_scope(
+        with charged_to(AiAccount(user.id, CHAT, conversation.id)), langfuse_trace_scope(
             trace_name=trace_name,
             session_id=str(conversation.id),
             user_id=str(user.id),
@@ -214,7 +215,7 @@ async def stream_chat_service(
     }
 
     try:
-        with langfuse_trace_scope(
+        with charged_to(AiAccount(user.id, CHAT, conversation.id)), langfuse_trace_scope(
             trace_name=trace_name,
             session_id=str(conversation.id),
             user_id=str(user.id),

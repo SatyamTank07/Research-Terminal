@@ -4,10 +4,11 @@ import asyncio
 import logging
 from typing import Any, Awaitable, Callable, Dict, List
 
-from app.agents.pipeline.contract import AgentSkipped, AgentSpec, RunNote, Upstream
+from app.agents.pipeline.contract import AgentSkipped, AgentSpec, Conversation, RunNote, Upstream
 from app.agents.pipeline.run_state import ResearchRunState
 from app.agents.specialized.report_answerer import ReportAnswererAgent
-from app.agents.specialized.supervisor import resolve_turn
+from app.agents.specialized.supervisor import TurnResolution, resolve_turn
+from app.services.ai_usage import calling_agent, label_turn
 
 logger = logging.getLogger("finance_agent.agents.pipeline")
 
@@ -28,6 +29,12 @@ def _update(spec: AgentSpec, output: Any, notes: List[RunNote]) -> Dict[str, Any
     return update
 
 
+async def _in_thread(agent: str, function: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
+    """Runs an agent's blocking work off the event loop, with its AI calls recorded under its name."""
+    with calling_agent(agent):
+        return await asyncio.to_thread(function, *args, **kwargs)
+
+
 def make_agent_node(spec: AgentSpec) -> Callable[[ResearchRunState], Awaitable[Dict[str, Any]]]:
     async def agent_node(state: ResearchRunState) -> Dict[str, Any]:
         run_ctx = state["run"].run_context
@@ -41,7 +48,7 @@ def make_agent_node(spec: AgentSpec) -> Callable[[ResearchRunState], Awaitable[D
                 + " ".join(note.message for note in notes)
             )
         try:
-            output = await asyncio.to_thread(spec.run, run_ctx, Upstream(outputs, spec.declared, notes))
+            output = await _in_thread(spec.name, spec.run, run_ctx, Upstream(outputs, spec.declared, notes))
         except AgentSkipped as exc:
             if spec.writes_final:
                 raise
@@ -57,9 +64,16 @@ def make_agent_node(spec: AgentSpec) -> Callable[[ResearchRunState], Awaitable[D
     return agent_node
 
 
+def _resolve_and_label(conversation: Conversation) -> TurnResolution:
+    turn = resolve_turn(conversation)
+    about = turn.run_context or turn.saved_report
+    label_turn(turn.route, about.ticker if about else None)
+    return turn
+
+
 async def supervisor_node(state: ResearchRunState) -> Dict[str, Any]:
     """Resolves the chat turn; a turn whose reply is already written stores it as the run's final answer."""
-    turn = await asyncio.to_thread(resolve_turn, state["conversation"])
+    turn = await _in_thread("supervisor", _resolve_and_label, state["conversation"])
     update: Dict[str, Any] = {"run": turn}
     if turn.parameter_notes:
         update["notes"] = [RunNote(agent="supervisor", kind="parameter", message=m) for m in turn.parameter_notes]
@@ -71,8 +85,8 @@ async def supervisor_node(state: ResearchRunState) -> Dict[str, Any]:
 async def report_answerer_node(state: ResearchRunState) -> Dict[str, Any]:
     """Answers a question about a company from the saved report the Supervisor found."""
     conversation = state["conversation"]
-    answer = await asyncio.to_thread(
-        ReportAnswererAgent().answer, conversation.user_query, state["run"].saved_report,
+    answer = await _in_thread(
+        "report_answerer", ReportAnswererAgent().answer, conversation.user_query, state["run"].saved_report,
         messages=conversation.messages, callbacks=conversation.callbacks,
     )
     return {"final": answer}

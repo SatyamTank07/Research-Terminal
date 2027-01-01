@@ -13,6 +13,7 @@ import json
 import os
 import re
 from dataclasses import asdict, dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, Optional, Protocol, Sequence, Tuple
 
@@ -20,6 +21,8 @@ import openai
 from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from openai import OpenAI
+
+from app.services import ai_usage
 
 API_KEY_ENV = "VERCEL_AI_GATEWAY_API_KEY"
 BASE_URL_ENV = "AI_GATEWAY_BASE_URL"
@@ -37,6 +40,12 @@ def gateway_api_key() -> str:
     return os.getenv(API_KEY_ENV, "")
 
 
+@lru_cache(maxsize=1)
+def http_client() -> openai.DefaultHttpxClient:
+    """The one HTTP client behind every gateway call, so that none goes unrecorded. It holds no key."""
+    return openai.DefaultHttpxClient(event_hooks={"response": [ai_usage.record_reply]})
+
+
 def _gateway_kwargs() -> dict:
     load_dotenv(override=True)
     return {"base_url": os.getenv(BASE_URL_ENV, DEFAULT_BASE_URL), "api_key": gateway_api_key()}
@@ -47,13 +56,14 @@ def chat_model(model: str, **kwargs: Any) -> ChatOpenAI:
     switched off for `THINKING_OFF_PROVIDERS`, unless the caller passes its own `extra_body`."""
     if model.startswith(THINKING_OFF_PROVIDERS):
         kwargs.setdefault("extra_body", {"reasoning": {"enabled": False}})
-    return ChatOpenAI(model=model, **_gateway_kwargs(), **kwargs)
+    return ChatOpenAI(model=model, http_client=http_client(), **_gateway_kwargs(), **kwargs)
 
 
 def embeddings(model: str = EMBEDDING_MODEL) -> OpenAIEmbeddings:
     """An embeddings client served by the gateway. Texts are sent as strings: the client's default splits them into
     tiktoken token ids, which only the OpenAI API itself accepts."""
-    return OpenAIEmbeddings(model=model, check_embedding_ctx_length=False, **_gateway_kwargs())
+    return OpenAIEmbeddings(model=model, check_embedding_ctx_length=False, http_client=http_client(),
+                            **_gateway_kwargs())
 
 
 DECISION_TIMEOUT_SECONDS = 120.0
@@ -136,7 +146,7 @@ def evaluate_choices(model: str, shared_text: str, questions: Sequence[ChoiceQue
         stored = json.loads(cached.read_text(encoding="utf-8"))
         return {name: ChoiceAnswer(**answer) for name, answer in stored.items()}
     try:
-        client = OpenAI(**_gateway_kwargs(), timeout=timeout, max_retries=2)
+        client = OpenAI(**_gateway_kwargs(), http_client=http_client(), timeout=timeout, max_retries=2)
         response = client.decisions.create(model=model, input=shared_text, questions=request)
         payload = response.model_dump() if hasattr(response, "model_dump") else dict(response)
     except openai.OpenAIError as exc:

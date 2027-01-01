@@ -2,6 +2,7 @@
 
 import asyncio
 import concurrent.futures
+import contextvars
 import logging
 from dataclasses import dataclass, field
 from datetime import date
@@ -182,7 +183,7 @@ class MultiAgentOrchestrator:
             loop = None
         if loop and loop.is_running():
             with concurrent.futures.ThreadPoolExecutor() as pool:
-                state = pool.submit(asyncio.run, coroutine).result()
+                state = pool.submit(contextvars.copy_context().run, asyncio.run, coroutine).result()
         else:
             state = asyncio.run(coroutine)
         event = self._result_event(state)
