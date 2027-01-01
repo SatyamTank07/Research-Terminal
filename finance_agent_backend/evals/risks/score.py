@@ -83,13 +83,14 @@ def describe_scores(scores: Sequence[FilingScore]) -> List[str]:
     found, missed = (sum(len(getattr(s, part)) for s in scores) for part in ("found", "missed"))
     right, duplicate, generic, unlabelled = (sum(s.count(o) for s in scores) for o in (RIGHT, DUPLICATE, GENERIC, NO_LABEL))
     reported = right + duplicate + generic + unlabelled
-    named = [s.main_threat_is_right for s in scores if s.main_threat_is_right is not None]
+    judged = [s.main_threat_is_right for s in scores if s.main_threat_is_right is not None]
+    open_threats = f", {len(scores) - len(judged)} not judged" if len(judged) < len(scores) else ""
     return [
         f"  recall: {_share(found, found + missed, 'top risks are in the report')}",
         f"  precision, no label counted as wrong: {_share(right, reported, 'reported risks deserve their place')}",
         f"  precision, no label left out: {_share(right, reported - unlabelled, 'reported risks deserve their place')}",
         f"  reported risks: {right} right, {duplicate} duplicate, {generic} generic, {unlabelled} with no label",
-        f"  main threat among the first {MAIN_THREAT_RANKS} top labels: {_share(sum(named), len(named), 'reports')}",
+        f"  main threat among the first {MAIN_THREAT_RANKS} top labels: {_share(sum(judged), len(judged), 'reports')}{open_threats}",
     ]
 
 

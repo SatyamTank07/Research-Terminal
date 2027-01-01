@@ -16,6 +16,7 @@ from sqlalchemy.exc import OperationalError
 from app.agents.shared.filing.narrative_search import NarrativeChunkResult
 from app.agents.specialized.business_strategist import FilingChunk
 from app.agents.specialized.risk_analyst import RiskAuditOutput, RiskItem
+from app.agents.specialized.supervisor.context import FilingCatalogError
 from evals.filing_quotes import LabelQuote
 from evals.grounding.replies import Reply
 from evals.risks import run as runner
@@ -62,7 +63,7 @@ def text(title):
 
 def matched(titles):
     """Each risk title names its label, up to a number: 'Supply 2' belongs to Supply, 'Weather' to no label."""
-    return {text(t): Match(*text(t), t.split()[0] if t.split()[0] in LABELLED else None, "why", False, True) for t in titles}
+    return {text(t): Match(*text(t), t.split()[0] if t.split()[0] in LABELLED else None, "why", True) for t in titles}
 
 
 def audit(*titles, threat="R1", proposed=None):
@@ -108,6 +109,13 @@ class TestGrades(unittest.TestCase):
                      "2 right, 1 duplicate, 1 generic, 2 with no label", "2 of 2 reports"):
             self.assertIn(part, told)
 
+    def test_a_main_threat_nobody_can_judge_is_told(self):
+        told = describe_scores([scored("Customers"), scored("Weather"), scored("Customers", threat=None)])[-1]
+        self.assertIn("1 of 1 reports (100%), 2 not judged", told)
+
+    def test_a_report_without_risks_found_nothing(self):
+        self.assertIn("0 of 5 top risks are in the report (0%)", describe_scores([scored()])[0])
+
     def test_few_labels_are_no_reliable_score(self):
         self.assertIn("2 filing(s) with 10 top labels", too_few([scored("Supply")] * 2))
         self.assertIsNone(too_few([scored("Supply")] * (FEW // 5)))
@@ -121,7 +129,7 @@ class TestMatches(unittest.TestCase):
             return load_matches([KEY], path)["ACME FY2025"]
 
     def _raw(self, **more):
-        return {"title": "A", "summary": "B", "label": "Supply", "reason": "why", "unsure": False, "user_checked": False, **more}
+        return {"title": "A", "summary": "B", "label": "Supply", "reason": "why", "user_checked": False, **more}
 
     def test_a_match_holds_for_the_very_same_words_only(self):
         held = self._load(self._raw(), self._raw(title="C", label=None))
@@ -130,11 +138,17 @@ class TestMatches(unittest.TestCase):
 
     def test_a_bad_file_is_refused(self):
         for why, risks in (("no label 'Weather'", [self._raw(label="Weather")]), ("matched twice", [self._raw()] * 2),
-                           ("needs a title", [self._raw(reason="")]), ("true or false", [self._raw(unsure="no")])):
+                           ("needs a title", [self._raw(reason="")]), ("true or false", [self._raw(user_checked="no")]),
+                           ("no label 'Weather'", [self._raw(could_be=["Weather"])]),
+                           ("another answer", [self._raw(could_be=["Supply"])])):
             with self.assertRaisesRegex(ValueError, why):
                 self._load(*risks)
         with self.assertRaisesRegex(ValueError, "has no labels"):
             self._load(year=2024)
+
+    def test_an_unsure_match_names_its_other_answers(self):
+        held = self._load(self._raw(could_be=["Debt", None]), self._raw(title="C"))
+        self.assertEqual([m.unsure for m in held.values()], [True, False])
 
     def test_the_matches_in_git_fit_the_key_in_git(self):
         filings = runner.load_labels()
@@ -167,8 +181,22 @@ class TestKeptReplies(unittest.TestCase):
         self._keep(reply("Customers"))
         self.assertFalse(kept_replies(report, self.folder).complete)  # Supply came from a reply that is gone
         self.assertFalse(kept_replies(audit("Customers", proposed=2), self.folder).complete)  # a repair added nothing kept
+        self.assertFalse(kept_replies(audit("Customers", "Supply", proposed=1), self.folder).complete)  # whatever the count says
         self._keep(reply("Customers", "Rivals"))
         self.assertIsNone(kept_replies(report, self.folder).judge)
+
+    def test_a_repair_call_the_report_tells_of_is_not_forgotten(self):
+        report = audit("Customers")
+        report.data_quality.notes.append("Coverage repair pass proposed no usable risks; uncited quantified disclosures remain.")
+        self._keep(reply("Customers"))
+        self.assertFalse(kept_replies(report, self.folder).complete)
+
+    def test_proposals_our_code_cannot_read_are_counted(self):
+        answer = json.loads(reply("Customers").text)
+        answer["identified_risks"].append({"risk_title": "Supply"})
+        self._keep(Reply(json.dumps(answer), answer))
+        found = kept_replies(audit("Customers", proposed=2), self.folder)
+        self.assertEqual((found.complete, found.malformed), (True, 1))
 
 
 def played(*titles, prompt=PROOF, likeness=SAME, removed=None, repair=None, threat="R1"):
@@ -200,6 +228,17 @@ class TestWhereLost(unittest.TestCase):
         self.assertEqual(self._lost(audit("Customers"), replies, played("Customers", prompt=size.quote), other, size),
                          f"{NOT_GIVEN}: it stands in Item 3")
 
+    def test_the_repair_call_can_hold_the_proof_too(self):
+        replies = Replies(reply("Customers"), reply("Customers", first=False), True)
+        for likeness, told in ((SETTING, NOT_PROPOSED), (OTHER, UNKNOWN), (None, UNKNOWN)):
+            again = played("Customers", prompt="Another text.", repair=Request(PROOF, likeness))
+            self.assertTrue(self._lost(audit("Customers"), replies, again).startswith(told), likeness)
+
+    def test_an_unsure_match_leaves_its_other_label_open(self):
+        known = {text("Rivals"): replace(matched(["Rivals"])[text("Rivals")], could_be=("Supply",))}
+        found = where_lost(label("Supply"), audit("Rivals"), known, Replies(reply("Rivals"), None, True), played("Rivals"))
+        self.assertEqual(found, f"{UNKNOWN}: the unsure match of 'Rivals' could be this risk; if it is not: {NOT_PROPOSED}")
+
     def test_nothing_is_guessed(self):
         whole = Replies(reply("Customers"), None, True)
         report = audit("Customers")
@@ -207,6 +246,7 @@ class TestWhereLost(unittest.TestCase):
                             played("Customers"))
         self.assertIn("is not matched yet", unread)
         for found in (unread, self._lost(report, replace(whole, complete=False), played("Customers")),
+                      self._lost(report, replace(whole, malformed=1), played("Customers")),
                       self._lost(report, whole, None), self._lost(report, whole, played("Customers", likeness=OTHER)),
                       self._lost(report, whole, played("Customers", likeness=None))):
             self.assertTrue(found.startswith(UNKNOWN), found)
@@ -242,8 +282,10 @@ class TestReplay(unittest.TestCase):
 
     LOCATE = "app.agents.specialized.risk_analyst.context.locate_section_chunks"
 
-    def _play(self, replies, content=PROOF, sent=None):
-        """`sent` stands for the gateway: it gets each call's settings and returns a reply text or raises."""
+    def _play(self, replies, content=PROOF, sent=None, years=(2025,)):
+        """`sent` stands for the gateway: it gets each call's settings and returns a reply text or raises. `self.sent` holds
+        what was asked: the prompt and the settings."""
+        self.sent = []
         chunk = NarrativeChunkResult(chunk_id="c1", document_id="d", ticker="ACME", fiscal_year=2025, chunk_index=1,
                                      content=content, breadcrumb="b", item="Item 1A", score=1.0)
 
@@ -253,12 +295,15 @@ class TestReplay(unittest.TestCase):
         def refuse(**_):
             raise self._refused(402)
 
-        sent = sent or refuse
+        def noted(_model, prompt, **settings):
+            self.sent.append((prompt, settings))
+            return (sent or refuse)(**settings)
+
         with patch(self.LOCATE, side_effect=located), \
                 patch("app.agents.specialized.risk_analyst.agent_risk_analyst.complete_json",
-                      side_effect=lambda *_, **settings: sent(**settings)), \
-                patch.object(trace, "complete_once", side_effect=lambda *_, **settings: sent(**settings)):
-            return replay("ACME", 2025, [2025], replies)
+                      side_effect=noted), \
+                patch.object(trace, "complete_once", side_effect=noted):
+            return replay("ACME", 2025, years, replies)
 
     def _refused(self, status):
         response = httpx2.Response(status, request=httpx2.Request("POST", "http://gateway"))
@@ -281,6 +326,28 @@ class TestReplay(unittest.TestCase):
             self.assertEqual(risk_texts(again.audit), [text("Customers")])  # the kept reply is played in any case
         self.assertEqual(self._play(Replies(kept, None, True), sent=without_limit).judge.setting, "no length limit, JSON mode")
 
+    def test_an_earlier_setting_is_asked_with_the_very_same_words(self):
+        content = f"{PROOF} We lost 40% of our revenue when that customer left us for a while last year."
+        kept = Replies(reply("Customers"), reply("Supply", first=False), True)
+        again = self._play(kept, content)
+        system = trace.RiskAnalystAgent().get_system_prompt()
+        judge, repair = self.sent[:3], self.sent[3:]
+        self.assertEqual([(p, s.get("system_prompt")) for p, s in judge], [(again.judge.prompt, system)] * 3)
+        self.assertEqual([(p, s.get("system_prompt")) for p, s in repair], [(again.repair.prompt, None)] * 3)
+        for asked in (judge, repair):
+            self.assertEqual([(s.get("max_tokens"), s.get("json_mode")) for _, s in asked], [(4000, None), (None, True), (None, False)])
+
+        def plain_text(max_tokens=None, json_mode=None, system_prompt=None, **_):
+            if max_tokens is None and json_mode is False and system_prompt is None:
+                return kept.repair.text
+            raise self._refused(402)
+        again = self._play(kept, content, sent=plain_text)
+        self.assertEqual((again.repair.likeness, again.repair.setting), (SETTING, "no length limit, plain text"))
+
+    def test_the_prior_year_is_looked_for_among_the_stored_years(self):
+        self.assertIn("Prior-year (FY2023)", " ".join(
+            self._play(Replies(reply("Customers"), None, True), years=(2025, 2023)).audit.data_quality.notes))
+
     def test_what_became_of_each_proposal(self):
         names = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india"]
         first = reply(*names, "alpha plants", "false")
@@ -291,7 +358,12 @@ class TestReplay(unittest.TestCase):
         self.assertEqual(again.removed, {
             text("india"): "cut it at the limit on the number of risks",
             text("alpha plants"): "merged it into 'alpha'",
-            text("false"): "dropped it, because none of its quotes is in the filing"})
+            text("false"): "dropped it, because none of its quotes is in the text they were checked against"})
+
+    def test_what_became_of_a_repair_proposal(self):
+        content = f"{PROOF} We lost 40% of our revenue when that customer left us for a while last year."
+        kept = Replies(reply("Customers"), reply("Supply", first=False, quote="Words that the filing does not hold anywhere."), True)
+        self.assertEqual(list(self._play(kept, content).removed), [text("Supply")])
 
     def test_the_repair_reply_is_played_too(self):
         content = f"{PROOF} We lost 40% of our revenue when that customer left us for a while last year."
@@ -315,7 +387,8 @@ class TestRunner(unittest.TestCase):
         app_log = logging.getLogger("finance_agent")  # the runner silences it for the whole process
         self.addCleanup(app_log.setLevel, app_log.level)
 
-    def _run(self, *reports, replies=Replies(None, None, False), again=None, stored=PROOF, key=KEY, known=None):
+    def _run(self, *reports, replies=Replies(None, None, False), again=None, stored=PROOF, key=KEY, known=None,
+             years=lambda _: [2025, 2024]):
         """`stored` is the text of the filing's one chunk, or the error the database raises."""
         chunk = FilingChunk(chunk_id="c1", chunk_index=1, chunk_type="narrative", item="Item 1A", content=str(stored))
         filing = {"side_effect": stored} if isinstance(stored, Exception) else {"return_value": [chunk]}
@@ -324,7 +397,7 @@ class TestRunner(unittest.TestCase):
                 patch.object(runner, "load_matches", return_value={key.name: matched(titles) if known is None else known}), \
                 patch.object(runner, "saved_risks", side_effect=reports), \
                 patch("evals.filing_quotes.load_filing_chunks", **filing), \
-                patch.object(runner, "load_filing_catalog", return_value=[2025, 2024]), \
+                patch.object(runner, "load_filing_catalog", side_effect=years), \
                 patch.object(runner, "kept_replies", return_value=replies), \
                 patch.object(runner, "replay", return_value=again) as self.replayed, \
                 patch("sys.argv", ["run"]), patch("builtins.print") as shown:
@@ -362,9 +435,9 @@ class TestRunner(unittest.TestCase):
 
     def test_open_checks_and_moved_quotes_are_told(self):
         key = replace(KEY, labels=(replace(KEY.labels[0], user_checked=False), *KEY.labels[1:]))
-        known = {text("Supply"): replace(matched(["Supply"])[text("Supply")], user_checked=False, unsure=True)}
+        known = {text("Supply"): replace(matched(["Supply"])[text("Supply")], user_checked=False, could_be=("Debt", None))}
         _, told = self._run(audit("Supply"), key=key, known=known, stored="Another text.")
-        for part in ("1 label(s) not yet checked", "1 match(es) not yet checked by the user, 1 marked unsure", "UNSURE MATCH",
+        for part in ("1 label(s) not yet checked", "1 match(es) not yet checked by the user, 1 marked unsure", "UNSURE MATCH (or Debt, no label)",
                      "LABEL PROBLEM ACME FY2025, Customers"):
             self.assertIn(part, told)
 
@@ -375,16 +448,41 @@ class TestRunner(unittest.TestCase):
         for part in ("unknown whether its risks are out of date", "1 of 5 top risks", f"{UNKNOWN}: not proposed"):
             self.assertIn(part, told)
 
-    def test_a_filing_without_saved_risks_is_not_scored(self):
-        for report in (None, audit()):
+    def test_only_a_missing_result_is_not_scored(self):
+        nothing_to_read = audit()
+        nothing_to_read.data_quality.coverage_mode = "not_provided"
+        for report, why in ((None, "no saved risk result"), (nothing_to_read, "the 10-K gives no risk factors")):
             code, told = self._run(report)
             self.assertEqual(code, 1)
-            self.assertIn("not scored: no saved risks", told)
+            self.assertIn(f"not scored: {why}", told)
+        code, told = self._run(audit(threat=None))  # every risk was dropped: the worst result, not a missing one
+        self.assertEqual(code, 0)
+        self.assertIn("0 of 5 top risks are in the report (0%)", told)
+
+    def test_without_a_first_reply_or_a_catalog_nothing_is_replayed(self):
+        whole = Replies(reply("Customers"), None, True)
+        for replies, years in ((Replies(None, None, False), lambda _: [2025]), (whole, FilingCatalogError("none")),
+                               (whole, OperationalError("s", {}, Exception()))):
+            code, told = self._run(audit("Customers"), replies=replies, years=years)
+            self.assertEqual((code, self.replayed.call_count), (0, 0))
+            self.assertIn("unknown whether its risks are out of date", told)
+            self.assertEqual("proposed, not in the report: unknown" in told, not replies.complete)
+
+    def test_an_unmatched_proposal_can_be_copied(self):
+        _, told = self._run(audit("Customers"), replies=Replies(reply("Customers", "Supply"), None, True), known=matched(["Customers"]))
+        self.assertIn('-> TO MATCH {"title": "Supply", "summary": "Supply may hurt."}', told)
+
+    def test_a_main_threat_our_code_replaced_is_told(self):
+        report = audit("Economy")
+        report.data_quality.notes.append("Primary threat re-pointed to R1: the model's choice did not survive verification.")
+        self.assertIn("the report's note: Primary threat re-pointed to R1", self._run(report)[1])
 
     def test_a_report_on_another_year_is_not_the_labelled_filing(self):
-        report = type("Report", (), {"fiscal_year": 2024, "outputs": {"risk_audit": audit("Customers")}})
-        with patch.object(runner, "load_report", return_value=report):
-            self.assertIsNone(runner.saved_risks(KEY))
+        held = audit("Customers")
+        for year, found in ((2024, None), (2025, held)):
+            report = type("Report", (), {"fiscal_year": year, "outputs": {"risk_audit": held}})
+            with patch.object(runner, "load_report", return_value=report):
+                self.assertIs(runner.saved_risks(KEY), found)
 
 
 if __name__ == "__main__":

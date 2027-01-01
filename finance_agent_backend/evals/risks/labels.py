@@ -21,6 +21,7 @@ from app.agents.specialized.business_strategist import FilingChunk
 from evals import filing_quotes
 from evals.filing_quotes import LabelQuote
 
+SIZE_ONLY = ("Item 1", "Item 7")  # these show how big a risk is; the disclosure itself stands in Item 1A or a legal note
 LABELS = Path(__file__).resolve().parent / "labels.json"
 TOP, ACCEPTABLE, NOT_WORTH_LISTING = "top", "acceptable", "not worth listing"
 GROUPS = (TOP, ACCEPTABLE, NOT_WORTH_LISTING)
@@ -97,6 +98,8 @@ def _problems(filing: FilingLabels) -> List[str]:
             found.append(f"{label.name}: needs a quote, each of at least four words")
         elif not any(quote.decisive for quote in label.quotes):
             found.append(f"{label.name}: needs a decisive quote")
+        if any(quote.decisive and quote.item in SIZE_ONLY for quote in label.quotes):
+            found.append(f"{label.name}: a quote from {' or '.join(SIZE_ONLY)} shows a size and is not decisive")
         if not isinstance(label.user_checked, bool) or not isinstance(label.debatable, bool):
             found.append(f"{label.name}: user_checked and debatable are true or false")
     return found

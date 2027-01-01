@@ -61,7 +61,8 @@ class TestLabels(unittest.TestCase):
         self._refused("its borders", filing(label("other", ACCEPTABLE, covers=" ")))
         self._refused("needs a quote", filing(label("other", ACCEPTABLE, quotes=[])))
         self._refused("needs a quote", filing(label("other", ACCEPTABLE, quotes=[{**QUOTE, "quote": "one customer"}])))
-        self._refused("decisive", filing(label("other", ACCEPTABLE, quotes=[{**QUOTE, "decisive": False}])))
+        self._refused("needs a decisive quote", filing(label("other", ACCEPTABLE, quotes=[{**QUOTE, "decisive": False}])))
+        self._refused("shows a size", filing(label("other", ACCEPTABLE, quotes=[QUOTE, {**QUOTE, "item": "Item 7"}])))
 
     def test_the_user_check_is_a_plain_yes_or_no(self):
         self._refused("true or false", filing(label("other", ACCEPTABLE, user_checked="false")))

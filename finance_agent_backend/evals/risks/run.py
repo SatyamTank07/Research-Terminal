@@ -21,7 +21,7 @@ from app.agents.specialized.supervisor.context import FilingCatalogError, load_f
 from evals.filing_quotes import stored_chunks
 from evals.grounding.reports import load_report
 from evals.risks.labels import NOT_WORTH_LISTING, FilingLabels, RiskLabel, load_labels, misplaced_quotes
-from evals.risks.matches import Matches, load_matches, unmatched
+from evals.risks.matches import Matches, RiskText, load_matches, unmatched
 from evals.risks.score import (
     DUPLICATE,
     GENERIC,
@@ -34,7 +34,18 @@ from evals.risks.score import (
     grade,
     too_few,
 )
-from evals.risks.trace import Replay, Replies, freshness, kept_replies, proposed_risks, replay, risk_texts, what_our_code_did, where_lost
+from evals.risks.trace import (
+    INCOMPLETE,
+    Replay,
+    Replies,
+    freshness,
+    kept_replies,
+    proposed_risks,
+    replay,
+    risk_texts,
+    what_our_code_did,
+    where_lost,
+)
 
 
 def saved_risks(filing: FilingLabels) -> Optional[RiskAuditOutput]:
@@ -59,6 +70,7 @@ def describe_filing(score: FilingScore, audit: RiskAuditOutput, matches: Matches
     lines = [f"\n== {score.filing.name} ==", f"report: {freshness(score.filing, audit, replies, played)}"]
     lines += describe_scores([score])
     lines.append(f"  main threat: {_main_threat(score)}")
+    lines += [f"      the report's note: {note}" for note in audit.data_quality.notes if note.startswith("Primary threat re-pointed")]
     for outcome in (RIGHT, DUPLICATE, GENERIC, NO_LABEL):
         lines += [f"  {outcome.upper()}: {_risk(result, origin(result, replies))}"
                   for result in score.results if result.outcome == outcome]
@@ -67,10 +79,10 @@ def describe_filing(score: FilingScore, audit: RiskAuditOutput, matches: Matches
               for label, held in score.debatable]
     for text in dict.fromkeys(replies.proposals()):
         if text not in risk_texts(audit):
-            name = (matches[text].label or NO_LABEL) if text in matches else "NOT MATCHED YET"
+            name = (matches[text].label or NO_LABEL) if text in matches else _to_match(text)
             lines.append(f"  proposed, not in the report: '{text[0]}' -> {name}; our code {what_our_code_did(text, audit, played)}")
     if not replies.complete:
-        lines.append("  proposed, not in the report: unknown, not every reply behind this report was kept")
+        lines.append(f"  proposed, not in the report: unknown, {INCOMPLETE}")
     return lines
 
 
@@ -91,7 +103,8 @@ def _label(label: Optional[RiskLabel]) -> str:
 
 
 def _risk(result: Result, source: str) -> str:
-    unsure = ", UNSURE MATCH" if result.match.unsure else ""
+    other = ", ".join(name or NO_LABEL for name in result.match.could_be)
+    unsure = f", UNSURE MATCH (or {other})" if result.match.unsure else ""
     return f"{result.risk.risk_id} '{result.risk.risk_title}' -> {_label(result.label)}{unsure}, {source}\n      {result.match.reason}"
 
 
@@ -106,9 +119,11 @@ def origin(result: Result, replies: Replies) -> str:
 def describe_unmatched(filing: FilingLabels, audit: RiskAuditOutput, matches: Matches) -> List[str]:
     """The reported risks without a match, ready to be copied into matches.json once a reader has decided them."""
     lines = [f"\n== {filing.name} ==", "  not scored: the report holds risks that are not matched to a label yet"]
-    for title, summary in unmatched(risk_texts(audit), matches):
-        lines.append("  TO MATCH " + json.dumps({"title": title, "summary": summary}, ensure_ascii=False))
-    return lines
+    return lines + [f"  {_to_match(text)}" for text in unmatched(risk_texts(audit), matches)]
+
+
+def _to_match(text: RiskText) -> str:
+    return "TO MATCH " + json.dumps({"title": text[0], "summary": text[1]}, ensure_ascii=False)
 
 
 def describe_totals(scores: Sequence[FilingScore], matches: Sequence[Matches]) -> List[str]:
@@ -143,8 +158,9 @@ def main() -> int:
         for problem in misplaced_quotes(filing, chunks) if chunks else ():
             print(f"LABEL PROBLEM {problem}")
         audit, known = saved_risks(filing), matches[filing.name]
-        if audit is None or not audit.identified_risks:
-            print(f"\n== {filing.name} ==\n  not scored: no saved risks for this filing")
+        if audit is None or audit.data_quality.coverage_mode == "not_provided":
+            why = "no saved risk result" if audit is None else "the 10-K gives no risk factors"
+            print(f"\n== {filing.name} ==\n  not scored: {why}")
             continue
         if unmatched(risk_texts(audit), known):
             print("\n".join(describe_unmatched(filing, audit, known)))

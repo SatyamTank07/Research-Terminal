@@ -23,12 +23,16 @@ class Match:
     summary: str
     label: Optional[str]  # the name of a label; None: no label fits
     reason: str
-    unsure: bool
     user_checked: bool
+    could_be: Tuple[Optional[str], ...] = ()  # the other answers of an unsure match: names of labels, or None
 
     @property
     def text(self) -> RiskText:
         return self.title, self.summary
+
+    @property
+    def unsure(self) -> bool:
+        return bool(self.could_be)
 
 
 Matches = Mapping[RiskText, Match]
@@ -51,7 +55,7 @@ def load_matches(filings: Sequence[FilingLabels], path: Path = MATCHES) -> Dict[
 def _read(filing: FilingLabels, risks: Sequence[Dict[str, Any]]) -> Dict[RiskText, Match]:
     found: Dict[RiskText, Match] = {}
     for raw in risks:
-        match = Match(**raw)
+        match = Match(**{**raw, "could_be": tuple(raw.get("could_be", ()))})
         problem = _problem(match, filing)
         if match.text in found:
             problem = "matched twice"
@@ -62,12 +66,15 @@ def _read(filing: FilingLabels, risks: Sequence[Dict[str, Any]]) -> Dict[RiskTex
 
 
 def _problem(match: Match, filing: FilingLabels) -> Optional[str]:
-    if match.label is not None and filing.label(match.label) is None:
-        return f"there is no label '{match.label}'"
+    for name in (match.label, *match.could_be):
+        if name is not None and filing.label(name) is None:
+            return f"there is no label '{name}'"
+    if match.label in match.could_be:
+        return "could_be names another answer than the label"
     if not (match.title.strip() and match.summary.strip() and match.reason.strip()):
         return "needs a title, a summary and a reason"
-    if not isinstance(match.unsure, bool) or not isinstance(match.user_checked, bool):
-        return "unsure and user_checked are true or false"
+    if not isinstance(match.user_checked, bool):
+        return "user_checked is true or false"
     return None
 
 

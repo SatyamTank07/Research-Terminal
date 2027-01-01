@@ -52,7 +52,8 @@
           {
             "chunk_id": "54c35137-cf82-4b89-8cee-df31c0197853",
             "item": "Item 1A",
-            "quote": "the demand for accelerated computing, AI-related cloud services, or large language models"
+            "quote": "the demand for accelerated computing, AI-related cloud services, or large language models",
+            "decisive": false
           }
         ],
         "reason": "About nine tenths of sales depend on others paying for and powering new data centers; if they cannot build, or want less AI computing, sales slow down.",
@@ -640,7 +641,8 @@
           {
             "chunk_id": "a8a64083-f87c-45a8-9f14-3bf48bd37df6",
             "item": "Item 7",
-            "quote": "We expect continued generic erosion within our Legacy Portfolio in 2026 primarily due to Revlimid and Pomalyst in the U.S."
+            "quote": "We expect continued generic erosion within our Legacy Portfolio in 2026 primarily due to Revlimid and Pomalyst in the U.S.",
+            "decisive": false
           }
         ],
         "reason": "It is happening now, costs billions of sales each year, and the two biggest medicines are next in 2028.",
@@ -885,7 +887,8 @@
           {
             "chunk_id": "b387dc43-4c52-440c-bf39-4ae1b72ccb76",
             "item": "Item 7",
-            "quote": "U.S. revenues decreased 14% in 2025, primarily due to lower demand from increased competition in BCMA targeted therapies."
+            "quote": "U.S. revenues decreased 14% in 2025, primarily due to lower demand from increased competition in BCMA targeted therapies.",
+            "decisive": false
           }
         ],
         "reason": "Rivals have already taken sales from one cell therapy, but the named damage is small so far.",
@@ -996,7 +999,8 @@
           {
             "chunk_id": "7a2ecf83-aa33-4bf5-a03c-51cee00c6c0e",
             "item": "Item 8",
-            "quote": "Timing of the final resolution of these complex matters is uncertain and could have a material impact on BMS’s financial statements."
+            "quote": "Timing of the final resolution of these complex matters is uncertain and could have a material impact on BMS’s financial statements.",
+            "decisive": false
           }
         ],
         "reason": "An old and still open dispute that could be costly, but money has been set aside for it.",

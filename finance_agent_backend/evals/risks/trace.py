@@ -29,7 +29,9 @@ NOT_GIVEN = "(a) the proof was not in the text the model was given"
 NOT_PROPOSED = "(b) the model was given the proof but did not propose the risk"
 REMOVED = "(c) the model proposed it, and our code"
 UNKNOWN = "unknown"
+INCOMPLETE = "not every reply behind this report was kept or could be recognised"
 
+REPAIR_NOTE = "Coverage repair pass"  # how the report's own notes on that call begin, whatever came of it
 SAME, SETTING, OTHER = "same request", "same request with another setting", "another request"
 
 
@@ -40,6 +42,7 @@ class Replies:
     judge: Optional[Reply]
     repair: Optional[Reply]  # None: no such call, or its reply was not found; `complete` tells the two apart
     complete: bool  # every reply behind the report is here
+    malformed: int = 0  # proposals without a title or a summary, which the Risk Analyst discards
 
     def proposals(self) -> List[RiskText]:
         return [text for reply in (self.judge, self.repair) if reply is not None for text in proposed_risks(reply)]
@@ -75,18 +78,21 @@ def proposed_risks(reply: Reply) -> List[RiskText]:
 
 def kept_replies(audit: RiskAuditOutput, folder: Path = REPLIES) -> Replies:
     """The replies this report was made from. A reply counts as found only when it is the one that shares a risk with the
-    report; the set is complete when these replies hold every reported risk and as many proposals as the report counts."""
+    report; the set is complete when these replies hold every reported risk and as many proposals as the report counts, and
+    the report tells of no repair call whose reply is not among them."""
     held = set(risk_texts(audit))
     found: Dict[bool, Dict[str, Reply]] = {True: {}, False: {}}
     for reply in replies_naming("identified_risks", folder):
         if held & set(proposed_risks(reply)):
             found["primary_threat_risk_id" in reply.answer][reply.text] = reply
     judge, repair = (next(iter(f.values())) if len(f) == 1 else None for f in (found[True], found[False]))
-    replies = Replies(judge, repair, complete=False)
+    replies = Replies(judge, repair, complete=False, malformed=sum(
+        read_risk_proposals(dict(reply.answer)).malformed for reply in (judge, repair) if reply is not None))
+    repair_told = any(note.startswith(REPAIR_NOTE) for note in audit.data_quality.notes)
     counted = sum(len(reply.answer["identified_risks"]) for reply in (judge, repair)
                   if reply is not None and isinstance(reply.answer["identified_risks"], list))
     return replace(replies, complete=judge is not None and held <= set(replies.proposals())
-                   and counted == audit.data_quality.risks_proposed)
+                   and counted == audit.data_quality.risks_proposed and (repair is not None or not repair_told))
 
 
 class _Answered(RiskAnalystAgent):
@@ -162,7 +168,7 @@ def _removed(risks: Sequence[RiskItem], result: InventoryResult, held: Sequence[
         elif id(risk) in survived:
             told[text] = "cut it at the limit on the number of risks"
         else:
-            told[text] = "dropped it, because none of its quotes is in the filing"
+            told[text] = "dropped it, because none of its quotes is in the text they were checked against"
     return told
 
 
@@ -177,6 +183,13 @@ def what_our_code_did(text: RiskText, audit: RiskAuditOutput, played: Optional[R
     return played.removed[text]
 
 
+def _given(replay: Replay) -> Optional[str]:
+    """All the text the model was given; None when it is not proven to be the same."""
+    requests = [request for request in (replay.judge, replay.repair) if request is not None]
+    proven = all(request.likeness in (SAME, SETTING) for request in requests)
+    return "\n".join(request.prompt for request in requests) if proven else None
+
+
 def where_lost(label: RiskLabel, audit: RiskAuditOutput, matches: Matches, replies: Replies, played: Optional[Replay]) -> str:
     """Why a top risk is missing from the report."""
     lost = [text for text in dict.fromkeys(replies.proposals()) if text not in risk_texts(audit)]
@@ -184,14 +197,26 @@ def where_lost(label: RiskLabel, audit: RiskAuditOutput, matches: Matches, repli
     if proposed:
         return "; ".join(f"{REMOVED} {what_our_code_did(text, audit, played)} ('{text[0]}')" for text in proposed)
     if not replies.complete:
-        return f"{UNKNOWN}: not every reply behind this report was kept"
+        return f"{UNKNOWN}: {INCOMPLETE}"
+    if replies.malformed:
+        return f"{UNKNOWN}: {replies.malformed} proposal(s) had no title or no summary, and our code dropped them"
     open_matches = unmatched(lost, matches)
     if open_matches:
         return f"{UNKNOWN}: '{open_matches[0][0]}' was proposed and is not matched yet"
-    if played is None or played.judge.likeness not in (SAME, SETTING):
+    unsure = [text[0] for text in dict.fromkeys(replies.proposals()) if text in matches and label.name in matches[text].could_be]
+    if unsure:
+        return (f"{UNKNOWN}: the unsure match of '{unsure[0]}' could be this risk; if it is not: "
+                f"{_not_proposed(label, played)}")
+    return _not_proposed(label, played)
+
+
+def _not_proposed(label: RiskLabel, played: Optional[Replay]) -> str:
+    """Whether the model had been given the proof of a risk that it did not propose."""
+    prompts = _given(played) if played is not None else None
+    if prompts is None:
         return f"{UNKNOWN}: not proposed, and the text the model was given cannot be rebuilt"
     proof = [quote for quote in label.quotes if quote.decisive]
-    given = sum(match_quote(quote.quote, played.judge.prompt, allow_fuzzy=False) is not None for quote in proof)
+    given = sum(match_quote(quote.quote, prompts, allow_fuzzy=False) is not None for quote in proof)
     if not given:
         return f"{NOT_GIVEN}: it stands in {', '.join(dict.fromkeys(quote.item for quote in proof))}"
     return NOT_PROPOSED + (f" ({given} of its {len(proof)} deciding quotes)" if given < len(proof) else "")
@@ -206,7 +231,8 @@ def freshness(filing: FilingLabels, audit: RiskAuditOutput, replies: Replies, pl
         return f"OUT OF DATE, today's code {'no longer makes' if played.repair is None else 'now makes'} a repair call"
     changed = [name for name, r in requests.items() if r is not None and r.likeness == OTHER]
     if changed:
-        return f"OUT OF DATE, today's Risk Analyst sends another request (prompt, filing text or model) in the {' and the '.join(changed)}"
+        return (f"OUT OF DATE, today's Risk Analyst sends another request in the {' and the '.join(changed)} "
+                "(prompt, filing text, model, or a setting that cannot be told apart)")
     if any(r is not None and r.likeness is None for r in requests.values()):
         return "unknown whether its risks are out of date"
     if not same_result(audit, played):
