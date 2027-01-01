@@ -56,7 +56,7 @@
           }
         ],
         "reason": "This is a delivery network: it describes reach, and does not say that the product gets more valuable to each user or bottler as more of them join.",
-        "user_checked": false
+        "user_checked": true
       },
       {
         "scope": "company",
@@ -70,7 +70,7 @@
           }
         ],
         "reason": "It describes shared internal services; nothing in the filing says that KO makes or delivers drinks at a lower cost than its rivals.",
-        "user_checked": false
+        "user_checked": true
       },
       {
         "scope": "company",
@@ -84,7 +84,7 @@
           }
         ],
         "reason": "The territory protects a bottler only from other sellers of KO drinks, not from rival drinks; the filing calls the industry highly competitive with numerous companies.",
-        "user_checked": false
+        "user_checked": true
       },
       {
         "scope": "North America",
@@ -117,7 +117,7 @@
           }
         ],
         "reason": "It shows that prices rose with little lost volume, but it is a result: it does not say that the brands are the cause, and the segment also wrote down its BodyArmor brand by $960 million.",
-        "user_checked": false
+        "user_checked": true
       }
     ]
   },
@@ -156,7 +156,7 @@
           }
         ],
         "reason": "It shows a large store that is open to other sellers, but the filing never says that more sellers bring more buyers or the other way round; this is size only.",
-        "user_checked": false
+        "user_checked": true
       },
       {
         "scope": "company",
@@ -170,7 +170,7 @@
           }
         ],
         "reason": "It links volume to shipping cost, but as a goal (\"we seek to\"), not as an advantage that exists; no cost lead over rivals is stated, and the filing says that some rivals may get better supplier terms.",
-        "user_checked": false
+        "user_checked": true
       },
       {
         "scope": "company",
@@ -184,7 +184,7 @@
           }
         ],
         "reason": "This is standard intellectual-property text with no link to pricing power; the filing stresses low prices and says that some rivals have greater brand recognition.",
-        "user_checked": false
+        "user_checked": true
       },
       {
         "scope": "company",
@@ -198,7 +198,7 @@
           }
         ],
         "reason": "The filing says the opposite of this moat: new companies can enter easily and competition is intense.",
-        "user_checked": false
+        "user_checked": true
       },
       {
         "scope": "AWS",
@@ -231,7 +231,7 @@
           }
         ],
         "reason": "It says that AWS and Amazon's own business share infrastructure, to explain where costs are booked; it does not say that this makes AWS cheaper to run than its rivals.",
-        "user_checked": false
+        "user_checked": true
       }
     ]
   }
