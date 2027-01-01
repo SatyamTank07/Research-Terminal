@@ -53,3 +53,17 @@ function query({ days, userId }: UsageFilter): string {
 export function getUsage(filter: UsageFilter): Promise<Usage> {
   return request<Usage>(`/admin/usage?${query(filter)}`)
 }
+
+export interface Run {
+  id: string
+  at: string
+  person: string
+  type: string
+  ticker: string | null
+  cost_usd: number
+}
+
+/** The newest `limit` runs of the period, and how many there are in all. */
+export function getRuns(filter: UsageFilter, limit: number): Promise<{ total: number; runs: Run[] }> {
+  return request(`/admin/usage/runs?${query(filter)}&limit=${limit}`)
+}

@@ -70,7 +70,11 @@ and a gateway key of their own before they can chat or upload. On the **Users** 
 
 A person is warned when 80% of their credit is used, counted from the latest top-up, and can start nothing new at 100%. A
 running report always finishes. Keys are stored encrypted with `GATEWAY_KEYS_SECRET` from `.env` (`.env.example` shows how to
-create one). The cost of every call is saved in the `ai_calls` table.
+create one).
+
+**Usage.** The cost of every AI call is saved in the `ai_calls` table, as the gateway states it. The **Usage** tab next to
+**Users** adds it up per day, person, report type and agent, and lists the latest chats and uploads with their cost. Chats from
+before costs were saved do not appear.
 
 ### 4. Verify Endpoints
 

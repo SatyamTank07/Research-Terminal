@@ -1,13 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { dollars } from '@/shared/lib/utils'
 import { CostBars, CostColumns } from './charts'
+import { LatestRuns } from './LatestRuns'
+import { UsageTable } from './UsageTable'
 import { getUsage, type Usage, type UsageFilter } from './usageService'
 import type { ManagedUser } from './adminService'
 
 const PERIODS = [7, 30, 90]
 
 /** A report costs two or three cents, so an average needs a tenth of a cent. */
-const average = (amount: number) => `$${amount.toFixed(3)}`
+const average = (amount: number) => (amount > 0 && amount < 0.001 ? 'under $0.001' : `$${amount.toFixed(3)}`)
 const runs = (count: number) => `${count} ${count === 1 ? 'run' : 'runs'}`
 const dayLabel = (day: string) =>
   new Date(`${day}T00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
@@ -18,6 +20,7 @@ export function UsageTab({ users }: { users: ManagedUser[] }) {
   const [usage, setUsage] = useState<Usage | null>(null)
   const [loaded, setLoaded] = useState<UsageFilter | null>(null)
   const [failed, setFailed] = useState(false)
+  const [asTables, setAsTables] = useState(false)
 
   useEffect(() => {
     let isCurrent = true
@@ -67,6 +70,10 @@ export function UsageTab({ users }: { users: ManagedUser[] }) {
             </option>
           ))}
         </select>
+        <label className="sm:ml-auto flex items-center gap-2 text-sm text-dim cursor-pointer">
+          <input type="checkbox" checked={asTables} onChange={(e) => setAsTables(e.target.checked)} className="accent-acc" />
+          Show as tables
+        </label>
       </div>
 
       {failed && (
@@ -84,7 +91,15 @@ export function UsageTab({ users }: { users: ManagedUser[] }) {
               The AI gateway stated no cost for {usage.calls_without_cost} of the calls, so the real total is a little higher.
             </p>
           )}
-          <Breakdowns usage={usage} userId={loaded.userId} onChoosePerson={choosePerson} />
+          {asTables ? (
+            <Tables usage={usage} />
+          ) : (
+            <Charts usage={usage} userId={loaded.userId} onChoosePerson={choosePerson} />
+          )}
+          <Card title="Latest runs" isEmpty={usage.types.length === 0}>
+            {/* A new filter starts with the first page again */}
+            <LatestRuns key={`${loaded.days} ${loaded.userId}`} filter={loaded} />
+          </Card>
         </div>
       )}
     </div>
@@ -110,15 +125,19 @@ function Totals({ totals }: { totals: Usage['totals'] }) {
   )
 }
 
-interface BreakdownsProps {
+/** An agent's or a type's part of the whole. */
+const share = (cost: number, spent: number) => {
+  const percent = spent > 0 ? (cost / spent) * 100 : 0
+  return percent > 0 && percent < 1 ? 'under 1%' : `${Math.round(percent)}%`
+}
+
+interface ChartsProps {
   usage: Usage
   userId: number | null
   onChoosePerson: (userId: number | null) => void
 }
 
-function Breakdowns({ usage, userId, onChoosePerson }: BreakdownsProps) {
-  const spent = usage.totals.spent_usd
-  const share = (cost: number) => `${spent > 0 ? Math.round((cost / spent) * 100) : 0}%`
+function Charts({ usage, userId, onChoosePerson }: ChartsProps) {
   return (
     <>
       <Card title="Cost per day" isEmpty={usage.types.length === 0}>
@@ -163,7 +182,55 @@ function Breakdowns({ usage, userId, onChoosePerson }: BreakdownsProps) {
             key: name,
             name,
             cost: cost_usd,
-            details: [`${share(cost_usd)} of the cost`],
+            details: [`${share(cost_usd, usage.totals.spent_usd)} of the cost`],
+          }))}
+        />
+      </Card>
+    </>
+  )
+}
+
+/** The same numbers as the charts. */
+function Tables({ usage }: { usage: Usage }) {
+  const isEmpty = usage.types.length === 0
+  return (
+    <>
+      <Card title="Cost per day" isEmpty={isEmpty}>
+        <UsageTable
+          isScrolling
+          head={['Day', 'Runs', 'Cost']}
+          rows={[...usage.days].reverse().map((row) => ({
+            key: row.day,
+            cells: [dayLabel(row.day), row.runs, dollars(row.cost_usd)],
+          }))}
+        />
+      </Card>
+      <div className="grid lg:grid-cols-2 lg:gap-5">
+        <Card title="Cost per person" isEmpty={usage.people.length === 0}>
+          <UsageTable
+            head={['Person', 'Runs', 'Cost']}
+            rows={usage.people.map((row) => ({
+              key: String(row.user_id),
+              cells: [<span key="person" className="break-all">{row.name}</span>, row.runs, dollars(row.cost_usd)],
+            }))}
+          />
+        </Card>
+        <Card title="Cost per report type" isEmpty={isEmpty}>
+          <UsageTable
+            head={['Type', 'Runs', 'Average', 'Cost']}
+            rows={usage.types.map((row) => ({
+              key: row.name,
+              cells: [row.name, row.runs, average(row.cost_usd / row.runs), dollars(row.cost_usd)],
+            }))}
+          />
+        </Card>
+      </div>
+      <Card title="Cost per agent" isEmpty={isEmpty}>
+        <UsageTable
+          head={['Agent', 'Share', 'Cost']}
+          rows={usage.agents.map((row) => ({
+            key: row.name,
+            cells: [row.name, share(row.cost_usd, usage.totals.spent_usd), dollars(row.cost_usd)],
           }))}
         />
       </Card>
