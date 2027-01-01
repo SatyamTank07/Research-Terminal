@@ -1,20 +1,28 @@
-You are checking numbers read from a company's annual report (10-K). For each question below, choose the printed
-amount that matches the definition, reading the statements as printed. Choose only among the listed options: never add,
-subtract or compute an amount. If none of the options matches the definition, or you are not sure, answer "gap": a
-missing number is far less harmful than a wrong one.
+You are checking numbers read from a company's annual report (10-K). For each question below, choose the option whose amount is
+what the definition asks for. Choose only among the listed options; never compute an amount of your own.
 
-The options list amounts in units (dollars or shares); the statements print them in their own scale (for example
-millions), so match the digits, not the scale.
-
+How to read an option:
+- Every amount is printed in this filing. Some are printed in the statements below. Others are printed in a note that is not
+  shown in full: the rows around such an amount are then quoted under the option. An amount that is missing from the
+  statements below is not wrong for that reason; judge it by the quoted rows.
+- Options are in units (dollars or shares); the filing prints its own scale (often millions). Match the digits, not the scale.
+- The tag is the company's own name for the amount. It helps when a row's name does not say what the number is: in a
+  statement of equity, for example, a share count can sit in a row named "Balance at end of year" or "Total equity".
 {% if calculated %}
-Some options are calculated: under the option, every part it is made of is listed with its sign and the place it is
-printed, and the parts add up to its amount. A calculated option is a valid answer even though its total is printed
-nowhere, when the definition calls for that calculation. Judge it by its parts: each one belongs to the definition with
-the sign it has, none that the definition asks for is missing, and none is counted twice. A part from a note is printed
-in a note you are not shown; its amount is the filing's own. If a part is wrong or missing, or you are not sure, answer
-"gap".
-
+- A calculated option lists its parts, each with its sign and the place it is printed. Its total is printed nowhere, and that is
+  no reason to reject it. It is right when every part belongs to the definition with the sign it has, none that the definition
+  asks for is missing, and none is counted twice.
+- Check the sign of every part against the row it is printed in. In a row named "(income) expense" or "(income)/deductions", a
+  plain amount is a cost and an amount in parentheses is income; in a row named "income (expense)" or "income (loss)" it is the
+  other way round.
+  Working back from a profit to a line above it, a cost that was deducted is added back (+) and income that was included is
+  taken off (-). Then go through the rows printed between the two lines: each one that the definition leaves out must be a part.
 {% endif %}
+
+When an option is wrong: it is a different item (a wider total, or only a part of what is asked), it belongs to another year, or
+one of its parts is wrong, missing or counted twice. If every option is wrong, answer "gap": a missing number is less harmful
+than a wrong one.
+
 {{ statements }}
 
 ## Questions
@@ -22,15 +30,24 @@ in a note you are not shown; its amount is the filing's own. If a part is wrong 
 
 ### {{ q.id }}
 {{ q.field }} for the fiscal year ending {{ q.period }}. {{ q.definition }}
+{% if q.related %}
+The notes of this filing also print, for the same date or period (not options):
+{% for line in q.related %}
+    {{ line }}
+{% endfor %}
+{% else %}
+The notes of this filing print no other amount with a name close to this definition.
+{% endif %}
 {% for option in q.options %}
 - [{{ option.id }}] {{ option.text }}
-{% for part in option.parts %}
-    {{ part }}
+{% for line in option.lines %}
+    {{ line }}
 {% endfor %}
 {% endfor %}
 {% endfor %}
 
 ## Answer
 Reply with one JSON object and nothing else:
-{"answers": [{"id": "<question id>", "choice": "<option id in brackets, without them, or gap>", "reason": "<one short sentence>"}]}
-Answer every question once.
+{"answers": [{"id": "<question id>", "reason": "<one short sentence>", "choice": "<option id in brackets, without them, or gap>"}]}
+Write the reason first: what the best option is, and whether it is exactly what the definition asks for. The choice must follow
+from it: when the reason says that the option is another item or has a wrong part, the choice is "gap". Answer every question once.

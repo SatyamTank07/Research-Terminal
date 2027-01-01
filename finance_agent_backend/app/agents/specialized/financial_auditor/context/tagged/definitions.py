@@ -59,3 +59,23 @@ FIELD_DEFINITIONS: Dict[str, str] = {
     "period_end_shares_outstanding": "Common shares outstanding at the year-end, all classes summed (not the cover-page "
                                      "count of a later date).",
 }
+
+# What the decision step reads. The confidence step keeps the definitions above: its cut-off was calibrated on them.
+# Each wording states the answer key's rule for a case the short definition leaves open.
+REVIEW_DEFINITIONS: Dict[str, str] = {
+    **FIELD_DEFINITIONS,
+    "interest_expense": "Interest expense on debt, as charged in the income statement or its note. Interest income is not "
+                        "subtracted from it. Capitalized interest is not part of that charge, so a line printed net of "
+                        "capitalized interest is right as it stands. Finance-lease interest is not interest on debt: when "
+                        "the filing prints its amount, it is taken off the printed line, also when the filing does not say "
+                        "which line holds it, unless it has a line of its own beside interest expense.",
+    "depreciation_amortization": "The operating cash flow add-back for depreciation and amortization of property and "
+                                 "intangibles, summed when printed as two lines. When that statement prints one line that "
+                                 "also names something else (accretion, other), the whole line is used. Amortization of "
+                                 "contract costs, debt costs or lease right-of-use assets on lines of their own is not "
+                                 "included.",
+    "marketable_securities": "Marketable securities, current plus non-current (debt securities and listed shares at fair "
+                             "value), with short-term investments. When the filing prints only current or only non-current "
+                             "ones, that amount alone is the answer. Cash and cash equivalents, equity-method stakes and "
+                             "private stakes are out.",
+}
