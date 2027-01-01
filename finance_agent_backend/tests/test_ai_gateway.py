@@ -27,6 +27,15 @@ class TestAiGateway(unittest.TestCase):
         with patch.dict("os.environ", env, clear=False):
             self.assertEqual(chat_model("openai/gpt-4o-mini").openai_api_base, "http://localhost:9999/v1")
 
+    def test_deepseek_is_asked_not_to_think_and_other_models_are_left_alone(self):
+        with patch.dict("os.environ", {"VERCEL_AI_GATEWAY_API_KEY": "vck-test"}, clear=False):
+            deepseek = chat_model("deepseek/deepseek-v4.1-flash-1214", temperature=0)
+            own = chat_model("deepseek/deepseek-v4.1-flash-1214", extra_body={"reasoning": {"enabled": True}})
+            other = chat_model("openai/gpt-4o-mini", temperature=0)
+        self.assertEqual(deepseek._get_request_payload("hi")["extra_body"], {"reasoning": {"enabled": False}})
+        self.assertEqual(own.extra_body, {"reasoning": {"enabled": True}})
+        self.assertNotIn("extra_body", other._get_request_payload("hi"))
+
     def test_embeddings_send_text_not_token_ids(self):
         with patch.dict("os.environ", {"VERCEL_AI_GATEWAY_API_KEY": "vck-test"}, clear=False):
             client = embeddings()

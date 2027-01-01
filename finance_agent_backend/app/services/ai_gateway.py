@@ -28,6 +28,8 @@ DEFAULT_BASE_URL = "https://ai-gateway.vercel.sh/v1"
 DEFAULT_CHAT_MODEL = "openai/gpt-4o-mini"
 # 1536 dimensions: must match the pgvector `embedding` column, so a different model means re-ingesting every filing.
 EMBEDDING_MODEL = "openai/text-embedding-3-small"
+# DeepSeek thinks by default: it then ignores temperature 0, and the hidden tokens are billed as output.
+THINKING_OFF_PROVIDERS = ("deepseek/",)
 
 
 def gateway_api_key() -> str:
@@ -41,7 +43,10 @@ def _gateway_kwargs() -> dict:
 
 
 def chat_model(model: str, **kwargs: Any) -> ChatOpenAI:
-    """A chat model served by the gateway; `kwargs` are ChatOpenAI options (temperature, max_tokens, ...)."""
+    """A chat model served by the gateway; `kwargs` are ChatOpenAI options (temperature, max_tokens, ...). Thinking is
+    switched off for `THINKING_OFF_PROVIDERS`, unless the caller passes its own `extra_body`."""
+    if model.startswith(THINKING_OFF_PROVIDERS):
+        kwargs.setdefault("extra_body", {"reasoning": {"enabled": False}})
     return ChatOpenAI(model=model, **_gateway_kwargs(), **kwargs)
 
 
