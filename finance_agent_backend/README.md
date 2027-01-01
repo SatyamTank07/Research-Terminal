@@ -62,10 +62,15 @@ login, under "First time here?". The same script does it without the page (`add`
 `FRONTEND_ORIGINS` in `.env` must name the address the frontend is served from, and `SESSION_COOKIE_SECURE` must be `true`
 where the app is served over https.
 
-**AI keys.** The admin's chats run on `VERCEL_AI_GATEWAY_API_KEY`. Everybody else needs a gateway key of their own before they
-can chat or upload: create it with a budget on the AI Gateway dashboard and set it on the **Users** page. Keys are stored
-encrypted with `GATEWAY_KEYS_SECRET` from `.env` (`.env.example` shows how to create one). The cost of every call is saved in
-the `ai_calls` table.
+**AI keys and credit.** The admin's chats run on `VERCEL_AI_GATEWAY_API_KEY` and are not limited. Everybody else needs credit
+and a gateway key of their own before they can chat or upload. On the **Users** page, open **Manage** next to a person:
+1. Add the dollars they paid. A mistake is corrected with a minus amount; every entry stays listed.
+2. Create a key on the AI Gateway dashboard with the limit the page names ($0.50 above the credit, never resetting), and paste it.
+3. After a later top-up, raise the key's limit by the same amount.
+
+A person is warned when 80% of their credit is used, counted from the latest top-up, and can start nothing new at 100%. A
+running report always finishes. Keys are stored encrypted with `GATEWAY_KEYS_SECRET` from `.env` (`.env.example` shows how to
+create one). The cost of every call is saved in the `ai_calls` table.
 
 ### 4. Verify Endpoints
 
