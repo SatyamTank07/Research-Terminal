@@ -125,6 +125,10 @@ def _problem(entry: Any, text: str, names: Sequence[str], filing: FilingLabels) 
         for held in entry.holds:
             if held.label == name and held.amount is not None and not 0 < held.amount <= label.amount:
                 return f"holds more of '{name}' than there is"
+    held_labels = [filing.one_off(entry.fiscal_year, held.label) for held in entry.holds]
+    if len({label.key for label in held_labels}) < len(held_labels) or \
+            any(whole in held_labels for label in held_labels for whole in filing.wholes(label)):
+        return "holds one event twice"
     if not (text.strip() and entry.reason.strip()):
         return "needs a text and a reason"
     if not isinstance(entry.user_checked, bool):

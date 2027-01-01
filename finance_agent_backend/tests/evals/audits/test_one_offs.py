@@ -7,7 +7,7 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
-from evals.audits.labels import load_labels
+from evals.audits.labels import RAISED, load_labels
 from evals.audits.matches import Held, load_matches, match_of, unmatched
 from evals.audits.one_offs import (
     DUPLICATE,
@@ -74,6 +74,9 @@ class TestMatchesFile(unittest.TestCase):
                            ("true or false", self._item(user_checked="no"))):
             with self.assertRaisesRegex(ValueError, why):
                 self._load(entry)
+        for names in (["Plant write-down", "Northern plant"], ["Large lawsuit", "Large lawsuit"]):
+            with self.assertRaisesRegex(ValueError, "one event twice"):
+                self._load(self._item(*({"label": name} for name in names)))
         with self.assertRaisesRegex(ValueError, "matched twice"):
             self._load(self._item(), self._item())
         with self.assertRaisesRegex(ValueError, "do not add up"):
@@ -122,6 +125,15 @@ class TestOneOffs(unittest.TestCase):
             self.assertEqual([l.name for l in score.found], found, holds)
             self.assertEqual(len(score.found) + len(score.missed), 4)
 
+    def test_parts_add_up_with_their_direction(self):
+        key = replace(KEY, one_offs=(label("Settlements", 100), label("Loss A", 90, part_of="Settlements"), label("Loss B", 70, part_of="Settlements"),
+                                     label("Gain", 60, effect=RAISED, part_of="Settlements")))
+
+        def found(*names):
+            items = [item(name, 1) for name in names]
+            return bool(grade(key, audit(*items), matches(*(held_by(one, one.label) for one in items))).found)
+        self.assertEqual([found("Gain"), found("Loss B"), found("Loss B", "Gain")], [False, True, False])
+
     def test_a_right_item_can_be_wrong_in_amount_direction_and_place(self):
         def errors(one, *names):
             return [error.split(":")[0] for error in self._grade((one, names)).results[0].errors]
@@ -142,6 +154,8 @@ class TestOneOffs(unittest.TestCase):
         self.assertEqual((latest.key, latest.key_wide, latest.gap), (23.0, 24.0, 0.0))  # wide: only the unusual 100 of the lawsuit
         told = "\n".join(describe_margins(self._grade()))
         self.assertIn("FY2024: reported 20.0, key 21.5, Auditor 23.0, gap +1.5 points", told)
+        self.assertIn("another reported margin, 19.0", "\n".join(describe_margins(self._grade(reported=19.0))))
+        self.assertNotIn("another reported margin", told)
         self.assertIn("Auditor unknown", "\n".join(describe_margins(self._grade(margin=None))))
 
     def test_scores_show_their_counts(self):

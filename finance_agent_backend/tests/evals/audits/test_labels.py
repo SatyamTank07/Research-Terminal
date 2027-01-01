@@ -66,6 +66,14 @@ class TestLabels(unittest.TestCase):
         self._refused("unknown verdict", filing(one_off(place="somewhere")))
         self._refused("amount is positive", filing(one_off(amount=-300)))
 
+    def test_the_unusual_amount_covers_the_one_offs_inside(self):
+        def whole(unusual):
+            return one_off("Write-downs", amount=500, verdict=DEBATABLE, unusual_amount=unusual, debatable_why="larger than before")
+        part = one_off(amount=300, part_of="Write-downs")
+        self._load(filing(whole(300), part))
+        for unusual in (299, 501):
+            self._refused("unusual amount", filing(whole(unusual), part))
+
     def test_a_part_names_another_label_of_its_year(self):
         self._refused("part_of", filing(one_off(part_of="unheard of")))
         self._refused("part_of", filing(one_off(part_of="Plant write-down")))

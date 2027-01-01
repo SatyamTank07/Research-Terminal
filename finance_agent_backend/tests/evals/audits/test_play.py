@@ -30,7 +30,8 @@ FILING = FilingLabels("TSLA", 2025, (), (), ())
 def posts(unpaid=0, failed=()):
     """Stands for the gateway's kept replies; `installed` is the only way it is used."""
     made = SimpleNamespace(unpaid_calls=unpaid, failed={name: "" for name in failed}, errors={"500": len(failed)})
-    made.installed = lambda: patch.object(made, "entered", True, create=True)
+    made.guarding = False
+    made.installed = lambda: patch.object(made, "guarding", True)
     return made
 
 
@@ -41,27 +42,38 @@ class TestPlay(unittest.TestCase):
 
         def extraction(*_args, **settings):
             self.extraction_settings = settings
+            self.assertTrue(gateway.guarding)  # the extraction pays by itself when nothing stops it
             if before:
                 before(gateway)
             return NO_TAGGED_FILING
 
         reply = json.dumps({"normalization_adjustments": list(one_offs), "restatement_notes": []})
-        judge = {"side_effect": answer} if answer else {"return_value": reply}
+
+        def judge(*args, **settings):
+            self.asked = args
+            self.assertTrue(gateway.guarding)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer(*args, **settings) if answer else reply
         with patch(TAGGED, side_effect=extraction), patch(FETCH, return_value=tsla_payloads()), patch(FOOTNOTES, return_value=[]), \
-                patch(DEBT_NOTES, return_value=[]), patch(SUPPORTING, return_value=[]), patch(COMPLETE, **judge) as self.calls:
+                patch(DEBT_NOTES, return_value=[]), patch(SUPPORTING, return_value=[]), patch(COMPLETE, side_effect=judge) as self.calls:
             return play("TSLA", 2025, [2025], gateway)
 
     def test_what_the_judge_was_given_and_proposed_is_recorded(self):
         unprinted = {**CREDITS, "label": "Unheard of", "amount": 7777.0}
         played = self._play(CREDITS, unprinted, {"label": "no amount"})
         self.assertIn("tsla-is", played.pool)
-        self.assertIn(played.pool["tsla-is"].splitlines()[0], played.prompt)
+        self.assertIn(played.pool["tsla-is"].splitlines()[0], " ".join(map(str, self.asked)))
         self.assertEqual([item.label for item in played.proposed], [CREDITS["label"], "Unheard of"])
         self.assertEqual([entry["label"] for entry in played.rejected], ["Unheard of"])
         self.assertTrue(played.rejected[0]["rejection"])
         self.assertEqual((played.malformed_adjustments, played.judge_unreadable), (1, False))
         year = next(year for year in played.audit.earnings_quality if year.fiscal_year == 2025)
         self.assertEqual([item.amount for item in year.adjustments], [1993.0])
+
+    def test_an_answer_that_is_no_list_counts_as_unreadable(self):
+        self.assertEqual(self._play(answer=lambda *_a, **_s: '{"normalization_adjustments": {"label": "A"}}').malformed_adjustments, 1)
+        self.assertEqual(self._play(answer=lambda *_a, **_s: "{}").malformed_adjustments, 0)
 
     def test_only_the_judge_is_asked_and_the_extraction_reads_its_own_kept_replies(self):
         self._play()
@@ -106,6 +118,7 @@ class TestPlayKept(unittest.TestCase):
 
     def test_what_cannot_be_read_is_not_played(self):
         for years, played, why in ((OperationalError("s", {}, Exception()), None, "cannot be read"),
+                                   (lambda _: [2025], OperationalError("s", {}, Exception()), "cannot be read"),
                                    (lambda _: [2025], ValueError("no revenue"), "no audit: no revenue")):
             with self.assertRaisesRegex(NotPlayed, why):
                 self._play(years, played)
@@ -115,7 +128,7 @@ class TestCommand(unittest.TestCase):
     def _run(self, *args, kept):
         with patch.object(player, "load_labels", return_value=[FILING]), patch.object(player, "play_kept", side_effect=[kept]), \
                 patch.object(player, "load_filing_catalog", return_value=[2025]), patch.object(player, "play") as self.played, \
-                patch.object(player, "balance", side_effect=[5.0, 4.9]), patch.object(player.logging, "getLogger"), \
+                patch.object(player, "balance", side_effect=[5.0, 4.9]) as self.balance, patch.object(player.logging, "getLogger"), \
                 patch("sys.argv", ["play", *args]), patch("builtins.print") as shown:
             self.assertEqual(player.main(), 0)
         return "\n".join(str(call.args[0]) for call in shown.call_args_list)
@@ -125,6 +138,7 @@ class TestCommand(unittest.TestCase):
                                  (("--pay",), NotPlayed("no catalog"), 0), (("--pay",), None, 0)):
             self._run(*args, kept=kept)
             self.assertEqual(self.played.call_count, paid, (args, kept))
+            self.assertEqual(self.balance.called, isinstance(kept, JudgeNotPaid))
 
     def test_what_was_spent_is_told(self):
         told = self._run("--pay", kept=JudgeNotPaid("gone"))

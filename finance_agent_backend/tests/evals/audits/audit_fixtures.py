@@ -58,11 +58,12 @@ def item(name, amount, direction="depressed", affects="operating_income", year=2
                                    affects=affects, source_chunk_id="c1")
 
 
-def audit(*items, findings=(), margin=23.0):
+def audit(*items, findings=(), margin=23.0, reported=20.0, missing=(), provenance=None):
     years = [SimpleNamespace(fiscal_year=year, normalized_operating_margin_pct=margin,
                              adjustments=[i for i in items if i.fiscal_year == year]) for year in (2024, 2025)]
-    history = [SimpleNamespace(fiscal_year=year, operating_margin_pct=20.0) for year in (2024, 2025)]
-    return SimpleNamespace(earnings_quality=years, multi_year_history=history, forensic_findings=list(findings))
+    history = [SimpleNamespace(fiscal_year=year, operating_margin_pct=reported) for year in (2024, 2025)]
+    return SimpleNamespace(earnings_quality=years, multi_year_history=history, forensic_findings=list(findings),
+                           data_quality=SimpleNamespace(missing_fields=list(missing), field_provenance=provenance or {}))
 
 
 def held_by(one, *labels, **more):

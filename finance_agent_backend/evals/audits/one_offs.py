@@ -2,7 +2,7 @@
 
 Recall: of the one-offs that are not small, how many the Auditor took out. Each event counts once: a label whose parts are
 counted is not counted itself, and taking out the whole finds its parts. A one-off is found when at least half of its
-amount was taken out. Precision: of the items taken out, how many are one-offs. Debatable items and items without a label
+amount was taken out, even if from the wrong place or in the wrong direction. Precision: of the items taken out, how many are one-offs. Debatable items and items without a label
 are named for the user to decide, and precision is shown with and without them.
 
 A right item can still carry a wrong amount, direction or place. These are errors of their own: the item was well chosen
@@ -18,7 +18,7 @@ from evals.audits.labels import BEFORE_TAX, DEBATABLE, NORMAL, ONE_OFF, OPERATIN
 from evals.audits.matches import FilingMatches, Held, Match, match_of, same, signed_sum
 
 RIGHT, DUPLICATE, WRONG, MIXED, UNDECIDED, NO_LABEL = (
-    "right", "duplicate", "normal cost", "one-off and normal cost in one amount", "debatable", "no label")
+    "right", "duplicate", "normal cost", "partly normal cost", "debatable", "no label")
 OUTCOMES = (RIGHT, DUPLICATE, WRONG, MIXED, UNDECIDED, NO_LABEL)
 AMOUNT_TOLERANCE = 0.01
 FOUND_SHARE = 0.5
@@ -81,9 +81,7 @@ def grade(filing: FilingLabels, audit: FinancialAuditOutput, matches: FilingMatc
     for item in reported_items(audit):
         match = match_of(item, filing, matches)
         outcome = _outcome(match, filing, taken)
-        for held in match.holds:
-            label = filing.one_off(match.fiscal_year, held.label)
-            taken[label.key] = taken.get(label.key, 0.0) + _amount(held, label)
+        add_held(match, filing, taken)
         right = outcome == RIGHT
         results.append(Result(item, match, outcome, tuple(_errors(item, match, filing)) if right else (),
                               _tax_error(item, match, filing) if right else None))
@@ -93,6 +91,12 @@ def grade(filing: FilingLabels, audit: FinancialAuditOutput, matches: FilingMatc
                        tuple(year_margins(filing, audit)))
 
 
+def add_held(match: Match, filing: FilingLabels, taken: Dict[Tuple[int, str], float]) -> None:
+    for held in match.holds:
+        label = filing.one_off(match.fiscal_year, held.label)
+        taken[label.key] = taken.get(label.key, 0.0) + _amount(held, label)
+
+
 def _amount(held: Held, label: OneOffLabel) -> float:
     return label.amount if held.amount is None else held.amount
 
@@ -100,8 +104,8 @@ def _amount(held: Held, label: OneOffLabel) -> float:
 def share_taken(label: OneOffLabel, filing: FilingLabels, taken: Dict[Tuple[int, str], float]) -> float:
     """How much of the event was taken out: by itself, inside a larger one, or in its parts."""
     itself = [taken.get(one.key, 0.0) / one.amount for one in (label, *filing.wholes(label))]
-    parts = sum(taken.get(part.key, 0.0) for part in filing.parts(label))
-    return min(1.0, max(*itself, parts / label.amount))
+    parts = sum(taken.get(part.key, 0.0) * (1 if part.signed > 0 else -1) for part in filing.parts(label))
+    return min(1.0, max(*itself, parts / label.signed))
 
 
 def holds_of(match: Match, filing: FilingLabels) -> List[OneOffLabel]:
@@ -196,7 +200,7 @@ def describe_scores(scores: Sequence[OneOffScore]) -> List[str]:
 
 
 def describe_margins(score: OneOffScore) -> List[str]:
-    lines = ["  normal operating margin, % of revenue (the gap goes into the forecast):"]
+    lines = ["  normal operating margin, % of revenue (the gap of the latest year goes into the forecast's starting margin):"]
     for year in score.margins:
         auditor = "unknown" if year.auditor is None else f"{year.auditor:.1f}"
         gap = "" if year.gap is None else f", gap {round(year.gap, 1) + 0.0:+.1f} points"

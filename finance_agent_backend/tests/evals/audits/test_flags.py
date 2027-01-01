@@ -9,6 +9,7 @@ from app.agents.specialized.financial_auditor import agent_financial_auditor
 from evals.audits.flags import (
     FALSE_ALARM,
     MISSED_WARNING,
+    NOT_CHECKED,
     NOT_SCORED,
     OTHER_CODES,
     RIGHT_WARNING,
@@ -37,6 +38,26 @@ class TestFlags(unittest.TestCase):
 
     def test_only_the_latest_year_counts(self):
         self.assertEqual(self._outcomes(finding("RECEIVABLES_DIVERGENCE", year=2024))[RECEIVABLES], RIGHTLY_SILENT)
+
+    def test_the_cash_rules_answer_the_cash_question(self):
+        for code in ("EARNINGS_QUALITY_DIVERGENCE", "WEAK_CASH_CONVERSION", "CHRONIC_ACCRUAL_DEFICIT", "HIGH_ACCRUALS"):
+            self.assertEqual(self._outcomes(finding(code))[CASH], FALSE_ALARM, code)
+
+    def test_silence_about_an_unread_line_is_not_scored(self):
+        for year, line, question in ((2025, "accounts_receivable", RECEIVABLES), (2024, "inventories", INVENTORY),
+                                     (2025, "operating_cash_flow", CASH)):
+            name = f"FY{year}.{line}"
+            for held in (audit(missing=[name]), audit(provenance={name: {"status": "gap: low confidence"}})):
+                result = next(r for r in grade_flags(KEY, held) if r.label.question == question)
+                self.assertEqual((result.outcome, result.unread), (NOT_CHECKED, (name,)))
+                self.assertIn(f"could not read {name}", "\n".join(describe_flag(result)))
+        gap = {"FY2025.accounts_receivable": {"status": "gap: no tag"}}
+        warned = grade_flags(KEY, audit(findings=[finding("RECEIVABLES_DIVERGENCE")], provenance=gap))[0]
+        self.assertEqual(warned.outcome, FALSE_ALARM)
+        no_line = replace(KEY, flags=(replace(KEY.flags[0], line="none"),))
+        self.assertEqual(grade_flags(no_line, audit(provenance=gap))[0].outcome, RIGHTLY_SILENT)
+        unprinted = audit(missing=["FY2025.accounts_receivable"], provenance={"FY2025.accounts_receivable": {"status": "not reported"}})
+        self.assertEqual(grade_flags(KEY, unprinted)[0].outcome, RIGHTLY_SILENT)
 
     def test_one_code_can_answer_two_questions(self):
         for metric, warned, silent in (("dso_change_pct", RECEIVABLES, CASH), ("dio_change_pct", INVENTORY, RECEIVABLES)):

@@ -41,8 +41,7 @@ class Played:
     """One run of today's Auditor and what its judge step held."""
 
     audit: FinancialAuditOutput
-    prompt: str  # all the judge was given
-    pool: Mapping[str, str]  # the tables in it, by chunk id
+    pool: Mapping[str, str]  # the tables the judge was given, by chunk id
     proposal: AuditProposal
     rejected: Tuple[Dict[str, Any], ...] = ()  # proposed one-offs that our code turned down, each with its reason
     malformed_adjustments: int = 0  # proposed one-offs that our code could not read
@@ -55,7 +54,7 @@ class Played:
 
 @dataclass
 class _Seen:
-    prompt: str = ""
+    judge_was_reached: bool = False
     pool: Dict[str, str] = field(default_factory=dict)
     proposal: AuditProposal = field(default_factory=AuditProposal)
     rejected: Tuple[Dict[str, Any], ...] = ()
@@ -70,14 +69,14 @@ def play(ticker: str, fiscal_year: int, available_years: Sequence[int], posts: K
         def _run_judgement_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
             if posts.unpaid_calls:
                 raise NotPlayed
-            seen.prompt = prompt
+            seen.judge_was_reached = True
             try:
                 reply = super()._run_judgement_llm(prompt, callbacks)
             except UnreadableReply:
                 seen.unreadable = True
                 raise
             written = parse_json_content(reply).get("normalization_adjustments")
-            seen.written = len(written) if isinstance(written, list) else 0
+            seen.written = len(written) if isinstance(written, list) else int(bool(written))  # no list: one unreadable answer
             return reply
 
         def _run_write_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
@@ -100,24 +99,22 @@ def play(ticker: str, fiscal_year: int, available_years: Sequence[int], posts: K
             patch.object(agent_financial_auditor, "gather_judge_evidence", gathered), \
             patch.object(agent_financial_auditor, "refine_audit", refined):
         audit = Auditor().audit(ticker, fiscal_year, list(available_years))
-    if posts.unpaid_calls and not seen.prompt:
+    if posts.unpaid_calls and not seen.judge_was_reached:
         raise NotPlayed("a reply of the number extraction is not kept")
     if posts.unpaid_calls:
         raise JudgeNotPaid("the judge's reply to today's request is not kept")
     if posts.failed:
         raise NotPlayed(f"the judge call got no reply: {dict(posts.errors)}")
-    return Played(audit, seen.prompt, seen.pool, seen.proposal, seen.rejected,
+    return Played(audit, seen.pool, seen.proposal, seen.rejected,
                   seen.written - len(seen.proposal.adjustments), seen.unreadable)
 
 
 def play_kept(filing: FilingLabels) -> Played:
     """Never pays; raises `NotPlayed` with the reason when something is missing."""
     try:
-        years = load_filing_catalog(filing.ticker)
+        return play(filing.ticker, filing.fiscal_year, load_filing_catalog(filing.ticker), KeptPosts(pay=False))
     except (SQLAlchemyError, FilingCatalogError) as e:
         raise NotPlayed(f"the stored filing cannot be read ({type(e).__name__})") from e
-    try:
-        return play(filing.ticker, filing.fiscal_year, years, KeptPosts(pay=False))
     except ValueError as e:  # the Auditor's own refusal
         raise NotPlayed(f"today's Auditor gives no audit: {e}") from e
 
@@ -138,9 +135,12 @@ def main() -> int:
             print(f"{filing.name}: {e}")
         except NotPlayed as e:
             print(f"{filing.name}: cannot be played, {e}")
+    if not missing:
+        print("0 judge calls to pay")
+        return 0
     before = balance()
     print(f"{len(missing)} judge call(s) to pay. Balance ${before:.4f}")
-    if not (args.pay and missing):
+    if not args.pay:
         return 0
     for filing in missing:  # each was just played up to the judge call, so no other call is left to pay
         posts = KeptPosts(pay=True)

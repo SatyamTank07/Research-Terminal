@@ -4,34 +4,7 @@
   "fiscal_year": 2025,
   "searched_tables": "26d0a072f49c337f7ed04f311bb4c594d2078b59c7140045f37be32967c78447",
   "items": [],
-  "rows": [
-   {
-    "fiscal_year": 2023,
-    "chunk_id": "3879929a-9cbd-43de-a253-019094e7a440",
-    "row": "| Litigation and other settlements (a) | 434 | 84 | ( 390 ) |",
-    "amount": 390,
-    "holds": [
-     {
-      "label": "Litigation and other settlements"
-     }
-    ],
-    "reason": "The row is this event itself: net income of 390 in 2023.",
-    "user_checked": false
-   },
-   {
-    "fiscal_year": 2023,
-    "chunk_id": "f0269b21-733e-4f55-b662-951bcf58ed99",
-    "row": "| Non-U.S. tax ruling | — | —% | ( 656 ) | ( 7.8 )% |",
-    "amount": 656,
-    "holds": [
-     {
-      "label": "Non-U.S. tax ruling"
-     }
-    ],
-    "reason": "The row prints the event alone; the text after the table says the ruling includes a deferred tax benefit of 656.",
-    "user_checked": false
-   }
-  ]
+  "rows": []
  },
  {
   "ticker": "KO",

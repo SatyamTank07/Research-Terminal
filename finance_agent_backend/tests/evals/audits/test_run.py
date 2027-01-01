@@ -11,18 +11,19 @@ from app.agents.specialized.financial_auditor.judge import AuditProposal
 from evals.audits import run as runner
 from evals.audits.matches import Held, Row, fingerprint
 from evals.audits.play import JudgeNotPaid, NotPlayed, Played
-from evals.audits.trace import NOT_GIVEN, NOT_PROPOSED, REJECTED, UNKNOWN, where_lost
-from tests.evals.audits.audit_fixtures import KEY, PROOF, audit, held_by, item, matches
+from evals.audits.trace import NOT_GIVEN, NOT_PROPOSED, PARTLY_PROPOSED, REJECTED, UNKNOWN, where_lost
+from evals.filing_quotes import LabelQuote
+from tests.evals.audits.audit_fixtures import KEY, PROOF, audit, held_by, item, label, matches
 
 
 class TestWhereLost(unittest.TestCase):
     POOL = {"c1": "| Plant write-down | 300 |\n| Northern plant | 200 |", "c2": "| Gains, net | 200 |\n| Other charges | 400 |"}
 
-    def _lost(self, name, *proposed, kept=(), rejected=(), known=(), pool=None, rows=(), searched=True, year=2025, **more):
+    def _lost(self, name, *proposed, kept=(), rejected=(), known=(), pool=None, rows=(), searched=True, year=2025, key=KEY, **more):
         pool = self.POOL if pool is None else pool
-        played = Played(audit(*kept), "", pool, AuditProposal([], [*kept, *proposed], [], [], 0), tuple(rejected), **more)
+        played = Played(audit(*kept), pool, AuditProposal([], [*kept, *proposed], [], [], 0), tuple(rejected), **more)
         held = matches(*known, rows=rows, searched=fingerprint(pool) if searched else None)
-        return where_lost(KEY.one_off(year, name), KEY, held, played)
+        return where_lost(key.one_off(year, name), key, held, played)
 
     def _row(self, *names, row="| Gains, net | 200 |", **more):
         return Row(2025, "c2", row, 200, tuple(Held(name) for name in names), "why", True, **more)
@@ -30,12 +31,40 @@ class TestWhereLost(unittest.TestCase):
     def test_rejected_by_our_code_with_the_reason(self):
         one = item("Plant write-down", 300)
         reason = {"fiscal_year": 2025, "label": "Plant write-down", "amount": 300.0, "rejection": "recurring"}
-        self.assertEqual(self._lost("Northern plant", one, rejected=[reason]), f"{REJECTED}: recurring ('Plant write-down')")
+        self.assertEqual(self._lost("Northern plant", one, rejected=[reason]), f"{REJECTED}: 'Plant write-down', recurring")
         self.assertIn("not recorded", self._lost("Northern plant", one))
 
+    def test_a_part_that_was_proposed_is_neither_silence_nor_the_whole(self):
+        part = item("Northern part", 80)
+        known = [held_by(part, ("Northern plant", 80))]
+        told = f"{PARTLY_PROPOSED}: 'Northern part', 40% of its amount"
+        self.assertEqual(self._lost("Northern plant", kept=[part], known=known), told)
+        self.assertEqual(self._lost("Northern plant", part, known=known),
+                         f"{told}; our code rejected 'Northern part', the reason is not recorded")
+        rest = item("Northern rest", 120)
+        both = self._lost("Northern plant", rest, kept=[part], known=[*known, held_by(rest, ("Northern plant", 120))])
+        self.assertTrue(both.startswith(f"{REJECTED}: 'Northern rest', the reason is not recorded"), both)
+
+    def test_a_proof_is_shown_in_thousands_as_a_sum_or_in_parts(self):
+        def told(one, *parts, shown=("c1",)):
+            key = replace(KEY, one_offs=(one, *parts))
+            return self._lost(one.name, key=key, pool={chunk: "" for chunk in shown})
+
+        def quoted(one, *quotes, **more):
+            return replace(one, quotes=tuple(LabelQuote(chunk, "Item 8", text) for chunk, text in quotes), **more)
+        self.assertEqual(told(quoted(label("Fire", 300), ("c1", "| Fire | 300,000 |"))), NOT_PROPOSED)
+        total = quoted(label("Awards", 720), ("c1", "| Sales | 372 |"), ("c2", "| Research | 348 |"), amount_calculation="372 + 348 = 720")
+        self.assertEqual(told(total, shown=("c1", "c2")), NOT_PROPOSED)
+        self.assertTrue(told(total).startswith(NOT_GIVEN))
+        whole = quoted(label("Exit", 500), ("c9", "| Exit | 500 |"))
+        parts = [quoted(label(name, amount, part_of="Exit"), (name, f"| {name} | {amount} |")) for name, amount in (("North", 300), ("South", 200))]
+        self.assertEqual(told(whole, *parts, shown=("North",)), f"{NOT_PROPOSED} (shown in its parts: North)")
+        self.assertTrue(told(whole, *parts, shown=("South",)).startswith(NOT_GIVEN))
+
     def test_given_and_not_proposed(self):
-        self.assertEqual(self._lost("Northern plant"), NOT_PROPOSED)
-        self.assertEqual(self._lost("Northern plant", pool={"c1": PROOF}), f"{NOT_PROPOSED} (only inside 'Plant write-down', 300)")
+        named = replace(KEY.one_off(2025, "Northern plant"), quotes=(LabelQuote("c1", "Item 8", "| Northern plant | 200 |"),))
+        self.assertEqual(self._lost("Northern plant", key=replace(KEY, one_offs=(KEY.one_offs[0], named))), NOT_PROPOSED)
+        self.assertEqual(self._lost("Northern plant", pool={"c1": PROOF}), f"{NOT_PROPOSED} (the tables name only the larger item that holds it: 'Plant write-down', 300)")
 
     def test_a_row_of_one_offs_only_is_a_proof_and_a_mixed_row_is_none(self):
         self.assertTrue(self._lost("Stake sale gain", rows=[self._row("Stake sale gain", "Plant write-down")]).startswith(NOT_PROPOSED))
@@ -79,7 +108,7 @@ class TestRunner(unittest.TestCase):
         return code, "\n".join(str(call.args[0]) for call in shown.call_args_list)
 
     def _played(self, *kept, proposed=(), rejected=(), pool=None):
-        return Played(audit(*kept), "", pool or {"c1": PROOF}, AuditProposal([], [*kept, *proposed], [], [], 0), tuple(rejected))
+        return Played(audit(*kept), pool or {"c1": PROOF}, AuditProposal([], [*kept, *proposed], [], [], 0), tuple(rejected))
 
     def test_a_replayed_audit_is_scored_and_every_item_named(self):
         turned_down = item("Northern plant", 200)
@@ -88,7 +117,7 @@ class TestRunner(unittest.TestCase):
         code, told = self._run(played)
         self.assertEqual(code, 0)
         for part in ("scored: today's Auditor", "recall: 1 of 4", "NORMAL COST: FY2025 'Yearly restructuring' 250", "RIGHT: FY2025 'Stake sale gain'",
-                     "ERROR, wrong place", "MISSED: FY2025 Northern plant, 200", f"{REJECTED}: not printed",
+                     "ERROR, wrong place", "MISSED: FY2025 Northern plant, 200", f"{REJECTED}: 'Northern plant', not printed",
                      "proposed, rejected by our code: FY2025 'Northern plant' 200 -> Northern plant (one-off, 200); not printed",
                      "MISSED WARNING: inventory", "== all filings ==", "a trial, not a reliable score", "2 match(es) made by code"):
             self.assertIn(part, told)

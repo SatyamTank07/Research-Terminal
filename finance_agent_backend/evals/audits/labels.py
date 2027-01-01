@@ -174,11 +174,20 @@ def _one_off_problems(label: OneOffLabel, filing: FilingLabels) -> List[str]:
         whole = filing.one_off(label.fiscal_year, label.part_of)
         if whole is None or label in [whole, *filing.wholes(whole)]:
             found.append("part_of names another label of the same year")
+    if label.unusual_amount is not None and not _one_offs_inside(label, filing) <= label.unusual_amount <= label.amount:
+        found.append("the unusual amount is at most the amount, and at least the one-offs inside it")
     if base is None:
         found.append("its year has no base figures")
     elif label.small != (label.amount < SMALL_SHARE * abs(base.net_income if label.place == TAX else base.operating_income)):
         found.append(f"small means under {SMALL_SHARE:.0%} of the year's profit")
     return found
+
+
+def _one_offs_inside(label: OneOffLabel, filing: FilingLabels) -> float:
+    """How much of the label its firm one-offs are, each event once."""
+    inside = [part for part in filing.parts(label) if part.verdict == ONE_OFF]
+    net = sum(part.signed for part in inside if not any(whole in inside for whole in filing.wholes(part)))
+    return net if label.signed > 0 else -net
 
 
 def _flag_problems(flag: FlagLabel) -> List[str]:
