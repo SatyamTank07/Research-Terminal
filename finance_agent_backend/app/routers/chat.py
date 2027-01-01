@@ -17,7 +17,7 @@ router = APIRouter(tags=["Chat"])
 def chat(request: ChatRequest, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Unified chat endpoint supporting both real-time SSE streaming (stream=True) and synchronous JSON (stream=False)."""
     try:
-        account = open_account(user, CHAT)
+        account = open_account(db, user, CHAT)
     except GatewayKeyError as error:
         raise HTTPException(status_code=403, detail=str(error))
 

@@ -1,16 +1,15 @@
-"""The admin page's routes: who can log in, and the AI key each person's calls run on. Only the admin may call them."""
+"""The admin page's routes: who can log in, and the AI key and credit of each person. Only the admin may call them."""
 
 from typing import Callable, List
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import ADMIN_ROLE, AiCall, User
+from app.models import ADMIN_ROLE, User
 from app.routers.auth import current_user
-from app.schemas.admin import GatewayKey, NewUser, UserSwitch
-from app.services import auth_service, gateway_keys
+from app.schemas.admin import GatewayKey, NewCredit, NewUser, UserSwitch
+from app.services import auth_service, credit_service, gateway_keys
 
 
 def require_admin(user: User = Depends(current_user)) -> None:
@@ -22,11 +21,11 @@ router = APIRouter(prefix="/admin/users", tags=["Admin"], dependencies=[Depends(
 
 
 def _rows(db: Session, users: List[User]) -> List[dict]:
-    """What the page shows of each person; `spent_usd` is the cost of all their AI calls so far."""
-    spent = dict(db.query(AiCall.user_id, func.sum(AiCall.cost_usd))
-                 .filter(AiCall.user_id.in_([user.id for user in users])).group_by(AiCall.user_id))
+    """What the page shows of each person. The admin has no credit: their calls are not limited."""
+    credits = credit_service.credits_of(db, [user.id for user in users])
     return [{**user.to_dict(), "has_password": user.password_hash is not None,
-             "gateway_key_last4": user.gateway_key_last4, "spent_usd": float(spent.get(user.id) or 0)}
+             "gateway_key_last4": user.gateway_key_last4, "spent_usd": float(credits[user.id].spent),
+             "credit": None if user.role == ADMIN_ROLE else credits[user.id].to_dict()}
             for user in users]
 
 
@@ -90,3 +89,20 @@ def remove_gateway_key(user_id: int, db: Session = Depends(get_db)):
     """Takes a person's AI key out of the app; they can start no AI call until a new one is set."""
     user = _user(db, user_id)
     return _change(db, lambda: gateway_keys.remove_key(db, user))
+
+
+@router.get("/{user_id}/credit")
+def list_credit_entries(user_id: int, db: Session = Depends(get_db)):
+    """Every top-up and correction of a person, newest first."""
+    return [entry.to_dict() for entry in credit_service.entries_of(db, _user(db, user_id))]
+
+
+@router.post("/{user_id}/credit", status_code=status.HTTP_201_CREATED)
+def add_credit(user_id: int, new: NewCredit, db: Session = Depends(get_db)):
+    """Adds credit a person paid for, or corrects a mistake with a minus amount."""
+    user = _user(db, user_id)
+    try:
+        credit_service.add_entry(db, user, new.amount_usd, new.note)
+    except credit_service.CreditError as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error))
+    return _rows(db, [user])[0]

@@ -6,6 +6,8 @@ import type { UserProfile } from '@/shared/types/user'
 import { AdminPage } from '@/features/admin/AdminPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { CreditBanner } from '@/features/credit/CreditBanner'
+import { useCredit } from '@/features/credit/useCredit'
 import { ConversationSidebar } from '@/features/conversations/ConversationSidebar'
 import { useConversations } from '@/features/conversations/hooks/useConversations'
 import { ChatWindow } from '@/features/chat/ChatWindow'
@@ -80,6 +82,12 @@ function Workspace({ user, onLogOut }: WorkspaceProps) {
     loadConversations()
   }, [loadConversations])
 
+  // On opening, and after every chat turn, also a failed one: the calls made until then are charged
+  const { credit, refreshCredit } = useCredit()
+  useEffect(() => {
+    if (!isLoading) refreshCredit()
+  }, [isLoading, refreshCredit])
+
   // Navigation handlers
   const handleSelectConversation = (convId: string) => {
     setIsAdminOpen(false)
@@ -117,6 +125,7 @@ function Workspace({ user, onLogOut }: WorkspaceProps) {
         {/* Top Header */}
         <Header
           user={user}
+          credit={credit}
           onLogOut={onLogOut}
           onToggleAdmin={() => {
             filingViewer.close()
@@ -142,12 +151,14 @@ function Workspace({ user, onLogOut }: WorkspaceProps) {
             onSelectPrompt={(text) => setPromptPrefill({ text, nonce: Date.now() })}
           />
 
+          <CreditBanner credit={credit} />
 
           {/* Bottom Analyst Command Bar */}
           <ChatInput
             onSendMessage={sendMessage}
             isLoading={isLoading}
             onDocumentIngested={refreshDocuments}
+            onUploadEnded={refreshCredit}
             prefill={promptPrefill}
           />
         </main>

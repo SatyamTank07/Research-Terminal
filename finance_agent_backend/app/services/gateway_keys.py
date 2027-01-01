@@ -1,7 +1,7 @@
 """Each person's own AI gateway key: kept encrypted, set by the admin, and used for everything that person starts.
 
-The admin's calls run on the key in .env. Nobody else ever falls back to it: without a key of their own they start no AI
-call. What a key may spend is its budget on the gateway's dashboard.
+The admin's calls run on the key in .env. Nobody else ever falls back to it: without a key of their own, or without credit
+left (credit_service.py), they start no AI call. The key's budget on the gateway's dashboard is the hard stop behind that.
 """
 
 import re
@@ -12,11 +12,13 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import ADMIN_ROLE, User
+from app.services import credit_service
 from app.services.ai_gateway import API_KEY_ENV, env_api_key
-from app.services.ai_usage import AiAccount
+from app.services.ai_usage import CREDIT_USED_UP, AiAccount
 
 SECRET_ENV = "GATEWAY_KEYS_SECRET"
 NO_CREDIT = "No credit on your account yet. Ask the admin to add some."
+NO_KEY = "Your account has no AI key yet. Ask the admin to set one."
 UNREADABLE = "Your AI key can't be read. Ask the admin to set it again."
 _KEY = re.compile(r"vck_[A-Za-z0-9_-]{16,200}")
 
@@ -65,14 +67,20 @@ def remove_key(db: Session, user: User) -> User:
     return user
 
 
-def open_account(user: User, purpose: str) -> AiAccount:
-    """The account that one chat turn or upload of this person is charged to. Raises `GatewayKeyError` without a key."""
+def open_account(db: Session, user: User, purpose: str) -> AiAccount:
+    """The account that one chat turn or upload of this person is charged to. Raises `GatewayKeyError` without credit or
+    a key. Credit is checked only here, before the work starts: a report that crosses the limit midway still finishes."""
     if user.role == ADMIN_ROLE:
         if not env_api_key():
             raise GatewayKeyError(f"{API_KEY_ENV} is not set.")
         return AiAccount(user.id, purpose, env_api_key(), is_admin=True)
-    if not user.gateway_key_encrypted:
+    state = credit_service.credit_of(db, user).state
+    if state == credit_service.NO_CREDIT:
         raise GatewayKeyError(NO_CREDIT)
+    if state == credit_service.USED_UP:
+        raise GatewayKeyError(CREDIT_USED_UP)
+    if not user.gateway_key_encrypted:
+        raise GatewayKeyError(NO_KEY)
     key = _read(user)
     if key is None:
         raise GatewayKeyError(UNREADABLE)
