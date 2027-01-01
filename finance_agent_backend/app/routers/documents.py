@@ -21,16 +21,16 @@ from app.services.ingestion.pipeline import SECIngestionPipeline
 
 logger = logging.getLogger("finance_agent.routers.documents")
 
-# Filings are shared: every logged-in user can read and delete them, and add one when they have a key to embed it with.
+# Filings are shared: every logged-in user can read and delete them, and add one when they can pay for embedding it.
 router = APIRouter(prefix="/api/documents", tags=["Documents"], dependencies=[Depends(current_user)])
 
 FILING_SUFFIX = ".htm"
 
 
-def upload_account(user: User = Depends(current_user)) -> AiAccount:
-    """Who pays for embedding the filing; 403 for a person without a key."""
+def upload_account(user: User = Depends(current_user), db: Session = Depends(get_db)) -> AiAccount:
+    """Who pays for embedding the filing; 403 for a person without credit or a key."""
     try:
-        return open_account(user, UPLOAD)
+        return open_account(db, user, UPLOAD)
     except GatewayKeyError as error:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
 

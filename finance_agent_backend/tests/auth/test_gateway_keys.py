@@ -2,6 +2,7 @@
 
 import json
 import unittest
+from decimal import Decimal
 from unittest.mock import patch
 
 from cryptography.fernet import Fernet
@@ -9,11 +10,11 @@ from fastapi.testclient import TestClient
 
 from app.config import settings
 from app.main import app
-from app.models import ADMIN_ROLE, AiCall, ChatMessage, User
+from app.models import ADMIN_ROLE, AiCall, ChatMessage, CreditEntry, User
 from app.routers.auth import SESSION_COOKIE
-from app.services import auth_service, gateway_keys
+from app.services import auth_service, credit_service, gateway_keys
 from app.services.ai_usage import CHAT, UPLOAD
-from app.services.gateway_keys import NO_CREDIT, UNREADABLE, GatewayKeyError, open_account, set_key
+from app.services.gateway_keys import NO_KEY, UNREADABLE, GatewayKeyError, open_account, set_key
 from app.services.ingestion.embedder import SECBatchEmbedder
 from tests.auth.fixtures import PASSWORD, TEST_DOMAIN, AuthTestCase
 from tests.test_ai_usage import FakeGateway, answered_by
@@ -33,11 +34,13 @@ class GatewayKeyCase(AuthTestCase):
         self.admin.role = ADMIN_ROLE
         self.db.commit()
         self.person = self.add("person", PASSWORD)
+        credit_service.add_entry(self.db, self.person, Decimal(5))
 
     def _purge(self):
         self.db.rollback()
         mine = self.db.query(User.id).filter(User.email.like(f"%{TEST_DOMAIN}"))
-        self.db.query(AiCall).filter(AiCall.user_id.in_(mine)).delete(synchronize_session=False)
+        for paid in (AiCall, CreditEntry):
+            self.db.query(paid).filter(paid.user_id.in_(mine)).delete(synchronize_session=False)
         self.db.commit()  # the next step begins with a rollback
         super()._purge()
 
@@ -51,22 +54,22 @@ class KeyStorageTests(GatewayKeyCase):
     def test_a_key_is_stored_encrypted_and_opens_an_account(self):
         set_key(self.db, self.person, f"  {KEY}\n")
         self.assertNotIn(KEY, self.person.gateway_key_encrypted)
-        account = open_account(self.person, CHAT)
+        account = open_account(self.db, self.person, CHAT)
         self.assertEqual((account.user_id, account.api_key), (self.person.id, KEY))
         self.assertNotIn(KEY, repr(account))
 
     def test_without_a_readable_key_a_person_never_falls_back_to_the_admins(self):
         for prepare, reason in (
-            (lambda: None, NO_CREDIT),
+            (lambda: None, NO_KEY),
             (lambda: setattr(self.person, "gateway_key_encrypted", Fernet(Fernet.generate_key()).encrypt(b"x").decode()), UNREADABLE),
         ):
             prepare()
             with self.subTest(reason), self.assertRaises(GatewayKeyError) as refused:
-                open_account(self.person, CHAT)
+                open_account(self.db, self.person, CHAT)
             self.assertEqual(str(refused.exception), reason)
 
     def test_the_admins_account_uses_the_key_of_the_env_file(self):
-        self.assertEqual(open_account(self.admin, CHAT).api_key, ENV_KEY)
+        self.assertEqual(open_account(self.db, self.admin, CHAT).api_key, ENV_KEY)
 
     def test_a_missing_secret_is_named_and_stores_nothing(self):
         with patch.object(settings, "GATEWAY_KEYS_SECRET", ""), self.assertRaises(GatewayKeyError) as refused:
@@ -151,7 +154,7 @@ class UploadOnOwnKeyTests(GatewayKeyCase):
     def test_a_person_without_a_key_uploads_nothing(self):
         gateway = FakeGateway()
         response = self.upload(gateway)
-        self.assertEqual((response.status_code, response.json()["detail"]), (403, NO_CREDIT))
+        self.assertEqual((response.status_code, response.json()["detail"]), (403, NO_KEY))
         self.assertEqual(gateway.sent, [])
 
     def test_a_used_up_key_ends_the_upload_with_a_plain_sentence(self):

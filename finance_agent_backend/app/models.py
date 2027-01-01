@@ -191,6 +191,18 @@ class AiCall(Base):
     __table_args__ = (Index("idx_ai_calls_user_created", "user_id", "created_at"),)
 
 
+class CreditEntry(Base):
+    """Dollars the admin added for a person, or took back with a minus amount (services/credit_service.py)."""
+
+    __tablename__ = "credit_entries"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    amount_usd = Column(Numeric(10, 2), nullable=False)
+    note = Column(String(200), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
 # Filing type the research agents analyze. Ingestion can also store other forms (e.g. 10-Q) for the
 # same ticker/year, so every agent-facing retrieval scopes to this type explicitly.
 ANNUAL_REPORT_FILING_TYPE = "10-K"

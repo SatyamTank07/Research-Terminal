@@ -43,10 +43,12 @@ class KeyRefused(RuntimeError):
     """The gateway refused the person's key; the message is meant for them."""
 
 
+CREDIT_USED_UP = "Your credit is used up. Ask the admin to add more."
+
 # Status of a refused call -> what the person reads, and what the admin reads about the key in .env.
 REFUSALS = {
     401: ("Your AI key no longer works. Ask the admin to set a new one.", "The AI gateway no longer accepts the key in .env."),
-    402: ("Your credit is used up. Ask the admin to add more.", "The AI gateway has no credit left for the key in .env."),
+    402: (CREDIT_USED_UP, "The AI gateway has no credit left for the key in .env."),
 }
 
 
