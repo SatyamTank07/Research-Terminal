@@ -149,7 +149,8 @@ def _without_hints(item: Any) -> Any:
 
 def _read_answers(raw: Any, candidates: Sequence[OneOffCandidate]) -> Tuple[List[NormalizationAdjustment], int, int]:
     """The listed amounts the judge calls one-offs, the unreadable answers and the rows without an answer. Of a row and
-    the row that holds it only the larger one is taken out in a year, else the amount would come off twice."""
+    a row that holds it, or may hold it, only the larger one is taken out in a year, else the amount would come off twice.
+    A net cash flow row gives way to an event that it offsets: the event is the one the filing explains."""
     rows = {one.id: one for one in candidates}
     chosen: Dict[Tuple[str, int], str] = {}
     answered: Set[str] = set()
@@ -164,19 +165,30 @@ def _read_answers(raw: Any, candidates: Sequence[OneOffCandidate]) -> Tuple[List
         named = [year for year in row.years if str(year) in map(str, years)]
         malformed += int(len(named) < len(set(map(str, years))))  # a year the row gives no amount for
         chosen.update({(row.id, year): str(answer.get("reason") or "").strip() for year in named})
+    netted = {(row_id, year) for row_id, year in chosen
+              if any((event, year) in chosen and rows[event].years[year].amount > rows[row_id].years[year].amount
+                     for event in rows[row_id].nets)}
+    chosen = {key: reason for key, reason in chosen.items() if key not in netted}
     adjustments = []
     for (row_id, year), reason in chosen.items():
-        whole, holders = rows[row_id].part_of, set()
-        while whole and whole not in holders:
-            holders.add(whole)
-            whole = rows[whole].part_of
-        if any((holder, year) in chosen for holder in holders):
+        if any((holder, year) in chosen for holder in _all_holders(row_id, rows)):
             continue
         row = rows[row_id]
         adjustments.append(NormalizationAdjustment(
             fiscal_year=year, label=row.label, amount=row.years[year].amount, source_chunk_id=row.years[year].chunk_id,
             direction="depressed_reported_earnings", rationale=reason or None, listed=True))  # the direction is a stand-in
     return adjustments, malformed + int(bool(raw) and not isinstance(raw, list)), len(rows.keys() - answered)
+
+
+def _all_holders(row_id: str, rows: Mapping[str, OneOffCandidate]) -> Set[str]:
+    found: Set[str] = set()
+    waiting = [row_id]
+    while waiting:
+        row = rows[waiting.pop()]
+        new = {row.part_of, *row.may_be_in} - {None, row_id} - found
+        found |= new
+        waiting += new
+    return found
 
 
 def _is_listed(item: NormalizationAdjustment, candidates: Sequence[OneOffCandidate]) -> bool:

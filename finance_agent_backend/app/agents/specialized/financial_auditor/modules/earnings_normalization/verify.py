@@ -10,7 +10,7 @@ corrected.
 
 import re
 from dataclasses import replace
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Set, Tuple
 
 from app.agents.specialized.financial_auditor.context.audit_inputs import AnnualFinancialInput
 from app.agents.specialized.financial_auditor.context.tagged.backup import is_nonoperating
@@ -155,6 +155,28 @@ def _sign_of_row(row: PrintedRow) -> Optional[int]:
     return None if row.bracketed else _sign_of_words(words.replace("(", "").replace(")", ""))
 
 
+_TOLD_GAIN = re.compile(r"\b(?:gains?|(?:tax|net|a) benefits?|(?:income|earnings)(?! tax))\b")
+_TOLD_LOSS = re.compile(r"\b(?:loss(?:es)?|charges?|expenses?|impairments?|write ?-?(?:downs?|offs?)|(?:costs?)(?! (?:of|method)))\b")
+_TOLD_REVERSED = re.compile(r"\brevers(?:ed|es|ing|als?)\b")
+_WORDS_NEAR = 7
+
+
+def _sign_of_phrase(before: str, after: str) -> Optional[int]:
+    """"recognized a gain of $5 million" or "$5 million related to the impairment of": the nearest word before the
+    amount, else the first one after it. Gain and loss in one breath say nothing; a cost that is reversed is a gain."""
+    near = " ".join(before.lower().split()[-_WORDS_NEAR:])
+    if not any(words.search(near) for words in (_TOLD_GAIN, _TOLD_LOSS, _TOLD_REVERSED)):
+        near = " ".join(after.lower().split()[:_WORDS_NEAR])
+    gain, loss = bool(_TOLD_GAIN.search(near)), bool(_TOLD_LOSS.search(near))
+    if _TOLD_REVERSED.search(near):
+        return None if gain and loss else LOWERED if gain else RAISED
+    return None if gain == loss else RAISED if gain else LOWERED
+
+
+def _signs_told(evidence: FilingEvidence) -> Set[int]:
+    return {sign for before, after in evidence.phrases if (sign := _sign_of_phrase(before, after)) is not None}
+
+
 def _sign_of_tag(tagged: TaggedAmount) -> Optional[int]:
     """By the totals the amount is added into; by the tag's name when no link leads to a profit line."""
     linked = {RAISED if path[-1][1] > 0 else LOWERED for path in tagged.paths if is_profit_line(path[-1][0])}
@@ -168,12 +190,12 @@ _TAX_RELIEF = re.compile(r"\b(?:deductions?|credits?|exempt|holidays?|foreign de
 
 
 def _sign_of_tax_line(evidence: FilingEvidence) -> Optional[int]:
-    """Only when the tag and the printed bracket agree: filers differ in the sign they give a relief."""
+    """Only when the tag agrees with the printed bracket or sentence: filers differ in the sign they give a relief."""
     by_tag = set()
     for tagged in evidence.tagged:
         by_tag.add(RAISED if tagged.positive == bool(_TAX_RELIEF.search(_words(local(tagged.concept)))) else LOWERED)
-    by_row = {RAISED if row.bracketed else LOWERED for row in evidence.rows}
-    return _only(by_tag | by_row) if by_row else None
+    by_print = {RAISED if row.bracketed else LOWERED for row in evidence.rows} or _signs_told(evidence)
+    return _only(by_tag | by_print) if by_print else None
 
 
 def _is_tax_line(evidence: FilingEvidence) -> bool:
@@ -190,17 +212,28 @@ def _direction(evidence: FilingEvidence) -> Tuple[Optional[int], str]:
     """The sign and what gave it; without a sign, why there is none."""
     if _is_tax_line(evidence):
         sign = _sign_of_tax_line(evidence)
-        return sign, ("the sign of its line in the tax table" if sign else
-                      "its tag and its line in the tax table do not agree on whether it raised or lowered profit")
+        printed = "its sentence" if evidence.phrases else "its line in the tax table"
+        return sign, (f"the sign of {printed}" if sign and not evidence.phrases else f"the wording of {printed}" if sign else
+                      f"its tag and {printed} do not agree on whether it raised or lowered profit")
     by_tag = {_sign_of_tag(tagged) for tagged in evidence.tagged}
-    by_row = _only(_sign_of_row(row) for row in evidence.rows)
+    told = _signs_told(evidence)
+    if len(told) > 1:
+        return None, "its sentences disagree on whether it raised or lowered profit"
+    by_row = _only(told) if evidence.phrases else _only(_sign_of_row(row) for row in evidence.rows)
+    printed = "sentence" if evidence.phrases else "row"
     if by_tag - {None}:
         sign = _only(by_tag)
         if sign is None or by_row == -sign:
-            return None, "its tags and its printed row disagree on whether it raised or lowered profit"
+            return None, f"its tags and its printed {printed} disagree on whether it raised or lowered profit"
         return sign, "the filing's tag"
-    return by_row, ("the wording of its row" if by_row else
-                    "neither its tag nor its row says whether it raised or lowered profit")
+    return by_row, (f"the wording of its {printed}" if by_row else
+                    f"neither its tag nor its {printed} says whether it raised or lowered profit")
+
+
+def sign_by_tag(concept: str, positive: bool) -> Optional[int]:
+    """What the tag's name and the sign of its value say, or None."""
+    sign = _sign_of_words(_words(local(concept)))
+    return sign if sign is None or positive else -sign
 
 
 # ----------------------------------------------------------------------

@@ -75,6 +75,20 @@ class TestAnswersToTheList(unittest.TestCase):
         taken, _ = self.read(("c1", [2025]), ("c2", [2025, 2024]), ("c3", [2025]))
         self.assertEqual(taken, [("Row c1", 2025, 100.0), ("Row c2", 2024, 70.0)])
 
+    def test_a_row_that_only_may_hold_the_amount_counts_too(self):
+        rows = (row("c1", FY2025=100.0), row("c2", FY2025=80.0), replace(row("c3", "c2", FY2025=30.0), may_be_in=("c2", "c1")))
+        for taken_too in ("c1", "c2"):
+            answers = [{"id": name, "one_off_years": [2025]} for name in (taken_too, "c3")]
+            taken = read_audit_proposal({"one_off_answers": answers}, rows).adjustments
+            self.assertEqual([item.label for item in taken], [f"Row {taken_too}"])
+
+    def test_a_net_row_gives_way_to_a_larger_event_it_offsets_in_that_year_only(self):
+        rows = (replace(row("c1", FY2025=70.0, FY2024=90.0), nets=("c2",)), row("c2", FY2025=190.0, FY2024=20.0),
+                row("c3", "c1", FY2025=30.0))
+        answers = [{"id": "c1", "one_off_years": [2025, 2024]}, {"id": "c2", "one_off_years": [2025]}, {"id": "c3", "one_off_years": [2025]}]
+        taken = read_audit_proposal({"one_off_answers": answers}, rows).adjustments
+        self.assertEqual([(item.label, item.fiscal_year) for item in taken], [("Row c1", 2024), ("Row c2", 2025), ("Row c3", 2025)])
+
     def test_what_cannot_be_read_is_counted_and_costs_no_other_answer(self):
         taken, proposal = self.read(("c1", [2025, 2019]), ("c9", [2025]), ("c3", "2025"))
         self.assertEqual(taken, [("Row c1", 2025, 100.0)])

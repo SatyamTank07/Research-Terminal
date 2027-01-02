@@ -1,4 +1,7 @@
-"""Made-up filings for the one-off tests: an income statement and one note whose table prints the proposed items."""
+"""Made-up filings for the one-off tests: an income statement and one note whose table prints the proposed items, or
+paragraphs that tell of them."""
+
+from dataclasses import replace
 
 from app.agents.specialized.financial_auditor.modules.earnings_normalization import (
     NormalizationAdjustment,
@@ -8,6 +11,7 @@ from tests.financial_auditor.context.tagged.trees import PERIOD_END, PRIOR_END, 
 
 YEAR = 2031
 NOTE = "note"
+IN_TEXT = {"chunk_id": None, "row_label": ""}
 OPERATING, PRETAX, NET = ("OperatingIncomeLoss", "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItems",
                           "NetIncomeLoss")
 STATEMENT = [("Revenues", 1000), ("CostsAndExpenses", 800), (OPERATING, 200), ("OtherNonoperatingIncomeExpense", 20),
@@ -24,6 +28,13 @@ def filing(*rows, links=(), operating_line=True, cash_flow=False):
              for tag, value, label, *more in rows]
     statements = {"income_statement": statement, **({"cash_flow": [(NET, 176)]} if cash_flow else {})}
     return make_tree(statements, calcs=[*kept, *links], notes={"Note": noted})
+
+
+def with_text(tree, *paragraphs, **marked):
+    """The filing with these paragraphs (chunks "p0", "p1", ...) after the note's table. A tag that only a paragraph
+    gives is a row of `filing` with the option IN_TEXT. `marked`: the text of the note's table chunk."""
+    texts = {**marked, **{f"p{number}": text for number, text in enumerate(paragraphs)}}
+    return replace(tree, texts=texts, prose=tuple(paragraphs))
 
 
 def item(amount, label="Item", year=YEAR, direction="inflated_reported_earnings", affects="operating_income"):
@@ -44,4 +55,4 @@ def decided(tree, table, one, **more):
     return "raised" if accepted[0].signed_effect > 0 else "lowered", accepted[0].affects
 
 
-__all__ = ["NET", "NOTE", "OPERATING", "PERIOD_END", "PRETAX", "PRIOR_END", "YEAR", "decide", "decided", "filing", "item"]
+__all__ = ["IN_TEXT", "NET", "NOTE", "OPERATING", "PERIOD_END", "PRETAX", "PRIOR_END", "YEAR", "decide", "decided", "filing", "item", "with_text"]

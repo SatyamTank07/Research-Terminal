@@ -1,12 +1,14 @@
-"""What the filing itself shows about a proposed one-off: the tagged amount in the cited table, the totals it is added
-into, and the printed row. The judge only chose the item; its words about direction and place are never read here."""
+"""What the filing itself shows about a proposed one-off: the tagged amount in the cited table or paragraph, the totals it
+is added into, and the printed row or the words around it. The judge only chose the item; its words about direction and
+place are never read here."""
 
 import re
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Dict, FrozenSet, List, Optional, Set, Tuple
+from typing import Dict, FrozenSet, Iterable, List, Optional, Set, Tuple
 
 from app.agents.specialized.financial_auditor.context.tagged.roles import has_unit, local
+from app.agents.specialized.financial_auditor.modules.earnings_normalization.explanations import printed_as
 from app.agents.specialized.financial_auditor.modules.earnings_normalization.schema import NormalizationAdjustment
 from app.agents.specialized.financial_auditor.modules.earnings_normalization.thresholds import YEAR_END_DRIFT_DAYS
 from app.agents.specialized.financial_auditor.modules.statement_integrity import cites_figure
@@ -50,6 +52,20 @@ class FilingEvidence:
     rows: Tuple[PrintedRow, ...] = ()
     other_period_only: bool = False  # the table tags this amount, but not for the item's year
     prints_operating_income: bool = False
+    phrases: Tuple[Tuple[str, str], ...] = ()  # the words before and after the amount, for an item told in a paragraph
+
+
+def words_of(name: str) -> str:
+    """A tag's or a member's name as lower-case words."""
+    spaced = re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", local(name))
+    return " ".join(re.sub(r"[^A-Za-z0-9]+", " ", spaced).lower().split())
+
+
+def label_of(concept: str, fact: TreeFact, members: Iterable[str]) -> str:
+    """The printed row, else the tag's words, and whom or what the amount is for when the filing tags it."""
+    row = re.sub(r"\s+", " ", fact.row_label or "").strip(" :")
+    named = [re.sub(r" (?:member|domain)$", "", words_of(member)) for member in sorted(members)]
+    return (row or words_of(concept)) + (f" ({', '.join(named)})" if named else "")
 
 
 def is_profit_line(concept: str) -> bool:
@@ -93,12 +109,20 @@ def paths_up(concept: str, parents: Parents) -> FrozenSet[Path]:
 
 def find_evidence(adjustment: NormalizationAdjustment, tree: Optional[FilingTree], filing_year: int,
                   text: str) -> FilingEvidence:
-    """What the cited table (`text`) and, when the filing has tags, its tree show about the item."""
+    """What the cited table or paragraph (`text`) and, when the filing has tags, its tree show about the item."""
     rows = _closest(adjustment.label, _rows_printing(adjustment.amount, text))
     if tree is None:
         return FilingEvidence(rows=tuple(rows))
-    same = [fact for facts in tree.facts_by_concept.values() for fact in facts if _is_the_amount(fact, adjustment)]
-    of_year = [fact for fact in same if _in_year(fact, tree.period_end, filing_year - adjustment.fiscal_year)]
+    told = adjustment.listed and text in tree.prose
+    same = [fact for facts in tree.facts_by_concept.values() for fact in facts if _is_the_amount(fact, adjustment, told)]
+    if told:  # its year was read from the sentence, which the tag may contradict
+        named = [fact for fact in same if label_of(fact.concept, fact, fact.dimensions.values()) == adjustment.label]
+        parents = totals_above(tree)
+        tagged = {TaggedAmount(fact.concept, fact.value > 0, adjustment.label, paths_up(fact.concept, parents))
+                  for fact in named or same}
+        return FilingEvidence(tuple(sorted(tagged, key=lambda one: one.concept)), phrases=_phrases(adjustment.amount, text),
+                              prints_operating_income=prints_operating_income(tree))
+    of_year = [fact for fact in same if in_year(fact, tree.period_end, filing_year - adjustment.fiscal_year)]
     nearest = min((_distance(fact, adjustment) for fact in of_year), default=0.0)
     parents = totals_above(tree)
     tagged = {TaggedAmount(fact.concept, fact.value > 0, fact.row_label or "", paths_up(fact.concept, parents))
@@ -107,8 +131,10 @@ def find_evidence(adjustment: NormalizationAdjustment, tree: Optional[FilingTree
                           bool(same) and not of_year, prints_operating_income(tree))
 
 
-def _is_the_amount(fact: TreeFact, adjustment: NormalizationAdjustment) -> bool:
-    if fact.chunk_id != adjustment.source_chunk_id or not fact.value or fact.hidden or not has_unit(fact, "USD"):
+def _is_the_amount(fact: TreeFact, adjustment: NormalizationAdjustment, told: bool) -> bool:
+    """`told`: the item stands in a paragraph; the store links only the facts of tables to their chunk."""
+    printed_in = None if told else adjustment.source_chunk_id
+    if fact.chunk_id != printed_in or not fact.value or fact.hidden or not has_unit(fact, "USD"):
         return False
     tolerance = max(CITED_FIGURE_TOLERANCE_ABS, CITED_FIGURE_TOLERANCE_RATIO * adjustment.amount)
     return _distance(fact, adjustment) <= tolerance
@@ -118,7 +144,15 @@ def _distance(fact: TreeFact, adjustment: NormalizationAdjustment) -> float:
     return abs(abs(fact.value or 0.0) / MILLION - adjustment.amount)
 
 
-def _in_year(fact: TreeFact, newest_year_end: str, years_back: int) -> bool:
+def _phrases(amount: float, text: str) -> Tuple[Tuple[str, str], ...]:
+    """The words on both sides of each place that prints the amount, up to the next amount or the end of the clause."""
+    text = re.sub(r"\s+", " ", text)
+    ends = re.compile(r"[$;]|\.\s")
+    return tuple(dict.fromkeys((ends.split(text[:at.start()])[-1].strip(), ends.split(text[at.end():])[0].strip())
+                               for at in printed_as(amount).finditer(text)))
+
+
+def in_year(fact: TreeFact, newest_year_end: str, years_back: int) -> bool:
     """An amount of the fiscal year or of a part of it (a charge of one quarter); a balance at a date is neither."""
     if fact.is_instant or fact.period_end is None:
         return False

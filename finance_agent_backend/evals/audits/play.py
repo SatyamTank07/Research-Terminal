@@ -25,7 +25,7 @@ from app.agents.specialized.financial_auditor.modules.earnings_normalization imp
 from app.agents.specialized.supervisor.context import FilingCatalogError, load_filing_catalog
 from evals.audits.labels import FilingLabels, load_labels
 from evals.extraction.llm_cache import CACHE_DIR, cached
-from evals.grounding.gateway import KeptPosts, balance
+from evals.grounding.gateway import KeptPosts, balance, shown_to_admin
 
 
 class NotPlayed(RuntimeError):
@@ -153,7 +153,8 @@ def main() -> int:
     for filing in missing:  # each was just played up to the judge call, so no other call is left to pay
         posts = KeptPosts(pay=True)
         try:
-            play(filing.ticker, filing.fiscal_year, load_filing_catalog(filing.ticker), posts)
+            with shown_to_admin(filing.ticker, "financial_auditor"):
+                play(filing.ticker, filing.fiscal_year, load_filing_catalog(filing.ticker), posts)
         except NotPlayed as e:
             print(f"{filing.name}: {e}")
         print(f"{filing.name}: {posts.describe()}")
