@@ -95,5 +95,30 @@ export function getRun(id: string): Promise<RunDetail> {
   return request(`/admin/activity/${encodeURIComponent(id)}`)
 }
 
+export interface LogFilter {
+  level: 'all' | 'WARNING' | 'ERROR'
+  /** The agent's id; empty for all. */
+  agent: string
+  userId: number | null
+  /** Looked for in the message and the error trace. */
+  text: string
+}
+
+export interface LogList {
+  total: number
+  logs: LogLine[]
+  /** All agents there are, for the filter. */
+  agents: { id: string; name: string }[]
+}
+
+export function getLogs({ level, agent, userId, text }: LogFilter, limit: number): Promise<LogList> {
+  const params = new URLSearchParams({ limit: String(limit) })
+  if (level !== 'all') params.set('level', level)
+  if (agent) params.set('agent', agent)
+  if (userId !== null) params.set('user_id', String(userId))
+  if (text) params.set('text', text)
+  return request(`/admin/logs?${params}`)
+}
+
 /** "Full 10-K report, KO" */
 export const runName = ({ type, ticker, file_name }: RunSubject) => [type, ticker ?? file_name].filter(Boolean).join(', ')

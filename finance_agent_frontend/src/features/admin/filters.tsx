@@ -1,7 +1,8 @@
 import { Button } from '@/shared/ui/button'
 import type { ManagedUser } from './adminService'
 
-const SELECT = 'h-8 px-2 max-w-full text-sm text-fg bg-raised border border-line-strong rounded-xs'
+/** The look of a drop-down list. */
+export const SELECT = 'h-8 px-2 max-w-full text-sm text-fg bg-raised border border-line-strong rounded-xs'
 
 interface SegmentsProps<T> {
   label: string

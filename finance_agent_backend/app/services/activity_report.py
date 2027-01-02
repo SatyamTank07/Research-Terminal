@@ -121,7 +121,7 @@ def list_logs(db: Session, level: Optional[str], agent: Optional[str], user_id: 
     """The newest saved log lines. `text` is looked for in the message and the error trace."""
     lines = db.query(AppLog)
     if level:
-        lines = lines.filter(AppLog.level == level)
+        lines = lines.filter(AppLog.level.in_(("ERROR", "CRITICAL") if level == "ERROR" else (level,)))
     if agent:
         lines = lines.filter(AppLog.agent == agent)
     if user_id is not None:

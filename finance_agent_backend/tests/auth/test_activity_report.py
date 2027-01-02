@@ -136,6 +136,7 @@ class LogListTests(ActivityReportCase):
         self.log("of the admin", user_id=self.admin.id)
         self.assertEqual(self.logs(), ["second", "first 100%"])
         self.assertEqual(self.logs(level="ERROR"), ["first 100%"])
+        self.assertEqual(self.logs(level="WARNING"), ["second"])
         self.assertEqual(self.logs(agent="supervisor"), ["second"])
         self.assertEqual(self.logs(text="CAPEX"), ["first 100%"])
         self.assertEqual(self.logs(text="0%"), ["first 100%"])

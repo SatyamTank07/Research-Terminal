@@ -31,7 +31,7 @@ def read_run(run_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/logs")
-def list_logs(level: Optional[Literal["WARNING", "ERROR", "CRITICAL"]] = None, agent: Optional[str] = None,
+def list_logs(level: Optional[Literal["WARNING", "ERROR"]] = None, agent: Optional[str] = None,
               user_id: Optional[int] = None, text: Optional[str] = Query(None, max_length=200), limit: int = LIMIT,
               db: Session = Depends(get_db)):
     """The newest warnings and errors of the last 30 days."""

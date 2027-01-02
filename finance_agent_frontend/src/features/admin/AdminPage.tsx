@@ -4,6 +4,7 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { dollars } from '@/shared/lib/utils'
 import { ActivityTab } from './ActivityTab'
+import { LogsTab } from './LogsTab'
 import { PersonPanel } from './PersonPanel'
 import { UsageTab } from './UsageTab'
 import {
@@ -22,8 +23,8 @@ interface Notice {
   isError: boolean
 }
 
-type Tab = 'Users' | 'Usage' | 'Activity'
-const TABS: Tab[] = ['Users', 'Usage', 'Activity']
+type Tab = 'Users' | 'Usage' | 'Activity' | 'Logs'
+const TABS: Tab[] = ['Users', 'Usage', 'Activity', 'Logs']
 
 interface AdminPageProps {
   onClose: () => void
@@ -145,6 +146,14 @@ export function AdminPage({ onClose }: AdminPageProps) {
           <UsageTab users={users ?? []} />
         ) : tab === 'Activity' ? (
           <ActivityTab users={users ?? []} runId={runId} onOpen={setRunId} />
+        ) : tab === 'Logs' ? (
+          <LogsTab
+            users={users ?? []}
+            onOpenRun={(id) => {
+              setTab('Activity')
+              setRunId(id)
+            }}
+          />
         ) : (
           <>
             <p className="mb-5 text-sm text-dim">Only people listed here can log in.</p>
