@@ -1,6 +1,7 @@
-# Simple LangChain Agent with FastAPI, Uvicorn & PostgreSQL in Docker
+# Research Terminal backend
 
-A backend service calling an OpenAI LLM using LangChain's `create_agent` harness with **FastAPI**, **Uvicorn** (hot-reloading enabled), and **PostgreSQL 16** managed via Docker Compose.
+The API and the research agents behind the [Research Terminal](../README.md): **FastAPI**, **LangGraph** and **PostgreSQL 16**
+with pgvector, run with Docker Compose. AI calls go through Vercel AI Gateway.
 
 ---
 
@@ -21,7 +22,7 @@ A backend service calling an OpenAI LLM using LangChain's `create_agent` harness
 
 ---
 
-## ?? Quickstart
+## Quickstart
 
 ### 1. Configure Environment Variables
 Ensure `.env` inside `finance_agent_backend` contains:
@@ -99,6 +100,15 @@ before costs were saved do not appear.
 
 ---
 
-## ?? Hot-Reloading & Persistence
+## Hot-Reloading & Persistence
 - Any edit to Python source code in `finance_agent_backend` automatically triggers hot-reload without rebuilding the container.
 - PostgreSQL data is persisted across container restarts in the Docker named volume `postgres_data`.
+
+---
+
+## Release the Local App
+Raise `version` in `pyproject.toml`, merge it, then push a tag with the same
+number (`v0.1.0`). GitHub packs the app, tries it on fresh Mac, Linux and Windows computers, and publishes the release and
+the [install page](../site/index.html). The release also holds `research-terminal.rb`; copy it to `Casks/` in the `homebrew-tap`
+repository, so that Homebrew offers the new version. GitHub Pages must be set to deploy from GitHub Actions once, in the repository settings.
+After the first release, remove "coming soon" from the main README.
