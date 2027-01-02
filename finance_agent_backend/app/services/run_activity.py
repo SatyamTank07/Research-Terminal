@@ -5,15 +5,19 @@ evals open none, so nothing is recorded for them. Recording never raises: a run 
 """
 
 import asyncio
+import json
 import logging
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Iterator, Optional, Union
+from typing import Any, Dict, Iterator, List, Optional, Union
+
+from pydantic import BaseModel
+from sqlalchemy.exc import IntegrityError
 
 from app.database import SessionLocal
-from app.models import ActivityRun, ActivityStep
+from app.models import ActivityRun, ActivityStep, ActivityStepData
 from app.services.ai_usage import AiAccount
 from app.services.masking import mask_secrets
 
@@ -37,6 +41,8 @@ class _Work:
     key: Any
     status: str = RUNNING
     warnings: int = 0
+    message_id: Optional[str] = None  # of a run: the person's message
+    result: Union[BaseModel, Dict[str, Any], None] = None  # of a step: what the agent passed on
 
 
 _RUN: ContextVar[Optional[_Work]] = ContextVar("activity_run", default=None)
@@ -94,6 +100,7 @@ def recorded_run(account: AiAccount, file_name: Optional[str] = None) -> Iterato
     run = _begin(ActivityRun(turn_id=account.turn_id, user_id=account.user_id, purpose=account.purpose,
                              conversation_id=account.conversation_id, message_id=account.message_id, file_name=file_name,
                              status=RUNNING, started_at=_now()), "turn_id")
+    run.message_id = account.message_id
     token = _RUN.set(run)
     try:
         yield
@@ -133,23 +140,44 @@ def fail_run(message: str) -> None:
         _end(run, FAILED, message)
 
 
+def received(about: str, outputs: Optional[List[str]] = None) -> Dict[str, Any]:
+    """What an agent starts from: one line for the reader, and the keys of the other agents' results it was given."""
+    return {"about": about, "outputs": outputs or []}
+
+
+def _keep_data(step: _Work, message_id: Optional[str], given: Optional[Dict[str, Any]]) -> None:
+    if step.key is None or message_id is None or given is None:
+        return
+    try:
+        result = json.loads(step.result.model_dump_json()) if isinstance(step.result, BaseModel) else step.result
+        with SessionLocal() as db:
+            db.add(ActivityStepData(step_id=step.key, message_id=message_id, received=given, result=result))
+            db.commit()
+    except IntegrityError:
+        logger.info("The chat was deleted while it was being answered; what its agents passed on is not kept.")
+    except Exception:
+        logger.exception("Could not keep what an agent received and passed on")
+
+
 @contextmanager
-def recorded_step(agent: str, skips: Union[type, tuple] = ()) -> Iterator[None]:
+def recorded_step(agent: str, skips: Union[type, tuple] = (), given: Optional[Dict[str, Any]] = None) -> Iterator[_Work]:
     """Records the agent that works inside the block, in the open run. An error of the kind `skips` means that the agent
-    had nothing to work with."""
+    had nothing to work with. `given` is what it `received`; what it passes on is set as the `result` of the step."""
     run = _RUN.get()
     if run is None or run.key is None:
-        yield
+        yield _Work(ActivityStep, None)
         return
     step = _begin(ActivityStep(turn_id=run.key, agent=agent, status=RUNNING, started_at=_now()), "id")
     token = _STEP.set(step)
     try:
-        yield
+        yield step
     except BaseException as error:
         skipped = isinstance(error, skips)
+        _keep_data(step, run.message_id, given)
         _end(step, SKIPPED if skipped else FAILED, str(error) if skipped else _reason(error))
         raise
     else:
+        _keep_data(step, run.message_id, given)
         _end(step, FINISHED)
     finally:
         _STEP.reset(token)

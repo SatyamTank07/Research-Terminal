@@ -242,6 +242,17 @@ class ActivityStep(Base):
     finished_at = Column(DateTime(timezone=True), nullable=True)
 
 
+class ActivityStepData(Base):
+    """What an agent received and passed on in a chat (services/run_activity.py); deleted with the message that caused it."""
+
+    __tablename__ = "activity_step_data"
+
+    step_id = Column(Integer, ForeignKey("activity_steps.id", ondelete="CASCADE"), primary_key=True)
+    message_id = Column(String(36), ForeignKey("chat_messages.id", ondelete="CASCADE"), nullable=False, index=True)
+    received = Column(JSON, nullable=False)  # `about`: one line; `outputs`: the other agents' results, by their output key
+    result = Column(JSON, nullable=True)  # null when the agent failed, was skipped, or wrote the answer itself
+
+
 class AppLog(Base):
     """One warning or error the app logged (services/app_log.py); deleted after 30 days."""
 

@@ -7,11 +7,13 @@ from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from pydantic import BaseModel
+
 from app.agents.pipeline.contract import AgentSkipped, AgentSpec
-from app.agents.pipeline.node import make_agent_node
+from app.agents.pipeline.node import _resolved, make_agent_node
 from app.agents.pipeline.orchestrator import MultiAgentOrchestrator
 from app.agents.shared.llm_call import complete_once
-from app.models import ActivityRun, ActivityStep, AiCall, AiCallText, AppLog, ChatMessage, Conversation
+from app.models import ActivityRun, ActivityStep, ActivityStepData, AiCall, AiCallText, AppLog, ChatMessage, Conversation
 from app.schemas.chat import ChatRequest
 from app.services import ai_texts, run_activity
 from app.services.ai_usage import CHAT, UPLOAD, AiAccount, charged_to
@@ -118,6 +120,82 @@ class StepTests(ActivityCase):
         run_activity.mark_interrupted()
         run = self.run_of()
         self.assertEqual((run.status, self.steps(run)["moat"].status), ("interrupted", "interrupted"))
+
+
+class Finding(BaseModel):
+    moat: str
+
+
+class StepDataTests(ActivityCase):
+    """What an agent received and passed on is kept with the person's message."""
+
+    def setUp(self):
+        super().setUp()
+        self.chat = Conversation(user_id=self.person.id, title="t")
+        self.db.add(self.chat)
+        self.db.flush()
+        question = ChatMessage(conversation_id=self.chat.id, user_id=self.person.id, role="user", content="hi")
+        self.db.add(question)
+        self.db.commit()
+        self.question_id = question.id
+
+    def account(self, user=None, purpose=CHAT):
+        account = super().account(user, purpose)
+        account.message_id = self.question_id
+        return account
+
+    def data(self):
+        self.db.expire_all()
+        return {step.agent: (data.received, data.result) for step, data in self.db.query(ActivityStep, ActivityStepData)
+                .join(ActivityStepData, ActivityStepData.step_id == ActivityStep.id)
+                .filter(ActivityStep.turn_id == self.run_of().turn_id)}
+
+    def test_every_agent_that_started_has_what_it_received_and_a_finished_one_its_result(self):
+        def fails(ctx, upstream):
+            raise ValueError("bad reply")
+
+        nodes = [node("moat", lambda c, u: Finding(moat="brand"), uses=frozenset({"risk_audit", "forecast"})),
+                 node("audit", fails), node("report", lambda c, u: Finding(moat="x"), writes_final=True),
+                 node("valuation", fails, needs=frozenset({"forecast"}), skip_message="no forecast")]
+
+        async def run():
+            with charged_to(account := self.account()), recorded_run(account):
+                state = {"run": SimpleNamespace(run_context=make_run_context()),
+                         "outputs": {"risk_audit": Finding(moat="-"), "forecast": None, "financial_audit": Finding(moat="-")}}
+                await asyncio.gather(*(one(state) for one in nodes))
+
+        with self.assertLogs("finance_agent.agents.pipeline", "ERROR"):
+            asyncio.run(run())
+        data, context = self.data(), make_run_context()
+        about = f"{context.ticker}, FY{context.fiscal_year}"
+        self.assertEqual(data, {
+            "moat": ({"about": about, "outputs": ["risk_audit"]}, {"moat": "brand"}),
+            "audit": ({"about": about, "outputs": []}, None),
+            "report": ({"about": about, "outputs": []}, None),
+        })
+        self.db.delete(self.chat)
+        self.db.commit()
+        self.assertEqual(self.data(), {})
+        self.assertEqual(len(self.steps(self.run_of())), 4)
+
+    def test_a_chat_deleted_meanwhile_does_not_disturb_the_agent(self):
+        def work(ctx, upstream):
+            self.db.delete(self.chat)
+            self.db.commit()
+            return Finding(moat="brand")
+
+        with self.assertNoLogs("finance_agent", "WARNING"):
+            asyncio.run(self.work(node("moat", work)))
+        self.assertEqual(self.steps(self.run_of())["moat"].status, "finished")
+
+    def test_the_supervisor_passes_on_the_company_the_year_and_the_inputs(self):
+        context = make_run_context()
+        turn = SimpleNamespace(run_context=context, saved_report=None, route="full_10k_report", parameter_notes=("WACC kept",))
+        told = _resolved(turn)
+        self.assertEqual((told["ticker"], told["fiscal_year"], told["report_type"], told["notes"]),
+                         (context.ticker, context.fiscal_year, "full_10k_report", ["WACC kept"]))
+        json.dumps(told)
+        self.assertIsNone(_resolved(SimpleNamespace(run_context=None, saved_report=None)))
 
 
 class ChatTests(ActivityCase):
