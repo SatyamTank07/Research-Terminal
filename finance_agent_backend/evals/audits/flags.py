@@ -32,16 +32,17 @@ class Rule:
     metric: Optional[str] = None  # needed when one code answers two questions
 
 
-DAYS = f"are more than {working_capital_limits.WORKING_CAPITAL_DAYS_THRESHOLD_PCT:g}% above the year before"
+LEFT_OUT = ", without what came with companies bought in the year"
+DAYS = f"are more than {working_capital_limits.WORKING_CAPITAL_DAYS_THRESHOLD_PCT:g}% above the year before{LEFT_OUT}"
 NOT_BACKED = f"under {cash_limits.CASH_BACKING_MIN_PCT:g}% of net income"
 RULES = (
     Rule("RECEIVABLES_DIVERGENCE", RECEIVABLES,
          f"receivables grow over {receivables_limits.RECEIVABLES_MIN_GROWTH_PCT:g}% and over "
-         f"{receivables_limits.RECEIVABLES_GROWTH_GAP_THRESHOLD_PP:g} points faster than sales"),
+         f"{receivables_limits.RECEIVABLES_GROWTH_GAP_THRESHOLD_PP:g} points faster than sales{LEFT_OUT}"),
     Rule("WORKING_CAPITAL_DETERIORATION", RECEIVABLES, f"days of sales in receivables {DAYS}", "dso_change_pct"),
     Rule("INVENTORY_ACCUMULATION", INVENTORY,
          f"inventory grows over {working_capital_limits.INVENTORY_MIN_GROWTH_PCT:g}% and over "
-         f"{working_capital_limits.INVENTORY_GROWTH_GAP_THRESHOLD_PP:g} points faster than sales"),
+         f"{working_capital_limits.INVENTORY_GROWTH_GAP_THRESHOLD_PP:g} points faster than sales{LEFT_OUT}"),
     Rule("WORKING_CAPITAL_DETERIORATION", INVENTORY, f"days of cost in inventory {DAYS}", "dio_change_pct"),
     Rule("EARNINGS_QUALITY_DIVERGENCE", CASH, f"net income rises while operating cash flow falls, to {NOT_BACKED}"),
     Rule("CHRONIC_ACCRUAL_DEFICIT", CASH,
