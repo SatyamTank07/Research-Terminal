@@ -16,7 +16,7 @@ from app.local.errors import LocalAppError
 from app.local.port import pick_port
 from app.local.running import RunningApp
 from app.local.vercel_key import ask_for_key, read_key
-from app.local.windows import when_the_window_closes
+from app.local.windows import let_live_prices_connect, when_the_window_closes
 
 HOME_ENV = "RESEARCH_TERMINAL_HOME"
 OTHER_START_SECONDS = 60  # how long a second start waits for the first to answer
@@ -92,6 +92,8 @@ def start(folder: Path, browser: bool) -> None:
         key = read_key(folder) or ask_for_key(folder)
         print("Starting Research Terminal. The first start takes a little longer...", flush=True)
         os.environ.update(local_settings(folder, start_database(folder / "database"), key))
+        if os.name == "nt":
+            let_live_prices_connect()
         _run_server(running, browser)
     finally:
         running.release()

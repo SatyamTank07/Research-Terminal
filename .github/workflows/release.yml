@@ -75,7 +75,8 @@ jobs:
         run: |
           python="${USERPROFILE:-$HOME}/.research-terminal/program/tools/research-terminal/bin/python"
           [ "$RUNNER_OS" != Windows ] || python="${python%bin/python}Scripts/python.exe"
-          "$python" -c "from curl_cffi import requests; print(requests.get('https://github.com').status_code)" # as live prices do
+          # A secure connection, made the way the live prices are fetched
+          "$python" -c "import os; from app.local import windows; os.name == 'nt' and windows.let_live_prices_connect(); from curl_cffi import requests; print(requests.get('https://github.com').status_code)"
           VERCEL_AI_GATEWAY_API_KEY=fake "$python" -m pytest -q tests/local
 
   release:
