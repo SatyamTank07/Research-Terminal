@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
-from app.models import ActivityRun, ActivityStep, AiCall, AppLog, ChatMessage, Conversation
+from app.models import ActivityRun, ActivityStep, ActivityStepData, AiCall, AiCallText, AppLog, ChatMessage, Conversation
 from app.services.ai_usage import CHAT, UPLOAD
 from tests.auth.test_gateway_keys import GatewayKeyCase
 
@@ -124,6 +124,51 @@ class RunDetailTests(ActivityReportCase):
         self.db.delete(chat)
         self.db.commit()
         self.assertIsNone(self.page.get(f"/admin/activity/{run_id}").json()["question"])
+
+    def say(self, chat, role, text, minutes, **fields):
+        self.db.add(ChatMessage(conversation_id=chat.id, user_id=self.person.id, role=role, content=text,
+                                created_at=datetime.now(timezone.utc) + timedelta(minutes=minutes), **fields))
+        self.db.commit()
+
+    def test_the_answer_is_the_reply_to_this_question_only(self):
+        chat, message_id = self.ask("first")
+        run_id = self.run_with(message_id=message_id)
+        answer = lambda: self.page.get(f"/admin/activity/{run_id}").json()["answer"]
+        self.assertIsNone(answer())
+        self.say(chat, "user", "second", 2)
+        self.say(chat, "assistant", "answer to the second", 3)
+        self.assertIsNone(answer())  # the first run was stopped
+        self.say(chat, "assistant", "answer to the first", 1)
+        self.assertEqual(answer(), "answer to the first")
+        self.assertNotIn("answer to the first", str(self.listed()))
+
+    def test_an_error_message_is_no_answer(self):
+        chat, message_id = self.ask("first")
+        run_id = self.run_with(message_id=message_id, status="failed")
+        self.say(chat, "assistant", "Error communicating with agent", 1, is_error=True)
+        self.assertIsNone(self.page.get(f"/admin/activity/{run_id}").json()["answer"])
+
+    def test_what_an_agent_and_a_call_received_and_gave_is_read_on_demand(self):
+        chat, message_id = self.ask("first")
+        run_id = self.run_with(("forecasting_analyst", "finished", 0), message_id=message_id)
+        step_id = self.db.query(ActivityStep.id).filter(ActivityStep.turn_id == run_id).scalar()
+        call = AiCall(user_id=self.person.id, purpose=CHAT, turn_id=run_id, model="m")
+        self.db.add(call)
+        self.db.flush()
+        self.db.add(ActivityStepData(step_id=step_id, message_id=message_id, result={"revenue_cagr_pct": 6.0},
+                                     received={"about": "KO, FY2025", "outputs": ["financial_audit", "risk_audit"]}))
+        self.db.add(AiCallText(call_id=call.id, message_id=message_id, prompt="a secret plan", reply="{}", created_at=NOW))
+        self.db.commit()
+        paths = (f"/admin/activity/steps/{step_id}", f"/admin/activity/calls/{call.id}")
+        self.assertEqual([self.page.get(path).json() for path in paths], [
+            {"about": "KO, FY2025", "agents": ["Financial Auditor", "Risk Analyst"], "result": {"revenue_cagr_pct": 6.0}},
+            {"prompt": "a secret plan", "reply": "{}"},
+        ])
+        self.assertNotIn("a secret plan", self.page.get(f"/admin/activity/{run_id}").text)
+        self.assertEqual([self.client(self.person).get(path).status_code for path in paths], [403, 403])
+        self.db.delete(chat)
+        self.db.commit()
+        self.assertEqual([self.page.get(path).json() for path in paths], [None, None])
 
     def test_an_unknown_run_is_not_found(self):
         self.assertEqual(self.page.get("/admin/activity/nothing").status_code, 404)

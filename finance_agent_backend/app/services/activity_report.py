@@ -6,10 +6,14 @@ from typing import Dict, List, Optional
 from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Query, Session
 
-from app.models import ActivityRun, ActivityStep, AiCall, AppLog, ChatMessage, User
+from app.agents.pipeline.routes import all_specs
+from app.models import ActivityRun, ActivityStep, ActivityStepData, AiCall, AiCallText, AppLog, ChatMessage, User
 from app.services.ai_usage import UPLOAD
 from app.services.run_activity import FAILED, FINISHED, INTERRUPTED, RUNNING, SKIPPED
 from app.services.usage_report import AGENT_NAMES, ROUTE_NAMES, UPLOAD_NAME, person_name
+
+# The agent that each output comes from
+AUTHORS = {spec.output_key: spec.label for spec in all_specs()}
 
 CHAT_NAME = "Chat"  # until the Supervisor has chosen the report type
 
@@ -79,8 +83,18 @@ def list_runs(db: Session, show: str, user_id: Optional[int], limit: int) -> dic
     return {"total": runs.count(), "running": _runs(db, RUNNING, user_id).count(), "runs": [_run_row(row) for row in newest]}
 
 
+def _answer(db: Session, question: Optional[ChatMessage]) -> Optional[str]:
+    """What the chat answered: the message right after the question, unless it only says that the run failed."""
+    if question is None:
+        return None
+    following = (db.query(ChatMessage).filter(ChatMessage.conversation_id == question.conversation_id,
+                                              ChatMessage.created_at > question.created_at)
+                 .order_by(ChatMessage.created_at).first())
+    return following.content if following and following.role == "assistant" and not following.is_error else None
+
+
 def read_run(db: Session, turn_id: str) -> Optional[dict]:
-    """One run with its question, agents, AI calls and saved log lines."""
+    """One run with its question, answer, agents, AI calls and saved log lines."""
     row = _runs(db).filter(ActivityRun.turn_id == turn_id).first()
     if row is None:
         return None
@@ -92,6 +106,7 @@ def read_run(db: Session, turn_id: str) -> Optional[dict]:
     return {
         **_run_row(row),
         "question": question.content if question else None,  # None for an upload, and once the chat is deleted
+        "answer": _answer(db, question),
         "steps": [{"id": step.id, "agent": _agent_name(step.agent), "status": step.status, "message": step.message,
                    "warnings": step.warnings,
                    "after_seconds": round((step.started_at - run.started_at).total_seconds(), 1),
@@ -103,6 +118,19 @@ def read_run(db: Session, turn_id: str) -> Optional[dict]:
                    "error": call.error} for call in calls],
         "logs": _log_rows(db, lines.all()),
     }
+
+
+def read_step(db: Session, step_id: int) -> Optional[dict]:
+    """What one agent received and passed on; None when it is not kept (any more)."""
+    data = db.get(ActivityStepData, step_id)
+    return data and {"about": data.received["about"],
+                     "agents": [AUTHORS.get(key, key) for key in data.received["outputs"]], "result": data.result}
+
+
+def read_call(db: Session, call_id: str) -> Optional[dict]:
+    """The prompt and the reply of one AI call; None when they are not kept (any more)."""
+    texts = db.get(AiCallText, call_id)
+    return texts and {"prompt": texts.prompt, "reply": texts.reply}
 
 
 def _log_rows(db: Session, lines: List[AppLog]) -> List[dict]:

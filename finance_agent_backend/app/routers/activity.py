@@ -23,11 +23,23 @@ def list_runs(show: Literal["all", "running", "problems"] = "all", user_id: Opti
 
 @router.get("/activity/{run_id}")
 def read_run(run_id: str, db: Session = Depends(get_db)):
-    """One run: its question, agents, AI calls and log lines."""
+    """One run: its question, answer, agents, AI calls and log lines."""
     run = activity_report.read_run(db, run_id)
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Run not found.")
     return run
+
+
+@router.get("/activity/steps/{step_id}")
+def read_step(step_id: int, db: Session = Depends(get_db)):
+    """What one agent received and passed on, or null when it is not kept."""
+    return activity_report.read_step(db, step_id)
+
+
+@router.get("/activity/calls/{call_id}")
+def read_call(call_id: str, db: Session = Depends(get_db)):
+    """The prompt and the reply of one AI call, or null when they are not kept."""
+    return activity_report.read_call(db, call_id)
 
 
 @router.get("/logs")
