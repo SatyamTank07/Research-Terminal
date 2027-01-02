@@ -27,7 +27,6 @@ A backend service calling an OpenAI LLM using LangChain's `create_agent` harness
 Ensure `.env` inside `finance_agent_backend` contains:
 ```env
 VERCEL_AI_GATEWAY_API_KEY=...
-TAVILY_API_KEY=tvly-...
 
 POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres

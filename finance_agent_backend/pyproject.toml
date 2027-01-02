@@ -7,14 +7,14 @@ build-backend = "setuptools.build_meta"
 name = "research-terminal"
 version = "0.1.0"
 description = "Equity research on SEC filings, on your own computer"
-requires-python = "==3.11.*" # as the Dockerfile; see requirements-local.txt
+requires-python = ">=3.11.5,<3.12" # as the Dockerfile; see requirements-local.txt
 dynamic = ["dependencies"]
 
 [project.scripts]
 research-terminal = "app.local.command:main"
 
 [tool.setuptools.dynamic]
-dependencies = { file = ["requirements.txt", "requirements-local.txt"] }
+dependencies = { file = ["requirements-local.lock"] } # exact versions, so that a new install gets what was tested
 
 [tool.setuptools.packages.find]
 include = ["app*"]

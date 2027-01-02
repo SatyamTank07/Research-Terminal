@@ -1,0 +1,81 @@
+# Packs the local app (backend and built frontend) and tries it on fresh computers. For a tag such as v0.1.0 it then
+# publishes the release and the web page with the install line.
+name: Local app
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: [finance_agent_backend/**, finance_agent_frontend/**, site/**, .github/**]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: The tag must name the version that is packed
+        if: startsWith(github.ref, 'refs/tags/')
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" finance_agent_backend/pyproject.toml
+      - name: Build the frontend into the backend
+        working-directory: finance_agent_frontend
+        run: bun install --frozen-lockfile && bun run build:local
+      - run: uv build --wheel --out-dir dist finance_agent_backend
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: dist/*.whl
+          if-no-files-found: error
+
+  try:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        computer: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.computer }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: dist
+      - run: RESEARCH_TERMINAL_PACKAGE="$(ls "$PWD"/dist/*.whl)" sh site/install
+      - run: sh .github/try-local-app.sh
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: try
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: dist
+      - run: gh release create "$GITHUB_REF_NAME" dist/*.whl --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  page:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5

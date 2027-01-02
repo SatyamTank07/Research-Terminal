@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research Terminal</title>
+<meta name="description" content="Ask about a US-listed company and get a research report from its 10-K filings, with every figure linked to its source.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='2' fill='%23fb8b1e'/%3E%3Cpath d='M5 15l4-4 3 3 6-6m0 0h-4m4 0v4' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+  :root { color-scheme: dark; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a0a0a; color: #d6d6d6; font: 16px/1.6 system-ui, sans-serif; }
+  main { max-width: 800px; margin: 0 auto; padding: 72px 20px 64px; }
+  h1 { margin: 0; color: #fff; font: 600 30px/1.2 var(--mono); letter-spacing: .08em; }
+  h2 { margin: 48px 0 12px; color: #fff; font-size: 18px; }
+  .lead { margin: 16px 0 32px; font-size: 18px; max-width: 60ch; }
+  .install { display: flex; border: 1px solid #7a4310; background: #121212; }
+  .install code { flex: 1; min-width: 0; padding: 16px; overflow-x: auto; white-space: nowrap; color: #fff; font: 13.5px/1.5 var(--mono); }
+  button { min-width: 96px; border: 0; background: #fb8b1e; color: #000; font: 600 14px var(--mono); cursor: pointer; }
+  button:hover { background: #ffa040; }
+  a { color: #fb8b1e; }
+  a:focus-visible, button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .hint { margin: 10px 0 0; color: #9a9a9a; font-size: 14px; }
+  li { margin: 8px 0; }
+  ol, ul { padding-left: 22px; }
+  p code, li code { color: #fff; font: 14px var(--mono); }
+  footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid #262626; color: #9a9a9a; font-size: 14px; }
+  @media (max-width: 520px) { main { padding-top: 40px; } h1 { font-size: 24px; } .install { flex-direction: column; } button { height: 44px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>RESEARCH TERMINAL</h1>
+  <p class="lead">Ask about a US-listed company and get a research report from its 10-K filings: audited figures, moat, risks, forecast and valuation, each linked to its source. It runs on your own computer.</p>
+
+  <div class="install">
+    <code id="line">curl -fsSL https://satyamtank07.github.io/Research-Terminal/install | sh</code>
+    <button id="copy" type="button">Copy</button>
+  </div>
+  <p class="hint" role="status" id="hint">For Mac and Linux. You need nothing else installed.</p>
+
+  <h2>How to start</h2>
+  <ol>
+    <li>Open the <strong>Terminal</strong> app. On a Mac, press Cmd+Space and type Terminal.</li>
+    <li>Paste the line above and press Enter.</li>
+    <li>Paste your Vercel AI Gateway key when it asks. The terminal shows the page where you create one.</li>
+    <li>Your browser opens. Choose an email and a password, then ask about a company.</li>
+  </ol>
+  <p>Next time, type <code>research-terminal</code> in any terminal window.</p>
+
+  <h2>Good to know</h2>
+  <ul>
+    <li><strong>Cost.</strong> The app is free. The AI is paid from your own Vercel credit, and the Usage page shows what each report cost.</li>
+    <li><strong>Your data.</strong> Your account, chats and filings stay on your computer. Your questions and the filing text go to the AI through Vercel. The SEC receives your email with each download, as it requires.</li>
+    <li><strong>Not investment advice.</strong> Reports are written by AI and can be wrong. Check the sources before you rely on them.</li>
+  </ul>
+
+  <footer><a href="https://github.com/SatyamTank07/Research-Terminal">Source code, updating and removing</a></footer>
+</main>
+<script>
+  const line = document.getElementById('line'), button = document.getElementById('copy'), hint = document.getElementById('hint')
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(line.textContent)
+      button.textContent = 'Copied'
+      hint.textContent = 'Now paste it in the Terminal app and press Enter.'
+      setTimeout(() => { button.textContent = 'Copy' }, 2000)
+    } catch {
+      getSelection().selectAllChildren(line)
+      hint.textContent = 'The line is selected. Press Cmd+C or Ctrl+C to copy it.'
+    }
+  })
+</script>
+</body>
+</html>

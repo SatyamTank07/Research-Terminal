@@ -1,0 +1,72 @@
+#!/bin/sh
+# Installs Research Terminal on a Mac or a Linux computer, or updates it, and opens it.
+# Everything goes into ~/.research-terminal; only the command itself is put in ~/.local/bin.
+set -eu
+
+REPO="https://github.com/SatyamTank07/Research-Terminal"
+UV_VERSION="0.14.0"
+FOLDER="${RESEARCH_TERMINAL_HOME:-$HOME/.research-terminal}"
+PROGRAM="$FOLDER/program"
+COMMANDS="$HOME/.local/bin"
+
+say() { printf '%s\n' "$*"; }
+fail() { printf '\n%s\n' "$*" >&2; exit 1; }
+
+check_computer() {
+    case "$(uname -s)-$(uname -m)" in
+        Darwin-arm64 | Darwin-x86_64 | Linux-x86_64 | Linux-aarch64) ;;
+        *) fail "Research Terminal runs on Macs and on 64-bit Linux. This computer is $(uname -s) $(uname -m)." ;;
+    esac
+    command -v curl >/dev/null || fail "Please install curl first."
+    port=$(cat "$FOLDER/running.port" 2>/dev/null || true)
+    if [ -n "$port" ] && curl -fs -m 3 -o /dev/null "http://localhost:$port/health"; then
+        fail "Research Terminal is running. Press Ctrl+C in its window, then run this line again."
+    fi
+}
+
+# The package of the latest release. RESEARCH_TERMINAL_PACKAGE: another one, to try it before a release.
+find_package() {
+    package="${RESEARCH_TERMINAL_PACKAGE:-}"
+    [ -z "$package" ] || return 0
+    page=$(curl -fsSL -o /dev/null -w '%{url_effective}' "$REPO/releases/latest") || fail "GitHub could not be reached. Check your internet connection."
+    tag=${page##*/}
+    case "$tag" in
+        v*) package="$REPO/releases/download/$tag/research_terminal-${tag#v}-py3-none-any.whl" ;;
+        *) fail "There is no release of Research Terminal yet." ;;
+    esac
+}
+
+# uv brings the right Python along, so neither has to be on the computer. Both stay inside our folder.
+install_package() {
+    if [ "$("$PROGRAM/uv/uv" --version 2>/dev/null | cut -d' ' -f2)" != "$UV_VERSION" ]; then
+        curl -fsSL "https://astral.sh/uv/$UV_VERSION/install.sh" | UV_UNMANAGED_INSTALL="$PROGRAM/uv" sh >"$PROGRAM/install.log" 2>&1 || true
+        [ -x "$PROGRAM/uv/uv" ] || fail "The installer could not be downloaded. Check your internet connection. Details: $PROGRAM/install.log"
+    fi
+    export UV_TOOL_DIR="$PROGRAM/tools" UV_PYTHON_INSTALL_DIR="$PROGRAM/python" UV_CACHE_DIR="$PROGRAM/cache" UV_TOOL_BIN_DIR="$COMMANDS"
+    export UV_NO_CONFIG=1 UV_PYTHON_PREFERENCE=only-managed
+    "$PROGRAM/uv/uv" tool install --quiet --python 3.11 --force --no-build "$package" || fail "The installation did not finish. Run the line again; your chats and filings are safe."
+    rm -rf "$UV_CACHE_DIR"
+}
+
+main() {
+    check_computer
+    find_package
+    say "Installing Research Terminal. This takes a minute or two..."
+    (umask 077 && mkdir -p "$FOLDER")
+    mkdir -p "$PROGRAM"
+    install_package
+    say "Research Terminal is installed."
+    case ":$PATH:" in
+        *":$COMMANDS:"*) say "From now on, type research-terminal in any terminal window to open it." ;;
+        *)
+            "$PROGRAM/uv/uv" tool update-shell --quiet || say "Add $COMMANDS to your PATH to use the command."
+            say "From now on, type research-terminal in any NEW terminal window to open it."
+            ;;
+    esac
+    # This script arrives through a pipe, so the questions of the first start must be read from the keyboard itself
+    if (: </dev/tty) 2>/dev/null; then
+        exec "$COMMANDS/research-terminal" </dev/tty
+    fi
+}
+
+main # last, so that a download cut off halfway runs nothing

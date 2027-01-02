@@ -31,7 +31,7 @@ cd ../finance_agent_backend
 # Either with Docker:
 docker compose up
 # Or directly with Uvicorn:
-uvicorn main:app --reload --port 8000
+uvicorn app.main:app --reload --port 8000
 ```
 
 ---
