@@ -6,7 +6,7 @@ on:
   push:
     tags: ["v*"]
   pull_request:
-    paths: [finance_agent_backend/**, finance_agent_frontend/**, site/**, .github/**]
+    paths: [backend/**, frontend/**, site/**, .github/**]
 
 permissions:
   contents: read
@@ -20,11 +20,11 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: The tag must name the version that is packed
         if: startsWith(github.ref, 'refs/tags/')
-        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" finance_agent_backend/pyproject.toml
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" backend/pyproject.toml
       - name: Build the frontend into the backend
-        working-directory: finance_agent_frontend
+        working-directory: frontend
         run: bun install --frozen-lockfile && bun run build:local
-      - run: uv build --wheel --out-dir dist finance_agent_backend
+      - run: uv build --wheel --out-dir dist backend
       - uses: actions/upload-artifact@v7
         with:
           name: package
@@ -71,7 +71,7 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File .github\try-local-app.ps1
       - name: The tests of the local app
         shell: bash
-        working-directory: finance_agent_backend
+        working-directory: backend
         run: |
           python="${USERPROFILE:-$HOME}/.research-terminal/program/tools/research-terminal/bin/python"
           [ "$RUNNER_OS" != Windows ] || python="${python%bin/python}Scripts/python.exe"

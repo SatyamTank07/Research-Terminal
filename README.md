@@ -82,7 +82,7 @@ How often the numbers read from a filing match a reviewed answer key:
 The second row is the fairer test, and it missed the target set beforehand (at least 90% correct, at most 1 wrong). It is a
 small sample, scored once in December 2026. Its answer key was made by two separate teams of AI readers.
 
-The tests, answer keys and saved results are in [`finance_agent_backend/evals/`](finance_agent_backend/evals). They also cover
+The tests, answer keys and saved results are in [`backend/evals/`](backend/evals). They also cover
 the routing of questions, moats, risks, one-off items and invented figures.
 
 ## Limits
@@ -97,8 +97,8 @@ the routing of questions, moats, risks, one-off items and invented figures.
 
 | Part | Built with |
 |---|---|
-| [`finance_agent_backend/`](finance_agent_backend/README.md) | Python 3.11, FastAPI, LangGraph, PostgreSQL 16 with pgvector |
-| [`finance_agent_frontend/`](finance_agent_frontend/README.md) | React 19, TypeScript, Vite, Tailwind CSS, Bun |
+| [`backend/`](backend/README.md) | Python 3.11, FastAPI, LangGraph, PostgreSQL 16 with pgvector |
+| [`frontend/`](frontend/README.md) | React 19, TypeScript, Vite, Tailwind CSS, Bun |
 | AI models | through [Vercel AI Gateway](https://vercel.com/ai-gateway), with one key |
 
 In the backend, `app/agents/specialized/` has one folder per agent, `app/agents/pipeline/` decides which agents run, and
@@ -111,7 +111,7 @@ You need Docker, [Bun](https://bun.sh) and a [Vercel AI Gateway](https://vercel.
 1. Start the backend. Put your key in `.env` as `VERCEL_AI_GATEWAY_API_KEY` before the last line:
 
    ```bash
-   cd finance_agent_backend
+   cd backend
    cp .env.example .env
    docker compose up --build
    ```
@@ -119,13 +119,13 @@ You need Docker, [Bun](https://bun.sh) and a [Vercel AI Gateway](https://vercel.
 2. In a second terminal, set your login (it asks for a password):
 
    ```bash
-   docker exec -it finance_agent python scripts/manage_users.py set-admin you@example.com
+   docker exec -it research_terminal_backend python scripts/manage_users.py set-admin you@example.com
    ```
 
 3. Start the frontend from the top folder, then open http://localhost:5173:
 
    ```bash
-   cd finance_agent_frontend
+   cd frontend
    bun install
    bun run dev
    ```
@@ -133,7 +133,7 @@ You need Docker, [Bun](https://bun.sh) and a [Vercel AI Gateway](https://vercel.
 4. Download a company's 10-K from [SEC EDGAR](https://www.sec.gov/edgar/search/) as an `.htm` file, upload it in the app, and
    ask about the company. Two or three years of filings give a better report.
 
-The [backend README](finance_agent_backend/README.md) covers logins, AI credit and running it on a server.
+The [backend README](backend/README.md) covers logins, AI credit and running it on a server.
 
 ### Without Docker (coming soon)
 
