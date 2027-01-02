@@ -135,8 +135,8 @@ def process_chat(request: ChatRequest, user: User, db: Session, account: AiAccou
     """Orchestrates conversation lookup/creation, message history, agent execution, and persistence. Its AI calls run on
     the account's key and are charged to it."""
     conversation, question, history_payload = _prepare_chat_turn(request=request, user=user, db=db)
-    account.conversation_id = conversation.id
-    with charged_to(account), recorded_run(account, message_id=question.id):
+    account.conversation_id, account.message_id = conversation.id, question.id
+    with charged_to(account), recorded_run(account):
         return _answer_turn(conversation, history_payload, user, db, account)
 
 
@@ -212,8 +212,8 @@ async def stream_chat_service(
 ) -> AsyncIterator[str]:
     """Streams real-time intermediate node progress milestones, token deltas, and final response via SSE."""
     conversation, question, history_payload = _prepare_chat_turn(request=request, user=user, db=db)
-    account.conversation_id = conversation.id
-    with charged_to(account), recorded_run(account, message_id=question.id):
+    account.conversation_id, account.message_id = conversation.id, question.id
+    with charged_to(account), recorded_run(account):
         # Closed here, and not whenever Python gets to it, when the browser leaves midway
         async with aclosing(_stream_turn(request, conversation, history_payload, user, db, account)) as events:
             async for event in events:

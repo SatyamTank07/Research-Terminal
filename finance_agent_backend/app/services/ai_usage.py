@@ -16,6 +16,7 @@ from typing import Any, Dict, Iterator, Optional, Tuple
 
 from app.database import SessionLocal
 from app.models import AiCall
+from app.services.ai_texts import keep_texts
 from app.services.masking import mask_secrets
 
 logger = logging.getLogger("finance_agent.services.ai_usage")
@@ -28,7 +29,7 @@ ERROR_LIMIT = 500  # characters
 
 @dataclass
 class AiAccount:
-    """The person one chat turn or upload is charged to. `route` and `ticker` are filled in once they are known, and
+    """The person one chat turn or upload is charged to, and in a chat the message they sent. `route` and `ticker` are filled in once they are known, and
     `refusal` once the gateway has refused the key: the rest of the turn would be refused too."""
 
     user_id: int
@@ -36,6 +37,7 @@ class AiAccount:
     api_key: str = field(repr=False)
     is_admin: bool = False
     conversation_id: Optional[str] = None
+    message_id: Optional[str] = None
     turn_id: str = field(default_factory=lambda: str(uuid.uuid4()))
     route: Optional[str] = None
     ticker: Optional[str] = None
@@ -165,20 +167,25 @@ def _why(response: Any) -> str:
     return f"HTTP {response.status_code}: {sentence}"
 
 
-def _save(account: AiAccount, call: Dict[str, Any], seconds: float) -> None:
+def _save(account: AiAccount, call: Dict[str, Any], seconds: float, sent: bytes, reply: Optional[Dict[str, Any]] = None) -> None:
+    """The cost is saved first and on its own, so that it stays whatever happens to the texts."""
     with SessionLocal() as db:
-        db.add(AiCall(
+        row = AiCall(
             user_id=account.user_id, purpose=account.purpose, conversation_id=account.conversation_id,
             turn_id=account.turn_id, route=account.route, ticker=account.ticker, agent=_AGENT.get(),
             duration_ms=round(seconds * 1000), **call,
-        ))
+        )
+        db.add(row)
         db.commit()
+        call_id = row.id
+    if account.message_id is not None:
+        keep_texts(call_id, account.message_id, sent, reply)
 
 
 def _save_failed(account: AiAccount, request: Any, error: str, seconds: float) -> None:
     try:
         error = mask_secrets(error).replace("\x00", "")[:ERROR_LIMIT]
-        _save(account, {"model": _model_of(request), "error": error}, seconds)
+        _save(account, {"model": _model_of(request), "error": error}, seconds, request.content)
     except Exception:
         logger.exception("Could not save a failed AI call of user %s", account.user_id)
 
@@ -204,9 +211,10 @@ def record_reply(response: Any, seconds: float) -> None:
         return
     call: Dict[str, Any] = {}
     try:
-        call = read_call(json.loads(response.read()))
+        reply = json.loads(response.read())
+        call = read_call(reply)
         if call["cost_usd"] is None:
             logger.error("The gateway stated no cost for a %s call of user %s", call["model"], account.user_id)
-        _save(account, call, seconds)
+        _save(account, call, seconds, response.request.content, reply)
     except Exception:
         logger.exception("Could not save an AI call of user %s: %s", account.user_id, call or "unreadable reply")

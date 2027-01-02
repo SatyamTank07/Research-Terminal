@@ -193,6 +193,19 @@ class AiCall(Base):
     __table_args__ = (Index("idx_ai_calls_user_created", "user_id", "created_at"),)
 
 
+class AiCallText(Base):
+    """What one AI call of a chat sent and got back (services/ai_texts.py); deleted after 30 days, or with the message that
+    caused it."""
+
+    __tablename__ = "ai_call_texts"
+
+    call_id = Column(String(36), ForeignKey("ai_calls.id", ondelete="CASCADE"), primary_key=True)
+    message_id = Column(String(36), ForeignKey("chat_messages.id", ondelete="CASCADE"), nullable=False, index=True)
+    prompt = Column(Text, nullable=False)
+    reply = Column(Text, nullable=True)  # null for a failed call and for an embedding
+    created_at = Column(DateTime(timezone=True), nullable=False, index=True)
+
+
 class ActivityRun(Base):
     """One chat message or upload, from its start on (services/run_activity.py). `turn_id` is also on its AI calls and its
     log lines. The question itself is not copied here: it goes when the person deletes the chat."""
@@ -227,6 +240,17 @@ class ActivityStep(Base):
     warnings = Column(Integer, nullable=False, default=0)
     started_at = Column(DateTime(timezone=True), nullable=False)
     finished_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class ActivityStepData(Base):
+    """What an agent received and passed on in a chat (services/run_activity.py); deleted with the message that caused it."""
+
+    __tablename__ = "activity_step_data"
+
+    step_id = Column(Integer, ForeignKey("activity_steps.id", ondelete="CASCADE"), primary_key=True)
+    message_id = Column(String(36), ForeignKey("chat_messages.id", ondelete="CASCADE"), nullable=False, index=True)
+    received = Column(JSON, nullable=False)  # `about`: one line; `outputs`: the other agents' results, by their output key
+    result = Column(JSON, nullable=True)  # null when the agent failed, was skipped, or wrote the answer itself
 
 
 class AppLog(Base):

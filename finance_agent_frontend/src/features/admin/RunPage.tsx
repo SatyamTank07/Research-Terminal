@@ -1,8 +1,10 @@
-import { useCallback, type ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import { AdminTable } from './AdminTable'
-import { getRun, runName, type ActivityCall, type ActivityStep, type LogLine, type RunDetail } from './activityService'
-import { duration, exact, plural, when, whenExactly } from './format'
+import { MarkdownRenderer } from '@/shared/components/MarkdownRenderer'
+import { getRun, runName, type LogLine, type RunDetail } from './activityService'
+import { AgentSteps } from './AgentSteps'
+import { AiCalls } from './AiCalls'
+import { duration, exact, when, whenExactly } from './format'
 import { LogLevel, LogText } from './LogEntry'
 import { StatusText } from './StatusText'
 import { useLive } from './useLive'
@@ -12,7 +14,7 @@ const EVERY = 2000
 /** An agent can still be at work after its run has ended, when the person closed the page. */
 const mayChange = (run: RunDetail) => run.status === 'running' || run.steps.some((step) => step.status === 'running')
 
-/** One run: its question, what each agent did, and what went wrong. */
+/** One run: its question and answer, what each agent did, and what went wrong. */
 export function RunPage({ id, onBack }: { id: string; onBack: () => void }) {
   const load = useCallback(() => getRun(id), [id])
   const { data: run, failed } = useLive(load, EVERY, mayChange)
@@ -49,14 +51,19 @@ export function RunPage({ id, onBack }: { id: string; onBack: () => void }) {
           {run.file_name === null && (
             <Section title="Question">
               {run.question === null ? (
-                <p className="text-sm text-dim">The chat was deleted, and its question with it.</p>
+                <p className="text-sm text-dim">The chat was deleted, and its question and answer with it.</p>
               ) : (
                 <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{run.question}</p>
               )}
             </Section>
           )}
+          {run.question !== null && (
+            <Section title="Answer">
+              {run.answer === null ? <p className="text-sm text-dim">{NO_ANSWER[run.status]}</p> : <Answer text={run.answer} />}
+            </Section>
+          )}
           <Section title="Agents">
-            {run.steps.length === 0 ? <p className="text-sm text-dim">No agent has started.</p> : <Timeline run={run} />}
+            {run.steps.length === 0 ? <p className="text-sm text-dim">No agent has started.</p> : <AgentSteps run={run} />}
           </Section>
           {(run.logs.length > 0 || run.warnings > 0) && (
             <Section title="Warnings and errors">
@@ -71,12 +78,39 @@ export function RunPage({ id, onBack }: { id: string; onBack: () => void }) {
             {run.calls.length === 0 ? (
               <p className="text-sm text-dim">{run.status === 'running' ? 'No AI call yet.' : 'No AI call was made.'}</p>
             ) : (
-              <Calls calls={run.calls} />
+              <AiCalls run={run} />
             )}
           </Section>
         </>
       )}
     </div>
+  )
+}
+
+const NO_ANSWER: Record<RunDetail['status'], string> = {
+  running: 'Not written yet.',
+  finished: 'The answer is no longer there.',
+  failed: 'No answer, the run failed.',
+  stopped: 'No answer, the person closed the page first.',
+  interrupted: 'No answer, a restart cut the run off.',
+}
+
+const SHORT_ANSWER = 700 // characters
+
+/** A report is long, so it starts folded. */
+function Answer({ text }: { text: string }) {
+  const [isWhole, setIsWhole] = useState(text.length <= SHORT_ANSWER)
+  return (
+    <>
+      <div className={isWhole ? '' : 'max-h-60 overflow-hidden [mask-image:linear-gradient(#000_60%,transparent)]'} inert={!isWhole}>
+        <MarkdownRenderer content={text} />
+      </div>
+      {text.length > SHORT_ANSWER && (
+        <button type="button" onClick={() => setIsWhole(!isWhole)} className="mt-2.5 text-sm text-acc cursor-pointer hover:underline">
+          {isWhole ? 'Show less' : 'Show the whole answer'}
+        </button>
+      )}
+    </>
   )
 }
 
@@ -89,53 +123,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-/** One bar per agent on a shared time line, so that agents working side by side are seen as such. */
-function Timeline({ run }: { run: RunDetail }) {
-  const end = Math.max(run.seconds ?? 0, ...run.steps.map((step) => step.after_seconds + (step.seconds ?? 0)), 1)
-  return (
-    <ul className="space-y-2.5">
-      {run.steps.map((step) => (
-        <li key={step.id} className="grid grid-cols-[1fr_auto] sm:grid-cols-[160px_1fr_180px] items-center gap-x-4 gap-y-1 text-sm">
-          <span className="text-fg-strong">{step.agent}</span>
-          <span aria-hidden className="relative h-3.5 bg-surface max-sm:order-1 max-sm:col-span-2">
-            {step.status !== 'skipped' && (
-              <span
-                className={`absolute inset-y-0 min-w-[3px] rounded-xs ${barColor(step)}`}
-                style={{
-                  left: `${(step.after_seconds / end) * 100}%`,
-                  width: `${((step.seconds ?? end - step.after_seconds) / end) * 100}%`,
-                }}
-              />
-            )}
-          </span>
-          <StepText step={step} />
-          {step.message && (
-            <span className="text-xs text-dim max-sm:order-2 col-span-2 sm:col-start-2 [overflow-wrap:anywhere]">{step.message}</span>
-          )}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-function barColor({ status, warnings }: ActivityStep): string {
-  if (status === 'failed' || status === 'interrupted') return 'bg-neg'
-  if (status === 'running') return 'bg-acc animate-pulse motion-reduce:animate-none'
-  return warnings > 0 ? 'bg-acc' : 'bg-faint'
-}
-
-function StepText({ step: { status, seconds, warnings } }: { step: ActivityStep }) {
-  if (status === 'skipped') return <span className="text-dim">Skipped</span>
-  if (status === 'interrupted') return <span className="text-neg">Cut off by a restart</span>
-  const parts = [
-    seconds === null ? null : duration(seconds),
-    status === 'finished' ? null : status,
-    warnings > 0 ? plural(warnings, 'warning') : null,
-  ]
-  const color = status === 'failed' ? 'text-neg' : status === 'running' || warnings > 0 ? 'text-acc' : 'text-dim'
-  return <span className={`font-tabular ${color}`}>{parts.filter(Boolean).join(', ')}</span>
-}
-
 function Line({ line }: { line: LogLine }) {
   return (
     <div className="py-2.5 text-sm border-t border-line first-of-type:border-t-0 first-of-type:pt-0">
@@ -146,30 +133,5 @@ function Line({ line }: { line: LogLine }) {
       </div>
       <LogText line={line} />
     </div>
-  )
-}
-
-const count = (tokens: number | null) => tokens?.toLocaleString() ?? ''
-
-function Calls({ calls }: { calls: ActivityCall[] }) {
-  return (
-    <AdminTable
-      head={['Agent', 'Model', 'Time', 'Tokens in', 'Tokens out', 'Cost']}
-      textColumns={2}
-      rows={calls.map((call) => ({
-        key: call.id,
-        cells: [
-          <div key="agent">
-            {call.agent ?? 'Other'}
-            {call.error && <div className="text-xs text-neg [overflow-wrap:anywhere]">{call.error}</div>}
-          </div>,
-          <span key="model" className="text-dim">{call.model}</span>,
-          call.seconds === null ? '' : duration(call.seconds),
-          count(call.input_tokens),
-          count(call.output_tokens),
-          call.cost_usd === null ? '' : exact(call.cost_usd),
-        ],
-      }))}
-    />
   )
 }

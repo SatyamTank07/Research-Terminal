@@ -72,6 +72,8 @@ export interface LogLine {
 export interface RunDetail extends ActivityRun {
   /** Null for an upload, and once the person has deleted the chat. */
   question: string | null
+  /** Null as long as there is none. */
+  answer: string | null
   steps: ActivityStep[]
   calls: ActivityCall[]
   logs: LogLine[]
@@ -93,6 +95,31 @@ export function getRuns(show: Shown, userId: number | null, limit: number): Prom
 
 export function getRun(id: string): Promise<RunDetail> {
   return request(`/admin/activity/${encodeURIComponent(id)}`)
+}
+
+export interface StepData {
+  /** What the agent started from, in one line. */
+  about: string
+  /** The agents whose results it was given. */
+  agents: string[]
+  /** Null when it failed, or wrote the answer itself. */
+  result: Record<string, unknown> | null
+}
+
+/** Null when it is not kept (any more). */
+export function getStepData(stepId: number): Promise<StepData | null> {
+  return request(`/admin/activity/steps/${stepId}`)
+}
+
+export interface CallTexts {
+  prompt: string
+  /** Null for a failed call. */
+  reply: string | null
+}
+
+/** Null when they are not kept (any more). */
+export function getCallTexts(callId: string): Promise<CallTexts | null> {
+  return request(`/admin/activity/calls/${encodeURIComponent(callId)}`)
 }
 
 export interface LogFilter {
