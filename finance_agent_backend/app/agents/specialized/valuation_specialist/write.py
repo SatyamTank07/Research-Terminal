@@ -53,8 +53,8 @@ def write_valuation_summary(build: ValuationBuild, complete: Callable[[str], str
         result = screen_and_fill(trim_to_complete_sentence(complete(prompt) or ""), facts, prompt=prompt)
         counts = result.counts if result.counts.sentences else None
         if result.dropped:
-            logger.warning(f"Valuation commentary for {build.ticker}: removed {result.dropped} sentence(s) with a "
-                           "typed figure or unknown slot.")
+            logger.info(f"Valuation commentary for {build.ticker}: removed {result.dropped} sentence(s) with a "
+                        "typed figure or unknown slot.")
         if len(result.text) >= MIN_COMMENTARY_CHARS:
             return Commentary(result.text, result.template, "llm", counts)
         logger.warning(f"Valuation commentary for {build.ticker} too short ({len(result.text)} chars); using template.")

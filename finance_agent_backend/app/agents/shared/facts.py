@@ -382,7 +382,7 @@ def screen_fields(
     for (key, sentence), rewrite in zip(removed, rewrites):
         new = rewrite.strip() if isinstance(rewrite, str) else ""
         if _swaps_figure(sentence, new, facts):
-            logger.warning("Slot repair: a rewrite put another figure in place of the typed one; the sentence is dropped.")
+            logger.info("Slot repair: a rewrite put another figure in place of the typed one; the sentence is dropped.")
             continue
         repaired[key] = repaired[key].replace(sentence, new, 1)
         alone = screen_and_fill(clean(key, new) if clean is not None else new, facts, quote_sources, grounded)
