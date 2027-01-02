@@ -191,6 +191,22 @@ class AiCall(Base):
     __table_args__ = (Index("idx_ai_calls_user_created", "user_id", "created_at"),)
 
 
+class AppLog(Base):
+    """One warning or error the app logged (services/app_log.py); deleted after 30 days."""
+
+    __tablename__ = "app_logs"
+
+    id = Column(Integer, primary_key=True)
+    at = Column(DateTime(timezone=True), nullable=False, index=True)
+    level = Column(String(10), nullable=False)
+    logger = Column(String(120), nullable=False)
+    message = Column(Text, nullable=False)
+    trace = Column(Text, nullable=True)
+    user_id = Column(Integer, nullable=True)  # no foreign key: a line must be saved whatever happened to the person
+    turn_id = Column(String(36), nullable=True, index=True)
+    agent = Column(String(50), nullable=True)
+
+
 class CreditEntry(Base):
     """Dollars the admin added for a person, or took back with a minus amount (services/credit_service.py)."""
 

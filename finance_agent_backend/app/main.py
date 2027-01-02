@@ -7,7 +7,7 @@ from app.config import settings
 from app.database import init_db
 from app.routers import admin, auth, chat, conversations, documents, health, usage, users
 from app.services.ai_usage import require_accounts
-from app.services.app_log import configure_logging
+from app.services.app_log import SavedLog, configure_logging
 
 configure_logging()
 logger = logging.getLogger("finance_agent")
@@ -20,9 +20,12 @@ async def lifespan(app: FastAPI):
         init_db()
     except Exception as e:
         logger.error(f"Error initializing database tables/seeding: {e}")
+    saved_log = SavedLog()
+    saved_log.start()
     require_accounts()
     yield
     require_accounts(False)
+    saved_log.stop()
 
 
 app = FastAPI(title="LangChain Agent API", lifespan=lifespan)
