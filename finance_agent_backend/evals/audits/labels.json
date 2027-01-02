@@ -8111,7 +8111,7 @@
      }
     ],
     "reason": "The company had booked too much freight cost in earlier years and put it all right in this one year. The gain belongs to those earlier years, not to this one, and it is a single correction.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Loss on disposal and impairment of assets",
@@ -8135,7 +8135,7 @@
      }
     ],
     "reason": "A company with about 500 stores closes some and writes off some assets every year.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Impairment charges on long-lived assets",
@@ -8159,7 +8159,7 @@
      }
     ],
     "reason": "Small, and there in every year shown.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Loss on disposal and impairment of assets",
@@ -8183,7 +8183,7 @@
      }
     ],
     "reason": "A company with about 500 stores closes some and writes off some assets every year.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Impairment charges on long-lived assets",
@@ -8207,7 +8207,7 @@
      }
     ],
     "reason": "Small, and there in every year shown.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Loss on disposal and impairment of assets",
@@ -8231,7 +8231,7 @@
      }
     ],
     "reason": "The cost is there every year, but 2024 is about four times 2025 and three times 2026. The filing does not say what caused it.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Impairment charges on long-lived assets",
@@ -8255,7 +8255,7 @@
      }
     ],
     "reason": "There is a write-down every year, but 2024 is far larger than the two later years. The filing names no special event.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Stock-based compensation expense",
@@ -8284,7 +8284,7 @@
      }
     ],
     "reason": "Paying staff in shares happens every year and is real pay, although many companies leave it out of their adjusted profit.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Stock-based compensation expense",
@@ -8313,7 +8313,7 @@
      }
     ],
     "reason": "Paying staff in shares happens every year and is real pay, although many companies leave it out of their adjusted profit.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Stock-based compensation expense",
@@ -8342,7 +8342,7 @@
      }
     ],
     "reason": "Paying staff in shares happens every year and is real pay, although many companies leave it out of their adjusted profit.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Tax benefit from share-based compensation",
@@ -8376,7 +8376,7 @@
      }
     ],
     "reason": "The line is there in both years of this table and follows the share price. The text says that the benefit was lower in 2026.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Tax benefit from share-based compensation",
@@ -8405,7 +8405,7 @@
      }
     ],
     "reason": "The line is there in both years of this table and follows the share price. The text says that the benefit was lower in 2026.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Changes in unrecognized tax benefits",
@@ -8429,7 +8429,7 @@
      }
     ],
     "reason": "Tax reserves go up and down every year, and the amount is small.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Tax reserves released because old years closed",
@@ -8453,7 +8453,7 @@
      }
     ],
     "reason": "Some old years close every year, so this comes back every year.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Changes in unrecognized tax benefits",
@@ -8482,7 +8482,7 @@
      }
     ],
     "reason": "Tax reserves go up and down every year, and the amount is small.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Tax reserves released because old years closed",
@@ -8506,7 +8506,7 @@
      }
     ],
     "reason": "Some old years close every year, so this comes back every year.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Changes in unrecognized tax benefits",
@@ -8535,7 +8535,7 @@
      }
     ],
     "reason": "Tax reserves go up and down every year, and the amount is small.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Tax reserves released because old years closed",
@@ -8559,7 +8559,7 @@
      }
     ],
     "reason": "Some old years close every year, so this comes back every year. 2024 is higher than the other two years, but it is only about 1% of net income.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Deferred tax true-up",
@@ -8588,7 +8588,7 @@
      }
     ],
     "reason": "A small, ordinary clean-up of the tax accounts. It shows up only in 2024, but it is well under 1% of net income.",
-    "user_checked": false
+    "user_checked": true
    }
   ],
   "flags": [
@@ -8624,7 +8624,7 @@
     ],
     "reason": "Receivables grew 7.8% and sales 1.2%, but the step is only 9 million. Most customers pay at once: receivables are 1.6% of sales, about six days of sales, almost the same as the year before (1.5%).",
     "debatable_why": null,
-    "user_checked": false
+    "user_checked": true
    },
    {
     "question": "inventory",
@@ -8679,7 +8679,7 @@
     ],
     "reason": "Stock grew 9.8%, much faster than sales (1.2%) and cost of goods sold (1.8%). The year had one week less than the year before; without that week sales grew about 2.8%, still far less than stock. Import tariffs make the same goods cost more, but the filing does not say how much of the rise that is.",
     "debatable_why": "For a warning: stock grew about 8 points faster than sales, and the reserve for old stock grew only 5.6%. Against it: the filing links the higher spending on stock to tariffs, and there is no sign of large write-offs.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "question": "cash",
@@ -8726,7 +8726,7 @@
     ],
     "reason": "Cash is 1.21 times profit, the same as the year before. 2024 was higher (1.77) because the company sold down its stock that year, which brought in 209 million.",
     "debatable_why": null,
-    "user_checked": false
+    "user_checked": true
    }
   ]
  },
@@ -8906,7 +8906,7 @@
      }
     ],
     "reason": "The small tail of older cost saving plans. There are such costs in every year shown.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Exit and restructuring costs, whole line",
@@ -9003,7 +9003,7 @@
      }
     ],
     "reason": "The assets of the robotics business lost their value because the company leaves it. No cash was paid, and the other two years have no write-down.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Robotics exit: intangible asset write-down",
@@ -9027,7 +9027,7 @@
      }
     ],
     "reason": "Part of the same exit. This technology has no more use for the company.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Robotics exit: lease write-down",
@@ -9056,7 +9056,7 @@
      }
     ],
     "reason": "Part of the same exit. There was no lease write-down in 2024 or 2023.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Robotics exit: property and equipment write-down",
@@ -9080,7 +9080,7 @@
      }
     ],
     "reason": "Part of the same exit.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Robotics exit: severance and working capital charges",
@@ -9109,7 +9109,7 @@
      }
     ],
     "reason": "The rest of the cost of the same exit.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "2025 Productivity Plan",
@@ -9143,7 +9143,7 @@
      }
     ],
     "reason": "The filing names a plan for each year shown (2022 plan, 2023 retirement plan, 2025 plan). This one is small, close to the 17 of 2024, and more cost follows in 2026.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Acquisition and integration costs",
@@ -9172,7 +9172,7 @@
      }
     ],
     "reason": "Such costs come every year, but 2025 is four times the other years because two companies were bought, one of them large.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Acquisition and integration costs",
@@ -9201,7 +9201,7 @@
      }
     ],
     "reason": "Small, and the same amount in 2024 and 2023, although no company was bought in these years.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Acquisition and integration costs",
@@ -9230,7 +9230,7 @@
      }
     ],
     "reason": "Small, and the same amount in 2024 and 2023, although no company was bought in these years.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Purchase accounting adjustments in cost of sales",
@@ -9264,7 +9264,7 @@
      }
     ],
     "reason": "The filing prints no line for it: it is the part of the corporate cost of sales that is not pay in shares. In 2024 and 2023 nothing is left. It is tied to companies bought in 2025 and ends when their stock is sold.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Amortization of intangible assets",
@@ -9293,7 +9293,7 @@
      }
     ],
     "reason": "Charged every year at about the same level, so it is a normal cost, although many companies leave it out of their adjusted profit. It will rise to about 149 in 2026 because of Elo.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Amortization of intangible assets",
@@ -9317,7 +9317,7 @@
      }
     ],
     "reason": "Charged every year at about the same level, so it is a normal cost, although many companies leave it out of their adjusted profit.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Amortization of intangible assets",
@@ -9341,7 +9341,7 @@
      }
     ],
     "reason": "Charged every year at about the same level, so it is a normal cost, although many companies leave it out of their adjusted profit.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Share-based compensation expense",
@@ -9375,7 +9375,7 @@
      }
     ],
     "reason": "Paying staff in shares happens every year and is real pay. 2025 is much higher, partly because new award rules book more of the cost in the first year. The filing gives no amount for that part, and the cost itself does not go away.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Share-based compensation expense",
@@ -9399,7 +9399,7 @@
      }
     ],
     "reason": "Paying staff in shares happens every year and is real pay. Many companies leave it out of their adjusted profit, but that does not make it a one-off.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Share-based compensation expense",
@@ -9423,7 +9423,7 @@
      }
     ],
     "reason": "Paying staff in shares happens every year and is real pay. Many companies leave it out of their adjusted profit, but that does not make it a one-off.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Currency hedge results in net sales",
@@ -9447,7 +9447,7 @@
      }
     ],
     "reason": "The other side of the exchange rate: when the euro rises, the sales are worth more in dollars and the contracts lose, and the reverse. It comes every year.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Currency hedge results in net sales",
@@ -9471,7 +9471,7 @@
      }
     ],
     "reason": "The other side of the exchange rate: when the euro rises, the sales are worth more in dollars and the contracts lose, and the reverse. It comes every year.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Currency hedge results in net sales",
@@ -9495,7 +9495,7 @@
      }
     ],
     "reason": "The other side of the exchange rate: when the euro rises, the sales are worth more in dollars and the contracts lose, and the reverse. It comes every year.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Foreign exchange gains and losses",
@@ -9519,7 +9519,7 @@
      }
     ],
     "reason": "A company that sells worldwide has this every year, up or down. 2025 is the largest loss shown, but it is still small.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Foreign exchange gains and losses",
@@ -9543,7 +9543,7 @@
      }
     ],
     "reason": "A company that sells worldwide has this every year, up or down.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Foreign exchange gains and losses",
@@ -9567,7 +9567,7 @@
      }
     ],
     "reason": "A company that sells worldwide has this every year, up or down.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Interest rate swap gains",
@@ -9625,7 +9625,7 @@
      }
     ],
     "reason": "The ordinary yearly change in value of contracts that the company still held. It is small.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Losses on long-term investments",
@@ -9649,7 +9649,7 @@
      }
     ],
     "reason": "Small, and there is such a loss in every year shown.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Losses on long-term investments",
@@ -9673,7 +9673,7 @@
      }
     ],
     "reason": "Small, and there is such a loss in every year shown.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Losses on long-term investments",
@@ -9697,7 +9697,7 @@
      }
     ],
     "reason": "Small, and there is such a loss in every year shown.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Canada: change in the valuation allowance for tax assets",
@@ -9726,7 +9726,7 @@
      }
     ],
     "reason": "A changed view about the future in Canada lowered the tax of 2025. The line moves every year, but 2025 is by far the largest.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Canada: change in the valuation allowance for tax assets",
@@ -9750,7 +9750,7 @@
      }
     ],
     "reason": "A small change; the line moves every year.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Canada: change in the valuation allowance for tax assets",
@@ -9774,7 +9774,7 @@
      }
     ],
     "reason": "A small change; the line moves every year.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Luxembourg: change in tax law",
@@ -9798,7 +9798,7 @@
      }
     ],
     "reason": "A law changes once; there is no such item in 2025 or 2023. Almost all of it is cancelled by the next label, so take out both or neither.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Luxembourg: change in the valuation allowance for tax assets",
@@ -9822,7 +9822,7 @@
      }
     ],
     "reason": "It comes only in 2024, together with the law change, and cancels most of it. The filing does not explain the link.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Effect of U.S. cross-border tax laws",
@@ -9856,7 +9856,7 @@
      }
     ],
     "reason": "The line is there every year. In 2025 the usual benefit disappeared because of the new U.S. tax law; the filing gives no amount for that effect.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Effect of U.S. cross-border tax laws",
@@ -9885,7 +9885,7 @@
      }
     ],
     "reason": "These rules apply every year, so the benefit is an ordinary part of the tax line. 2024 is the highest, but the filing names no special event.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Effect of U.S. cross-border tax laws",
@@ -9914,7 +9914,7 @@
      }
     ],
     "reason": "These rules apply every year, so the benefit is an ordinary part of the tax line.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Research and development tax credits",
@@ -9938,7 +9938,7 @@
      }
     ],
     "reason": "The company does research every year and gets this relief every year.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Research and development tax credits",
@@ -9962,7 +9962,7 @@
      }
     ],
     "reason": "The company does research every year and gets this relief every year.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Research and development tax credits",
@@ -9986,7 +9986,7 @@
      }
     ],
     "reason": "The company does research every year and gets this relief every year.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Tax cost of officers' pay and share-based compensation",
@@ -10010,7 +10010,7 @@
      }
     ],
     "reason": "The line is there every year and follows the share price and the amount of pay in shares. 2025 is higher, like the share-based pay itself.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Tax cost of officers' pay and share-based compensation",
@@ -10034,7 +10034,7 @@
      }
     ],
     "reason": "The line is there every year and follows the share price and the amount of pay in shares.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Tax cost of officers' pay and share-based compensation",
@@ -10058,7 +10058,7 @@
      }
     ],
     "reason": "The line is there every year and follows the share price and the amount of pay in shares.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Changes in unrecognized tax benefits",
@@ -10082,7 +10082,7 @@
      }
     ],
     "reason": "Tax reserves are adjusted every year, and the amount is small.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Changes in unrecognized tax benefits",
@@ -10106,7 +10106,7 @@
      }
     ],
     "reason": "Tax reserves are adjusted every year, and the amount is small.",
-    "user_checked": false
+    "user_checked": true
    },
    {
     "name": "Changes in unrecognized tax benefits",
@@ -10130,7 +10130,7 @@
      }
     ],
     "reason": "Tax reserves are adjusted every year, and the amount is small.",
-    "user_checked": false
+    "user_checked": true
    }
   ],
   "flags": [
@@ -10179,7 +10179,7 @@
     ],
     "reason": "Receivables grew 15.8%, almost twice as fast as sales (8.3%). But 59 came with Elo, bought on September 30, 2025; without it they grew about 7.2%. The company also sold fewer bills to banks. The filing gives these facts but does not itself say that they are the reason.",
     "debatable_why": null,
-    "user_checked": false
+    "user_checked": true
    },
    {
     "question": "inventory",
@@ -10222,7 +10222,7 @@
     ],
     "reason": "Stock grew 5.2%, less than sales (8.3%), even with 96 of stock that came with Elo. Finished goods grew 11.6%, a little faster than sales, but the Elo stock can account for that.",
     "debatable_why": null,
-    "user_checked": false
+    "user_checked": true
    },
    {
     "question": "cash",
@@ -10284,7 +10284,7 @@
     ],
     "reason": "Cash was about twice the profit in 2025 and 2024. Profit holds large costs that take no cash, such as pay in shares (163), write-offs over time (185) and the robotics write-down (45). 2023 was weak (-4) because bills owed to suppliers fell by 365 and a settlement cost 180; the last settlement payment was in 2024.",
     "debatable_why": null,
-    "user_checked": false
+    "user_checked": true
    }
   ]
  }
