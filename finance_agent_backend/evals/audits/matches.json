@@ -87,6 +87,18 @@
     ],
     "reason": "1,121 of it are the royalties for the diabetes business sold earlier; the filing does not name the other 44.",
     "user_checked": true
+   },
+   {
+    "fiscal_year": 2023,
+    "item": "Impairment charges",
+    "amount": 255.0,
+    "holds": [
+     {
+      "label": "Write-downs of other intangible assets, whole"
+     }
+    ],
+    "reason": "The filing puts 136 of the write-downs on intangible assets. The cash flow line is 119 larger; the filing does not say with what.",
+    "user_checked": true
    }
   ],
   "rows": []
@@ -229,6 +241,43 @@
      }
     ],
     "reason": "Footnote 1 of the table: 1,274 + 235 + 28 = 1,537.",
+    "user_checked": true
+   },
+   {
+    "fiscal_year": 2023,
+    "item": "Significant (gains) losses — net",
+    "amount": 492.0,
+    "holds": [],
+    "reason": "439 + 94 is 533, more than the printed 492; the rest would be losses.",
+    "user_checked": true,
+    "unsure": "The filing never says what this cash flow line holds.",
+    "could_hold": [
+     "Vietnam bottling refranchising gain",
+     "Pakistan and Indonesia stake sale gain"
+    ]
+   },
+   {
+    "fiscal_year": 2025,
+    "item": "equity method investment realized gain loss on disposal (equity method investee in north america)",
+    "amount": 331.0,
+    "holds": [
+     {
+      "label": "CCEP stake sale gain"
+     }
+    ],
+    "reason": "The sentence names it: a gain of 331 on the sale of a part of the stake in CCEP in March 2025.",
+    "user_checked": true
+   },
+   {
+    "fiscal_year": 2025,
+    "item": "gain loss on sale of business (certain bottling operations in india)",
+    "amount": 102.0,
+    "holds": [
+     {
+      "label": "India bottling refranchising gain"
+     }
+    ],
+    "reason": "The sentence names it: a gain of 102 on bottling operations in India handed over in May 2025.",
     "user_checked": true
    }
   ],
@@ -621,6 +670,37 @@
      }
     ],
     "reason": "The cash flow line nets the revaluation losses (16) with the gains on sales (27): a gain of 11 against the printed 12.",
+    "user_checked": true
+   },
+   {
+    "fiscal_year": 2025,
+    "item": "equity method investment other than temporary impairment (material reconciling items)",
+    "amount": 254.0,
+    "holds": [],
+    "reason": "The filing calls it an impairment related to certain investments. It is not Wilmar's gain, which happens to be 254 too.",
+    "user_checked": true,
+    "unsure": "The filing does not say which investments; 257 of start-up investments were written down in Corporate.",
+    "could_hold": [
+     "Corporate start-up investments written down"
+    ]
+   }
+  ],
+  "rows": []
+ },
+ {
+  "ticker": "ZBRA",
+  "fiscal_year": 2025,
+  "items": [
+   {
+    "fiscal_year": 2025,
+    "item": "Impairment of goodwill, intangibles and other assets",
+    "amount": 45.0,
+    "holds": [
+     {
+      "label": "Robotics exit: write-downs of long-lived assets"
+     }
+    ],
+    "reason": "The filing gives 45 of write-downs of long-lived assets for the exit of the robotics business, and the other years have none.",
     "user_checked": true
    }
   ],
