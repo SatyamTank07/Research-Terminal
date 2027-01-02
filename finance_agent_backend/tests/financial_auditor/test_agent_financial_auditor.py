@@ -164,7 +164,7 @@ class TestPromptAndCalls(unittest.TestCase):
         with patch(COMPLETE, return_value="{}") as complete:
             agent._run_judgement_llm("query", None)
         self.assertEqual(complete.call_args.kwargs["system_prompt"], agent.get_system_prompt())
-        self.assertEqual(complete.call_args.kwargs["max_tokens"], 2_000)
+        self.assertEqual(complete.call_args.kwargs["max_tokens"], 4_000)
         self.assertEqual(complete.call_args.kwargs["max_retries"], LLM_MAX_RETRIES)
 
 
@@ -314,13 +314,6 @@ class TestCitedProposals(unittest.TestCase):
         self.assertIn("its place could not be confirmed, so the operating margin stays as reported",
                       " ".join(result.data_quality.reconciliation_log))
 
-    def test_the_tags_are_only_loaded_when_a_cited_one_off_needs_them(self):
-        def loaded():
-            raise AssertionError("not needed")
-        with self.assertNoLogs("finance_agent.agents.financial_auditor", "WARNING"):
-            _run(tree=loaded)
-            _run(_reply(normalization_adjustments=[{**CREDITS, "amount": 2500.0}]), tree=loaded)
-
     def test_malformed_proposals_are_counted_and_unshown_citations_dropped(self):
         result, _, _ = _run(_reply(
             normalization_adjustments=[{"label": "no year"}],
@@ -328,6 +321,56 @@ class TestCitedProposals(unittest.TestCase):
         ))
         self.assertIn("1 malformed correction / adjustment proposal(s) discarded.", result.data_quality.reconciliation_log)
         self.assertNotIn("invented", {c["chunk_id"] for c in result.citations})
+
+
+def write_down_tree():
+    """A write-down in each of two years, tagged in a table that the judge is not shown."""
+    amounts = {"2025-12-31": 400.0, "2024-12-31": 900.0}
+    role, name = "http://exco.com/role/income", "AssetImpairmentCharges"
+    facts = [TreeFact(name, value * 1e6, f"{end[:4]}-01-01", end, {}, "iso4217:USD", -6, False, f"{value:,.0f}", "hidden-note",
+                      "Plant write-down", "") for end, value in amounts.items()]
+    facts.append(TreeFact("OperatingIncomeLoss", 4355e6, "2025-01-01", "2025-12-31", {}, "iso4217:USD", -6, False, "4,355", "tsla-is",
+                          "Income from operations", ""))
+    arcs = [TreeArc("presentation", role, "Income", "OperatingIncomeLoss", 1, None, None),
+            TreeArc("calculation", role, "OperatingIncomeLoss", name, 1.0, -1.0, None)]
+    return build_tree(facts, arcs, [StatementChunk("tsla-is", "income_statement", "", 10)], "2025-12-31",
+                      texts={"hidden-note": "| Plant write-down | 400 | 900 |"})
+
+
+class TestListedOneOffs(unittest.TestCase):
+    def answer(self, *years):
+        return _reply(one_off_answers=[{"id": "c1", "reason": "One plant closed.", "one_off_years": list(years)}])
+
+    def test_the_judge_is_asked_about_every_year_side_by_side(self):
+        _, judge, _ = _run(tree=write_down_tree)
+        self.assertRegex(judge.call_args.args[0], r"c1 \| Plant write-down \| tag: asset impairment charges \| FY2025 400\.0 \(9% of profit\) \| "
+                                                  r"FY2024 900\.0 \(\d+% of profit\)")
+        self.assertTrue(judge.call_args.kwargs["listed"])
+
+    def test_an_answer_for_an_older_year_changes_that_years_margin_only(self):
+        before = _run()[0].earnings_quality
+        after = _run(self.answer(2024), tree=write_down_tree)[0].earnings_quality
+        gained = {new.fiscal_year: new.normalized_operating_income - old.normalized_operating_income for new, old in zip(after, before)}
+        self.assertEqual({year: gain for year, gain in gained.items() if gain}, {2024: 900.0})
+        item = next(year for year in after if year.fiscal_year == 2024).adjustments[0]
+        self.assertEqual((item.amount, item.direction, item.affects, item.source_chunk_id),
+                         (900.0, "depressed_reported_earnings", "operating_income", "hidden-note"))
+
+    def test_a_listed_amount_without_an_answer_stays_and_is_told(self):
+        result, _, _ = _run(tree=write_down_tree)
+        self.assertEqual(result.earnings_quality[-1].adjustments, [])
+        self.assertIn("1 possible one-off(s) were not judged and stay in earnings.", result.data_quality.reconciliation_log)
+
+    def test_without_tags_the_judge_searches_by_itself(self):
+        _, judge, _ = _run(tree=lambda: None)
+        self.assertNotIn("ONE-OFF CANDIDATES", judge.call_args.args[0])
+        self.assertFalse(judge.call_args.kwargs["listed"])
+
+    def test_the_system_prompt_asks_for_answers_only_when_there_is_a_list(self):
+        agent = FinancialAuditorAgent()
+        self.assertIn("one_off_answers", agent.get_system_prompt(listed=True))
+        self.assertNotIn("one_off_answers", agent.get_system_prompt())
+        self.assertIn("Identify NON-RECURRING or NON-CORE items", agent.get_system_prompt())
 
 
 class TestJudgeEvidence(unittest.TestCase):

@@ -14,6 +14,17 @@ Code screens every proposal: a correction or adjustment whose value is not print
 
 <protocol>
 1. Verify the audit inputs against the statement tables. Only if an input contradicts a table row, propose a correction with `reason` and the `source_chunk_id` of the table that prints the right value. Do not "correct" values that match, and never propose a value for a line that is missing from the inputs: it stays missing.
+{% if listed %}
+2. Decide every row of [ONE-OFF CANDIDATES]. Code read these amounts from the filing's tags: never restate or correct them. For each id, name the fiscal years in which the amount is a ONE-OFF: a separate event that is not part of running the business and is not expected to come back. An empty list means a normal cost or income.
+   - Judge each year on its own. The older years matter as much as the newest one.
+   - A similar amount in every year is normal, whatever the company calls it (a restructuring every year, lawsuits every year, small gains on asset sales every year).
+   - A separate event (a brand or a business written down, a business sold, a court or tax ruling, a contract ended) is a one-off in its year, also when the row shows smaller amounts in the other years.
+   - Taking out a normal cost is as wrong as missing a one-off.
+   - A row marked "part of" another is held by it; answer both, code never takes the amount out twice.
+   - Two rows without that mark can still print one event (a cash flow line and a note). Name its year on one of them only.
+   - Give the reason first, in at most 15 words, then the years.
+   `normalization_adjustments` is ONLY for income that is not on the list and not part of the core business, such as sales of regulatory or emission credits, printed on its own line of a shown table. `amount` is the positive figure in $ millions; cite the `source_chunk_id` of the table that prints it. Never put a cost, a subtotal, interest or "other income, net" there.
+{% else %}
 2. Identify NON-RECURRING or NON-CORE items that distort reported earnings, from the statements and the footnote tables:
    - Gains/losses on asset sales or investments, impairments, restructuring, litigation settlements.
    - Tax valuation-allowance releases or one-time tax benefits (affects = "net_income").
@@ -30,6 +41,7 @@ Code screens every proposal: a correction or adjustment whose value is not print
      when the filing presents it as a negative number. Only a discrete, separately disclosed tax event qualifies
      (valuation-allowance release, deferred-tax remeasurement, tax settlement, tax-law change) — name it in `label`.
    - Every adjustment cites the `source_chunk_id` of the table that prints its amount.
+{% endif %}
 3. Review restatements: the task lists `cross_filing_differences` computed in code. Explain each (reclassification, discontinued operations, accounting change) in `restatement_notes`.
 4. Propose nothing you cannot cite. Empty lists are a valid answer.
 </protocol>
@@ -39,6 +51,9 @@ Respond with ONLY a JSON object. Numeric sections, statement tables, forensic fi
 ```json
 {
   "corrections": [{"target": "annual | balance_sheet | prior_balance_sheet", "fiscal_year": 2025, "field": "<input field>", "value": 0.0, "reason": "...", "source_chunk_id": "..."}],
+{% if listed %}
+  "one_off_answers": [{"id": "c1", "reason": "...", "one_off_years": [2025]}, {"id": "c2", "reason": "...", "one_off_years": []}],
+{% endif %}
   "normalization_adjustments": [{"fiscal_year": 2025, "label": "...", "amount": 0.0, "direction": "inflated_reported_earnings | depressed_reported_earnings", "affects": "operating_income | net_income", "rationale": "...", "source_chunk_id": "..."}],
   "restatement_notes": ["..."],
   "citations": [{"chunk_id": "..."}]

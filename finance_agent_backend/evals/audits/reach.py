@@ -10,7 +10,11 @@ Usage (inside the backend container):
 import argparse
 from typing import List, Sequence
 
-from app.agents.specialized.financial_auditor.modules.earnings_normalization.candidates import OneOffCandidate, list_candidates
+from app.agents.specialized.financial_auditor.modules.earnings_normalization import (
+    OneOffCandidate,
+    list_candidates,
+    measure_of_profit,
+)
 from app.services.statement_tree import load_tree
 from evals.audits.labels import ONE_OFF, FilingLabels, OneOffLabel, load_labels
 from evals.audits.matches import SAME_AMOUNT, FilingMatches, load_matches, same
@@ -35,7 +39,8 @@ def where_listed(label: OneOffLabel, filing: FilingLabels, matches: FilingMatche
 
 
 def listed(filing: FilingLabels) -> List[OneOffCandidate]:
-    profit = {base.fiscal_year: max(base.operating_income, base.pretax_income, key=abs) for base in filing.base}
+    profit = {base.fiscal_year: measure_of_profit(None if base.operating_income_derived else base.operating_income, base.pretax_income)
+              for base in filing.base}
     return list_candidates(load_tree(filing.ticker, filing.fiscal_year), filing.fiscal_year, profit)
 
 

@@ -3,6 +3,8 @@
 import unittest
 
 from app.agents.specialized.financial_auditor.judge import read_audit_proposal
+from app.agents.specialized.financial_auditor.modules.earnings_normalization import OneOffCandidate
+from app.agents.specialized.financial_auditor.modules.earnings_normalization.candidates import CandidateYear
 
 ADJUSTMENT = {"fiscal_year": 2025, "label": "Automotive regulatory credits", "amount": 1993.0,
               "direction": "inflated_reported_earnings", "source_chunk_id": "credits"}
@@ -46,6 +48,44 @@ class TestReadAuditProposal(unittest.TestCase):
     def test_a_non_list_field_reads_as_none(self):
         proposal = read_audit_proposal({"corrections": "none", "restatement_notes": "none"})
         self.assertEqual((proposal.corrections, proposal.restatement_notes, proposal.malformed), ([], [], 0))
+
+
+def row(row_id, part_of=None, **years):
+    return OneOffCandidate(row_id, f"Row {row_id}", "tag", {int(year[2:]): CandidateYear(amount, f"table-{row_id}")
+                                                           for year, amount in years.items()}, part_of)
+
+
+class TestAnswersToTheList(unittest.TestCase):
+    ROWS = (row("c1", FY2025=100.0, FY2024=90.0), row("c2", "c1", FY2025=60.0, FY2024=70.0), row("c3", "c2", FY2025=10.0))
+
+    def read(self, *answers, **more):
+        proposal = read_audit_proposal({"one_off_answers": [{"id": name, "reason": "why", "one_off_years": years}
+                                                            for name, years in answers], **more}, self.ROWS)
+        return [(item.label, item.fiscal_year, item.amount) for item in proposal.adjustments], proposal
+
+    def test_amount_year_and_source_come_from_the_list(self):
+        taken, proposal = self.read(("c1", [2024]), ("c2", []), ("c3", []))
+        self.assertEqual(taken, [("Row c1", 2024, 90.0)])
+        item = proposal.adjustments[0]
+        self.assertEqual((item.source_chunk_id, item.rationale, item.listed), ("table-c1", "why", True))
+        self.assertEqual((proposal.malformed, proposal.unanswered), (0, 0))
+
+    def test_an_amount_and_the_row_that_holds_it_are_not_both_taken_out_of_one_year(self):
+        taken, _ = self.read(("c1", [2025]), ("c2", [2025, 2024]), ("c3", [2025]))
+        self.assertEqual(taken, [("Row c1", 2025, 100.0), ("Row c2", 2024, 70.0)])
+
+    def test_what_cannot_be_read_is_counted_and_costs_no_other_answer(self):
+        taken, proposal = self.read(("c1", [2025, 2019]), ("c9", [2025]), ("c3", "2025"))
+        self.assertEqual(taken, [("Row c1", 2025, 100.0)])
+        self.assertEqual((proposal.malformed, proposal.malformed_adjustments, proposal.unanswered), (3, 3, 2))
+        self.assertEqual(read_audit_proposal({"one_off_answers": {"c1": []}}, self.ROWS).malformed, 1)
+
+    def test_a_proposal_cannot_overrule_the_answer_to_a_listed_amount(self):
+        taken, _ = self.read(("c1", []), normalization_adjustments=[{**ADJUSTMENT, "amount": 100.0}, ADJUSTMENT])
+        self.assertEqual(taken, [(ADJUSTMENT["label"], 2025, 1993.0)])
+
+    def test_without_a_list_answers_are_not_read(self):
+        self.assertEqual(read_audit_proposal({"one_off_answers": [{"id": "c1", "one_off_years": [2025]}]}).adjustments, [])
 
 
 if __name__ == "__main__":

@@ -86,6 +86,11 @@ def is_event(concept: str) -> bool:
     return bool(_EVENT.search(words)) and not _NO_EVENT.search(words)
 
 
+def measure_of_profit(operating_income: Optional[float], pretax_income: Optional[float]) -> Optional[float]:
+    """What a year's amounts are measured against; pre-tax income for a company that prints no operating income."""
+    return pretax_income if operating_income is None else operating_income
+
+
 def list_candidates(tree: Optional[FilingTree], fiscal_year: int,
                     profit: Mapping[int, Optional[float]]) -> List[OneOffCandidate]:
     """The rows whose amount in some year is large enough to matter, largest share of that year's profit first.
