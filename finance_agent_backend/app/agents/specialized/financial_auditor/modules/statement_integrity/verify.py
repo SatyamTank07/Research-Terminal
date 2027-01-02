@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from app.agents.shared.figures import collect_known_figures
 from app.agents.specialized.financial_auditor.context.audit_inputs import (
+    BOUGHT_FIELDS,
     AnnualFinancialInput,
     BalanceSheetInput,
     PriorBalanceSheetInput,
@@ -31,7 +32,7 @@ _UNREAD_MARKS = {"marketable_securities": "uncounted_securities", "noncontrollin
 # Lines that hold the owners' share only; the statements print a total with the minority share right beside them.
 _OWNERS_SHARE = ("stockholders_equity", "net_income")
 _MINORITY_ROW = re.compile(r"non-?\s?controlling|minority (?:interest|share|owner)", re.IGNORECASE)
-_NOT_A_LINE = ("fiscal_year", *_UNREAD_MARKS.values())
+_NOT_A_LINE = ("fiscal_year", *BOUGHT_FIELDS, *_UNREAD_MARKS.values())
 
 
 def cites_figure(value: float, text: str) -> bool:

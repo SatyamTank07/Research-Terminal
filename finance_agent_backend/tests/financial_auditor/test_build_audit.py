@@ -116,8 +116,8 @@ class TestBuildAudit(unittest.TestCase):
 
         # 4. Forensic Red-Flag Screening (Tier 1 real-world trigger)
         flags = [f["message"] for f in result["forensic_findings"]]
-        self.assertTrue(any("EARNINGS QUALITY DIVERGENCE (FY2025)" in f for f in flags))
-        self.assertTrue(any("Net income increased by +19.50%" in f for f in flags))
+        # profit rose 19.5% while cash fell 5.7%, but cash (111,482) still about equals profit (112,010): no warning
+        self.assertFalse(any("EARNINGS QUALITY DIVERGENCE" in f for f in flags))
 
     def test_02_tesla_fy2025_audit(self):
         """Verify Tesla FY2025 audit calculations with net cash position and derived tax rate."""

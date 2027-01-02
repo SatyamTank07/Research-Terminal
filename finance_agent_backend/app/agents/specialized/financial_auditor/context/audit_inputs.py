@@ -9,6 +9,8 @@ from typing import Any, Dict, List, Optional, Tuple
 from pydantic import AliasChoices, BaseModel, Field, field_validator
 
 SHARE_SCALE_LIMIT = 100_000.0
+# Yearly inputs that say how much of another line came with companies bought in the year; not statement lines themselves.
+BOUGHT_FIELDS = ("bought_receivables", "bought_inventories")
 
 
 def _validate_share_scale(v: Optional[float], name: str) -> Optional[float]:
@@ -105,6 +107,10 @@ class AnnualFinancialInput(BaseModel):
     )
     inventories: Optional[float] = Field(None, validation_alias=AliasChoices("inventories", "inventory"))
     accounts_payable: Optional[float] = Field(None, validation_alias=AliasChoices("accounts_payable", "ap"))
+    bought_receivables: Optional[float] = Field(
+        None, description="Part of accounts receivable that came with companies bought in the year (None: none known)")
+    bought_inventories: Optional[float] = Field(
+        None, description="Part of inventories that came with companies bought in the year (None: none known)")
     total_assets: Optional[float] = Field(None, validation_alias=AliasChoices("total_assets"))
     diluted_weighted_shares: Optional[float] = Field(
         None, description="Weighted-average diluted shares (millions)",

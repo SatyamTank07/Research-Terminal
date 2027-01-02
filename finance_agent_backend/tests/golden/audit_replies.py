@@ -51,7 +51,7 @@ AAPL_SUMMARY = (
     "cash position of {net_cash_FY2025}, with a current ratio of {current_ratio_FY2025}. ROIC is {roic_FY2025} on "
     "average capital and ROE {roe_FY2025}, both inflated by a small equity base; diluted share count growth was "
     "{diluted_share_growth_FY2025}.\n\n"
-    "**Forensic Findings & Monitoring** EARNINGS_QUALITY_DIVERGENCE (high): net income moved "
+    "**Forensic Findings & Monitoring** No high or medium finding was raised: net income moved "
     "{net_income_change_FY2025} while operating cash flow moved {operating_cash_flow_change_FY2025}. Monitor whether "
     "operating cash flow catches up with earnings next year."
 )

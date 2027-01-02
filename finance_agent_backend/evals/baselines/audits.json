@@ -7,16 +7,16 @@
       "of": 20
     },
     "items taken out that are one-offs": {
-      "count": 19,
-      "of": 30
+      "count": 17,
+      "of": 29
     },
     "right items with the right amount, direction and place": {
-      "count": 11,
-      "of": 19
+      "count": 9,
+      "of": 17
     },
     "warnings given that are right": {
       "count": 2,
-      "of": 6
+      "of": 2
     },
     "warnings needed that were given": {
       "count": 2,
@@ -41,10 +41,6 @@
         "outcome": "missed",
         "good": false
       },
-      "taken out FY2023 Write-downs of other intangible assets, whole": {
-        "outcome": "normal cost",
-        "good": false
-      },
       "taken out FY2023 Non-U.S. tax ruling": {
         "outcome": "right",
         "good": true
@@ -57,17 +53,13 @@
         "outcome": "debatable",
         "good": null
       },
-      "taken out FY2024 Litigation and other settlements": {
-        "outcome": "normal cost",
-        "good": false
-      },
-      "taken out FY2025 Write-downs of other intangible assets, whole": {
+      "taken out FY2025 Augtyro write-down": {
         "outcome": "debatable",
         "good": null
       },
-      "taken out FY2025 Litigation and other settlements": {
-        "outcome": "right",
-        "good": true
+      "taken out FY2025 Write-down of research assets (IPRD)": {
+        "outcome": "debatable",
+        "good": null
       },
       "taken out FY2025 Loss on debt redemption": {
         "outcome": "right",
@@ -101,8 +93,8 @@
         "good": true
       },
       "warning on cash": {
-        "outcome": "false alarm",
-        "good": false
+        "outcome": "rightly silent",
+        "good": true
       }
     },
     "KO FY2025": {
@@ -220,14 +212,14 @@
         "good": true
       },
       "warning on cash": {
-        "outcome": "false alarm",
-        "good": false
+        "outcome": "rightly silent",
+        "good": true
       }
     },
     "LOW FY2026": {
       "warning on receivables": {
-        "outcome": "false alarm",
-        "good": false
+        "outcome": "rightly silent",
+        "good": true
       },
       "warning on inventory": {
         "outcome": "rightly silent",
@@ -251,7 +243,7 @@
         "outcome": "debatable",
         "good": null
       },
-      "taken out FY2026 Restructuring and other charges, whole": {
+      "taken out FY2026 Fiscal 2026 restructuring plan": {
         "outcome": "normal cost",
         "good": false
       },
@@ -266,9 +258,9 @@
         "error": 0.0
       },
       "normal operating margin FY2026": {
-        "outcome": "+1.1 points from the key",
+        "outcome": "+0.7 points from the key",
         "good": false,
-        "error": 1.1
+        "error": 0.7
       },
       "warning on receivables": {
         "outcome": "rightly silent",
@@ -279,8 +271,8 @@
         "good": true
       },
       "warning on cash": {
-        "outcome": "false alarm",
-        "good": false
+        "outcome": "rightly silent",
+        "good": true
       }
     },
     "ADM FY2025": {
@@ -394,9 +386,13 @@
         "outcome": "right",
         "good": true
       },
+      "taken out FY2025 Exit and restructuring costs, whole line": {
+        "outcome": "debatable",
+        "good": null
+      },
       "taken out FY2025 Robotics exit: write-downs of long-lived assets": {
-        "outcome": "right",
-        "good": true
+        "outcome": "duplicate",
+        "good": false
       },
       "normal operating margin FY2023": {
         "outcome": "+0.0 points from the key",
@@ -409,9 +405,9 @@
         "error": 0.0
       },
       "normal operating margin FY2025": {
-        "outcome": "-0.4 points from the key",
+        "outcome": "+1.0 points from the key",
         "good": false,
-        "error": 0.4
+        "error": 1.0
       },
       "warning on receivables": {
         "outcome": "rightly silent",

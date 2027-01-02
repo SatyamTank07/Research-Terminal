@@ -1,16 +1,40 @@
-"""Reading the judge's reply: corrections, one-off adjustments, restatement notes and citations."""
+"""What the judge is asked, and reading its reply: corrections, one-off adjustments, restatement notes and citations."""
 
 import unittest
 from dataclasses import replace
 
-from app.agents.specialized.financial_auditor.judge import _describe_candidate, read_audit_proposal
+from app.agents.specialized.financial_auditor.context import ExtractionResult
+from app.agents.specialized.financial_auditor.judge import (
+    JudgeEvidence,
+    _describe_candidate,
+    read_audit_proposal,
+    render_judge_prompt,
+)
 from app.agents.specialized.financial_auditor.modules.earnings_normalization import OneOffCandidate
 from app.agents.specialized.financial_auditor.modules.earnings_normalization.candidates import CandidateYear
+from app.agents.specialized.financial_auditor.modules.statement_integrity import assess_statement_integrity
 
 ADJUSTMENT = {"fiscal_year": 2025, "label": "Automotive regulatory credits", "amount": 1993.0,
               "direction": "inflated_reported_earnings", "source_chunk_id": "credits"}
 CORRECTION = {"target": "balance_sheet", "fiscal_year": 2025, "field": "current_liabilities", "value": 31714.0,
               "reason": "Balance sheet row", "source_chunk_id": "bs"}
+
+
+class TestJudgePrompt(unittest.TestCase):
+    def test_the_question_does_not_change_with_the_findings_or_what_only_they_read(self):
+        def prompt(findings, **bought):
+            inputs = {"annual_financials": [{"fiscal_year": 2025, "revenue": 100.0, **bought}]}
+            extraction = ExtractionResult(fiscal_year=2025)
+            return render_judge_prompt(
+                ticker="X", fiscal_year=2025, audit_years=[2025], available_fiscal_years=None, inputs=inputs,
+                baseline={"multi_year_history": [{"revenue": 100.0}], "forensic_findings": findings}, extraction=extraction,
+                integrity=assess_statement_integrity(extraction), evidence=JudgeEvidence()), inputs
+
+        plain, _ = prompt([])
+        warned, inputs = prompt([{"code": "HIGH_ACCRUALS"}], bought_receivables=7.0, bought_inventories=8.0)
+        self.assertEqual(warned, plain)
+        self.assertIn('"revenue": 100.0', plain)
+        self.assertEqual(inputs["annual_financials"][0]["bought_receivables"], 7.0)  # the audit's own inputs keep them
 
 
 class TestReadAuditProposal(unittest.TestCase):
