@@ -3,7 +3,92 @@
   "ticker": "BMY",
   "fiscal_year": 2025,
   "searched_tables": "26d0a072f49c337f7ed04f311bb4c594d2078b59c7140045f37be32967c78447",
-  "items": [],
+  "items": [
+   {
+    "fiscal_year": 2025,
+    "item": "Impairment charges",
+    "amount": 1098.0,
+    "holds": [
+     {
+      "label": "Write-downs of other intangible assets, whole"
+     }
+    ],
+    "reason": "The filing puts 949 of the write-downs on intangible assets (Augtyro 564, research assets 385). The cash flow line is 149 larger; the filing does not say with what.",
+    "user_checked": true
+   },
+   {
+    "fiscal_year": 2025,
+    "item": "Net unrealized (gains)/losses recognized on investments still held",
+    "amount": 287.0,
+    "holds": [
+     {
+      "label": "Gains and losses on equity investments"
+     }
+    ],
+    "reason": "A row of the equity investment table whose total is the 280 of that label; other rows of the table bring 287 down to 280.",
+    "user_checked": true
+   },
+   {
+    "fiscal_year": 2024,
+    "item": "Impairment charges",
+    "amount": 2963.0,
+    "holds": [
+     {
+      "label": "Write-downs of other intangible assets, whole"
+     }
+    ],
+    "reason": "The filing puts 2,900 of the write-downs on intangible assets. The cash flow line is 63 larger; the filing does not say with what.",
+    "user_checked": true
+   },
+   {
+    "fiscal_year": 2024,
+    "item": "Total charges",
+    "amount": 1131.0,
+    "holds": [
+     {
+      "label": "Restructuring and integration programmes, whole"
+     }
+    ],
+    "reason": "The total of the restructuring and integration table, the same amount as the label.",
+    "user_checked": true
+   },
+   {
+    "fiscal_year": 2025,
+    "item": "Total charges",
+    "amount": 926.0,
+    "holds": [
+     {
+      "label": "Restructuring and integration programmes, whole"
+     }
+    ],
+    "reason": "The total of the restructuring and integration table, the same amount as the label.",
+    "user_checked": true
+   },
+   {
+    "fiscal_year": 2024,
+    "item": "Divestiture gains and royalties",
+    "amount": 1119.0,
+    "holds": [
+     {
+      "label": "Diabetes business royalties"
+     }
+    ],
+    "reason": "1,097 of it are the royalties for the diabetes business sold earlier; the filing does not name the other 22.",
+    "user_checked": true
+   },
+   {
+    "fiscal_year": 2025,
+    "item": "Divestiture gains and royalties",
+    "amount": 1165.0,
+    "holds": [
+     {
+      "label": "Diabetes business royalties"
+     }
+    ],
+    "reason": "1,121 of it are the royalties for the diabetes business sold earlier; the filing does not name the other 44.",
+    "user_checked": true
+   }
+  ],
   "rows": []
  },
  {
@@ -76,6 +161,74 @@
      }
     ],
     "reason": "Footnote 1 of the table: 1,274 for Africa, 235 for the written-off Nigeria assets and 28 for the Ghana assets. Together 1,537; the 158 currency part of Nigeria and the later 8 loss on Ghana are not in this amount.",
+    "user_checked": true
+   },
+   {
+    "fiscal_year": 2025,
+    "item": "Significant (gains) losses — net",
+    "amount": 713.0,
+    "holds": [],
+    "reason": "1,952 + 331 + 102 + 31 - 1,274 - 393 - 36 is exactly the printed 713.",
+    "user_checked": true,
+    "unsure": "The filing never says what this cash flow line holds.",
+    "could_hold": [
+     "Coke Consolidated stake sale gain",
+     "CCEP stake sale gain",
+     "India bottling refranchising gain",
+     "China joint venture liquidation gain",
+     "Africa bottling held-for-sale charge",
+     "Nigeria finished product operations sale charge",
+     "Ghana bottling refranchising charge"
+    ]
+   },
+   {
+    "fiscal_year": 2024,
+    "item": "Significant (gains) losses — net",
+    "amount": 1737.0,
+    "holds": [],
+    "reason": "595 + 506 + 338 + 303 is 1,742, close to the printed 1,737.",
+    "user_checked": true,
+    "unsure": "The filing never says what this cash flow line holds. The sum is close, never exact.",
+    "could_hold": [
+     "Philippines bottling refranchising gain",
+     "Thailand stake sale gain",
+     "Coke Consolidated stake sale gain",
+     "India bottling refranchising gain"
+    ]
+   },
+   {
+    "fiscal_year": 2024,
+    "item": "Impairment of intangible assets",
+    "amount": 886.0,
+    "holds": [
+     {
+      "label": "BodyArmor trademark write-down"
+     },
+     {
+      "label": "Latin America trademark write-down"
+     }
+    ],
+    "reason": "Footnotes 2 and 3 of the table: 760 + 126 = 886.",
+    "user_checked": true
+   },
+   {
+    "fiscal_year": 2025,
+    "item": "Assets held for sale",
+    "amount": 1537.0,
+    "holds": [
+     {
+      "label": "Africa bottling held-for-sale charge"
+     },
+     {
+      "label": "Nigeria finished product operations sale charge",
+      "amount": 235
+     },
+     {
+      "label": "Ghana bottling refranchising charge",
+      "amount": 28
+     }
+    ],
+    "reason": "Footnote 1 of the table: 1,274 + 235 + 28 = 1,537.",
     "user_checked": true
    }
   ],
@@ -350,5 +503,127 @@
     "unsure": "The filing never says what this cash flow line holds. The sum is close, never exact."
    }
   ]
+ },
+ {
+  "ticker": "CSCO",
+  "fiscal_year": 2026,
+  "items": [
+   {
+    "fiscal_year": 2026,
+    "item": "(Gains) losses on divestitures, investments and other, net",
+    "amount": 1358.0,
+    "holds": [
+     {
+      "label": "Gains and losses on investments, whole",
+      "amount": 1358
+     }
+    ],
+    "reason": "The cash flow line for the gains on investments. It is 35 below the 1,393 of the note; the filing does not explain the difference.",
+    "user_checked": true
+   },
+   {
+    "fiscal_year": 2026,
+    "item": "Charges (fiscal2026plan, employee severance)",
+    "amount": 450.0,
+    "holds": [
+     {
+      "label": "Fiscal 2026 restructuring plan",
+      "amount": 450
+     }
+    ],
+    "reason": "The severance part of the fiscal 2026 plan; the other 61 of its 511 stand in another row.",
+    "user_checked": true
+   }
+  ],
+  "rows": []
+ },
+ {
+  "ticker": "ADM",
+  "fiscal_year": 2025,
+  "items": [
+   {
+    "fiscal_year": 2025,
+    "item": "Asset impairment charges",
+    "amount": 361.0,
+    "holds": [
+     {
+      "label": "Asset impairment, exit, and restructuring costs, whole line",
+      "amount": 361
+     }
+    ],
+    "reason": "The write-downs inside the 473 line of the income statement, printed again by the cash flow statement. In 2024 (43 + 476 = 519) and 2023 (201 + 108 = 309) the rows of Note 18 add up to it exactly.",
+    "user_checked": true
+   },
+   {
+    "fiscal_year": 2025,
+    "item": "(Gain) loss on asset sales / investment revaluations, net",
+    "amount": 285.0,
+    "holds": [
+     {
+      "label": "Revaluation losses on start-up investments"
+     },
+     {
+      "label": "Gains on sale of assets"
+     }
+    ],
+    "reason": "The cash flow line nets the revaluation losses (372) with the gains on sales (77): 295 against the printed 285. The filing does not explain the 10.",
+    "user_checked": true
+   },
+   {
+    "fiscal_year": 2024,
+    "item": "Impairment charge - goodwill and other intangible assets (2)",
+    "amount": 43.0,
+    "holds": [
+     {
+      "label": "Animal Nutrition brands write-down"
+     }
+    ],
+    "reason": "Note 2 under the table: discontinued Animal Nutrition trademarks, 43, in the Nutrition segment.",
+    "user_checked": true
+   },
+   {
+    "fiscal_year": 2025,
+    "item": "Impairment charge - goodwill and other intangible assets (2)",
+    "amount": 179.0,
+    "holds": [
+     {
+      "label": "Capitalized software write-down"
+     }
+    ],
+    "reason": "Note 2 under the table: 179 of previously capitalized software, in Corporate.",
+    "user_checked": true
+   },
+   {
+    "fiscal_year": 2023,
+    "item": "(Gain) loss on asset sales / investment revaluations, net",
+    "amount": 38.0,
+    "holds": [
+     {
+      "label": "Revaluation losses on start-up investments"
+     },
+     {
+      "label": "Gains on sale of assets"
+     }
+    ],
+    "reason": "The cash flow line nets the revaluation losses (76) with the gains on sales (38): exactly 38.",
+    "user_checked": true
+   },
+   {
+    "fiscal_year": 2024,
+    "item": "(Gain) loss on asset sales / investment revaluations, net",
+    "amount": 12.0,
+    "holds": [
+     {
+      "label": "Revaluation losses on start-up investments"
+     },
+     {
+      "label": "Gains on sale of assets"
+     }
+    ],
+    "reason": "The cash flow line nets the revaluation losses (16) with the gains on sales (27): a gain of 11 against the printed 12.",
+    "user_checked": true
+   }
+  ],
+  "rows": []
  }
 ]
