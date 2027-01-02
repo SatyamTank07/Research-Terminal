@@ -169,7 +169,7 @@ class ResearchRun(Base):
 
 
 class AiCall(Base):
-    """One paid AI call and its cost (services/ai_usage.py). It outlives the chat it was made in: a person who deletes
+    """One AI call and its cost (services/ai_usage.py); a failed one has an `error` and no cost. It outlives the chat it was made in: a person who deletes
     a chat does not get its cost back."""
 
     __tablename__ = "ai_calls"
@@ -186,6 +186,8 @@ class AiCall(Base):
     input_tokens = Column(Integer, nullable=True)
     output_tokens = Column(Integer, nullable=True)
     cost_usd = Column(Numeric(16, 10), nullable=True)  # as the gateway stated it; null when it stated none
+    duration_ms = Column(Integer, nullable=True)  # null on older calls
+    error = Column(Text, nullable=True)  # why the call failed; null for an answered one
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     __table_args__ = (Index("idx_ai_calls_user_created", "user_id", "created_at"),)

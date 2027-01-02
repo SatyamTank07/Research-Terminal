@@ -63,7 +63,9 @@ def last_days(days: int, zone: ZoneInfo) -> Period:
 
 
 def _calls(db: Session, period: Period, user_id: Optional[int], *columns) -> Query:
-    calls = db.query(*columns).filter(AiCall.created_at >= period.day_starts[0], AiCall.created_at < period.end)
+    """Answered calls only: a failed one has no cost, and would count as a call whose cost is unknown."""
+    calls = db.query(*columns).filter(AiCall.created_at >= period.day_starts[0], AiCall.created_at < period.end,
+                                      AiCall.error.is_(None))
     return calls if user_id is None else calls.filter(AiCall.user_id == user_id)
 
 

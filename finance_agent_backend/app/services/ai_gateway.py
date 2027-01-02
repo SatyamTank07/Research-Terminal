@@ -11,6 +11,7 @@ or `{"type": "refusal", "name"}` when the model declines. No per-call question l
 import hashlib
 import json
 import os
+import time
 from dataclasses import asdict, dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -46,10 +47,24 @@ def gateway_api_key() -> str:
     return account.api_key if account else env_api_key()
 
 
+class RecordingClient(openai.DefaultHttpxClient):
+    """Records every request it sends, retries and timeouts included."""
+
+    def send(self, request: Any, **kwargs: Any) -> Any:
+        started = time.monotonic()
+        try:
+            response = super().send(request, **kwargs)
+        except Exception as error:
+            ai_usage.record_no_reply(request, error, time.monotonic() - started)
+            raise
+        ai_usage.record_reply(response, time.monotonic() - started)
+        return response
+
+
 @lru_cache(maxsize=1)
-def http_client() -> openai.DefaultHttpxClient:
+def http_client() -> RecordingClient:
     """The one HTTP client behind every gateway call, so that none goes unrecorded. It holds no key."""
-    return openai.DefaultHttpxClient(event_hooks={"response": [ai_usage.record_reply]})
+    return RecordingClient()
 
 
 def _gateway_kwargs() -> dict:
