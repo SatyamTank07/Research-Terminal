@@ -1,5 +1,6 @@
 """The local app's own PostgreSQL: made at the first start, kept afterwards, in UTC like the Docker one."""
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -32,6 +33,7 @@ class LocalDatabaseTests(unittest.TestCase):
             self.assertEqual(self._run(url, "SHOW timezone", "SELECT '[1,2]'::vector <=> '[1,2]'::vector"), ["UTC", 0])
             self.assertEqual(self._run(start_database(folder), "SELECT number FROM kept"), [7])
 
+    @unittest.skipIf(os.name == "nt", "Windows takes such folders, and many user names there have a space")
     def test_a_folder_with_a_space_is_refused_in_words(self):
         with tempfile.TemporaryDirectory(prefix="two words") as home, self.assertRaisesRegex(LocalAppError, "space"):
             start_database(Path(home) / "database")

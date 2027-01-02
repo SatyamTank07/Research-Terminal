@@ -1,6 +1,7 @@
 """One address serves the page and the API in the local app, and the app is unchanged everywhere else."""
 
 import json
+import mimetypes
 import os
 import subprocess
 import sys
@@ -54,6 +55,16 @@ class LocalFrontendTests(unittest.TestCase):
         self.assertEqual(self.client.get("/assets/app.js").text, "run()")
         self.assertEqual(self.client.get("/health").json(), {"status": "healthy"})
         self.assertEqual(self.client.get("/missing").status_code, 404)
+
+    def test_scripts_keep_their_type_when_another_program_has_changed_it(self):
+        mimetypes.add_type("text/plain", ".js")  # as the registry of some Windows computers says
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "index.html").write_text(PAGE, encoding="utf-8")
+            (Path(folder) / "app.js").write_text("1", encoding="utf-8")
+            app = FastAPI()
+            serve_frontend(app, Path(folder))
+            reply = TestClient(app, base_url="http://localhost").get("/app.js")
+        self.assertTrue(reply.headers["content-type"].startswith("text/javascript"))
 
     def test_files_outside_the_frontend_are_not_served(self):
         self.assertEqual(self.client.get("/%2e%2e/%2e%2e/etc/passwd").status_code, 404)

@@ -62,7 +62,7 @@ class LocalFilings:
 
     def _unfinished(self, ticker: str) -> Path:
         """This file exists while a company's 10-Ks are being added, and stays when the app is stopped in the middle."""
-        return self._folder / "unfinished" / ticker
+        return self._folder / "unfinished" / f"10-K {ticker}"  # Windows takes no file named PRN or CON
 
     def _is_ready(self, ticker: str) -> bool:
         stored = _stored_periods(ticker)
@@ -107,7 +107,7 @@ class LocalFilings:
 
     def _add(self, filing: Filing, ticker: str) -> None:
         with calling_agent("ingestion"), recorded_step("ingestion"), SessionLocal() as db, \
-                tempfile.TemporaryDirectory(prefix="research-terminal-") as folder:
+                tempfile.TemporaryDirectory(prefix="research-terminal-", ignore_cleanup_errors=True) as folder:
             path = self._sec.download(filing, Path(folder))
             added = SECIngestionPipeline(db=db).run(str(path), ticker=ticker)
             document = db.get(Document, added["document_id"])

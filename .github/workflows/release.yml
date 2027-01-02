@@ -1,5 +1,5 @@
-# Packs the local app (backend and built frontend) and tries it on fresh computers. For a tag such as v0.1.0 it then
-# publishes the release and the web page with the install line.
+# Packs the local app (backend and built frontend) and tries it on fresh Mac, Linux and Windows computers. For a tag such
+# as v0.1.0 it then publishes the release, with the Homebrew cask for it, and the web page with the install lines.
 name: Local app
 
 on:
@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        computer: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm]
+        computer: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm, windows-2022, windows-11-arm]
     runs-on: ${{ matrix.computer }}
     timeout-minutes: 15
     steps:
@@ -45,8 +45,27 @@ jobs:
         with:
           name: package
           path: dist
-      - run: RESEARCH_TERMINAL_PACKAGE="$(ls "$PWD"/dist/*.whl)" sh site/install
-      - run: sh .github/try-local-app.sh
+      - name: Install on Mac or Linux
+        if: runner.os != 'Windows'
+        run: RESEARCH_TERMINAL_PACKAGE="$(ls "$PWD"/dist/*.whl)" sh site/install && sh .github/try-local-app.sh
+      # Windows PowerShell 5.1 with the policy of a new computer, which runs pasted lines but no script files
+      - name: Install on Windows
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          for %%f in (dist\*.whl) do set RESEARCH_TERMINAL_PACKAGE=%CD%\%%f
+          set RESEARCH_TERMINAL_NO_START=1
+          powershell -NoProfile -ExecutionPolicy Restricted -Command "[IO.File]::ReadAllText('site\install.ps1') | iex"
+      - name: Start on Windows
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File .github\try-local-app.ps1
+      - name: The tests of the local app
+        shell: bash
+        working-directory: finance_agent_backend
+        run: |
+          python=$(ls ~/.research-terminal/program/tools/research-terminal/{bin/python,Scripts/python.exe} 2>/dev/null)
+          VERCEL_AI_GATEWAY_API_KEY=fake "$python" -m pytest -q tests/local
 
   release:
     if: startsWith(github.ref, 'refs/tags/')
@@ -55,11 +74,16 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: package
           path: dist
-      - run: gh release create "$GITHUB_REF_NAME" dist/*.whl --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+      - name: Fill in the Homebrew cask, to be copied to the homebrew-tap repository
+        run: |
+          sha=$(sha256sum dist/*.whl | cut -d' ' -f1)
+          sed "s/VERSION/${GITHUB_REF_NAME#v}/; s/SHA256/$sha/" .github/homebrew/research-terminal.rb > dist/research-terminal.rb
+      - run: gh release create "$GITHUB_REF_NAME" dist/*.whl dist/research-terminal.rb --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
 

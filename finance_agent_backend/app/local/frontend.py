@@ -1,5 +1,6 @@
 """Serves the built frontend from the backend, so that the local app is one program on one address."""
 
+import mimetypes
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -11,6 +12,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from app.local.errors import LocalAppError
 
 LOCAL_HOSTS = ["localhost", "127.0.0.1"]
+# Windows lets any program redefine these, and a browser refuses scripts and styles of another type
+FILE_TYPES = {".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml"}
 
 
 def serve_frontend(app: FastAPI, folder: Path) -> None:
@@ -18,6 +21,9 @@ def serve_frontend(app: FastAPI, folder: Path) -> None:
     page = folder / "index.html"
     if not page.is_file():
         raise LocalAppError(f"The frontend is not built: {page} is missing. Run `bun run build:local` in the frontend.")
+
+    for ending, file_type in FILE_TYPES.items():
+        mimetypes.add_type(file_type, ending)
 
     def home() -> FileResponse:
         return FileResponse(page, headers={"Cache-Control": "no-cache"})  # so an update shows at once
