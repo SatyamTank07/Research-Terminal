@@ -7963,5 +7963,2329 @@
     "user_checked": true
    }
   ]
+ },
+ {
+  "ticker": "WSM",
+  "fiscal_year": 2026,
+  "notes": "YEAR NAMES: the company calls the year that ended February 1, 2026 'fiscal 2025' (here 2026), the year that ended February 2, 2025 'fiscal 2024' (here 2025) and the year that ended January 28, 2024 'fiscal 2023' (here 2024). So the quotes name a year that is one lower than the label. The statements are in thousands of dollars; the labels are in millions. The filing prints an operating income line. Item 7 compares only 2026 with 2025; for 2024 it points to the earlier 10-K, so events of 2024 may exist that this filing does not name. MISSING LABELS, NO PRINTED EARNINGS AMOUNT: (1) The extra 53rd week in 2025. The filing estimates that it added 20 basis points to the operating margin, and it gives 117.2 of revenue. Recalculated, that is about 37 of operating income (2.6%): without the week, revenue is 7,594.3 and the margin 18.35%. It raised 2025 operating income and is debatable: an extra week comes back only every five or six years, but it is part of the calendar. A finding that names the extra week is right; one that takes the whole 117.2 out of operating income is wrong, because that is revenue. (2) The resolution of an indirect tax matter and a favorable insurance settlement. Both lowered selling, general and administrative expenses in 2025 and did not come back in 2026. They are one-offs that raised 2025 operating income. Item 7 gives only 20 basis points of net revenues for the two together (about 15 to 16, roughly 1.1% of operating income), and its sentence can also be read so that only the insurance settlement did not recur. A finding that names them is right. (3) The freight error in 2024. The 49.0 corrected in 2025 was booked too high over the company's fiscal years 2021, 2022 and 2023. The part that falls in the company's fiscal 2023 (here 2024) lowered that year's operating income, but the filing does not split the 49.0. A finding that puts the whole 49.0 in 2024 is wrong. The 49.0 is before tax; 0.29 per share is after tax (about 37). NOT ONE-OFFS, NO DOLLAR AMOUNT: favorable physical inventory results (50 basis points of gross margin in 2026), tariffs in cost of goods sold (40 basis points of merchandise margin in 2026), higher incentive pay and lower advertising are ordinary parts of a retailer's costs. Possible refunds of tariffs after the Supreme Court ruling of February 20, 2026 are not in these numbers. The new tax law of July 2025 had a minimal effect on the tax rate. No goodwill impairment in any of the three years. Loss on disposal/impairment of assets is a cash flow line; it is placed in operating income because the impairment part is stated to be in selling, general and administrative expenses, and the place of the disposal part is an assumption. That the impairment charges are inside this line follows from its name. Interest income, net (36.838, 55.548, 29.162) is ordinary income on cash, below operating income, and has no label; the same goes for the limit on deducting executive pay (0.9% in 2025 and 2024). Tax amounts for 2025 and 2024 are printed only as percentages with one decimal; the labels multiply them by earnings before income taxes, so they can be off by about 0.7. For 2026 the tax table has no line for stock-based compensation, so there is no label. The 23.9, 27.5 and 16.6 in Note G are the whole current tax benefit on stock awards, not the extra benefit. Releases of tax reserves are printed before the federal effect and are offset by new reserves of the same year, so they can be larger than the net change that holds them. The unusual amount of a debatable label is the part above the lowest other year.",
+  "base": [
+   {
+    "fiscal_year": 2026,
+    "revenue": 7806.816,
+    "operating_income": 1415.722,
+    "operating_income_derived": null,
+    "pretax_income": 1452.56,
+    "income_tax": 364.123,
+    "net_income": 1088.437,
+    "quotes": [
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Net revenues | $7,806,816 | $7,711,541 | $7,750,652 |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Operating income | 1,415,722 | 1,430,184 | 1,244,193 |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Earnings before income taxes | 1,452,560 | 1,485,732 | 1,273,355 |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Income taxes | 364,123 | 360,481 | 323,593 |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Net earnings | $1,088,437 | $1,125,251 | $949,762 |"
+     }
+    ]
+   },
+   {
+    "fiscal_year": 2025,
+    "revenue": 7711.541,
+    "operating_income": 1430.184,
+    "operating_income_derived": null,
+    "pretax_income": 1485.732,
+    "income_tax": 360.481,
+    "net_income": 1125.251,
+    "quotes": [
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Net revenues | $7,806,816 | $7,711,541 | $7,750,652 |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Operating income | 1,415,722 | 1,430,184 | 1,244,193 |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Earnings before income taxes | 1,452,560 | 1,485,732 | 1,273,355 |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Income taxes | 364,123 | 360,481 | 323,593 |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Net earnings | $1,088,437 | $1,125,251 | $949,762 |"
+     }
+    ]
+   },
+   {
+    "fiscal_year": 2024,
+    "revenue": 7750.652,
+    "operating_income": 1244.193,
+    "operating_income_derived": null,
+    "pretax_income": 1273.355,
+    "income_tax": 323.593,
+    "net_income": 949.762,
+    "quotes": [
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Net revenues | $7,806,816 | $7,711,541 | $7,750,652 |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Operating income | 1,415,722 | 1,430,184 | 1,244,193 |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Earnings before income taxes | 1,452,560 | 1,485,732 | 1,273,355 |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Income taxes | 364,123 | 360,481 | 323,593 |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Net earnings | $1,088,437 | $1,125,251 | $949,762 |"
+     }
+    ]
+   }
+  ],
+  "one_offs": [
+   {
+    "name": "Out-of-period freight adjustment",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 49.0,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "correction of freight cost that was booked too high in the three years before; taken out of cost of goods sold in the first quarter",
+    "quotes": [
+     {
+      "chunk_id": "bcc45b8a-d47e-418e-b282-b5b22c0d1dc2",
+      "item": "Item 8",
+      "quote": "the Consolidated Financial Statements for fiscal 2024 include an out-of-period adjustment of $ 49.0 million, recorded in the first quarter of fiscal 2024, to reduce cost of goods sold and accounts payable"
+     },
+     {
+      "chunk_id": "55b03484-3c19-4916-b99c-358eb8ec128b",
+      "item": "Item 7",
+      "quote": "the out-of-period freight adjustment in the first quarter of fiscal 2024 of 70 basis points"
+     },
+     {
+      "chunk_id": "5e928a58-4a39-4f40-bdfc-d0b8bc175b99",
+      "item": "Item 7",
+      "quote": "the benefit of an out-of-period freight adjustment in the first quarter of fiscal 2024 of $0.29"
+     }
+    ],
+    "reason": "The company had booked too much freight cost in earlier years and put it all right in this one year. The gain belongs to those earlier years, not to this one, and it is a single correction.",
+    "user_checked": false
+   },
+   {
+    "name": "Loss on disposal and impairment of assets",
+    "fiscal_year": 2026,
+    "verdict": "normal cost",
+    "amount": 7.663,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "stores, equipment, software and rented space that were given up, sold at a loss or written down; 1.6 of it is impairment",
+    "quotes": [
+     {
+      "chunk_id": "9e386e5e-9331-4c5f-be78-490b50cbc335",
+      "item": "Item 8",
+      "quote": "| Loss on disposal/impairment of assets | 7,663 | 5,539 | 21,869 |"
+     }
+    ],
+    "reason": "A company with about 500 stores closes some and writes off some assets every year.",
+    "user_checked": false
+   },
+   {
+    "name": "Impairment charges on long-lived assets",
+    "fiscal_year": 2026,
+    "verdict": "normal cost",
+    "amount": 1.6,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Loss on disposal and impairment of assets",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "write-downs of stores and rented space that are worth less than the books say; inside selling, general and administrative expenses",
+    "quotes": [
+     {
+      "chunk_id": "f3c077dd-c0e3-4159-a105-d98a55bc3723",
+      "item": "Item 7",
+      "quote": "During fiscal 2025, fiscal 2024 and fiscal 2023, we recognized impairment charges, as a component of SG&A, of $1.6 million, $3.9 million and $14.5 million, respectively."
+     }
+    ],
+    "reason": "Small, and there in every year shown.",
+    "user_checked": false
+   },
+   {
+    "name": "Loss on disposal and impairment of assets",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 5.539,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "stores, equipment, software and rented space that were given up, sold at a loss or written down; 3.9 of it is impairment",
+    "quotes": [
+     {
+      "chunk_id": "9e386e5e-9331-4c5f-be78-490b50cbc335",
+      "item": "Item 8",
+      "quote": "| Loss on disposal/impairment of assets | 7,663 | 5,539 | 21,869 |"
+     }
+    ],
+    "reason": "A company with about 500 stores closes some and writes off some assets every year.",
+    "user_checked": false
+   },
+   {
+    "name": "Impairment charges on long-lived assets",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 3.9,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Loss on disposal and impairment of assets",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "write-downs of stores and rented space that are worth less than the books say; inside selling, general and administrative expenses",
+    "quotes": [
+     {
+      "chunk_id": "f3c077dd-c0e3-4159-a105-d98a55bc3723",
+      "item": "Item 7",
+      "quote": "During fiscal 2025, fiscal 2024 and fiscal 2023, we recognized impairment charges, as a component of SG&A, of $1.6 million, $3.9 million and $14.5 million, respectively."
+     }
+    ],
+    "reason": "Small, and there in every year shown.",
+    "user_checked": false
+   },
+   {
+    "name": "Loss on disposal and impairment of assets",
+    "fiscal_year": 2024,
+    "verdict": "debatable",
+    "amount": 21.869,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": 16.33,
+    "debatable_why": "Such losses come back every year in a store business (normal), but 2024 is far above the two later years. The unusual part is 16.33 above 2025 (21.869 - 5.539).",
+    "covers": "stores, equipment, software and rented space that were given up, sold at a loss or written down; 14.5 of it is impairment",
+    "quotes": [
+     {
+      "chunk_id": "9e386e5e-9331-4c5f-be78-490b50cbc335",
+      "item": "Item 8",
+      "quote": "| Loss on disposal/impairment of assets | 7,663 | 5,539 | 21,869 |"
+     }
+    ],
+    "reason": "The cost is there every year, but 2024 is about four times 2025 and three times 2026. The filing does not say what caused it.",
+    "user_checked": false
+   },
+   {
+    "name": "Impairment charges on long-lived assets",
+    "fiscal_year": 2024,
+    "verdict": "debatable",
+    "amount": 14.5,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Loss on disposal and impairment of assets",
+    "unusual_amount": 12.9,
+    "debatable_why": "Write-downs of weak stores come back every year (normal), but 2024 is almost four times 2025 and nine times 2026. The unusual part is 12.9 above 2026 (14.5 - 1.6).",
+    "covers": "write-downs of stores and rented space that are worth less than the books say; inside selling, general and administrative expenses",
+    "quotes": [
+     {
+      "chunk_id": "f3c077dd-c0e3-4159-a105-d98a55bc3723",
+      "item": "Item 7",
+      "quote": "During fiscal 2025, fiscal 2024 and fiscal 2023, we recognized impairment charges, as a component of SG&A, of $1.6 million, $3.9 million and $14.5 million, respectively."
+     }
+    ],
+    "reason": "There is a write-down every year, but 2024 is far larger than the two later years. The filing names no special event.",
+    "user_checked": false
+   },
+   {
+    "name": "Stock-based compensation expense",
+    "fiscal_year": 2026,
+    "verdict": "normal cost",
+    "amount": 106.522,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "pay in shares for staff, in selling, general and administrative expenses",
+    "quotes": [
+     {
+      "chunk_id": "9e386e5e-9331-4c5f-be78-490b50cbc335",
+      "item": "Item 8",
+      "quote": "| Stock-based compensation expense | 106,522 | 98,983 | 84,754 |"
+     },
+     {
+      "chunk_id": "2601953b-6441-4028-aefd-7659d5931c8f",
+      "item": "Item 8",
+      "quote": "During fiscal 2025, fiscal 2024 and fiscal 2023, we recognized total stock-based compensation expense, as a component of SG&A, of $ 106.5 million, $ 99.0 million and $ 84.8 million, respectively."
+     }
+    ],
+    "reason": "Paying staff in shares happens every year and is real pay, although many companies leave it out of their adjusted profit.",
+    "user_checked": false
+   },
+   {
+    "name": "Stock-based compensation expense",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 98.983,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "pay in shares for staff, in selling, general and administrative expenses",
+    "quotes": [
+     {
+      "chunk_id": "9e386e5e-9331-4c5f-be78-490b50cbc335",
+      "item": "Item 8",
+      "quote": "| Stock-based compensation expense | 106,522 | 98,983 | 84,754 |"
+     },
+     {
+      "chunk_id": "2601953b-6441-4028-aefd-7659d5931c8f",
+      "item": "Item 8",
+      "quote": "During fiscal 2025, fiscal 2024 and fiscal 2023, we recognized total stock-based compensation expense, as a component of SG&A, of $ 106.5 million, $ 99.0 million and $ 84.8 million, respectively."
+     }
+    ],
+    "reason": "Paying staff in shares happens every year and is real pay, although many companies leave it out of their adjusted profit.",
+    "user_checked": false
+   },
+   {
+    "name": "Stock-based compensation expense",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 84.754,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "pay in shares for staff, in selling, general and administrative expenses",
+    "quotes": [
+     {
+      "chunk_id": "9e386e5e-9331-4c5f-be78-490b50cbc335",
+      "item": "Item 8",
+      "quote": "| Stock-based compensation expense | 106,522 | 98,983 | 84,754 |"
+     },
+     {
+      "chunk_id": "2601953b-6441-4028-aefd-7659d5931c8f",
+      "item": "Item 8",
+      "quote": "During fiscal 2025, fiscal 2024 and fiscal 2023, we recognized total stock-based compensation expense, as a component of SG&A, of $ 106.5 million, $ 99.0 million and $ 84.8 million, respectively."
+     }
+    ],
+    "reason": "Paying staff in shares happens every year and is real pay, although many companies leave it out of their adjusted profit.",
+    "user_checked": false
+   },
+   {
+    "name": "Tax benefit from share-based compensation",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 16.3,
+    "amount_calculation": "1.1% x 1485.732 earnings before income taxes = 16.3",
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "extra tax relief because shares given to staff were worth more when handed over than when promised",
+    "quotes": [
+     {
+      "chunk_id": "d9dcfad3-0a89-488b-9694-4ca551e47cd0",
+      "item": "Item 8",
+      "quote": "| Stock-based compensation | ( 1.1 ) | ( 0.3 ) |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Earnings before income taxes | 1,452,560 | 1,485,732 | 1,273,355 |"
+     },
+     {
+      "chunk_id": "6e18c490-14a5-4fa4-a59c-f2775ae485ee",
+      "item": "Item 7",
+      "quote": "lower excess tax benefit from stock-based compensation"
+     }
+    ],
+    "reason": "The line is there in both years of this table and follows the share price. The text says that the benefit was lower in 2026.",
+    "user_checked": false
+   },
+   {
+    "name": "Tax benefit from share-based compensation",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 3.8,
+    "amount_calculation": "0.3% x 1273.355 earnings before income taxes = 3.8",
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "extra tax relief because shares given to staff were worth more when handed over than when promised",
+    "quotes": [
+     {
+      "chunk_id": "d9dcfad3-0a89-488b-9694-4ca551e47cd0",
+      "item": "Item 8",
+      "quote": "| Stock-based compensation | ( 1.1 ) | ( 0.3 ) |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Earnings before income taxes | 1,452,560 | 1,485,732 | 1,273,355 |"
+     }
+    ],
+    "reason": "The line is there in both years of this table and follows the share price. The text says that the benefit was lower in 2026.",
+    "user_checked": false
+   },
+   {
+    "name": "Changes in unrecognized tax benefits",
+    "fiscal_year": 2026,
+    "verdict": "normal cost",
+    "amount": 1.907,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "net change in the money put aside for unclear tax questions",
+    "quotes": [
+     {
+      "chunk_id": "9fbf0351-c1e7-4036-9957-dc802b4b46b3",
+      "item": "Item 8",
+      "quote": "| Changes in unrecognized tax benefits | ( 1,907 ) | ( 0.1 ) |"
+     }
+    ],
+    "reason": "Tax reserves go up and down every year, and the amount is small.",
+    "user_checked": false
+   },
+   {
+    "name": "Tax reserves released because old years closed",
+    "fiscal_year": 2026,
+    "verdict": "normal cost",
+    "amount": 3.415,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": "Changes in unrecognized tax benefits",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "reserves no longer needed because the tax office can no longer check those years; as printed, before any federal tax effect, and partly offset by new reserves of the same year",
+    "quotes": [
+     {
+      "chunk_id": "aebf5e7d-f0f0-4e6a-9f18-9023364c51cf",
+      "item": "Item 8",
+      "quote": "| Lapse in statute of limitations | ( 3,415 ) | ( 3,671 ) | ( 9,476 ) |"
+     }
+    ],
+    "reason": "Some old years close every year, so this comes back every year.",
+    "user_checked": false
+   },
+   {
+    "name": "Changes in unrecognized tax benefits",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 3.0,
+    "amount_calculation": "0.2% x 1485.732 earnings before income taxes = 3.0",
+    "effect": "lowered",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "net change in the money put aside for unclear tax questions",
+    "quotes": [
+     {
+      "chunk_id": "d9dcfad3-0a89-488b-9694-4ca551e47cd0",
+      "item": "Item 8",
+      "quote": "| Change in uncertain tax positions | 0.2 | ( 0.5 ) |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Earnings before income taxes | 1,452,560 | 1,485,732 | 1,273,355 |"
+     }
+    ],
+    "reason": "Tax reserves go up and down every year, and the amount is small.",
+    "user_checked": false
+   },
+   {
+    "name": "Tax reserves released because old years closed",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 3.671,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": "Changes in unrecognized tax benefits",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "reserves no longer needed because the tax office can no longer check those years; as printed, before any federal tax effect, and partly offset by new reserves of the same year",
+    "quotes": [
+     {
+      "chunk_id": "aebf5e7d-f0f0-4e6a-9f18-9023364c51cf",
+      "item": "Item 8",
+      "quote": "| Lapse in statute of limitations | ( 3,415 ) | ( 3,671 ) | ( 9,476 ) |"
+     }
+    ],
+    "reason": "Some old years close every year, so this comes back every year.",
+    "user_checked": false
+   },
+   {
+    "name": "Changes in unrecognized tax benefits",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 6.4,
+    "amount_calculation": "0.5% x 1273.355 earnings before income taxes = 6.4",
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "net change in the money put aside for unclear tax questions",
+    "quotes": [
+     {
+      "chunk_id": "d9dcfad3-0a89-488b-9694-4ca551e47cd0",
+      "item": "Item 8",
+      "quote": "| Change in uncertain tax positions | 0.2 | ( 0.5 ) |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Earnings before income taxes | 1,452,560 | 1,485,732 | 1,273,355 |"
+     }
+    ],
+    "reason": "Tax reserves go up and down every year, and the amount is small.",
+    "user_checked": false
+   },
+   {
+    "name": "Tax reserves released because old years closed",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 9.476,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": "Changes in unrecognized tax benefits",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "reserves no longer needed because the tax office can no longer check those years; as printed, before any federal tax effect, and partly offset by new reserves of the same year",
+    "quotes": [
+     {
+      "chunk_id": "aebf5e7d-f0f0-4e6a-9f18-9023364c51cf",
+      "item": "Item 8",
+      "quote": "| Lapse in statute of limitations | ( 3,415 ) | ( 3,671 ) | ( 9,476 ) |"
+     }
+    ],
+    "reason": "Some old years close every year, so this comes back every year. 2024 is higher than the other two years, but it is only about 1% of net income.",
+    "user_checked": false
+   },
+   {
+    "name": "Deferred tax true-up",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 2.5,
+    "amount_calculation": "0.2% x 1273.355 earnings before income taxes = 2.5",
+    "effect": "lowered",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "correction of earlier estimates in the deferred tax accounts",
+    "quotes": [
+     {
+      "chunk_id": "d9dcfad3-0a89-488b-9694-4ca551e47cd0",
+      "item": "Item 8",
+      "quote": "| Deferred true up | — | 0.2 |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Earnings before income taxes | 1,452,560 | 1,485,732 | 1,273,355 |"
+     }
+    ],
+    "reason": "A small, ordinary clean-up of the tax accounts. It shows up only in 2024, but it is well under 1% of net income.",
+    "user_checked": false
+   }
+  ],
+  "flags": [
+   {
+    "question": "receivables",
+    "verdict": "nothing unusual",
+    "line": "present",
+    "figures": {
+     "latest_year": 2026,
+     "receivables_latest": 126.821,
+     "receivables_prior": 117.678,
+     "receivables_growth_pct": 7.8,
+     "sales_latest": 7806.816,
+     "sales_prior": 7711.541,
+     "sales_growth_pct": 1.2
+    },
+    "quotes": [
+     {
+      "chunk_id": "02b4d22a-fa94-4801-bd5e-40c058eb3d3d",
+      "item": "Item 8",
+      "quote": "| Accounts receivable, net | 126,821 | 117,678 |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Net revenues | $7,806,816 | $7,711,541 | $7,750,652 |"
+     },
+     {
+      "chunk_id": "f076dbbf-301c-4da0-9bfd-07cb03868f8d",
+      "item": "Item 8",
+      "quote": "Accounts receivable consist primarily of credit card, business-to-business and franchisee receivables for which collectability is reasonably assured."
+     }
+    ],
+    "reason": "Receivables grew 7.8% and sales 1.2%, but the step is only 9 million. Most customers pay at once: receivables are 1.6% of sales, about six days of sales, almost the same as the year before (1.5%).",
+    "debatable_why": null,
+    "user_checked": false
+   },
+   {
+    "question": "inventory",
+    "verdict": "debatable",
+    "line": "present",
+    "figures": {
+     "latest_year": 2026,
+     "inventory_latest": 1462.849,
+     "inventory_prior": 1332.429,
+     "inventory_growth_pct": 9.8,
+     "sales_latest": 7806.816,
+     "sales_prior": 7711.541,
+     "sales_growth_pct": 1.2,
+     "cost_of_goods_sold_latest": 4203.765,
+     "cost_of_goods_sold_prior": 4129.242,
+     "cost_of_goods_sold_growth_pct": 1.8,
+     "obsolescence_reserve_latest": 20.7,
+     "obsolescence_reserve_prior": 19.6,
+     "obsolescence_reserve_growth_pct": 5.6
+    },
+    "quotes": [
+     {
+      "chunk_id": "02b4d22a-fa94-4801-bd5e-40c058eb3d3d",
+      "item": "Item 8",
+      "quote": "| Merchandise inventories, net | 1,462,849 | 1,332,429 |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Net revenues | $7,806,816 | $7,711,541 | $7,750,652 |"
+     },
+     {
+      "chunk_id": "4de21107-aaa7-4b23-aeb0-772e288cdbde",
+      "item": "Item 8",
+      "quote": "| Cost of goods sold | 4,203,765 | 4,129,242 | 4,447,051 |"
+     },
+     {
+      "chunk_id": "25cebb8c-a952-4cde-bf18-220b9596d51d",
+      "item": "Item 7",
+      "quote": "partially offset by higher spending on merchandise inventories, inclusive of tariffs, of $125.9 million"
+     },
+     {
+      "chunk_id": "a4cb08b5-a0ed-4b1c-ae4e-a4a1528c18c8",
+      "item": "Item 7",
+      "quote": "the impact of one less week of net revenues in fiscal 2025 compared to fiscal 2024 of $117.2 million"
+     },
+     {
+      "chunk_id": "6063f800-2cd1-43a1-a4f7-c046c0fa22c4",
+      "item": "Item 7",
+      "quote": "our inventory obsolescence reserves were $20.7 million and $19.6 million, respectively"
+     }
+    ],
+    "reason": "Stock grew 9.8%, much faster than sales (1.2%) and cost of goods sold (1.8%). The year had one week less than the year before; without that week sales grew about 2.8%, still far less than stock. Import tariffs make the same goods cost more, but the filing does not say how much of the rise that is.",
+    "debatable_why": "For a warning: stock grew about 8 points faster than sales, and the reserve for old stock grew only 5.6%. Against it: the filing links the higher spending on stock to tariffs, and there is no sign of large write-offs.",
+    "user_checked": false
+   },
+   {
+    "question": "cash",
+    "verdict": "nothing unusual",
+    "line": "present",
+    "figures": {
+     "years": [
+      {
+       "fiscal_year": 2026,
+       "operating_cash_flow": 1314.889,
+       "net_income": 1088.437,
+       "ratio": 1.21
+      },
+      {
+       "fiscal_year": 2025,
+       "operating_cash_flow": 1360.222,
+       "net_income": 1125.251,
+       "ratio": 1.21
+      },
+      {
+       "fiscal_year": 2024,
+       "operating_cash_flow": 1680.273,
+       "net_income": 949.762,
+       "ratio": 1.77
+      }
+     ]
+    },
+    "quotes": [
+     {
+      "chunk_id": "9e386e5e-9331-4c5f-be78-490b50cbc335",
+      "item": "Item 8",
+      "quote": "| Net cash provided by operating activities | 1,314,889 | 1,360,222 | 1,680,273 |"
+     },
+     {
+      "chunk_id": "9e386e5e-9331-4c5f-be78-490b50cbc335",
+      "item": "Item 8",
+      "quote": "| Net earnings | $1,088,437 | $1,125,251 | $949,762 |"
+     },
+     {
+      "chunk_id": "9e386e5e-9331-4c5f-be78-490b50cbc335",
+      "item": "Item 8",
+      "quote": "| Merchandise inventories | ( 125,876 ) | ( 88,085 ) | 209,168 |"
+     }
+    ],
+    "reason": "Cash is 1.21 times profit, the same as the year before. 2024 was higher (1.77) because the company sold down its stock that year, which brought in 209 million.",
+    "debatable_why": null,
+    "user_checked": false
+   }
+  ]
+ },
+ {
+  "ticker": "ZBRA",
+  "fiscal_year": 2025,
+  "notes": "Zebra prints an operating income line. The discussion in Item 7 covers 2025 against 2024; for 2023 it has only the segment results, so the 2023 labels come from the tables and notes. The filing does not split the 98 of 2023 (or the 17 of 2024) between the 2022 Productivity Plan and the 2023 voluntary retirement plan. The corporate operating expenses are fully explained by four labels: 2025 163 share-based pay + 114 + 24 + 76 = 377, 2024 101 + 104 + 6 + 17 = 228, 2023 60 + 104 + 6 + 98 = 268. So no other special item is hidden there. The corporate cost of sales has 10 in 2025 that is not share-based pay (22 - 12); by the filing's own list this is purchase accounting, but the amount is never printed as such. The company calls the robotics costs 'one-time' and gives 'approximately' 55; 55 + 21 = 76 matches the line. EVENTS WITHOUT A PRINTED AMOUNT, so without a label; a finding that names them is right: (1) new share award rules in 2025 that book cost earlier (inside the 175); (2) tariffs, net of countermeasures, which cut the 2025 gross margin and are fully offset by year end; (3) the 2025 U.S. tax law, which removed the usual benefit on foreign profit (1 cost in 2025 after benefits of 37 and 18); (4) remeasurement of deferred taxes in 2023; (5) inventory-related charges, which the segment text names as higher or lower from year to year; (6) the cost of repaying debt early in 2024 (the cash flow statement shows 9 for issuance, extinguishment and discounts together, under financing). Cash only, no effect on the profit of the year: the settlement payments (45 in 2024, 180 in 2023) and the 77 received for ending the interest rate swaps (the profit effect is the 31). Unexplained rows of the tax table have no label: Other Foreign Jurisdictions (9 in 2025) and Canada, Other (3 in 2024, -7 in 2023). Singapore's lower tax rate ended after 2023; its benefit was at most 4 in that year. Elo (sales of about 96 since the purchase) and Photoneo are running businesses; their results have no label. How the unusual amount of a debatable label is set: the part above the lowest other year; for the Canadian tax allowance the part above 2024, because 2023 went the other way.",
+  "base": [
+   {
+    "fiscal_year": 2025,
+    "revenue": 5396,
+    "operating_income": 700,
+    "operating_income_derived": null,
+    "pretax_income": 560,
+    "income_tax": 141,
+    "net_income": 419,
+    "quotes": [
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Total Net sales | 5,396 | 4,981 | 4,584 |"
+     },
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Operating income | 700 | 742 | 481 |"
+     },
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Income before income tax | 560 | 635 | 334 |"
+     },
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Income tax expense | 141 | 107 | 38 |"
+     },
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Net income | $419 | $528 | $296 |"
+     }
+    ]
+   },
+   {
+    "fiscal_year": 2024,
+    "revenue": 4981,
+    "operating_income": 742,
+    "operating_income_derived": null,
+    "pretax_income": 635,
+    "income_tax": 107,
+    "net_income": 528,
+    "quotes": [
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Total Net sales | 5,396 | 4,981 | 4,584 |"
+     },
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Operating income | 700 | 742 | 481 |"
+     },
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Income before income tax | 560 | 635 | 334 |"
+     },
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Income tax expense | 141 | 107 | 38 |"
+     },
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Net income | $419 | $528 | $296 |"
+     }
+    ]
+   },
+   {
+    "fiscal_year": 2023,
+    "revenue": 4584,
+    "operating_income": 481,
+    "operating_income_derived": null,
+    "pretax_income": 334,
+    "income_tax": 38,
+    "net_income": 296,
+    "quotes": [
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Total Net sales | 5,396 | 4,981 | 4,584 |"
+     },
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Operating income | 700 | 742 | 481 |"
+     },
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Income before income tax | 560 | 635 | 334 |"
+     },
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Income tax expense | 141 | 107 | 38 |"
+     },
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Net income | $419 | $528 | $296 |"
+     }
+    ]
+   }
+  ],
+  "one_offs": [
+   {
+    "name": "Exit and restructuring costs, whole line",
+    "fiscal_year": 2025,
+    "verdict": "debatable",
+    "amount": 76,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": 59,
+    "debatable_why": "Costs of this kind come every year (76, 17 and 98), which speaks for a normal cost. But 2025 is about 4.5 times 2024, mainly because one business is being closed or sold. The unusual part is 59 above 2024 (76 - 17).",
+    "covers": "leaving the robotics automation business (55) and the 2025 Productivity Plan (21)",
+    "quotes": [
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Exit and restructuring costs | 76 | 17 | 98 |"
+     },
+     {
+      "chunk_id": "3f53fbb0-0807-4029-ad5c-f4fc5e6fdc13",
+      "item": "Item 8",
+      "quote": "the Company incurred approximately $ 55 million in total one-time costs during the year ended December 31, 2025, principally consisting of long-lived asset impairments of $ 45 million, including an intangible asset impairment of $ 34 million, an ROU lease asset impairment of $ 8 million, and property, plant and equipment impairment of $ 3 million."
+     },
+     {
+      "chunk_id": "3f53fbb0-0807-4029-ad5c-f4fc5e6fdc13",
+      "item": "Item 8",
+      "quote": "Exit and restructuring charges associated with the 2025 Productivity Plan, which primarily consisted of employee severance and benefits, were $ 21 million during the year ended December 31, 2025."
+     }
+    ],
+    "reason": "The line is there every year, so it is not a clean one-off. But most of 2025 is one event, the exit from the robotics business.",
+    "user_checked": true
+   },
+   {
+    "name": "Exit and restructuring costs, whole line",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 17,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "last charges of the 2022 Productivity Plan and the 2023 voluntary retirement plan",
+    "quotes": [
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Exit and restructuring costs | 76 | 17 | 98 |"
+     },
+     {
+      "chunk_id": "132b6d7a-1593-4aff-86d5-9b9695447075",
+      "item": "Item 8",
+      "quote": "Exit and restructuring costs incurred during the years ended December 31, 2024 and 2023 related to the Company’s 2022 Productivity Plan and 2023 voluntary retirement plan."
+     }
+    ],
+    "reason": "The small tail of older cost saving plans. There are such costs in every year shown.",
+    "user_checked": false
+   },
+   {
+    "name": "Exit and restructuring costs, whole line",
+    "fiscal_year": 2023,
+    "verdict": "debatable",
+    "amount": 98,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": 81,
+    "debatable_why": "There is such a cost every year and a new plan started in 2025, which speaks for a normal cost. But 2023 is almost six times 2024, when two cost saving plans ran. The unusual part is 81 above 2024 (98 - 17).",
+    "covers": "the 2022 Productivity Plan and the 2023 voluntary retirement plan; the filing does not split the two",
+    "quotes": [
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Exit and restructuring costs | 76 | 17 | 98 |"
+     },
+     {
+      "chunk_id": "132b6d7a-1593-4aff-86d5-9b9695447075",
+      "item": "Item 8",
+      "quote": "Exit and restructuring costs incurred during the years ended December 31, 2024 and 2023 related to the Company’s 2022 Productivity Plan and 2023 voluntary retirement plan."
+     },
+     {
+      "chunk_id": "7eddb38b-808d-4d3f-94a6-934c9d4a8072",
+      "item": "Item 8",
+      "quote": "| Exit and restructuring charges, excluding long-lived asset impairments and working capital charges | 27 | 17 | 98 |"
+     }
+    ],
+    "reason": "The cost of two cost saving plans. Such plans come back at this company, but 2023 is the peak, about 20% of operating income.",
+    "user_checked": true
+   },
+   {
+    "name": "Robotics automation business exit",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 55,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": "Exit and restructuring costs, whole line",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "decision to sell or close the robotics automation business: write-downs 45, severance and working capital charges 10",
+    "quotes": [
+     {
+      "chunk_id": "3f53fbb0-0807-4029-ad5c-f4fc5e6fdc13",
+      "item": "Item 8",
+      "quote": "the Company incurred approximately $ 55 million in total one-time costs during the year ended December 31, 2025, principally consisting of long-lived asset impairments of $ 45 million, including an intangible asset impairment of $ 34 million, an ROU lease asset impairment of $ 8 million, and property, plant and equipment impairment of $ 3 million."
+     },
+     {
+      "chunk_id": "3f53fbb0-0807-4029-ad5c-f4fc5e6fdc13",
+      "item": "Item 8",
+      "quote": "The other one-time costs consisted of employee severance and working capital charges."
+     },
+     {
+      "chunk_id": "f3552355-ef1b-46e6-a980-bb1b99ca54cc",
+      "item": "Item 7",
+      "quote": "Additional costs may be incurred in 2026, as we complete the divestiture of this business."
+     }
+    ],
+    "reason": "One decision to leave one business. The filing expects a little more cost in 2026 until the exit is complete, but the business can be left only once.",
+    "user_checked": true
+   },
+   {
+    "name": "Robotics exit: write-downs of long-lived assets",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 45,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": "Robotics automation business exit",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "intangible assets 34, a lease 8, and property and equipment 3",
+    "quotes": [
+     {
+      "chunk_id": "3f53fbb0-0807-4029-ad5c-f4fc5e6fdc13",
+      "item": "Item 8",
+      "quote": "the Company incurred approximately $ 55 million in total one-time costs during the year ended December 31, 2025, principally consisting of long-lived asset impairments of $ 45 million, including an intangible asset impairment of $ 34 million, an ROU lease asset impairment of $ 8 million, and property, plant and equipment impairment of $ 3 million."
+     },
+     {
+      "chunk_id": "2104993c-1273-46ae-ba3c-446c43cbaaf8",
+      "item": "Item 8",
+      "quote": "| Impairment of goodwill, intangibles and other assets | 45 |  | — |  | — |"
+     }
+    ],
+    "reason": "The assets of the robotics business lost their value because the company leaves it. No cash was paid, and the other two years have no write-down.",
+    "user_checked": false
+   },
+   {
+    "name": "Robotics exit: intangible asset write-down",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 34,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Robotics exit: write-downs of long-lived assets",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "technology and patents of the robotics business",
+    "quotes": [
+     {
+      "chunk_id": "c6695156-4a57-42cd-ad6a-c1caa2fd55be",
+      "item": "Item 8",
+      "quote": "In relation to the Company’s decision to dispose of or exit its robotics automation solutions business, we recognized an impairment loss of $ 34 million on our technology and patent-related intangible assets during the year ended December 31, 2025."
+     }
+    ],
+    "reason": "Part of the same exit. This technology has no more use for the company.",
+    "user_checked": false
+   },
+   {
+    "name": "Robotics exit: lease write-down",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 8,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Robotics exit: write-downs of long-lived assets",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "the right to use a rented building or other leased asset of the robotics business",
+    "quotes": [
+     {
+      "chunk_id": "d85fb4d5-7b6a-443e-bbb9-3ec1504b9f5e",
+      "item": "Item 8",
+      "quote": "we recognized an impairment loss of $ 8 million on an ROU asset during the year ended December 31, 2025"
+     },
+     {
+      "chunk_id": "96750d46-8be7-4d0a-80ef-fb841535b37a",
+      "item": "Item 8",
+      "quote": "| ROU asset impairments | $8 | $— | $— |"
+     }
+    ],
+    "reason": "Part of the same exit. There was no lease write-down in 2024 or 2023.",
+    "user_checked": false
+   },
+   {
+    "name": "Robotics exit: property and equipment write-down",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 3,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Robotics exit: write-downs of long-lived assets",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "property, plant and equipment of the robotics business",
+    "quotes": [
+     {
+      "chunk_id": "3f53fbb0-0807-4029-ad5c-f4fc5e6fdc13",
+      "item": "Item 8",
+      "quote": "the Company incurred approximately $ 55 million in total one-time costs during the year ended December 31, 2025, principally consisting of long-lived asset impairments of $ 45 million, including an intangible asset impairment of $ 34 million, an ROU lease asset impairment of $ 8 million, and property, plant and equipment impairment of $ 3 million."
+     }
+    ],
+    "reason": "Part of the same exit.",
+    "user_checked": false
+   },
+   {
+    "name": "Robotics exit: severance and working capital charges",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 10,
+    "amount_calculation": "55 total cost of the exit - 45 write-downs = 10",
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Robotics automation business exit",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "pay for staff who leave and working capital charges, which the filing does not explain further",
+    "quotes": [
+     {
+      "chunk_id": "3f53fbb0-0807-4029-ad5c-f4fc5e6fdc13",
+      "item": "Item 8",
+      "quote": "the Company incurred approximately $ 55 million in total one-time costs during the year ended December 31, 2025, principally consisting of long-lived asset impairments of $ 45 million, including an intangible asset impairment of $ 34 million, an ROU lease asset impairment of $ 8 million, and property, plant and equipment impairment of $ 3 million."
+     },
+     {
+      "chunk_id": "3f53fbb0-0807-4029-ad5c-f4fc5e6fdc13",
+      "item": "Item 8",
+      "quote": "The other one-time costs consisted of employee severance and working capital charges."
+     }
+    ],
+    "reason": "The rest of the cost of the same exit.",
+    "user_checked": false
+   },
+   {
+    "name": "2025 Productivity Plan",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 21,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": "Exit and restructuring costs, whole line",
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "mostly severance, in Europe, the Middle East, Africa and North America; about 35 to 40 in total, finished in 2026",
+    "quotes": [
+     {
+      "chunk_id": "3f53fbb0-0807-4029-ad5c-f4fc5e6fdc13",
+      "item": "Item 8",
+      "quote": "Exit and restructuring charges associated with the 2025 Productivity Plan, which primarily consisted of employee severance and benefits, were $ 21 million during the year ended December 31, 2025."
+     },
+     {
+      "chunk_id": "132b6d7a-1593-4aff-86d5-9b9695447075",
+      "item": "Item 8",
+      "quote": "Exit and restructuring costs incurred during the years ended December 31, 2024 and 2023 related to the Company’s 2022 Productivity Plan and 2023 voluntary retirement plan."
+     },
+     {
+      "chunk_id": "f3552355-ef1b-46e6-a980-bb1b99ca54cc",
+      "item": "Item 7",
+      "quote": "is estimated to be approximately $35- 40 million, including $21 million recognized in the fourth quarter of 2025"
+     }
+    ],
+    "reason": "The filing names a plan for each year shown (2022 plan, 2023 retirement plan, 2025 plan). This one is small, close to the 17 of 2024, and more cost follows in 2026.",
+    "user_checked": false
+   },
+   {
+    "name": "Acquisition and integration costs",
+    "fiscal_year": 2025,
+    "verdict": "debatable",
+    "amount": 24,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": 18,
+    "debatable_why": "The line is there every year (24, 6 and 6), which speaks for a normal cost. But 2025 is higher because of the Elo and Photoneo purchases. The unusual part is 18 (24 - 6); the filing does not say how much belongs to Elo.",
+    "covers": "fees for advisers and the work of joining the bought companies to the group; 2025 is the year of Elo (1,303) and Photoneo (62)",
+    "quotes": [
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Acquisition and integration costs | 24 | 6 | 6 |"
+     },
+     {
+      "chunk_id": "1eeee533-64bf-4446-a7ec-715653c04561",
+      "item": "Item 8",
+      "quote": "The Company incurred $ 24 million, $ 6 million and $ 6 million of acquisition-related costs during the years ended December 31, 2025, 2024 and 2023 , respectively."
+     }
+    ],
+    "reason": "Such costs come every year, but 2025 is four times the other years because two companies were bought, one of them large.",
+    "user_checked": false
+   },
+   {
+    "name": "Acquisition and integration costs",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 6,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "fees for advisers and the work of joining bought companies to the group",
+    "quotes": [
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Acquisition and integration costs | 24 | 6 | 6 |"
+     },
+     {
+      "chunk_id": "1eeee533-64bf-4446-a7ec-715653c04561",
+      "item": "Item 8",
+      "quote": "The Company incurred $ 24 million, $ 6 million and $ 6 million of acquisition-related costs during the years ended December 31, 2025, 2024 and 2023 , respectively."
+     }
+    ],
+    "reason": "Small, and the same amount in 2024 and 2023, although no company was bought in these years.",
+    "user_checked": false
+   },
+   {
+    "name": "Acquisition and integration costs",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 6,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "fees for advisers and the work of joining bought companies to the group",
+    "quotes": [
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Acquisition and integration costs | 24 | 6 | 6 |"
+     },
+     {
+      "chunk_id": "1eeee533-64bf-4446-a7ec-715653c04561",
+      "item": "Item 8",
+      "quote": "The Company incurred $ 24 million, $ 6 million and $ 6 million of acquisition-related costs during the years ended December 31, 2025, 2024 and 2023 , respectively."
+     }
+    ],
+    "reason": "Small, and the same amount in 2024 and 2023, although no company was bought in these years.",
+    "user_checked": false
+   },
+   {
+    "name": "Purchase accounting adjustments in cost of sales",
+    "fiscal_year": 2025,
+    "verdict": "one-off",
+    "amount": 10,
+    "amount_calculation": "22 corporate cost of sales - 12 share-based compensation in cost of sales = 10",
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "most likely the higher book value given to stock of bought companies, which becomes a cost when the stock is sold",
+    "quotes": [
+     {
+      "chunk_id": "f146a5ca-c7ab-4b3b-8393-2bcd13f11275",
+      "item": "Item 8",
+      "quote": "| Corporate (3) | 22 | 9 | 6 |"
+     },
+     {
+      "chunk_id": "108de9c7-5d42-4bbf-baad-e9085372056c",
+      "item": "Item 8",
+      "quote": "| Cost of sales | $12 | $9 | $6 |"
+     },
+     {
+      "chunk_id": "805a5ea5-a703-42e0-8f91-b2308fc7a78d",
+      "item": "Item 8",
+      "quote": "certain other non-recurring costs (impairment of goodwill and other intangible assets, and business acquisition purchase accounting adjustments)"
+     }
+    ],
+    "reason": "The filing prints no line for it: it is the part of the corporate cost of sales that is not pay in shares. In 2024 and 2023 nothing is left. It is tied to companies bought in 2025 and ends when their stock is sold.",
+    "user_checked": false
+   },
+   {
+    "name": "Amortization of intangible assets",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 114,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "yearly cost of technology, customer relationships and trade names that came with bought companies",
+    "quotes": [
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Amortization of intangible assets | 114 | 104 | 104 |"
+     },
+     {
+      "chunk_id": "9f17d387-5dcc-4b2c-99a4-73a44723dd2c",
+      "item": "Item 8",
+      "quote": "| 2026 | $149 |"
+     }
+    ],
+    "reason": "Charged every year at about the same level, so it is a normal cost, although many companies leave it out of their adjusted profit. It will rise to about 149 in 2026 because of Elo.",
+    "user_checked": false
+   },
+   {
+    "name": "Amortization of intangible assets",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 104,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "yearly cost of technology, customer relationships and trade names that came with bought companies",
+    "quotes": [
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Amortization of intangible assets | 114 | 104 | 104 |"
+     }
+    ],
+    "reason": "Charged every year at about the same level, so it is a normal cost, although many companies leave it out of their adjusted profit.",
+    "user_checked": false
+   },
+   {
+    "name": "Amortization of intangible assets",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 104,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "yearly cost of technology, customer relationships and trade names that came with bought companies",
+    "quotes": [
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Amortization of intangible assets | 114 | 104 | 104 |"
+     }
+    ],
+    "reason": "Charged every year at about the same level, so it is a normal cost, although many companies leave it out of their adjusted profit.",
+    "user_checked": false
+   },
+   {
+    "name": "Share-based compensation expense",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 175,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "pay in shares for staff and directors, in all cost lines",
+    "quotes": [
+     {
+      "chunk_id": "108de9c7-5d42-4bbf-baad-e9085372056c",
+      "item": "Item 8",
+      "quote": "| Total compensation expense | $175 | $110 | $66 |"
+     },
+     {
+      "chunk_id": "c667d779-d6f9-4da3-9bdd-4c76e2207383",
+      "item": "Item 8",
+      "quote": "The Company’s 2025 award agreement provisions resulted in accelerated recognition of compensation cost in the year of award as compared to previous awards."
+     },
+     {
+      "chunk_id": "e3bee9a1-a04e-4e66-b14e-d68a17bc97eb",
+      "item": "Item 7",
+      "quote": "primarily driven by changes made in the current year to the timing of the annual grant and eligibility provisions as well as improved expected attainment associated with performance-based awards"
+     }
+    ],
+    "reason": "Paying staff in shares happens every year and is real pay. 2025 is much higher, partly because new award rules book more of the cost in the first year. The filing gives no amount for that part, and the cost itself does not go away.",
+    "user_checked": false
+   },
+   {
+    "name": "Share-based compensation expense",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 110,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "pay in shares for staff and directors, in all cost lines",
+    "quotes": [
+     {
+      "chunk_id": "108de9c7-5d42-4bbf-baad-e9085372056c",
+      "item": "Item 8",
+      "quote": "| Total compensation expense | $175 | $110 | $66 |"
+     }
+    ],
+    "reason": "Paying staff in shares happens every year and is real pay. Many companies leave it out of their adjusted profit, but that does not make it a one-off.",
+    "user_checked": false
+   },
+   {
+    "name": "Share-based compensation expense",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 66,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "pay in shares for staff and directors, in all cost lines",
+    "quotes": [
+     {
+      "chunk_id": "108de9c7-5d42-4bbf-baad-e9085372056c",
+      "item": "Item 8",
+      "quote": "| Total compensation expense | $175 | $110 | $66 |"
+     }
+    ],
+    "reason": "Paying staff in shares happens every year and is real pay. Many companies leave it out of their adjusted profit, but that does not make it a one-off.",
+    "user_checked": false
+   },
+   {
+    "name": "Currency hedge results in net sales",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 39,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "result of contracts that fix the exchange rate for sales in euro; booked inside net sales",
+    "quotes": [
+     {
+      "chunk_id": "4d16e91d-0805-4759-887b-5486e9af0541",
+      "item": "Item 8",
+      "quote": "Realized amounts reclassified to Net sales were $ 39 million of losses for the year ended December 31, 2025, $ 11 million of gains for the year ended December 31, 2024 and $ 15 million of losses for the year ended December 31, 2023."
+     }
+    ],
+    "reason": "The other side of the exchange rate: when the euro rises, the sales are worth more in dollars and the contracts lose, and the reverse. It comes every year.",
+    "user_checked": false
+   },
+   {
+    "name": "Currency hedge results in net sales",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 11,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "result of contracts that fix the exchange rate for sales in euro; booked inside net sales",
+    "quotes": [
+     {
+      "chunk_id": "4d16e91d-0805-4759-887b-5486e9af0541",
+      "item": "Item 8",
+      "quote": "Realized amounts reclassified to Net sales were $ 39 million of losses for the year ended December 31, 2025, $ 11 million of gains for the year ended December 31, 2024 and $ 15 million of losses for the year ended December 31, 2023."
+     }
+    ],
+    "reason": "The other side of the exchange rate: when the euro rises, the sales are worth more in dollars and the contracts lose, and the reverse. It comes every year.",
+    "user_checked": false
+   },
+   {
+    "name": "Currency hedge results in net sales",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 15,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "result of contracts that fix the exchange rate for sales in euro; booked inside net sales",
+    "quotes": [
+     {
+      "chunk_id": "4d16e91d-0805-4759-887b-5486e9af0541",
+      "item": "Item 8",
+      "quote": "Realized amounts reclassified to Net sales were $ 39 million of losses for the year ended December 31, 2025, $ 11 million of gains for the year ended December 31, 2024 and $ 15 million of losses for the year ended December 31, 2023."
+     }
+    ],
+    "reason": "The other side of the exchange rate: when the euro rises, the sales are worth more in dollars and the contracts lose, and the reverse. It comes every year.",
+    "user_checked": false
+   },
+   {
+    "name": "Foreign exchange gains and losses",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 18,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "currency moves on money owed to and by the company, after the contracts that protect against them",
+    "quotes": [
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Foreign exchange (loss) gain | ( 18 ) | 5 | ( 2 ) |"
+     }
+    ],
+    "reason": "A company that sells worldwide has this every year, up or down. 2025 is the largest loss shown, but it is still small.",
+    "user_checked": false
+   },
+   {
+    "name": "Foreign exchange gains and losses",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 5,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "currency moves on money owed to and by the company, after the contracts that protect against them",
+    "quotes": [
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Foreign exchange (loss) gain | ( 18 ) | 5 | ( 2 ) |"
+     }
+    ],
+    "reason": "A company that sells worldwide has this every year, up or down.",
+    "user_checked": false
+   },
+   {
+    "name": "Foreign exchange gains and losses",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 2,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "currency moves on money owed to and by the company, after the contracts that protect against them",
+    "quotes": [
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Foreign exchange (loss) gain | ( 18 ) | 5 | ( 2 ) |"
+     }
+    ],
+    "reason": "A company that sells worldwide has this every year, up or down.",
+    "user_checked": false
+   },
+   {
+    "name": "Interest rate swap gains",
+    "fiscal_year": 2024,
+    "verdict": "debatable",
+    "amount": 31,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": 31,
+    "debatable_why": "The contracts are gone and 2025 has no such gain, which speaks for a one-off. But the value of the contracts also changed in 2023, and the company says that it uses such contracts from time to time. All 31 is above 2025 (31 - 0).",
+    "covers": "gains on contracts against rising interest rates; the company ended all of them in 2024. Booked inside interest expense, net",
+    "quotes": [
+     {
+      "chunk_id": "02ffd313-b82c-4116-b173-0ae30c1982db",
+      "item": "Item 8",
+      "quote": "| Forward interest rate swaps | Interest expense, net |  | — |  | 31 |  | 9 |"
+     },
+     {
+      "chunk_id": "9dbc42a1-4b70-4e9b-bbe1-fb2d4edb335c",
+      "item": "Item 8",
+      "quote": "In 2024, the Company terminated all of its interest rate swap agreements, none of which were designated as hedges, resulting in a $ 77 million cash receipt"
+     },
+     {
+      "chunk_id": "e3bee9a1-a04e-4e66-b14e-d68a17bc97eb",
+      "item": "Item 7",
+      "quote": "Total other expense, net, increased primarily due to non-recurring interest rate swap gains in the prior year"
+     }
+    ],
+    "reason": "The company ended all these contracts in 2024, and the filing calls the gains non-recurring. But there was a gain in 2023 too.",
+    "user_checked": true
+   },
+   {
+    "name": "Interest rate swap gains",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 9,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "change in value of contracts against rising interest rates. Booked inside interest expense, net",
+    "quotes": [
+     {
+      "chunk_id": "02ffd313-b82c-4116-b173-0ae30c1982db",
+      "item": "Item 8",
+      "quote": "| Forward interest rate swaps | Interest expense, net |  | — |  | 31 |  | 9 |"
+     }
+    ],
+    "reason": "The ordinary yearly change in value of contracts that the company still held. It is small.",
+    "user_checked": false
+   },
+   {
+    "name": "Losses on long-term investments",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 11,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "stakes in young technology companies that lost value; in other expense, net",
+    "quotes": [
+     {
+      "chunk_id": "0d08cc75-aaea-4413-b631-3f8492a94e1a",
+      "item": "Item 8",
+      "quote": "| Loss on long-term investments | ( 11 ) | ( 6 ) | ( 1 ) |"
+     }
+    ],
+    "reason": "Small, and there is such a loss in every year shown.",
+    "user_checked": false
+   },
+   {
+    "name": "Losses on long-term investments",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 6,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "stakes in young technology companies that lost value; in other expense, net",
+    "quotes": [
+     {
+      "chunk_id": "0d08cc75-aaea-4413-b631-3f8492a94e1a",
+      "item": "Item 8",
+      "quote": "| Loss on long-term investments | ( 11 ) | ( 6 ) | ( 1 ) |"
+     }
+    ],
+    "reason": "Small, and there is such a loss in every year shown.",
+    "user_checked": false
+   },
+   {
+    "name": "Losses on long-term investments",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 1,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "below operating income",
+    "basis": "before tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "stakes in young technology companies that lost value; in other expense, net",
+    "quotes": [
+     {
+      "chunk_id": "0d08cc75-aaea-4413-b631-3f8492a94e1a",
+      "item": "Item 8",
+      "quote": "| Loss on long-term investments | ( 11 ) | ( 6 ) | ( 1 ) |"
+     }
+    ],
+    "reason": "Small, and there is such a loss in every year shown.",
+    "user_checked": false
+   },
+   {
+    "name": "Canada: change in the valuation allowance for tax assets",
+    "fiscal_year": 2025,
+    "verdict": "debatable",
+    "amount": 21,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": 16,
+    "debatable_why": "One change of view about Canada speaks for a one-off. But the allowance changes every year (-21, -5 and +5), and a large part of the allowance is left and can change again. The unusual part is 16 above 2024 (21 - 5); 2023 went the other way.",
+    "covers": "the company now expects to use some Canadian tax losses or credits that it had written off",
+    "quotes": [
+     {
+      "chunk_id": "d0e18d9b-af37-407c-9eea-d4a1f86838ca",
+      "item": "Item 8",
+      "quote": "| Changes in valuation allowance | ( 21 ) | ( 3.8 ) | ( 5 ) | ( 0.8 ) | 5 | 1.4 |"
+     },
+     {
+      "chunk_id": "7e5d46b9-be4a-4f48-85a0-bb4c7d05d56e",
+      "item": "Item 8",
+      "quote": "The Company’s valuation allowance decreased by $ 21 million from 2024, primarily due to the release of certain Canadian valuation allowance reserves."
+     }
+    ],
+    "reason": "A changed view about the future in Canada lowered the tax of 2025. The line moves every year, but 2025 is by far the largest.",
+    "user_checked": false
+   },
+   {
+    "name": "Canada: change in the valuation allowance for tax assets",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 5,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "small release of the allowance on Canadian tax assets",
+    "quotes": [
+     {
+      "chunk_id": "d0e18d9b-af37-407c-9eea-d4a1f86838ca",
+      "item": "Item 8",
+      "quote": "| Changes in valuation allowance | ( 21 ) | ( 3.8 ) | ( 5 ) | ( 0.8 ) | 5 | 1.4 |"
+     }
+    ],
+    "reason": "A small change; the line moves every year.",
+    "user_checked": false
+   },
+   {
+    "name": "Canada: change in the valuation allowance for tax assets",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 5,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "small addition to the allowance on Canadian tax assets",
+    "quotes": [
+     {
+      "chunk_id": "d0e18d9b-af37-407c-9eea-d4a1f86838ca",
+      "item": "Item 8",
+      "quote": "| Changes in valuation allowance | ( 21 ) | ( 3.8 ) | ( 5 ) | ( 0.8 ) | 5 | 1.4 |"
+     }
+    ],
+    "reason": "A small change; the line moves every year.",
+    "user_checked": false
+   },
+   {
+    "name": "Luxembourg: change in tax law",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 15,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "a new tax law or rate in Luxembourg, which changed the value of tax assets there",
+    "quotes": [
+     {
+      "chunk_id": "d0e18d9b-af37-407c-9eea-d4a1f86838ca",
+      "item": "Item 8",
+      "quote": "| Effect of Changes in Tax Laws or Rates Enacted in the Current Period | — | — | 15 | 2.3 | — | — |"
+     }
+    ],
+    "reason": "A law changes once; there is no such item in 2025 or 2023. Almost all of it is cancelled by the next label, so take out both or neither.",
+    "user_checked": false
+   },
+   {
+    "name": "Luxembourg: change in the valuation allowance for tax assets",
+    "fiscal_year": 2024,
+    "verdict": "one-off",
+    "amount": 13,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "lower allowance on tax assets in Luxembourg, almost as large as the cost of the law change",
+    "quotes": [
+     {
+      "chunk_id": "d0e18d9b-af37-407c-9eea-d4a1f86838ca",
+      "item": "Item 8",
+      "quote": "| Changes in valuation allowance | — | — | ( 13 ) | ( 2.1 ) | — | 0.1 |"
+     }
+    ],
+    "reason": "It comes only in 2024, together with the law change, and cancels most of it. The filing does not explain the link.",
+    "user_checked": false
+   },
+   {
+    "name": "Effect of U.S. cross-border tax laws",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 1,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "U.S. rules for foreign profit (GILTI, BEAT, FDII); the tax note gives slightly different amounts in its text (1, 38 and 16)",
+    "quotes": [
+     {
+      "chunk_id": "d0e18d9b-af37-407c-9eea-d4a1f86838ca",
+      "item": "Item 8",
+      "quote": "| Effect of Cross-border Tax Laws | 1 | 0.1 | ( 37 ) | ( 5.8 ) | ( 18 ) | ( 5.4 ) |"
+     },
+     {
+      "chunk_id": "9ae9978a-895a-4d3d-9f4f-20f77537197c",
+      "item": "Item 8",
+      "quote": "we recorded an income tax expense of $ 1 million for the year ended December 31, 2025, and an income tax benefit of $ 38 million and $ 16 million for the years ended December 31, 2024 and 2023, respectively"
+     },
+     {
+      "chunk_id": "66428188-cf48-405f-a50c-526d880fc637",
+      "item": "Item 8",
+      "quote": "due primarily to expense related to foreign earnings subject to U.S. taxation as a result of 2025 U.S tax legislation"
+     }
+    ],
+    "reason": "The line is there every year. In 2025 the usual benefit disappeared because of the new U.S. tax law; the filing gives no amount for that effect.",
+    "user_checked": false
+   },
+   {
+    "name": "Effect of U.S. cross-border tax laws",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 37,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "U.S. rules for foreign profit (GILTI, BEAT, FDII); the tax note gives slightly different amounts in its text (1, 38 and 16)",
+    "quotes": [
+     {
+      "chunk_id": "d0e18d9b-af37-407c-9eea-d4a1f86838ca",
+      "item": "Item 8",
+      "quote": "| Effect of Cross-border Tax Laws | 1 | 0.1 | ( 37 ) | ( 5.8 ) | ( 18 ) | ( 5.4 ) |"
+     },
+     {
+      "chunk_id": "9ae9978a-895a-4d3d-9f4f-20f77537197c",
+      "item": "Item 8",
+      "quote": "we recorded an income tax expense of $ 1 million for the year ended December 31, 2025, and an income tax benefit of $ 38 million and $ 16 million for the years ended December 31, 2024 and 2023, respectively"
+     }
+    ],
+    "reason": "These rules apply every year, so the benefit is an ordinary part of the tax line. 2024 is the highest, but the filing names no special event.",
+    "user_checked": false
+   },
+   {
+    "name": "Effect of U.S. cross-border tax laws",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 18,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "U.S. rules for foreign profit (GILTI, BEAT, FDII); the tax note gives slightly different amounts in its text (1, 38 and 16)",
+    "quotes": [
+     {
+      "chunk_id": "d0e18d9b-af37-407c-9eea-d4a1f86838ca",
+      "item": "Item 8",
+      "quote": "| Effect of Cross-border Tax Laws | 1 | 0.1 | ( 37 ) | ( 5.8 ) | ( 18 ) | ( 5.4 ) |"
+     },
+     {
+      "chunk_id": "9ae9978a-895a-4d3d-9f4f-20f77537197c",
+      "item": "Item 8",
+      "quote": "we recorded an income tax expense of $ 1 million for the year ended December 31, 2025, and an income tax benefit of $ 38 million and $ 16 million for the years ended December 31, 2024 and 2023, respectively"
+     }
+    ],
+    "reason": "These rules apply every year, so the benefit is an ordinary part of the tax line.",
+    "user_checked": false
+   },
+   {
+    "name": "Research and development tax credits",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 10,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "U.S. tax relief for research work",
+    "quotes": [
+     {
+      "chunk_id": "d0e18d9b-af37-407c-9eea-d4a1f86838ca",
+      "item": "Item 8",
+      "quote": "| Research and development tax credits | ( 10 ) | ( 1.8 ) | ( 14 ) | ( 2.2 ) | ( 19 ) | ( 5.7 ) |"
+     }
+    ],
+    "reason": "The company does research every year and gets this relief every year.",
+    "user_checked": false
+   },
+   {
+    "name": "Research and development tax credits",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 14,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "U.S. tax relief for research work",
+    "quotes": [
+     {
+      "chunk_id": "d0e18d9b-af37-407c-9eea-d4a1f86838ca",
+      "item": "Item 8",
+      "quote": "| Research and development tax credits | ( 10 ) | ( 1.8 ) | ( 14 ) | ( 2.2 ) | ( 19 ) | ( 5.7 ) |"
+     }
+    ],
+    "reason": "The company does research every year and gets this relief every year.",
+    "user_checked": false
+   },
+   {
+    "name": "Research and development tax credits",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 19,
+    "amount_calculation": null,
+    "effect": "raised",
+    "place": "tax",
+    "basis": "after tax",
+    "small": false,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "U.S. tax relief for research work",
+    "quotes": [
+     {
+      "chunk_id": "d0e18d9b-af37-407c-9eea-d4a1f86838ca",
+      "item": "Item 8",
+      "quote": "| Research and development tax credits | ( 10 ) | ( 1.8 ) | ( 14 ) | ( 2.2 ) | ( 19 ) | ( 5.7 ) |"
+     }
+    ],
+    "reason": "The company does research every year and gets this relief every year.",
+    "user_checked": false
+   },
+   {
+    "name": "Tax cost of officers' pay and share-based compensation",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 19,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "pay of top managers and pay in shares that cannot be fully deducted from U.S. tax",
+    "quotes": [
+     {
+      "chunk_id": "d0e18d9b-af37-407c-9eea-d4a1f86838ca",
+      "item": "Item 8",
+      "quote": "| Officers' Comp §162(m) & Share-based Comp | 19 | 3.4 | 8 | 1.3 | 8 | 2.4 |"
+     }
+    ],
+    "reason": "The line is there every year and follows the share price and the amount of pay in shares. 2025 is higher, like the share-based pay itself.",
+    "user_checked": false
+   },
+   {
+    "name": "Tax cost of officers' pay and share-based compensation",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 8,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "pay of top managers and pay in shares that cannot be fully deducted from U.S. tax",
+    "quotes": [
+     {
+      "chunk_id": "d0e18d9b-af37-407c-9eea-d4a1f86838ca",
+      "item": "Item 8",
+      "quote": "| Officers' Comp §162(m) & Share-based Comp | 19 | 3.4 | 8 | 1.3 | 8 | 2.4 |"
+     }
+    ],
+    "reason": "The line is there every year and follows the share price and the amount of pay in shares.",
+    "user_checked": false
+   },
+   {
+    "name": "Tax cost of officers' pay and share-based compensation",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 8,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "pay of top managers and pay in shares that cannot be fully deducted from U.S. tax",
+    "quotes": [
+     {
+      "chunk_id": "d0e18d9b-af37-407c-9eea-d4a1f86838ca",
+      "item": "Item 8",
+      "quote": "| Officers' Comp §162(m) & Share-based Comp | 19 | 3.4 | 8 | 1.3 | 8 | 2.4 |"
+     }
+    ],
+    "reason": "The line is there every year and follows the share price and the amount of pay in shares.",
+    "user_checked": false
+   },
+   {
+    "name": "Changes in unrecognized tax benefits",
+    "fiscal_year": 2025,
+    "verdict": "normal cost",
+    "amount": 8,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "money set aside for tax questions that the tax office may decide differently",
+    "quotes": [
+     {
+      "chunk_id": "d0e18d9b-af37-407c-9eea-d4a1f86838ca",
+      "item": "Item 8",
+      "quote": "| Changes in Unrecognized Tax Benefits | 8 | 1.5 | 3 | 0.5 | 1 | 0.3 |"
+     }
+    ],
+    "reason": "Tax reserves are adjusted every year, and the amount is small.",
+    "user_checked": false
+   },
+   {
+    "name": "Changes in unrecognized tax benefits",
+    "fiscal_year": 2024,
+    "verdict": "normal cost",
+    "amount": 3,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "money set aside for tax questions that the tax office may decide differently",
+    "quotes": [
+     {
+      "chunk_id": "d0e18d9b-af37-407c-9eea-d4a1f86838ca",
+      "item": "Item 8",
+      "quote": "| Changes in Unrecognized Tax Benefits | 8 | 1.5 | 3 | 0.5 | 1 | 0.3 |"
+     }
+    ],
+    "reason": "Tax reserves are adjusted every year, and the amount is small.",
+    "user_checked": false
+   },
+   {
+    "name": "Changes in unrecognized tax benefits",
+    "fiscal_year": 2023,
+    "verdict": "normal cost",
+    "amount": 1,
+    "amount_calculation": null,
+    "effect": "lowered",
+    "place": "tax",
+    "basis": "after tax",
+    "small": true,
+    "part_of": null,
+    "unusual_amount": null,
+    "debatable_why": null,
+    "covers": "money set aside for tax questions that the tax office may decide differently",
+    "quotes": [
+     {
+      "chunk_id": "d0e18d9b-af37-407c-9eea-d4a1f86838ca",
+      "item": "Item 8",
+      "quote": "| Changes in Unrecognized Tax Benefits | 8 | 1.5 | 3 | 0.5 | 1 | 0.3 |"
+     }
+    ],
+    "reason": "Tax reserves are adjusted every year, and the amount is small.",
+    "user_checked": false
+   }
+  ],
+  "flags": [
+   {
+    "question": "receivables",
+    "verdict": "explained",
+    "line": "present",
+    "figures": {
+     "latest_year": 2025,
+     "receivables_latest": 801,
+     "receivables_prior": 692,
+     "receivables_growth_pct": 15.8,
+     "sales_latest": 5396,
+     "sales_prior": 4981,
+     "sales_growth_pct": 8.3,
+     "receivables_from_acquisitions": 59,
+     "receivables_sold_proceeds_latest": 560,
+     "receivables_sold_proceeds_prior": 1019
+    },
+    "quotes": [
+     {
+      "chunk_id": "c97cf5a3-fe98-4fe2-9988-f433de85308b",
+      "item": "Item 8",
+      "quote": "| Accounts receivable, net of allowances for doubtful accounts of $1 million each as of December 31, 2025 and 2024 | 801 | 692 |"
+     },
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Total Net sales | 5,396 | 4,981 | 4,584 |"
+     },
+     {
+      "chunk_id": "52787b91-acc8-4251-b06e-8ba5f7481b1b",
+      "item": "Item 8",
+      "quote": "| Accounts receivable | 59 |"
+     },
+     {
+      "chunk_id": "04c2055a-0d91-4e7f-ad07-bc1712b57ac9",
+      "item": "Item 8",
+      "quote": "the Company received cash proceeds of $ 560 million, $ 1,019 million and $ 1,404 million, respectively, from the sales of accounts receivables under its factoring arrangements"
+     },
+     {
+      "chunk_id": "04c2055a-0d91-4e7f-ad07-bc1712b57ac9",
+      "item": "Item 8",
+      "quote": "there were a total of $ 10 million and $ 28 million, respectively, of uncollected receivables that had been sold and removed"
+     }
+    ],
+    "reason": "Receivables grew 15.8%, almost twice as fast as sales (8.3%). But 59 came with Elo, bought on September 30, 2025; without it they grew about 7.2%. The company also sold fewer bills to banks. The filing gives these facts but does not itself say that they are the reason.",
+    "debatable_why": null,
+    "user_checked": false
+   },
+   {
+    "question": "inventory",
+    "verdict": "nothing unusual",
+    "line": "present",
+    "figures": {
+     "latest_year": 2025,
+     "inventory_latest": 729,
+     "inventory_prior": 693,
+     "inventory_growth_pct": 5.2,
+     "sales_latest": 5396,
+     "sales_prior": 4981,
+     "sales_growth_pct": 8.3,
+     "finished_goods_latest": 492,
+     "finished_goods_prior": 441,
+     "finished_goods_growth_pct": 11.6,
+     "inventory_from_acquisitions": 96
+    },
+    "quotes": [
+     {
+      "chunk_id": "c97cf5a3-fe98-4fe2-9988-f433de85308b",
+      "item": "Item 8",
+      "quote": "| Inventories, net | 729 | 693 |"
+     },
+     {
+      "chunk_id": "055b92e8-423a-41be-b0a2-3119687cab63",
+      "item": "Item 8",
+      "quote": "| Total Net sales | 5,396 | 4,981 | 4,584 |"
+     },
+     {
+      "chunk_id": "87208dc1-e066-4f3a-b9b3-5add5131aad2",
+      "item": "Item 8",
+      "quote": "| Finished goods | 492 | 441 |"
+     },
+     {
+      "chunk_id": "52787b91-acc8-4251-b06e-8ba5f7481b1b",
+      "item": "Item 8",
+      "quote": "| Inventory | 96 |"
+     }
+    ],
+    "reason": "Stock grew 5.2%, less than sales (8.3%), even with 96 of stock that came with Elo. Finished goods grew 11.6%, a little faster than sales, but the Elo stock can account for that.",
+    "debatable_why": null,
+    "user_checked": false
+   },
+   {
+    "question": "cash",
+    "verdict": "nothing unusual",
+    "line": "present",
+    "figures": {
+     "years": [
+      {
+       "fiscal_year": 2025,
+       "operating_cash_flow": 917,
+       "net_income": 419,
+       "ratio": 2.19
+      },
+      {
+       "fiscal_year": 2024,
+       "operating_cash_flow": 1013,
+       "net_income": 528,
+       "ratio": 1.92
+      },
+      {
+       "fiscal_year": 2023,
+       "operating_cash_flow": -4,
+       "net_income": 296,
+       "ratio": -0.01
+      }
+     ]
+    },
+    "quotes": [
+     {
+      "chunk_id": "2104993c-1273-46ae-ba3c-446c43cbaaf8",
+      "item": "Item 8",
+      "quote": "| Net cash provided by (used in) operating activities | 917 |  | 1,013 |  | ( 4 ) |"
+     },
+     {
+      "chunk_id": "2104993c-1273-46ae-ba3c-446c43cbaaf8",
+      "item": "Item 8",
+      "quote": "| Net income | $419 |  | $528 |  | $296 |"
+     },
+     {
+      "chunk_id": "2104993c-1273-46ae-ba3c-446c43cbaaf8",
+      "item": "Item 8",
+      "quote": "| Equity-settled share-based compensation | 163 |  | 89 |  | 55 |"
+     },
+     {
+      "chunk_id": "2104993c-1273-46ae-ba3c-446c43cbaaf8",
+      "item": "Item 8",
+      "quote": "| Depreciation and amortization | 185 |  | 172 |  | 176 |"
+     },
+     {
+      "chunk_id": "2104993c-1273-46ae-ba3c-446c43cbaaf8",
+      "item": "Item 8",
+      "quote": "| Settlement liability | — |  | ( 45 ) |  | ( 180 ) |"
+     },
+     {
+      "chunk_id": "2104993c-1273-46ae-ba3c-446c43cbaaf8",
+      "item": "Item 8",
+      "quote": "| Accounts payable | 1 |  | 176 |  | ( 365 ) |"
+     }
+    ],
+    "reason": "Cash was about twice the profit in 2025 and 2024. Profit holds large costs that take no cash, such as pay in shares (163), write-offs over time (185) and the robotics write-down (45). 2023 was weak (-4) because bills owed to suppliers fell by 365 and a settlement cost 180; the last settlement payment was in 2024.",
+    "debatable_why": null,
+    "user_checked": false
+   }
+  ]
  }
 ]
