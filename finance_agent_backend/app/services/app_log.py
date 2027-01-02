@@ -14,6 +14,7 @@ from typing import List, Optional
 
 from app.database import SessionLocal
 from app.models import AppLog
+from app.services.ai_texts import delete_old_texts
 from app.services.ai_usage import current_work
 from app.services.masking import mask_secrets
 from app.services.run_activity import count_warning
@@ -62,7 +63,8 @@ def _stored(text: str) -> str:
 
 
 class SavedLog(logging.Handler):
-    """Saves warnings and errors, and deletes the ones older than `KEPT_DAYS` at the start and then once a day."""
+    """Saves warnings and errors, and deletes the ones older than `KEPT_DAYS` at the start and then once a day; the
+    old texts of AI calls go at the same time."""
 
     def __init__(self) -> None:
         super().__init__(logging.WARNING)
@@ -108,6 +110,7 @@ class SavedLog(logging.Handler):
         while not stopping:
             if time.monotonic() >= next_cleanup:
                 _try(delete_old_logs)
+                _try(delete_old_texts)
                 next_cleanup = time.monotonic() + 24 * 3600
             try:
                 lines = [self._waiting.get(timeout=3600)]
@@ -127,7 +130,7 @@ def _try(work, *args) -> None:
     try:
         work(*args)
     except Exception as error:
-        logger.error("The saved log could not be written: %s", type(error).__name__)
+        logger.error("The saved log could not be written or cleaned up: %s", type(error).__name__)
 
 
 def _save(lines: List[AppLog]) -> None:

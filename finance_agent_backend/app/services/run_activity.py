@@ -88,11 +88,11 @@ def _reason(error: BaseException) -> str:
 
 
 @contextmanager
-def recorded_run(account: AiAccount, message_id: Optional[str] = None, file_name: Optional[str] = None) -> Iterator[None]:
+def recorded_run(account: AiAccount, file_name: Optional[str] = None) -> Iterator[None]:
     """Records the chat message or upload handled inside the block. What ends without an error counts as finished, unless
     `fail_run` has said otherwise."""
     run = _begin(ActivityRun(turn_id=account.turn_id, user_id=account.user_id, purpose=account.purpose,
-                             conversation_id=account.conversation_id, message_id=message_id, file_name=file_name,
+                             conversation_id=account.conversation_id, message_id=account.message_id, file_name=file_name,
                              status=RUNNING, started_at=_now()), "turn_id")
     token = _RUN.set(run)
     try:

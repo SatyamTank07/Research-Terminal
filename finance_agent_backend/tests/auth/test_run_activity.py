@@ -3,15 +3,17 @@
 import asyncio
 import json
 import logging
+from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from app.agents.pipeline.contract import AgentSkipped, AgentSpec
 from app.agents.pipeline.node import make_agent_node
 from app.agents.pipeline.orchestrator import MultiAgentOrchestrator
-from app.models import ActivityRun, ActivityStep, AppLog, ChatMessage, Conversation
+from app.agents.shared.llm_call import complete_once
+from app.models import ActivityRun, ActivityStep, AiCall, AiCallText, AppLog, ChatMessage, Conversation
 from app.schemas.chat import ChatRequest
-from app.services import run_activity
+from app.services import ai_texts, run_activity
 from app.services.ai_usage import CHAT, UPLOAD, AiAccount, charged_to
 from app.services.app_log import SavedLog
 from app.services.chat_service import stream_chat_service
@@ -138,6 +140,53 @@ class ChatTests(ActivityCase):
         self.assertEqual(run.status, "failed")
         self.assertTrue(run.message.startswith("Your credit is used up."), run.message)
         self.assertEqual(self.steps(run)["supervisor"].status, "failed")
+
+    def texts(self):
+        self.db.expire_all()
+        return self.db.query(AiCallText).join(AiCall, AiCall.id == AiCallText.call_id).filter(AiCall.turn_id == self.run_of().turn_id)
+
+    def test_the_prompt_and_reply_of_a_call_are_kept_with_the_message(self):
+        self.ask(FakeGateway())
+        first = self.texts().order_by(AiCallText.created_at).first()
+        self.assertIn("What does a moat mean?", first.prompt)
+        self.assertEqual((first.reply, first.message_id), ("ok", self.run_of().message_id))
+
+    def test_a_failed_call_keeps_its_prompt(self):
+        self.ask(FakeGateway(status=402))
+        first = self.texts().first()
+        self.assertIn("What does a moat mean?", first.prompt)
+        self.assertIsNone(first.reply)
+
+    def test_the_texts_go_with_the_chat_but_the_calls_and_their_cost_stay(self):
+        for path in ("/conversations/{}", "/conversations/{}/messages"):
+            with self.subTest(path):
+                self.ask(FakeGateway())
+                chat = self.db.query(Conversation).filter(Conversation.user_id == self.person.id).one()
+                run_id, calls = self.run_of().turn_id, self.db.query(AiCall).filter(AiCall.user_id == self.person.id).count()
+                self.assertGreater(self.texts().count(), 0)
+                response = self.client(self.person).delete(path.format(chat.id))
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual(self.texts().count(), 0)
+                self.assertEqual(self.db.query(AiCall).filter(AiCall.user_id == self.person.id).count(), calls)
+                self.db.query(ActivityRun).filter(ActivityRun.turn_id == run_id).delete()
+                self.db.query(Conversation).filter(Conversation.user_id == self.person.id).delete()
+                self.db.commit()
+
+    def test_texts_older_than_30_days_are_deleted(self):
+        self.ask(FakeGateway())
+        kept = self.texts().count()
+        old = self.texts().first()
+        old.created_at -= timedelta(days=ai_texts.KEPT_DAYS, minutes=1)
+        self.db.commit()
+        ai_texts.delete_old_texts()
+        self.assertEqual(self.texts().count(), kept - 1)
+
+    def test_a_chat_deleted_while_it_is_answered_keeps_the_cost_without_an_error(self):
+        account = self.account()
+        account.message_id = "deleted"
+        with charged_to(account), answered_by(FakeGateway()), self.assertNoLogs("finance_agent", "WARNING"):
+            complete_once("openai/gpt-4o-mini", "hi")
+        self.assertEqual(self.db.query(AiCall).filter(AiCall.turn_id == account.turn_id).count(), 1)
 
     def leave_after(self, last_event_type):
         """The person closes the page right after an event of this type."""
