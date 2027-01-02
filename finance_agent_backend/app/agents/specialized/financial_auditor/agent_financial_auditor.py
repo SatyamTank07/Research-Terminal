@@ -70,6 +70,7 @@ from app.agents.specialized.financial_auditor.modules.capital_allocation import 
 )
 from app.agents.specialized.financial_auditor.modules.cash_conversion import measure_cash_conversion, screen_cash_conversion
 from app.agents.specialized.financial_auditor.modules.earnings_normalization import (
+    PLACE_WORDS,
     NormalizationAdjustment,
     normalize_earnings,
     screen_cited_adjustments,
@@ -214,8 +215,8 @@ def describe_refinement(audit: Dict[str, Any]) -> List[str]:
         for adj in year.get("adjustments", []):
             effect = "added back" if adj["direction"] == "depressed_reported_earnings" else "removed"
             log.append(
-                f"Normalized FY{adj['fiscal_year']} {adj['affects']}: {effect} '{adj['label']}' "
-                f"({adj['amount']:,.1f}M, {adj['direction']}) — {(adj.get('rationale') or 'no rationale given').rstrip('.')}."
+                f"Normalized FY{adj['fiscal_year']} {PLACE_WORDS[adj['affects']]}: {effect} '{adj['label']}' "
+                f"({adj['amount']:,.1f}M, {adj['direction']}) — {(adj.get('basis') or adj.get('rationale') or 'no rationale given').rstrip('.')}."
             )
     return log
 

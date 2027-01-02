@@ -15,6 +15,7 @@ from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.financial_auditor.agent_financial_auditor import build_audit_from_inputs
 from app.agents.specialized.financial_auditor.context import build_statement_grids, extract_audit_inputs
 from app.agents.specialized.financial_auditor.context.audit_inputs import UncountedSecurities
+from app.agents.specialized.financial_auditor.modules.earnings_normalization import NormalizationAdjustment
 from app.agents.specialized.financial_auditor.modules.statement_integrity import assess_statement_integrity
 from app.agents.specialized.financial_auditor.state_financial_auditor import FinancialAuditOutput
 from app.agents.specialized.lead_synthesizer.report_citations import NullCiter
@@ -42,6 +43,20 @@ def _tsla_audit_output() -> FinancialAuditOutput:
 
 
 class TestFinancialAuditRendering(unittest.TestCase):
+
+    def test_a_one_off_prints_its_place_in_words_and_the_basis_before_the_rationale(self):
+        def line(**item):
+            audit = _tsla_audit_output()
+            audit.earnings_quality[-1].adjustments = [NormalizationAdjustment(
+                fiscal_year=2025, label="Loss on debt redemption", amount=356.0, direction="depressed_reported_earnings",
+                rationale="Affects operating income.", **item)]
+            prompt = render_prompt("lead_synthesizer", "financial_audit_context.j2", financial_audit=audit)
+            return next(text for text in prompt.splitlines() if text.startswith("- Normalization FY2025:"))
+
+        self.assertIn("affects pre-tax income, below operating income) — From the filing's totals.",
+                      line(affects="below_operating_income", basis="From the filing's totals."))
+        self.assertIn("affects pre-tax income, place in the income statement not confirmed)", line(affects="place_unknown"))
+        self.assertIn("affects operating income) — Affects operating income.", line(affects="operating_income"))
 
     def test_00_identity_checks_line_says_what_was_tested(self):
         def line(checks):

@@ -204,7 +204,7 @@ class TestWriteStep(unittest.TestCase):
         result, _, writer = _run(_reply(normalization_adjustments=[CREDITS]))
         prompt = writer.call_args.args[0]
         self.assertTrue(prompt.startswith("Write the auditor summary for the TSLA FY2025 audit"))
-        self.assertIn("Normalized FY2025 operating_income: removed 'Automotive regulatory credits'", prompt)
+        self.assertIn("Normalized FY2025 operating income: removed 'Automotive regulatory credits'", prompt)
         self.assertIn("{normalized_operating_income_FY2025}: Normalized operating income, FY2025 = $2.4B", prompt)
         self.assertIn("{one_off_1_FY2025}: One-off: Automotive regulatory credits (inflated reported operating income), "
                       "FY2025 = $2.0B", prompt)
@@ -242,7 +242,7 @@ class TestCitedProposals(unittest.TestCase):
         self.assertEqual(fy25.normalized_operating_income, 2362.0)
         self.assertEqual([a.label for a in fy25.adjustments], ["Automotive regulatory credits"])
         log = " ".join(result.data_quality.reconciliation_log)
-        self.assertIn("Normalized FY2025 operating_income", log)
+        self.assertIn("Normalized FY2025 operating income", log)
         self.assertIn("Corrected balance_sheet FY2025.current_liabilities", log)
         materiality = [f for f in result.forensic_findings
                        if f.metric == "normalization_adjustments_pct_of_operating_income"]
