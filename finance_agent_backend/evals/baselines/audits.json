@@ -11,7 +11,7 @@
       "of": 6
     },
     "right items with the right amount, direction and place": {
-      "count": 2,
+      "count": 3,
       "of": 4
     },
     "warnings given that are right": {
@@ -46,7 +46,7 @@
         "good": false
       },
       "taken out FY2025 Loss on debt redemption": {
-        "outcome": "right, its tax not taken off",
+        "outcome": "right",
         "good": true
       },
       "normal operating margin FY2023": {
@@ -60,9 +60,9 @@
         "error": 1.5
       },
       "normal operating margin FY2025": {
-        "outcome": "+1.0 points from the key",
+        "outcome": "-0.2 points from the key",
         "good": false,
-        "error": 1.0
+        "error": 0.2
       },
       "warning on receivables": {
         "outcome": "rightly silent",
@@ -111,20 +111,20 @@
         "good": false
       },
       "taken out FY2025 BodyArmor trademark write-down + Latin America trademark write-down + Asia Pacific trademark and equipment write-down": {
-        "outcome": "right, wrong place, its tax not taken off",
-        "good": false
+        "outcome": "right",
+        "good": true
       },
       "taken out FY2025 Asia Pacific trademark and equipment write-down": {
-        "outcome": "right, wrong place, its tax not taken off",
-        "good": false
+        "outcome": "right",
+        "good": true
       },
       "taken out FY2025 Latin America investee impairment + Latin America joint venture impairment": {
         "outcome": "partly normal cost",
         "good": false
       },
       "taken out FY2025 Africa bottling held-for-sale charge + Nigeria finished product operations sale charge + Ghana bottling refranchising charge": {
-        "outcome": "right, its tax not taken off",
-        "good": true
+        "outcome": "right, place unknown",
+        "good": false
       },
       "normal operating margin FY2023": {
         "outcome": "-3.9 points from the key",
@@ -137,9 +137,9 @@
         "error": 8.7
       },
       "normal operating margin FY2025": {
-        "outcome": "-2.3 points from the key",
+        "outcome": "-0.2 points from the key",
         "good": false,
-        "error": 2.3
+        "error": 0.2
       },
       "warning on receivables": {
         "outcome": "rightly silent",
