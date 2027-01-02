@@ -21,6 +21,7 @@ logger = logging.getLogger("finance_agent.services.ai_usage")
 
 CHAT = "chat"
 UPLOAD = "upload"
+TEST = "test"  # a paid eval run, charged to the admin
 
 
 @dataclass

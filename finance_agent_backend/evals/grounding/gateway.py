@@ -19,7 +19,11 @@ from unittest.mock import patch
 
 import httpx2  # the client library the OpenAI SDK sends with
 
+from app.database import SessionLocal
+from app.models import ADMIN_ROLE, User
 from app.services import ai_gateway
+from app.services.ai_usage import TEST, calling_agent, charged_to
+from app.services.gateway_keys import open_account
 from evals.grounding.reports import CACHE_DIR
 
 CHARS_PER_TOKEN = 4
@@ -113,6 +117,20 @@ def _model(body: bytes) -> str:
         return str(json.loads(body).get("model"))
     except (ValueError, AttributeError):
         return "unknown model"
+
+
+@contextlib.contextmanager
+def shown_to_admin(ticker: str, agent: str) -> Iterator[None]:
+    """Paid calls inside the block show in the Usage tab of the database in use, as a test run of the admin. Raises
+    before anything is paid when there is no admin to show them to."""
+    with SessionLocal() as db:
+        admin = db.query(User).filter(User.role == ADMIN_ROLE).order_by(User.id).first()
+        if admin is None:
+            raise RuntimeError("No admin account: paid test calls would stay unseen.")
+        account = open_account(db, admin, TEST)
+    account.ticker = ticker
+    with charged_to(account), calling_agent(agent):
+        yield
 
 
 def balance() -> float:

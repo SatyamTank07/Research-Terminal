@@ -176,7 +176,7 @@ class AiCall(Base):
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
-    purpose = Column(String(20), nullable=False)  # 'chat' or 'upload'
+    purpose = Column(String(20), nullable=False)  # 'chat', 'upload' or 'test'
     turn_id = Column(String(36), nullable=False, index=True)  # all calls of one chat message or one upload
     conversation_id = Column(String(36), nullable=True)  # no foreign key: the chat may be deleted
     route = Column(String(32), nullable=True)  # the report type, a key of pipeline/routes.py ROUTES, or 'conversational'
