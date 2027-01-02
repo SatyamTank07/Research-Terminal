@@ -79,7 +79,7 @@ def write_answer(
         clean=lambda _, text: state_moat_status(strip_layout(text), moat, context.quote_texts), grounded=True,
     )["answer"]
     if result.dropped:
-        logger.warning(f"Answer for {record.ticker}: removed {result.dropped} sentence(s) that could not be checked.")
+        logger.info(f"Answer for {record.ticker}: removed {result.dropped} sentence(s) that could not be checked.")
     template = result.template
     if states_moat and MOAT_STATUS not in template:
         template = f"{READY_MADE}{chr(10) * 2 if template.startswith(('-', '*', '1.')) else ' '}{template}".strip()

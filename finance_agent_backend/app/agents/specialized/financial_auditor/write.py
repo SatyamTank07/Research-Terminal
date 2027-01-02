@@ -77,12 +77,12 @@ def write_auditor_summary(
     result = screen_fields({"auditor_summary": text}, facts, repair=repair or complete, clean=clean,
                            prompt=prompt)["auditor_summary"]
     if baseless:
-        logger.warning(f"Auditor summary: removed {baseless} sentence(s) about a figure that is unknown.")
+        logger.info(f"Auditor summary: removed {baseless} sentence(s) about a figure that is unknown.")
         result = replace(result, counts=add_counts(
             [result.counts, ProseCounts(sentences=baseless, baseless_claims=baseless, lost=baseless)]))
     if result.dropped:
-        logger.warning(f"Auditor summary: removed {result.dropped} sentence(s) with a typed figure or unknown slot "
-                       "after the repair call.")
+        logger.info(f"Auditor summary: removed {result.dropped} sentence(s) with a typed figure or unknown slot "
+                    "after the repair call.")
     return result
 
 
