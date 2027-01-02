@@ -132,13 +132,12 @@ def upload_and_ingest_filing(file: UploadFile = File(...), account: AiAccount = 
                     event_queue.put(event_dict)
 
                 _ingest(account, worker_db, temp_path, progress_callback=progress_reporter)
-                event_queue.put({"_worker_done": True})
             except Exception as ex:
                 event_queue.put({"stage": "error", "progress": 0, "message": account.refusal or str(ex)})
-                event_queue.put({"_worker_done": True})
             finally:
-                worker_db.close()
                 shutil.rmtree(os.path.dirname(temp_path), ignore_errors=True)
+                event_queue.put({"_worker_done": True})
+                worker_db.close()
 
         # Emit initial upload received event
         yield f"data: {json.dumps({'stage': 'uploaded', 'progress': 10, 'message': f'Filing uploaded: {file.filename}'})}\n\n"
