@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
-from typing import Any, Dict, Iterator, Optional
+from typing import Any, Dict, Iterator, Optional, Tuple
 
 from app.database import SessionLocal
 from app.models import AiCall
@@ -71,6 +71,12 @@ def current_account() -> Optional[AiAccount]:
     if account is None and _every_call_needs_one:
         raise RuntimeError("An AI call was started without an account to charge it to.")
     return account
+
+
+def current_work() -> Tuple[Optional[int], Optional[str], Optional[str]]:
+    """The person, the run and the agent that the code now running works for; None where there is none."""
+    account = _ACCOUNT.get()
+    return (account.user_id, account.turn_id, _AGENT.get()) if account else (None, None, _AGENT.get())
 
 
 @contextmanager

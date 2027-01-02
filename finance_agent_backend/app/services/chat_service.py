@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+from contextlib import aclosing
 from typing import Any, AsyncIterator, Dict, List, Optional, Tuple
 from fastapi import HTTPException
 from sqlalchemy import func
@@ -132,9 +133,15 @@ def _error_reply(account: AiAccount, error: str) -> str:
 def process_chat(request: ChatRequest, user: User, db: Session, account: AiAccount) -> ChatResponse:
     """Orchestrates conversation lookup/creation, message history, agent execution, and persistence. Its AI calls run on
     the account's key and are charged to it."""
-    conversation, user_msg, history_payload = _prepare_chat_turn(request=request, user=user, db=db)
+    conversation, _, history_payload = _prepare_chat_turn(request=request, user=user, db=db)
     account.conversation_id = conversation.id
+    with charged_to(account):
+        return _answer_turn(conversation, history_payload, user, db, account)
 
+
+def _answer_turn(
+    conversation: Conversation, history_payload: List[Dict[str, str]], user: User, db: Session, account: AiAccount
+) -> ChatResponse:
     trace_name = f"finance-agent:{AGENT_TYPE}"
     tags = ["finance-agent", AGENT_TYPE]
     metadata = {
@@ -145,7 +152,7 @@ def process_chat(request: ChatRequest, user: User, db: Session, account: AiAccou
     }
 
     try:
-        with charged_to(account), langfuse_trace_scope(
+        with langfuse_trace_scope(
             trace_name=trace_name,
             session_id=str(conversation.id),
             user_id=str(user.id),
@@ -180,7 +187,7 @@ def process_chat(request: ChatRequest, user: User, db: Session, account: AiAccou
             )
     except Exception as e:
         err_str = str(e)
-        logger.error(f"Error during chat agent execution: {err_str}")
+        logger.exception("Error during chat agent execution")
         try:
             _finalize_assistant_turn(
                 conversation=conversation,
@@ -202,9 +209,19 @@ async def stream_chat_service(
     request: ChatRequest, user: User, db: Session, account: AiAccount
 ) -> AsyncIterator[str]:
     """Streams real-time intermediate node progress milestones, token deltas, and final response via SSE."""
-    conversation, user_msg, history_payload = _prepare_chat_turn(request=request, user=user, db=db)
+    conversation, _, history_payload = _prepare_chat_turn(request=request, user=user, db=db)
     account.conversation_id = conversation.id
+    with charged_to(account):
+        # Closed here, and not whenever Python gets to it, when the browser leaves midway
+        async with aclosing(_stream_turn(request, conversation, history_payload, user, db, account)) as events:
+            async for event in events:
+                yield event
 
+
+async def _stream_turn(
+    request: ChatRequest, conversation: Conversation, history_payload: List[Dict[str, str]], user: User, db: Session,
+    account: AiAccount,
+) -> AsyncIterator[str]:
     trace_name = f"finance-agent:stream:{AGENT_TYPE}"
     tags = ["finance-agent", "streaming", AGENT_TYPE]
     metadata = {
@@ -215,7 +232,7 @@ async def stream_chat_service(
     }
 
     try:
-        with charged_to(account), langfuse_trace_scope(
+        with langfuse_trace_scope(
             trace_name=trace_name,
             session_id=str(conversation.id),
             user_id=str(user.id),
@@ -301,7 +318,7 @@ async def stream_chat_service(
 
     except Exception as e:
         err_str = str(e)
-        logger.error(f"Error during stream chat execution: {err_str}")
+        logger.exception("Error during stream chat execution")
         try:
             _finalize_assistant_turn(
                 conversation=conversation,

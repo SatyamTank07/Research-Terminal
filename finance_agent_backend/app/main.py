@@ -7,9 +7,9 @@ from app.config import settings
 from app.database import init_db
 from app.routers import admin, auth, chat, conversations, documents, health, usage, users
 from app.services.ai_usage import require_accounts
+from app.services.app_log import configure_logging
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
+configure_logging()
 logger = logging.getLogger("finance_agent")
 
 

@@ -11,7 +11,6 @@ or `{"type": "refusal", "name"}` when the model declines. No per-call question l
 import hashlib
 import json
 import os
-import re
 from dataclasses import asdict, dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -23,6 +22,7 @@ from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from openai import OpenAI
 
 from app.services import ai_usage
+from app.services.masking import mask_secrets
 
 API_KEY_ENV = "VERCEL_AI_GATEWAY_API_KEY"
 BASE_URL_ENV = "AI_GATEWAY_BASE_URL"
@@ -136,8 +136,7 @@ def _cache_file(cache_dir: Path, model: str, shared_text: str, questions: list) 
 
 def _safe(message: str) -> str:
     key = gateway_api_key()
-    message = message.replace(key, "***") if key else message
-    return re.sub(r"vck[-_][A-Za-z0-9_-]+", "***", message)
+    return mask_secrets(message.replace(key, "***") if key else message)
 
 
 def evaluate_choices(model: str, shared_text: str, questions: Sequence[ChoiceQuestion], *,
