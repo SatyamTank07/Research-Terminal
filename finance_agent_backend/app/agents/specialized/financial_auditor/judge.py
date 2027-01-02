@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 from pydantic import ValidationError
 
 from app.agents.shared.prompts import render_prompt
-from app.agents.specialized.financial_auditor.context import STATEMENT_TYPES, ExtractionResult
+from app.agents.specialized.financial_auditor.context import BOUGHT_FIELDS, STATEMENT_TYPES, ExtractionResult
 from app.agents.specialized.financial_auditor.modules.earnings_normalization import NormalizationAdjustment, OneOffCandidate
 from app.agents.specialized.financial_auditor.modules.statement_integrity import (
     InputCorrection,
@@ -86,7 +86,10 @@ def render_judge_prompt(
     candidates: Optional[Sequence[OneOffCandidate]] = None,
     profit: Optional[Mapping[int, Optional[float]]] = None,
 ) -> str:
-    """`candidates` is None when the filing gives no list: the judge then looks for one-offs itself."""
+    """`candidates` is None when the filing gives no list: the judge then looks for one-offs itself. The findings and
+    what only they read are left out: code alone decides them, and the question must not change with their rules."""
+    shown_inputs = {**inputs, "annual_financials": [
+        {name: value for name, value in record.items() if name not in BOUGHT_FIELDS} for record in inputs["annual_financials"]]}
     return render_prompt(
         "financial_auditor", "prompt_financial_auditor_query.j2",
         ticker=ticker,
@@ -94,8 +97,8 @@ def render_judge_prompt(
         audit_years=audit_years,
         available_years_str=", ".join(map(str, sorted(available_fiscal_years))) if available_fiscal_years else None,
         extraction_json=json.dumps(summarize_for_judge(extraction, integrity), default=str),
-        inputs_json=json.dumps(inputs, default=str),
-        baseline_json=json.dumps(baseline, default=str),
+        inputs_json=json.dumps(shown_inputs, default=str),
+        baseline_json=json.dumps({k: v for k, v in baseline.items() if k != "forensic_findings"}, default=str),
         statements=evidence.statements,
         footnotes=evidence.footnotes,
         candidates=None if candidates is None else [_describe_candidate(one, profit or {}) for one in candidates],
