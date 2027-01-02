@@ -12,9 +12,11 @@ from evals.audits.labels import ONE_OFF, FilingLabels, OneOffLabel
 from evals.audits.matches import FilingMatches, fingerprint, item_key, match_of
 from evals.audits.one_offs import FOUND_SHARE, add_held, holds_of, reported_items, share_taken
 from evals.audits.play import Played
+from evals.audits.reach import where_listed
 
 NOT_GIVEN = "(a) the proof was not in the text the model was given"
 NOT_PROPOSED = "(b) the model was given the proof but did not propose it"
+CALLED_NORMAL = "(b) the model was asked about it and called it a normal cost"
 PARTLY_PROPOSED = "(b) the model proposed only a part of it"
 REJECTED = "(c) the model proposed it and our code rejected it"
 UNKNOWN = "unknown"
@@ -69,7 +71,10 @@ def where_lost(label: OneOffLabel, filing: FilingLabels, matches: FilingMatches,
 
 
 def _not_proposed(label: OneOffLabel, filing: FilingLabels, matches: FilingMatches, played: Played) -> str:
-    """Whether the model had been given the event itself, or a larger amount that holds nothing but one-offs."""
+    """Whether the model had been asked about the event, or given it or a larger amount that holds nothing but one-offs."""
+    listed = where_listed(label, filing, matches, played.candidates or ())
+    if listed:
+        return CALLED_NORMAL if listed == "itself" else f"{CALLED_NORMAL} ({listed})"
     if _shown(label, played):
         return NOT_PROPOSED
     parts = [part for part in filing.parts(label) if _shown(part, played)]

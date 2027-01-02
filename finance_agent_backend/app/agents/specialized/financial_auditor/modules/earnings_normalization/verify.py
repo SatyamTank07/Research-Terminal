@@ -75,7 +75,7 @@ def screen_normalization_adjustments(
     for adj in adjustments or []:
         reason = None
         f = inputs.get(adj.fiscal_year)
-        label = adj.label.lower()
+        label = "" if adj.listed else adj.label.lower()  # a listed amount is known by its tag, not by its words or its size
         tax_provision = abs(f.income_tax_expense) if f is not None and f.income_tax_expense else None
         if f is None:
             reason = f"FY{adj.fiscal_year} is outside the audited window {sorted(inputs)}"
@@ -88,9 +88,9 @@ def screen_normalization_adjustments(
                 "recurring income tax provision; only discrete tax events (valuation-allowance release, "
                 "remeasurement, settlement, tax-law change) qualify, and the effective tax rate is measured separately"
             )
-        elif tax_provision and abs(adj.amount - tax_provision) <= SUBTOTAL_MATCH_TOLERANCE_RATIO * tax_provision:
+        elif not adj.listed and tax_provision and abs(adj.amount - tax_provision) <= SUBTOTAL_MATCH_TOLERANCE_RATIO * tax_provision:
             reason = "amount equals the full income tax provision, a recurring expense"
-        elif f.pretax_income is not None and f.operating_income is not None:
+        elif not adj.listed and f.pretax_income is not None and f.operating_income is not None:
             non_op = f.pretax_income - f.operating_income
             if non_op and abs(adj.amount - abs(non_op)) <= SUBTOTAL_MATCH_TOLERANCE_RATIO * abs(non_op):
                 reason = "amount equals the aggregate non-operating income subtotal"
@@ -117,7 +117,8 @@ _NO_SIGN = re.compile(
 _TAX_COST = re.compile(r"expenses? \(?benefits?\)?")
 _GAIN_FIRST, _LOSS_FIRST = re.compile(rf"\b{_GAIN} {_LOSS}\b"), re.compile(rf"\b{_LOSS} {_GAIN}\b")
 _ANY_GAIN = re.compile(rf"\b{_GAIN}\b")
-_ANY_LOSS = re.compile(rf"\b{_LOSS}\b|\bimpairments?\b|\bwrite ?(?:downs?|offs?)\b|\brestructuring\b")
+_ANY_LOSS = re.compile(rf"\b{_LOSS}\b|\bimpairments?\b|\bwrite ?(?:downs?|offs?)\b|\brestructuring\b|"
+                       r"\bchange in amount of contingent consideration liability\b")  # more owed for a business bought
 _BRACKETED_GAIN, _BRACKETED_LOSS = re.compile(rf"\({_GAIN}\)"), re.compile(rf"\({_LOSS}\)")
 
 
@@ -161,6 +162,24 @@ def _sign_of_tag(tagged: TaggedAmount) -> Optional[int]:
     return sign if sign is None or tagged.positive else -sign
 
 
+# A line of the table that explains the tax: a positive amount is more tax, unless the line is named after a relief.
+_TAX_LINE = re.compile(r"^(?:effective )?(?:income )?tax (?:rate )?reconciliation\b")
+_TAX_RELIEF = re.compile(r"\b(?:deductions?|credits?|exempt|holidays?|foreign derived|fdii)\b")
+
+
+def _sign_of_tax_line(evidence: FilingEvidence) -> Optional[int]:
+    """Only when the tag and the printed bracket agree: filers differ in the sign they give a relief."""
+    by_tag = set()
+    for tagged in evidence.tagged:
+        by_tag.add(RAISED if tagged.positive == bool(_TAX_RELIEF.search(_words(local(tagged.concept)))) else LOWERED)
+    by_row = {RAISED if row.bracketed else LOWERED for row in evidence.rows}
+    return _only(by_tag | by_row) if by_row else None
+
+
+def _is_tax_line(evidence: FilingEvidence) -> bool:
+    return bool(evidence.tagged) and all(_TAX_LINE.search(_words(local(tagged.concept))) for tagged in evidence.tagged)
+
+
 def _only(answers: Iterable[Any]) -> Any:
     """The one answer all agree on, else None."""
     distinct = set(answers)
@@ -169,6 +188,10 @@ def _only(answers: Iterable[Any]) -> Any:
 
 def _direction(evidence: FilingEvidence) -> Tuple[Optional[int], str]:
     """The sign and what gave it; without a sign, why there is none."""
+    if _is_tax_line(evidence):
+        sign = _sign_of_tax_line(evidence)
+        return sign, ("the sign of its line in the tax table" if sign else
+                      "its tag and its line in the tax table do not agree on whether it raised or lowered profit")
     by_tag = {_sign_of_tag(tagged) for tagged in evidence.tagged}
     by_row = _only(_sign_of_row(row) for row in evidence.rows)
     if by_tag - {None}:

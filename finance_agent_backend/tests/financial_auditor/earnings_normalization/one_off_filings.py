@@ -16,13 +16,14 @@ LINKS = [(OPERATING, "Revenues", 1.0), (OPERATING, "CostsAndExpenses", -1.0), (P
          (PRETAX, "OtherNonoperatingIncomeExpense", 1.0), (NET, PRETAX, 1.0), (NET, "IncomeTaxExpenseBenefit", -1.0)]
 
 
-def filing(*rows, links=(), operating_line=True):
+def filing(*rows, links=(), operating_line=True, cash_flow=False):
     """`rows`: (tag, value in $ millions, printed label) or the same with options, all in the note's table."""
     statement = STATEMENT if operating_line else [row for row in STATEMENT if row[0] != OPERATING]
     kept = [link for link in LINKS if operating_line or OPERATING not in link]
     noted = [(tag, value, {"chunk_id": NOTE, "row_label": label, **(more[0] if more else {})})
              for tag, value, label, *more in rows]
-    return make_tree({"income_statement": statement}, calcs=[*kept, *links], notes={"Note": noted})
+    statements = {"income_statement": statement, **({"cash_flow": [(NET, 176)]} if cash_flow else {})}
+    return make_tree(statements, calcs=[*kept, *links], notes={"Note": noted})
 
 
 def item(amount, label="Item", year=YEAR, direction="inflated_reported_earnings", affects="operating_income"):
