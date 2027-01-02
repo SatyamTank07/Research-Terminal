@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.database import init_db
-from app.routers import admin, auth, chat, conversations, documents, health, usage, users
+from app.routers import activity, admin, auth, chat, conversations, documents, health, usage, users
 from app.services.ai_usage import require_accounts
 from app.services.app_log import SavedLog, configure_logging
 from app.services.run_activity import mark_interrupted
@@ -46,6 +46,7 @@ app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(usage.router)
+app.include_router(activity.router)
 app.include_router(users.router)
 app.include_router(conversations.router)
 app.include_router(chat.router)

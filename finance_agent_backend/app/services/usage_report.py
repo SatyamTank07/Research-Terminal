@@ -87,7 +87,7 @@ def _type_name(purpose: str, route: Optional[str]) -> str:
     return ROUTE_NAMES.get(route, route) if route else STOPPED_EARLY
 
 
-def _person_name(user_id: Optional[int], email: Optional[str], username: Optional[str]) -> str:
+def person_name(user_id: Optional[int], email: Optional[str], username: Optional[str]) -> str:
     return REMOVED_PERSON if user_id is None else email or username
 
 
@@ -122,7 +122,7 @@ def usage_of(db: Session, period: Period, user_id: Optional[int] = None) -> dict
         },
         "days": [{"day": date_.isoformat(), "runs": n, "cost_usd": float(day_cost)}
                  for date_, (n, day_cost) in ((d, by_day.get(number, (0, 0))) for number, d in enumerate(period.dates, 1))],
-        "people": [{"user_id": id_, "name": _person_name(id_, email, username), "runs": n, "cost_usd": float(person_cost)}
+        "people": [{"user_id": id_, "name": person_name(id_, email, username), "runs": n, "cost_usd": float(person_cost)}
                    for id_, email, username, n, person_cost in people],
         "types": [{"name": _type_name(purpose, route), "runs": n, "cost_usd": float(type_cost)}
                   for purpose, route, n, type_cost in types],
@@ -139,7 +139,7 @@ def latest_runs(db: Session, period: Period, user_id: Optional[int], limit: int)
             .order_by(runs.c.at.desc(), runs.c.turn_id).limit(limit))
     return {
         "total": db.query(func.count()).select_from(runs).scalar(),
-        "runs": [{"id": row.turn_id, "at": row.at.isoformat(), "person": _person_name(row.user_id, row.email, row.username),
+        "runs": [{"id": row.turn_id, "at": row.at.isoformat(), "person": person_name(row.user_id, row.email, row.username),
                   "type": _type_name(row.purpose, row.route), "ticker": row.ticker, "cost_usd": float(row.cost)}
                  for row in rows],
     }
