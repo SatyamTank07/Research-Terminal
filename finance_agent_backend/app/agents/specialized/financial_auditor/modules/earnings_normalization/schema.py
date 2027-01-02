@@ -28,6 +28,7 @@ class NormalizationAdjustment(BaseModel):
       for charges such as impairments, restructuring and litigation (normalized earnings are HIGHER).
     - `affects`: inside operating income; below it but before tax; before tax with an unknown place; or "net_income" for
       amounts that are already after tax (tax items, discontinued operations).
+    - `listed`: code read the amount from the filing's tags and only asked whether it is a one-off.
     - `basis`: how code decided the direction and the place; printed instead of the judge's rationale.
     """
 
@@ -39,6 +40,7 @@ class NormalizationAdjustment(BaseModel):
     rationale: Optional[str] = None
     basis: Optional[str] = None
     source_chunk_id: Optional[str] = None
+    listed: bool = Field(default=False, exclude=True)
 
     @property
     def signed_effect(self) -> float:

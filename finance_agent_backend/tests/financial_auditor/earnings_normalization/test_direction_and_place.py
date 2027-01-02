@@ -72,6 +72,25 @@ class TestDirection(unittest.TestCase):
         self.assertEqual(decided(earlier, "| Plant | 30 |", item(30, year=2030))[0], "lowered")
 
 
+class TestTaxTable(unittest.TestCase):
+    """The table that explains the tax: more tax lowered profit, a relief raised it, and filers differ in their signs."""
+
+    def sign(self, tag, value, cell):
+        found = decided(filing((tag, value, "Ruling")), f"| Ruling | {cell} |", item(abs(value), "Ruling"))
+        return found[0] if isinstance(found, tuple) else found
+
+    def test_more_tax_lowered_profit_and_less_tax_raised_it(self):
+        allowance = "IncomeTaxReconciliationChangeInDeferredTaxAssetsValuationAllowance"
+        self.assertEqual(self.sign(allowance, 30, "30"), "lowered")
+        self.assertEqual(self.sign(allowance, -30, "(30)"), "raised")
+
+    def test_a_relief_is_tagged_the_other_way_round(self):
+        self.assertEqual(self.sign("EffectiveIncomeTaxRateReconciliationDeductionsOtherAmount", 30, "(30)"), "raised")
+
+    def test_a_bracket_that_contradicts_the_tag_gives_no_direction(self):
+        self.assertIn("do not agree", self.sign("IncomeTaxReconciliationTaxSettlements", 30, "(30)"))
+
+
 class TestPlace(unittest.TestCase):
     def test_the_filings_totals_win_over_the_usual_place(self):
         tree = filing(("RestructuringCharges", 56, "Restructuring"),
