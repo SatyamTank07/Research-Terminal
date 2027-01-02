@@ -72,6 +72,22 @@ class TestApplyInputCorrections(unittest.TestCase):
         ])
         self.assertEqual(out["rejected"][0]["rejection"], "no prior_balance_sheet record for FY2025")
 
+    def test_a_total_with_the_minority_share_does_not_replace_the_owners_share(self):
+        inputs = _tsla_inputs()
+        owners = inputs["balance_sheet"]["stockholders_equity"]
+
+        def corrected(value, table):
+            return apply_input_corrections(inputs, [
+                InputCorrection(target="balance_sheet", fiscal_year=2025, field="stockholders_equity", value=value,
+                                reason="Total equity row", source_chunk_id="bs"),
+            ], {"bs": table})
+
+        for table in ("| Non-controlling interests | 7 | 10 |", "| Noncontrolling interest in subsidiaries | 7,000 | 10,000 |"):
+            self.assertIn("minority share", corrected(owners + 7, table)["rejected"][0]["rejection"], table)
+        table = "| Non-controlling interests | 7 | 10 |"
+        self.assertEqual(len(corrected(owners + 500, table)["applied"]), 1)  # another gap is another mistake
+        self.assertEqual(len(corrected(owners - 7, table)["applied"]), 1)  # from the total to the owners' share
+
 
 TABLE_IN_MILLIONS = "| Short-term investments | 27,546 | 20,424 |\n| Total current liabilities | $ | 31,714 |"
 TABLE_IN_THOUSANDS = "| (in thousands) |\n| Restructuring charges | (1,993,456) | 850,000 |"

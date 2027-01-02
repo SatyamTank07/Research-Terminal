@@ -248,7 +248,7 @@ def refine_audit(
     cited, rejected_adjustments = screen_cited_adjustments(proposal.adjustments, sources)
     adjustments, undecided = decide_one_offs(cited)
     rejected_adjustments += undecided
-    corrected = apply_input_corrections(inputs, corrections)
+    corrected = apply_input_corrections(inputs, corrections, pool)
     try:
         audit = build_audit_from_inputs(corrected["inputs"], adjustments)
     except Exception as e:
