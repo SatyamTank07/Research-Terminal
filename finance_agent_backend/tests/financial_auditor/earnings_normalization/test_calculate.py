@@ -33,9 +33,21 @@ class TestNormalizeEarnings(unittest.TestCase):
         self.assertEqual(row.net_income_adjustments_total, -8.0)  # 10 x (1 - 22/110)
         self.assertEqual(row.normalized_net_income, 96.0)
 
-    def test_a_below_the_line_gain_comes_out_of_net_income_untaxed(self):
+    def test_an_amount_already_after_tax_comes_straight_off_net_income(self):
         row = _normalize([_year()], [_adj(5.0, "inflated_reported_earnings", "net_income")])[0]
         self.assertEqual((row.normalized_operating_income, row.normalized_net_income), (100.0, 83.0))
+
+    def test_a_pre_tax_item_outside_operating_income_is_taxed_and_leaves_the_margin_alone(self):
+        for place in ("below_operating_income", "place_unknown"):
+            row = _normalize([_year()], [_adj(5.0, "inflated_reported_earnings", place)])[0]
+            self.assertEqual((row.normalized_operating_income, row.normalized_operating_margin_pct), (100.0, 20.0), place)
+            self.assertEqual((row.operating_income_adjustments_total, row.adjustments_pct_of_operating_income), (0, 0.0), place)
+            self.assertEqual(row.normalized_net_income, 84.0, place)  # 88 - 5 x (1 - 22/110)
+
+    def test_items_of_every_place_add_up_in_net_income(self):
+        row = _normalize([_year()], [_adj(10.0), _adj(5.0, affects="below_operating_income"), _adj(5.0, affects="place_unknown"),
+                                     _adj(3.0, "inflated_reported_earnings", "net_income")])[0]
+        self.assertEqual((row.normalized_operating_income, row.normalized_net_income), (110.0, 101.0))  # 88 + 20 x 0.8 - 3
 
     def test_non_operating_income_is_pre_tax_income_minus_operating_income(self):
         row = _normalize([_year()])[0]

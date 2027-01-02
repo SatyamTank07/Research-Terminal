@@ -36,6 +36,13 @@ class TestReadAuditProposal(unittest.TestCase):
         self.assertEqual((len(proposal.corrections), len(proposal.adjustments)), (1, 1))
         self.assertEqual(proposal.malformed, 3)
 
+    def test_an_unreadable_direction_or_place_does_not_cost_the_one_off(self):
+        proposal = read_audit_proposal({"normalization_adjustments": [
+            {**ADJUSTMENT, "direction": "up", "affects": "sales", "basis": "made up"},
+            {name: value for name, value in ADJUSTMENT.items() if name != "direction"}]})
+        self.assertEqual((len(proposal.adjustments), proposal.malformed), (2, 0))
+        self.assertIsNone(proposal.adjustments[0].basis)
+
     def test_a_non_list_field_reads_as_none(self):
         proposal = read_audit_proposal({"corrections": "none", "restatement_notes": "none"})
         self.assertEqual((proposal.corrections, proposal.restatement_notes, proposal.malformed), ([], [], 0))

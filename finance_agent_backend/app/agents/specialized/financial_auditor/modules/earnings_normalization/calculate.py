@@ -4,7 +4,11 @@ from typing import Dict, List, Optional
 
 from app.agents.specialized.financial_auditor.context.audit_inputs import AnnualFinancialInput
 from app.agents.specialized.financial_auditor.findings import ForensicFinding, add_finding
-from app.agents.specialized.financial_auditor.modules.earnings_normalization.schema import NormalizationAdjustment, NormalizedYear
+from app.agents.specialized.financial_auditor.modules.earnings_normalization.schema import (
+    PRETAX_ONLY_PLACES,
+    NormalizationAdjustment,
+    NormalizedYear,
+)
 from app.agents.specialized.financial_auditor.modules.earnings_normalization.thresholds import (
     NON_OPERATING_TO_EBIT_THRESHOLD_PCT,
     NORMALIZATION_TO_EBIT_THRESHOLD_PCT,
@@ -18,7 +22,8 @@ def normalize_earnings(
     history: List[YearFinancialsResult],
     adjustments: Optional[List[NormalizationAdjustment]] = None,
 ) -> List[NormalizedYear]:
-    """Strips accepted one-offs from reported EBIT and net income; pre-tax items are tax-effected at the year's rate."""
+    """Strips accepted one-offs from reported EBIT and net income. Every pre-tax item is tax-effected at the year's rate;
+    only those inside operating income move EBIT."""
     hist_map = {h.fiscal_year: h for h in history}
     adj_by_year: Dict[int, List[NormalizationAdjustment]] = {}
     for adj in adjustments or []:
@@ -36,9 +41,10 @@ def normalize_earnings(
         non_op = round(f.pretax_income - ebit, 2) if f.pretax_income is not None and ebit is not None else None
         year_adj = adj_by_year.get(f.fiscal_year, [])
         ebit_adj = round(sum(a.signed_effect for a in year_adj if a.affects == "operating_income"), 2)
+        pretax_adj = round(sum(a.signed_effect for a in year_adj if a.affects in PRETAX_ONLY_PLACES), 2)
         ni_direct_adj = round(sum(a.signed_effect for a in year_adj if a.affects == "net_income"), 2)
         after_tax_factor = 1.0 - tax_effect_rate(f)
-        ni_total_adj = round(ebit_adj * after_tax_factor + ni_direct_adj, 2)
+        ni_total_adj = round((ebit_adj + pretax_adj) * after_tax_factor + ni_direct_adj, 2)
         norm_ebit = round(ebit - ebit_adj, 2) if ebit is not None else None
         norm_ni = round(f.net_income - ni_total_adj, 2) if f.net_income is not None else None
         abs_ebit_adj = sum(abs(a.amount) for a in year_adj if a.affects == "operating_income")

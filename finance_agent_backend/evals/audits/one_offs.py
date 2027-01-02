@@ -6,7 +6,7 @@ amount was taken out, even if from the wrong place or in the wrong direction. Pr
 are named for the user to decide, and precision is shown with and without them.
 
 A right item can still carry a wrong amount, direction or place. These are errors of their own: the item was well chosen
-and the normal profit is wrong all the same.
+and the normal profit is wrong all the same. A place the Auditor itself calls unknown is no wrong place, and no right one.
 """
 
 from dataclasses import dataclass
@@ -22,6 +22,7 @@ RIGHT, DUPLICATE, WRONG, MIXED, UNDECIDED, NO_LABEL = (
 OUTCOMES = (RIGHT, DUPLICATE, WRONG, MIXED, UNDECIDED, NO_LABEL)
 AMOUNT_TOLERANCE = 0.01
 FOUND_SHARE = 0.5
+PLACE_UNKNOWN = "place unknown"
 FEW = 20  # with fewer one-offs than this, a single one moves recall by more than five points
 
 
@@ -32,7 +33,7 @@ class Result:
     item: NormalizationAdjustment
     match: Match
     outcome: str
-    errors: Tuple[str, ...]  # wrong amount, direction or place; only for a right item
+    errors: Tuple[str, ...]  # wrong amount, direction or place, or an unknown place; only for a right item
     tax_error: Optional[str]  # an amount before tax taken from net income as if it were after tax
 
 
@@ -139,7 +140,9 @@ def _errors(item: NormalizationAdjustment, match: Match, filing: FilingLabels) -
     if key and (item.signed_effect > 0) != (key > 0):
         found.append(f"wrong direction: it {'raised' if key > 0 else 'lowered'} earnings")
     places = list(dict.fromkeys(label.place for label in holds_of(match, filing)))
-    if {place == OPERATING for place in places} != {item.affects == "operating_income"}:
+    if item.affects == "place_unknown":
+        found.append(f"{PLACE_UNKNOWN}: the Auditor could not confirm it, it sits in {' and '.join(places)}")
+    elif {place == OPERATING for place in places} != {item.affects == "operating_income"}:
         found.append(f"wrong place: taken out of {item.affects.replace('_', ' ')}, it sits in {' and '.join(places)}")
     return found
 
@@ -190,12 +193,15 @@ def describe_scores(scores: Sequence[OneOffScore]) -> List[str]:
     everything = sum(counts.values())
     decided = everything - counts[UNDECIDED] - counts[NO_LABEL]
     right = [result for score in scores for result in score.results if result.outcome == RIGHT]
+    wrong = sum(any(not error.startswith(PLACE_UNKNOWN) for error in result.errors) for result in right)
+    unknown = sum(any(error.startswith(PLACE_UNKNOWN) for error in result.errors) for result in right)
     return [
         f"  recall: {share(found, found + missed, 'one-offs that are not small were taken out')}",
         f"  precision, all items: {share(counts[RIGHT], everything, 'items taken out are one-offs')}",
         f"  precision, without debatable and unlabelled items: {share(counts[RIGHT], decided, 'items taken out are one-offs')}",
         f"  items taken out: {', '.join(f'{count} {outcome}' for outcome, count in counts.items())}",
-        f"  right items with a wrong amount, direction or place: {share(sum(bool(r.errors) for r in right), len(right), 'right items')}",
+        f"  right items with a wrong amount, direction or place: {share(wrong, len(right), 'right items')}",
+        f"  right items whose place the Auditor left unknown: {share(unknown, len(right), 'right items')}",
     ]
 
 

@@ -116,10 +116,24 @@ def _read_items(raw: Any, model: Any) -> Tuple[List[Any], int]:
     return items, malformed
 
 
+def _without_hints(item: Any) -> Any:
+    """A proposed one-off without the judge's own direction and place where those are unreadable: both are read from the
+    filing later, so a bad value there must not cost the item. The direction is only a stand-in until then."""
+    if not isinstance(item, dict):
+        return item
+    kept = {name: value for name, value in item.items() if name not in ("direction", "affects", "basis")}
+    if item.get("affects") in ("operating_income", "net_income"):
+        kept["affects"] = item["affects"]
+    known = item.get("direction") in ("inflated_reported_earnings", "depressed_reported_earnings")
+    return {**kept, "direction": item["direction"] if known else "depressed_reported_earnings"}
+
+
 def read_audit_proposal(raw: Dict[str, Any]) -> AuditProposal:
     """The judge's corrections, one-off adjustments, restatement notes and citations; missing keys read as none."""
     corrections, bad_corrections = _read_items(raw.get("corrections"), InputCorrection)
-    adjustments, bad_adjustments = _read_items(raw.get("normalization_adjustments"), NormalizationAdjustment)
+    one_offs = raw.get("normalization_adjustments")
+    adjustments, bad_adjustments = _read_items(
+        [_without_hints(item) for item in one_offs] if isinstance(one_offs, list) else None, NormalizationAdjustment)
     notes = raw.get("restatement_notes")
     citations = raw.get("citations")
     return AuditProposal(

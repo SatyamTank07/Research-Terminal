@@ -89,8 +89,8 @@ def play(ticker: str, fiscal_year: int, available_years: Sequence[int], posts: K
         seen.pool = dict(evidence.pool)
         return evidence
 
-    def refined(inputs: Any, baseline: Any, proposal: AuditProposal, pool: Any, log: List[str]) -> Dict[str, Any]:
-        audit = refine(inputs, baseline, proposal, pool, log)
+    def refined(inputs: Any, baseline: Any, proposal: AuditProposal, pool: Any, log: List[str], decide: Any) -> Dict[str, Any]:
+        audit = refine(inputs, baseline, proposal, pool, log, decide)
         seen.proposal, seen.rejected = proposal, tuple(audit.get("rejected_normalization_adjustments") or ())
         return audit
 
