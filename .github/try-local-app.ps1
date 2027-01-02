@@ -23,7 +23,7 @@ foreach ($try in 1, 2) {
     } finally {
         taskkill /F /T /PID $app.Id | Out-Null
         Get-Content app.out, app.err
-        Get-Content "$env:RESEARCH_TERMINAL_HOME\app.log", "$env:RESEARCH_TERMINAL_HOME\database-problems.log", "$env:RESEARCH_TERMINAL_HOME\database\log" -Tail 15 -ErrorAction SilentlyContinue
+        Get-Content "$env:RESEARCH_TERMINAL_HOME\app.log", "$env:RESEARCH_TERMINAL_HOME\database-problems.log", "$env:RESEARCH_TERMINAL_HOME\database\log" -Tail 60 -Encoding UTF8 -ErrorAction SilentlyContinue
     }
     Start-Sleep 2
     Remove-Item -LiteralPath $portFile -ErrorAction SilentlyContinue

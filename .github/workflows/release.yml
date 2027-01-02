@@ -55,6 +55,7 @@ jobs:
         run: |
           $folder = "C:\Users\Ren$([char]0xE9) $([char]0x926) Test"
           New-Item -ItemType Directory $folder | Out-Null
+          icacls $folder /grant "${env:USERNAME}:(OI)(CI)F" # a person's own folder; the database gives up administrator rights
           "USERPROFILE=$folder" >> $env:GITHUB_ENV
       # Windows PowerShell 5.1 with the policy of a new computer, which runs pasted lines but no script files
       - name: Install on Windows
