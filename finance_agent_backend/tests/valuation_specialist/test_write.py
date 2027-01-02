@@ -62,7 +62,8 @@ class TestWriteValuationSummary(unittest.TestCase):
         self.assertEqual(out.slots, BRIDGE + HURDLE + RANGE)
 
     def test_a_typed_figure_drops_its_sentence(self):
-        out = self._write(BRIDGE + HURDLE + RANGE + " The stock is worth $250.00 per share.")
+        with self.assertNoLogs("finance_agent.agents.valuation_specialist", "WARNING"):
+            out = self._write(BRIDGE + HURDLE + RANGE + " The stock is worth $250.00 per share.")
         self.assertEqual(out.source, "llm")
         self.assertNotIn("$250.00", out.text)
 

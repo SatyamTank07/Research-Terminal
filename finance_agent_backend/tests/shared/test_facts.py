@@ -212,7 +212,8 @@ class TestRepair(unittest.TestCase):
     def test_a_failed_call_keeps_the_first_screen(self):
         def fail(prompt):
             raise RuntimeError("timeout")
-        self.assertEqual(screen_fields(self.TEXTS, _facts(), repair=fail)["a"].text, "Margins held.")
+        with self.assertLogs("finance_agent.agents.shared.facts", "WARNING"):
+            self.assertEqual(screen_fields(self.TEXTS, _facts(), repair=fail)["a"].text, "Margins held.")
 
     def test_the_prompt_numbers_the_sentences(self):
         prompt = render_repair_prompt(["One $1B.", "Two 5%."], _facts())
@@ -386,7 +387,8 @@ class TestWordFacts(unittest.TestCase):
             ("Pay was 40%.", "Pay was {pay_FY2025}.", ""),
             ("Pay was {pay_2025}.", "Pay was {pay_FY2025}.", "Pay was $40.0M."),
         ):
-            result = screen_fields({"a": typed}, facts, repair=lambda _: json.dumps({"rewrites": [rewrite]}))["a"]
+            with self.assertNoLogs("finance_agent", "WARNING"):  # a removed sentence is the check at work, not a fault
+                result = screen_fields({"a": typed}, facts, repair=lambda _: json.dumps({"rewrites": [rewrite]}))["a"]
             self.assertEqual((result.text, result.dropped), (kept, 0 if kept else 1), typed)
 
     def test_a_unit_written_out_after_a_slot_drops_the_sentence(self):

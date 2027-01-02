@@ -47,7 +47,8 @@ class TestProseScreen(unittest.TestCase):
 
     def test_typed_figures_are_removed_and_counted(self):
         raw = {"valuation_commentary": "Fair value is $123.45 per share. The moat is wide."}
-        screened = screen_prose(raw, FactList(), (), None)
+        with self.assertNoLogs("finance_agent.agents.lead_synthesizer", "WARNING"):
+            screened = screen_prose(raw, FactList(), (), None)
         self.assertEqual((screened.prose["valuation_commentary"], screened.removed), ("The moat is wide.", 1))
 
     def test_an_invented_report_date_is_removed(self):

@@ -229,7 +229,7 @@ def screen_prose(
     slots = {key: result.template for key, result in results.items() if result.text}
     removed_total = sum(result.dropped for result in results.values())
     if removed_total:
-        logger.warning(f"Synthesis: removed {removed_total} sentence(s) with a typed figure or unknown slot.")
+        logger.info(f"Synthesis: removed {removed_total} sentence(s) with a typed figure or unknown slot.")
     counts = add_counts([*(result.counts for result in results.values()),
                          ProseCounts(sentences=baseless, baseless_claims=baseless + shortened, lost=baseless)]) if written else None
     return ScreenedProse(prose, slots, removed_total, counts)
