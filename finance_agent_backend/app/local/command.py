@@ -1,7 +1,6 @@
 """The `research-terminal` command: starts the app on this computer and opens it in the browser."""
 
 import argparse
-import ctypes
 import logging
 import os
 import signal
@@ -10,18 +9,18 @@ import threading
 import time
 import webbrowser
 from pathlib import Path
-from typing import Callable, List, Optional
+from typing import List, Optional
 
 from app.local.database import forget_password, start_database
 from app.local.errors import LocalAppError
 from app.local.port import pick_port
 from app.local.running import RunningApp
 from app.local.vercel_key import ask_for_key, read_key
+from app.local.windows import when_the_window_closes
 
 HOME_ENV = "RESEARCH_TERMINAL_HOME"
 OTHER_START_SECONDS = 60  # how long a second start waits for the first to answer
 GOODBYE_SECONDS = 3  # how long an open browser connection may hold up the end; Windows allows 5 for everything
-CTRL_C_EVENTS = (0, 1)  # Ctrl+C and Ctrl+Break, which Python handles; the others are closing, logging off, shutting down
 
 logger = logging.getLogger("finance_agent.local")
 
@@ -52,21 +51,6 @@ def _open(url: str, browser: bool) -> None:
         webbrowser.open(url)
 
 
-def _when_the_window_closes(stop: Callable[[], None]) -> Optional[object]:
-    """Windows ends a program as soon as it has been told that its window closes. Staying in that call gives the program
-    the seconds it needs to stop its database. The result must be kept for as long as the program runs."""
-    def told(event: int) -> bool:
-        if event in CTRL_C_EVENTS:
-            return False
-        stop()
-        time.sleep(60)  # Windows, or the end of the program, cuts this short
-        return True
-
-    handler = ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_uint)(told)
-    ctypes.windll.kernel32.SetConsoleCtrlHandler(handler, True)
-    return handler
-
-
 def _run_server(running: RunningApp, browser: bool) -> None:
     import uvicorn  # with the app itself, the slow part of a start
 
@@ -91,7 +75,7 @@ def _run_server(running: RunningApp, browser: bool) -> None:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     if hasattr(signal, "SIGHUP"):
         signal.signal(signal.SIGHUP, stop)
-    handler = _when_the_window_closes(stop) if os.name == "nt" else None  # noqa: F841 - Windows calls it
+    handler = when_the_window_closes(stop) if os.name == "nt" else None  # noqa: F841 - Windows calls it
     threading.Thread(target=when_ready, daemon=True).start()
     server.run()
 

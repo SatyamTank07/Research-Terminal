@@ -1,8 +1,7 @@
-# Does on Windows what try-local-app.sh does on Mac and Linux, in a user folder with a space and an accent in its name.
-# Then it ends the app the hard way, as a crash would, and starts it again on the same database.
+# Does on Windows what try-local-app.sh does on Mac and Linux. Then it ends the app the hard way, as a crash would, and
+# starts it again on the same database.
 $ErrorActionPreference = 'Stop'
-$env:RESEARCH_TERMINAL_HOME = Join-Path $env:USERPROFILE ('Ren' + [char]0xE9 + ' Test\.research-terminal')
-[void][IO.Directory]::CreateDirectory($env:RESEARCH_TERMINAL_HOME)
+$env:RESEARCH_TERMINAL_HOME = Join-Path $env:USERPROFILE '.research-terminal'
 [IO.File]::WriteAllText("$env:RESEARCH_TERMINAL_HOME\vercel-key", "vck_made_up_for_this_test`n")
 $portFile = "$env:RESEARCH_TERMINAL_HOME\running.port"
 
@@ -24,7 +23,7 @@ foreach ($try in 1, 2) {
     } finally {
         taskkill /F /T /PID $app.Id | Out-Null
         Get-Content app.out, app.err
-        Get-Content "$env:RESEARCH_TERMINAL_HOME\app.log", "$env:RESEARCH_TERMINAL_HOME\database\log" -Tail 15 -ErrorAction SilentlyContinue
+        Get-Content "$env:RESEARCH_TERMINAL_HOME\app.log", "$env:RESEARCH_TERMINAL_HOME\database-problems.log", "$env:RESEARCH_TERMINAL_HOME\database\log" -Tail 15 -ErrorAction SilentlyContinue
     }
     Start-Sleep 2
     Remove-Item -LiteralPath $portFile -ErrorAction SilentlyContinue

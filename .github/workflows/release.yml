@@ -48,6 +48,14 @@ jobs:
       - name: Install on Mac or Linux
         if: runner.os != 'Windows'
         run: RESEARCH_TERMINAL_PACKAGE="$(ls "$PWD"/dist/*.whl)" sh site/install && sh .github/try-local-app.sh
+      # Letters that no single Windows encoding has, and a space, as in many people's user folders
+      - name: Use a user folder with a name from several languages
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $folder = "C:\Users\Ren$([char]0xE9) $([char]0x926) Test"
+          New-Item -ItemType Directory $folder | Out-Null
+          "USERPROFILE=$folder" >> $env:GITHUB_ENV
       # Windows PowerShell 5.1 with the policy of a new computer, which runs pasted lines but no script files
       - name: Install on Windows
         if: runner.os == 'Windows'
@@ -64,7 +72,9 @@ jobs:
         shell: bash
         working-directory: finance_agent_backend
         run: |
-          python=$(ls ~/.research-terminal/program/tools/research-terminal/{bin/python,Scripts/python.exe} 2>/dev/null)
+          python="${USERPROFILE:-$HOME}/.research-terminal/program/tools/research-terminal/bin/python"
+          [ "$RUNNER_OS" != Windows ] || python="${python%bin/python}Scripts/python.exe"
+          "$python" -c "from curl_cffi import requests; print(requests.get('https://github.com').status_code)" # as live prices do
           VERCEL_AI_GATEWAY_API_KEY=fake "$python" -m pytest -q tests/local
 
   release:
