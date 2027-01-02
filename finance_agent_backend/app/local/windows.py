@@ -1,6 +1,7 @@
 """What the local app does differently on Windows."""
 
 import ctypes
+import os
 import time
 from pathlib import Path
 from typing import Callable
@@ -32,10 +33,18 @@ def _plain_path(path: str) -> str:
     short = ctypes.create_unicode_buffer(32768)
     ctypes.windll.kernel32.GetShortPathNameW(path, short, len(short))
     if not short.value or not short.value.isascii():
-        raise LocalAppError(f"The database cannot use the letters in {path}. Run these two lines in PowerShell, then "
+        raise LocalAppError(f"Research Terminal cannot use the letters in {path}. Run these two lines in PowerShell, then "
                             "install again:\n  setx RESEARCH_TERMINAL_HOME C:\\ResearchTerminal\n"
                             "  $env:RESEARCH_TERMINAL_HOME = 'C:\\ResearchTerminal'")
     return short.value
+
+
+def let_live_prices_connect() -> None:
+    """curl, which fetches the live prices, cannot open its list of certificates in such a folder either."""
+    import certifi
+
+    if not any(os.getenv(name) for name in ("SSL_CERT_FILE", "CURL_CA_BUNDLE", "REQUESTS_CA_BUNDLE")):  # a company's own
+        os.environ["CURL_CA_BUNDLE"] = _plain_path(certifi.where())
 
 
 def let_postgres_take_any_folder() -> None:
