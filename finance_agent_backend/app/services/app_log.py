@@ -16,6 +16,7 @@ from app.database import SessionLocal
 from app.models import AppLog
 from app.services.ai_usage import current_work
 from app.services.masking import mask_secrets
+from app.services.run_activity import count_warning
 
 LINE = "%(asctime)s %(levelname)s %(name)s%(work)s %(message)s"
 SHORT_ID = 8  # characters of the run's id in a printed line: enough to search for
@@ -72,6 +73,7 @@ class SavedLog(logging.Handler):
     def emit(self, record: logging.LogRecord) -> None:
         if threading.current_thread() is self._thread:
             return  # a failed save logs too, and would be saved again and again
+        count_warning()
         try:
             trace = logging.Formatter().formatException(record.exc_info) if record.exc_info else None
             self._waiting.put_nowait(AppLog(

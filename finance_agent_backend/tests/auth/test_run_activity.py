@@ -1,0 +1,181 @@
+"""Every run and every agent step is recorded while it happens, however it ends (real PostgreSQL, a fake gateway)."""
+
+import asyncio
+import json
+import logging
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from app.agents.pipeline.contract import AgentSkipped, AgentSpec
+from app.agents.pipeline.node import make_agent_node
+from app.agents.pipeline.orchestrator import MultiAgentOrchestrator
+from app.models import ActivityRun, ActivityStep, AppLog, ChatMessage, Conversation
+from app.schemas.chat import ChatRequest
+from app.services import run_activity
+from app.services.ai_usage import CHAT, UPLOAD, AiAccount, charged_to
+from app.services.app_log import SavedLog
+from app.services.chat_service import stream_chat_service
+from app.services.gateway_keys import set_key
+from app.services.run_activity import recorded_run
+from tests.auth.test_gateway_keys import KEY, GatewayKeyCase
+from tests.pipeline.fixtures import make_run_context
+from tests.test_ai_usage import FakeGateway, answered_by
+
+log = logging.getLogger("finance_agent.tests.run_activity")
+
+
+def node(name, run, **fields):
+    return make_agent_node(AgentSpec(name=name, label=name, output_key=name, run=run, milestone=lambda _: (None, None), **fields))
+
+
+class ActivityCase(GatewayKeyCase):
+    def account(self, user=None, purpose=CHAT):
+        return AiAccount((user or self.person).id, purpose, KEY)
+
+    def run_of(self, user=None):
+        self.db.expire_all()
+        return self.db.query(ActivityRun).filter(ActivityRun.user_id == (user or self.person).id).one()
+
+    def steps(self, run):
+        return {s.agent: s for s in self.db.query(ActivityStep).filter(ActivityStep.turn_id == run.turn_id)}
+
+    def work(self, *nodes, user=None):
+        """Runs the agents side by side, as one recorded run."""
+        account = self.account(user)
+
+        async def run():
+            with charged_to(account), recorded_run(account):
+                state = {"run": SimpleNamespace(run_context=make_run_context()), "outputs": {}}
+                await asyncio.gather(*(one(state) for one in nodes))
+        return run()
+
+
+class StepTests(ActivityCase):
+    def test_each_agent_is_recorded_as_it_ended(self):
+        def fine(ctx, upstream):
+            log.warning("fell back to the template")
+            return "ok"
+
+        def skips(ctx, upstream):
+            raise AgentSkipped("no operating income")
+
+        def fails(ctx, upstream):
+            raise ValueError("bad key vck_abcdef123456")
+
+        saved_log = SavedLog()
+        saved_log.start()
+        asyncio.run(self.work(
+            node("moat", fine), node("forecast", skips), node("audit", fails),
+            node("valuation", fine, needs=frozenset({"forecast"}), skip_message="no forecast"),
+        ))
+        saved_log.stop()
+        run = self.run_of()
+        self.addCleanup(self.db.query(AppLog).filter(AppLog.turn_id == run.turn_id).delete)
+        self.assertEqual((run.status, run.message, run.warnings), ("finished", None, 1))  # the failure, logged by the node
+        steps = self.steps(run)
+        self.assertEqual({name: (s.status, s.message, s.warnings) for name, s in steps.items()}, {
+            "moat": ("finished", None, 1),
+            "forecast": ("skipped", "no operating income", 0),
+            "audit": ("failed", "ValueError: bad key ***", 0),
+            "valuation": ("skipped", "no forecast", 0),
+        })
+        self.assertTrue(all(s.finished_at >= s.started_at >= run.started_at for s in steps.values()))
+        logged = self.db.query(AppLog.agent).filter(AppLog.turn_id == run.turn_id, AppLog.level == "ERROR").one()
+        self.assertEqual(logged.agent, "audit")
+
+    def test_a_step_is_visible_while_its_agent_works(self):
+        seen = []
+
+        def look(ctx, upstream):
+            run = self.run_of()
+            seen.append((run.status, run.finished_at, self.steps(run)["moat"].status))
+
+        asyncio.run(self.work(node("moat", look)))
+        self.assertEqual(seen, [("running", None, "running")])
+
+    def test_runs_at_the_same_time_keep_their_own_steps(self):
+        async def both():
+            await asyncio.gather(self.work(node("moat", lambda c, u: 1), node("audit", lambda c, u: 1)),
+                                 self.work(node("risk", lambda c, u: 1), user=self.admin))
+
+        asyncio.run(both())
+        self.assertEqual(set(self.steps(self.run_of())), {"moat", "audit"})
+        self.assertEqual(set(self.steps(self.run_of(self.admin))), {"risk"})
+
+    def test_work_goes_on_when_nothing_can_be_recorded(self):
+        done = []
+        with patch.object(run_activity, "SessionLocal", side_effect=RuntimeError("database down")):
+            asyncio.run(self.work(node("moat", lambda c, u: done.append(1))))
+        self.assertEqual(done, [1])
+
+    def test_what_a_restart_cut_off_is_no_longer_running(self):
+        asyncio.run(self.work(node("moat", lambda c, u: 1)))
+        run = self.run_of()
+        run.status = self.steps(run)["moat"].status = "running"
+        self.db.commit()
+        run_activity.mark_interrupted()
+        run = self.run_of()
+        self.assertEqual((run.status, self.steps(run)["moat"].status), ("interrupted", "interrupted"))
+
+
+class ChatTests(ActivityCase):
+    def ask(self, gateway):
+        set_key(self.db, self.person, KEY)
+        with answered_by(gateway):
+            response = self.client(self.person).post("/chat", json={"message": "What does a moat mean?"})
+        return [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]
+
+    def test_a_chat_points_to_its_question(self):
+        self.ask(FakeGateway())
+        run = self.run_of()
+        self.assertEqual((run.status, run.purpose, run.route), ("finished", CHAT, "conversational"))
+        self.assertEqual(self.db.get(ChatMessage, run.message_id).content, "What does a moat mean?")
+        self.assertEqual(self.steps(run)["supervisor"].status, "finished")
+
+    def test_a_refused_key_fails_the_run_with_the_sentence_the_person_reads(self):
+        self.ask(FakeGateway(status=402))
+        run = self.run_of()
+        self.assertEqual(run.status, "failed")
+        self.assertTrue(run.message.startswith("Your credit is used up."), run.message)
+        self.assertEqual(self.steps(run)["supervisor"].status, "failed")
+
+    def leave_after(self, last_event_type):
+        """The person closes the page right after an event of this type."""
+        async def events(*_, **__):
+            yield {"type": "status", "node": "supervisor", "message": "Working"}
+            yield {"type": "result", "response": "An answer", "updated_session_state": None}
+
+        async def read():
+            stream = stream_chat_service(ChatRequest(message="hi"), self.person, self.db, self.account())
+            async for line in stream:
+                if json.loads(line[6:])["type"] == last_event_type:
+                    await stream.aclose()
+
+        with patch.object(MultiAgentOrchestrator, "astream_run", events):
+            asyncio.run(read())
+        self.addCleanup(self.db.query(Conversation).filter(Conversation.user_id == self.person.id).delete)
+        return self.run_of().status
+
+    def test_closing_the_page_before_the_answer_stops_the_run(self):
+        self.assertEqual(self.leave_after("status"), "stopped")
+
+    def test_closing_the_page_with_the_answer_on_screen_does_not(self):
+        self.assertEqual(self.leave_after("result"), "finished")
+
+
+class UploadTests(ActivityCase):
+    def upload(self, **pipeline_run):
+        set_key(self.db, self.person, KEY)
+        with patch("app.routers.documents.SECIngestionPipeline") as pipeline:
+            pipeline.return_value.run.configure_mock(**pipeline_run)
+            self.client(self.person).post("/api/documents/upload", files={"file": ("ko-2025.htm", b"<html>", "text/html")})
+        return self.run_of()
+
+    def test_an_upload_is_a_run_with_its_file_and_company(self):
+        run = self.upload(return_value={"ticker": "KO"})
+        self.assertEqual((run.status, run.purpose, run.file_name, run.ticker), ("finished", UPLOAD, "ko-2025.htm", "KO"))
+        self.assertEqual(self.steps(run)["ingestion"].status, "finished")
+
+    def test_a_failed_upload_says_why(self):
+        run = self.upload(side_effect=ValueError("not a 10-K"))
+        self.assertEqual((run.status, run.file_name, run.message), ("failed", "ko-2025.htm", "ValueError: not a 10-K"))

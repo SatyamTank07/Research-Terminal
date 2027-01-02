@@ -67,12 +67,12 @@ class LogLineTests(LogCase):
             self.assertEqual(line.split("[user ")[1][0], line[-1])
 
     def test_a_failed_upload_is_logged_with_its_run(self):
-        account = AiAccount(3, CHAT, "vck_x")
+        account = AiAccount(0, CHAT, "vck_x")  # nobody, so that no run is recorded
         with patch.object(documents, "SECIngestionPipeline", side_effect=ValueError("not a filing")), \
                 self.assertRaises(ValueError):
             documents._ingest(account, None, "/tmp/some/ko.htm")
-        self.assertIn(f"run {account.turn_id[:8]} ingestion] Could not ingest ko.htm", self.lines.lines[0])
-        self.assertIn("ValueError: not a filing", self.lines.lines[0])
+        self.assertIn(f"run {account.turn_id[:8]} ingestion] Could not ingest ko.htm", self.lines.lines[-1])
+        self.assertIn("ValueError: not a filing", self.lines.lines[-1])
 
 
 class MaskingTests(LogCase):

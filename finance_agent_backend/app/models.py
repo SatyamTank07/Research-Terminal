@@ -191,6 +191,42 @@ class AiCall(Base):
     __table_args__ = (Index("idx_ai_calls_user_created", "user_id", "created_at"),)
 
 
+class ActivityRun(Base):
+    """One chat message or upload, from its start on (services/run_activity.py). `turn_id` is also on its AI calls and its
+    log lines. The question itself is not copied here: it goes when the person deletes the chat."""
+
+    __tablename__ = "activity_runs"
+
+    turn_id = Column(String(36), primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    purpose = Column(String(20), nullable=False)  # 'chat' or 'upload'
+    conversation_id = Column(String(36), nullable=True)  # no foreign key: the chat may be deleted
+    message_id = Column(String(36), nullable=True)  # the person's own message; no foreign key either
+    file_name = Column(String(255), nullable=True)  # of an upload
+    route = Column(String(32), nullable=True)  # as on AiCall
+    ticker = Column(String(10), nullable=True)
+    status = Column(String(20), nullable=False, index=True)  # running, finished, failed, stopped, interrupted
+    message = Column(Text, nullable=True)  # why it failed
+    warnings = Column(Integer, nullable=False, default=0)  # logged outside the steps; each step has its own
+    started_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    finished_at = Column(DateTime(timezone=True), nullable=True)  # null while running, and when interrupted
+
+
+class ActivityStep(Base):
+    """One agent's work in a run."""
+
+    __tablename__ = "activity_steps"
+
+    id = Column(Integer, primary_key=True)
+    turn_id = Column(String(36), ForeignKey("activity_runs.turn_id", ondelete="CASCADE"), nullable=False, index=True)
+    agent = Column(String(50), nullable=False)
+    status = Column(String(20), nullable=False)  # running, finished, skipped, failed, interrupted
+    message = Column(Text, nullable=True)  # why it was skipped or failed
+    warnings = Column(Integer, nullable=False, default=0)
+    started_at = Column(DateTime(timezone=True), nullable=False)
+    finished_at = Column(DateTime(timezone=True), nullable=True)
+
+
 class AppLog(Base):
     """One warning or error the app logged (services/app_log.py); deleted after 30 days."""
 

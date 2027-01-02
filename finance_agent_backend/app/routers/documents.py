@@ -18,6 +18,7 @@ from app.services.ai_usage import UPLOAD, AiAccount, calling_agent, charged_to, 
 from app.services.filing_content import get_filing_content, locate_chunk
 from app.services.gateway_keys import GatewayKeyError, open_account
 from app.services.ingestion.pipeline import SECIngestionPipeline
+from app.services.run_activity import label_run, recorded_run, recorded_step
 
 logger = logging.getLogger("finance_agent.routers.documents")
 
@@ -37,13 +38,15 @@ def upload_account(user: User = Depends(current_user), db: Session = Depends(get
 
 def _ingest(account: AiAccount, db: Session, path: str, progress_callback=None) -> dict:
     """Runs the ingestion on the account's key. Opened here, because an upload's own thread does not inherit it."""
-    with charged_to(account), calling_agent("ingestion"):
+    name = os.path.basename(path)
+    with charged_to(account), recorded_run(account, file_name=name), calling_agent("ingestion"), recorded_step("ingestion"):
         try:
             result = SECIngestionPipeline(db=db).run(path, progress_callback=progress_callback)
         except Exception:
-            logger.exception("Could not ingest %s", os.path.basename(path))  # logged here, where the line gets its run
+            logger.exception("Could not ingest %s", name)  # logged here, where the line gets its run
             raise
         label_turn(ticker=result["ticker"])
+        label_run(ticker=result["ticker"])
         return result
 
 
