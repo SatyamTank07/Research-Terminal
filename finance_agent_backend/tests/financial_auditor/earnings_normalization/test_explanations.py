@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 from app.agents.specialized.financial_auditor.modules.earnings_normalization.explanations import (
     MAX_NOTE_CHARS,
+    Passage,
     notes_of_row,
     sentences_on,
 )
@@ -52,7 +53,7 @@ class TestSentences(unittest.TestCase):
              "We paid $30 million of dividends.", "Impairment rose to $130 million.")
 
     def found(self, *amounts, kinds=WRITE_DOWN):
-        return sentences_on(tree("", prose=self.PROSE), amounts, kinds)
+        return sentences_on([Passage("p", one) for text in self.PROSE for one in re.split(r"(?<=\.) ", text.replace("$ ", "$"))], amounts, kinds)
 
     def test_the_sentence_with_most_figures_about_this_amount_and_kind(self):
         self.assertEqual(self.found(30.0), ("In 2031 an impairment of $30 million hit the brand, and $4 million the plant.",))
