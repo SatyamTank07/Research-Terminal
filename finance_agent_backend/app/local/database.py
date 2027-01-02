@@ -34,3 +34,16 @@ def start_database(folder: Path) -> str:
     finally:
         admin.dispose()
     return server.get_uri(database=DATABASE_NAME, driver="psycopg2")
+
+
+def forget_password(url: str) -> None:
+    """Takes the password off the account and ends its logins: the next page asks for a new one. Everything else stays."""
+    engine = create_engine(url)
+    try:
+        with engine.begin() as conn:
+            if conn.execute(text("SELECT to_regclass('login_sessions')")).scalar() is None:
+                raise LocalAppError("There is no account yet. Run research-terminal to create one.")
+            conn.execute(text("UPDATE users SET password_hash = NULL, failed_logins = 0, locked_until = NULL"))
+            conn.execute(text("DELETE FROM login_sessions"))
+    finally:
+        engine.dispose()

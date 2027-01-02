@@ -11,7 +11,7 @@ import webbrowser
 from pathlib import Path
 from typing import List, Optional
 
-from app.local.database import start_database
+from app.local.database import forget_password, start_database
 from app.local.errors import LocalAppError
 from app.local.port import pick_port
 from app.local.running import RunningApp
@@ -96,7 +96,8 @@ def start(folder: Path, browser: bool) -> None:
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="research-terminal", description="Starts Research Terminal on this computer.")
-    parser.add_argument("action", nargs="?", choices=["key"], help="key: change the saved Vercel key")
+    parser.add_argument("action", nargs="?", choices=["key", "password"],
+                        help="key: change the saved Vercel key; password: set a new password when you forgot it")
     parser.add_argument("--no-browser", action="store_true", help="do not open the browser")
     args = parser.parse_args(argv)
     try:
@@ -104,6 +105,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         if args.action == "key":
             ask_for_key(folder)
             print("It is used from the next start of Research Terminal.")
+        elif args.action == "password":
+            forget_password(start_database(folder / "database"))
+            print("Open Research Terminal, or reload its page, to set a new email and password. Your chats and filings are kept.")
         else:
             start(folder, browser=not args.no_browser)
         return 0

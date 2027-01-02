@@ -25,7 +25,7 @@ export function App() {
     return <Workspace key={auth.user.id} user={auth.user} onLogOut={logOut} />
   }
   if (auth.status === 'logged-out') {
-    return <LoginPage expired={auth.expired} onLoggedIn={logInAs} />
+    return <LoginPage expired={auth.expired} isNew={auth.isNew} onLoggedIn={logInAs} />
   }
   return (
     <main className="min-h-screen bg-canvas text-dim font-mono text-sm flex flex-col items-center justify-center gap-4">

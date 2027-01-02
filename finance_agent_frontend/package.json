@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:local": "tsc -b && vite build --mode same-origin --outDir ../finance_agent_backend/app/local/web --emptyOutDir",
+    "build:local": "tsc -b && vite build --mode local-app --outDir ../finance_agent_backend/app/local/web --emptyOutDir",
     "lint": "oxlint",
     "preview": "vite preview"
   },

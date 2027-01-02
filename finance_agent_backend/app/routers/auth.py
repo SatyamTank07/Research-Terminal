@@ -36,7 +36,7 @@ def _cookie_options() -> dict:
     return {"key": SESSION_COOKIE, "httponly": True, "samesite": "lax", "secure": settings.SESSION_COOKIE_SECURE, "path": "/"}
 
 
-def _start(response: Response, db: Session, user: User) -> dict:
+def start_login(response: Response, db: Session, user: User) -> dict:
     token = auth_service.start_session(db, user)
     response.set_cookie(value=token, max_age=int(auth_service.SESSION_LIFETIME.total_seconds()), **_cookie_options())
     return user.to_dict()
@@ -49,7 +49,7 @@ def log_in(credentials: Credentials, response: Response, db: Session = Depends(g
         user = auth_service.log_in(db, credentials.email, credentials.password)
     except auth_service.AuthError as error:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(error))
-    return _start(response, db, user)
+    return start_login(response, db, user)
 
 
 @router.post("/first-password")
@@ -59,7 +59,7 @@ def set_first_password(credentials: Credentials, response: Response, db: Session
         user = auth_service.set_first_password(db, credentials.email, credentials.password)
     except auth_service.AuthError as error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error))
-    return _start(response, db, user)
+    return start_login(response, db, user)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

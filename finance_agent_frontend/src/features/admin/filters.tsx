@@ -1,3 +1,4 @@
+import { IS_LOCAL_APP } from '@/shared/config/env'
 import { Button } from '@/shared/ui/button'
 import type { ManagedUser } from './adminService'
 
@@ -40,6 +41,7 @@ interface PersonSelectProps {
 }
 
 export function PersonSelect({ users, userId, onChoose }: PersonSelectProps) {
+  if (IS_LOCAL_APP) return null
   return (
     <select
       aria-label="Person"

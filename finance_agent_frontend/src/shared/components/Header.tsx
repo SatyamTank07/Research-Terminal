@@ -1,10 +1,12 @@
 import React from 'react'
 import { Button } from '@/shared/ui/button'
+import { IS_LOCAL_APP } from '@/shared/config/env'
 import { dollars } from '@/shared/lib/utils'
 import type { BackendStatus } from '@/shared/types/common'
 import type { Credit } from '@/shared/types/credit'
 import type { UserProfile } from '@/shared/types/user'
 import {
+  ChartColumn,
   TrendingUp,
   LogOut,
   Users,
@@ -49,6 +51,7 @@ export const Header: React.FC<HeaderProps> = ({
   backendStatus,
 }) => {
   const name = user.full_name || user.email || user.username
+  const adminTitle = IS_LOCAL_APP ? 'Usage and activity' : 'Users'
   const status = backendStatus ? STATUS_STYLE[backendStatus] : null
 
   return (
@@ -122,7 +125,9 @@ export const Header: React.FC<HeaderProps> = ({
             {name[0].toUpperCase()}
           </div>
           <span className="text-fg hidden @md:inline max-w-[180px] truncate">{name}</span>
-          <span className="text-faint hidden @3xl:inline">· {user.role === 'admin' ? 'ADMIN' : 'ANALYST'}</span>
+          {!IS_LOCAL_APP && (
+            <span className="text-faint hidden @3xl:inline">· {user.role === 'admin' ? 'ADMIN' : 'ANALYST'}</span>
+          )}
         </div>
         {user.role === 'admin' && (
           <Button
@@ -131,10 +136,10 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={onToggleAdmin}
             aria-pressed={isAdminOpen}
             className={`h-[26px] w-[26px] p-0 ${isAdminOpen ? 'bg-acc-bg text-acc' : ''}`}
-            title="Users"
+            title={adminTitle}
           >
-            <Users className="w-3.5 h-3.5" />
-            <span className="sr-only">Users</span>
+            {IS_LOCAL_APP ? <ChartColumn className="w-3.5 h-3.5" /> : <Users className="w-3.5 h-3.5" />}
+            <span className="sr-only">{adminTitle}</span>
           </Button>
         )}
         <Button variant="ghost" size="sm" onClick={onLogOut} className="h-[26px] w-[26px] p-0" title="Log out">

@@ -2,19 +2,23 @@ import { useState, type FormEvent } from 'react'
 import { TrendingUp } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
+import { IS_LOCAL_APP } from '@/shared/config/env'
 import type { UserProfile } from '@/shared/types/user'
-import { logIn, setFirstPassword } from './authService'
+import { FORMS, type FormName } from './forms'
 
 const MIN_PASSWORD_LENGTH = 10 // the backend's rule (services/auth_service.py)
 
 interface LoginPageProps {
   /** The person was logged in and the login ended by itself. */
   expired: boolean
+  /** The local app has no account yet: this page makes it. */
+  isNew: boolean
   onLoggedIn: (user: UserProfile) => void
 }
 
-export function LoginPage({ expired, onLoggedIn }: LoginPageProps) {
-  const [isFirstTime, setIsFirstTime] = useState(false)
+export function LoginPage({ expired, isNew, onLoggedIn }: LoginPageProps) {
+  const [formName, setFormName] = useState<FormName>(isNew ? 'create-account' : IS_LOCAL_APP ? 'local-log-in' : 'log-in')
+  const form = FORMS[formName]
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [repeated, setRepeated] = useState('')
@@ -22,7 +26,7 @@ export function LoginPage({ expired, onLoggedIn }: LoginPageProps) {
   const [isSending, setIsSending] = useState(false)
 
   const switchForm = () => {
-    setIsFirstTime((prev) => !prev)
+    setFormName((prev) => (prev === 'log-in' ? 'first-password' : 'log-in'))
     setPassword('')
     setRepeated('')
     setError(null)
@@ -30,18 +34,18 @@ export function LoginPage({ expired, onLoggedIn }: LoginPageProps) {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (isFirstTime && password.length < MIN_PASSWORD_LENGTH) {
+    if (form.setsPassword && password.length < MIN_PASSWORD_LENGTH) {
       setError(`Use at least ${MIN_PASSWORD_LENGTH} characters.`)
       return
     }
-    if (isFirstTime && password !== repeated) {
+    if (form.setsPassword && password !== repeated) {
       setError('The two passwords differ.')
       return
     }
     setError(null)
     setIsSending(true)
     try {
-      onLoggedIn(await (isFirstTime ? setFirstPassword : logIn)(email, password))
+      onLoggedIn(await form.send(email, password))
     } catch (err) {
       // fetch throws a TypeError when the backend does not answer
       setError(err instanceof Error && !(err instanceof TypeError) ? err.message : 'The backend did not answer. Try again.')
@@ -59,25 +63,21 @@ export function LoginPage({ expired, onLoggedIn }: LoginPageProps) {
           <h1 className="font-mono text-[13px] font-semibold tracking-[0.12em] text-fg-strong">RESEARCH TERMINAL</h1>
         </div>
 
-        <h2 className="text-base font-semibold text-fg-strong">{isFirstTime ? 'Set your password' : 'Log in'}</h2>
+        <h2 className="text-base font-semibold text-fg-strong">{form.title}</h2>
         <p className="mt-1 mb-5 text-sm text-dim">
-          {isFirstTime
-            ? 'Use the email the admin added for you.'
-            : expired
-              ? 'Your login has ended. Please log in again.'
-              : 'Access is by invitation.'}
+          {expired && !form.setsPassword ? 'Your login has ended. Please log in again.' : form.text}
         </p>
 
         <form onSubmit={submit} className="space-y-4">
           <Field label="Email" type="email" autoComplete="username" value={email} onChange={setEmail} autoFocus />
           <Field
-            label={isFirstTime ? `New password (${MIN_PASSWORD_LENGTH}+ characters)` : 'Password'}
+            label={form.setsPassword ? `New password (${MIN_PASSWORD_LENGTH}+ characters)` : 'Password'}
             type="password"
-            autoComplete={isFirstTime ? 'new-password' : 'current-password'}
+            autoComplete={form.setsPassword ? 'new-password' : 'current-password'}
             value={password}
             onChange={setPassword}
           />
-          {isFirstTime && (
+          {form.setsPassword && (
             <Field
               label="New password again"
               type="password"
@@ -94,13 +94,21 @@ export function LoginPage({ expired, onLoggedIn }: LoginPageProps) {
           )}
 
           <Button type="submit" className="w-full" disabled={isSending}>
-            {isSending ? 'PLEASE WAIT' : isFirstTime ? 'SET PASSWORD' : 'LOG IN'}
+            {isSending ? 'PLEASE WAIT' : form.button}
           </Button>
         </form>
 
-        <Button variant="link" size="sm" onClick={switchForm} className="mt-4 px-0" disabled={isSending}>
-          {isFirstTime ? 'Already have a password? Log in' : 'First time here? Set your password'}
-        </Button>
+        {!IS_LOCAL_APP && (
+          <Button variant="link" size="sm" onClick={switchForm} className="mt-4 px-0" disabled={isSending}>
+            {form.setsPassword ? 'Already have a password? Log in' : 'First time here? Set your password'}
+          </Button>
+        )}
+        {formName === 'local-log-in' && (
+          <p className="mt-4 text-sm text-dim">
+            Forgot your password? Run <code className="font-mono text-fg">research-terminal password</code> in a new
+            terminal window, then reload this page.
+          </p>
+        )}
       </div>
     </main>
   )

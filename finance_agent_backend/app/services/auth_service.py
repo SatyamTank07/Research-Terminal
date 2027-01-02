@@ -1,7 +1,8 @@
 """Accounts, passwords and login sessions.
 
 An admin adds a person's email; the person sets their own password once, then logs in with both. The admin's password is
-only ever set from the command line (scripts/manage_users.py), so nobody can claim that account from the login page.
+only ever set from the command line (scripts/manage_users.py), so nobody can claim that account from the login page. The
+app on one person's computer is the exception: its owner sets it on the first page (app/local/account.py).
 """
 
 import hashlib
