@@ -91,6 +91,8 @@ class OneOffCandidate:
     years: Mapping[int, CandidateYear]
     part_of: Optional[str] = None
     notes: Tuple[str, ...] = ()  # what the filing says about the amounts
+    may_be_in: Tuple[str, ...] = ()  # every row that may hold it, `part_of` among them: the filing often does not say
+    nets: Tuple[str, ...] = ()  # of a net cash flow row: events too large to be a part of it, which it offsets
 
 
 @dataclass
@@ -143,12 +145,15 @@ def list_candidates(tree: Optional[FilingTree], fiscal_year: int,
     listed = []
     for row in rows:
         whole = _whole(row, rows, parents) or _first_printed(row, rows, cash_flow) or _explained_by(row, rows, marked)
+        holders = [*([whole] if whole else []), *(_possible_holders(row, rows) if row.in_text_only else [])]
         told = tuple(text for _, text in sorted(row.told.items(), reverse=True))
         notes = marked[id(row)] or told or sentences_on(
             passages, [year.amount for _, year in sorted(row.years.items(), reverse=True)],
             [_KINDS[number] for number in sorted(_kinds_of([row.concept]))])
         listed.append(OneOffCandidate(ids[id(row)], row.label, words_of(row.concept), dict(sorted(row.years.items(), reverse=True)),
-                                      ids[id(whole)] if whole else None, notes))
+                                      ids[id(whole)] if whole else None, notes,
+                                      tuple(dict.fromkeys(ids[id(one)] for one in holders)),
+                                      tuple(ids[id(one)] for one in _offset_in(row, rows, cash_flow))))
     return listed
 
 
@@ -312,22 +317,42 @@ def _first_printed(row: _Row, rows: Sequence[_Row], cash_flow: Set[str]) -> Opti
     row when no other has it, or repeats another event of the same company or plan: taking the larger row only is safer
     than taking an amount out twice."""
     def repeats(one: _Row) -> bool:
-        return any(_RECONCILING in member for member in one.members) or (
-            bool(one.printed) and {chunk_id for chunk_id, _ in one.printed} <= cash_flow)
+        return any(_RECONCILING in member for member in one.members) or _only_in(cash_flow, one)
 
     if not (repeats(row) or row.in_text_only):
         return None
-    if any(_TAX_LINE.match(words_of(concept)) for concept in row.concepts):
-        return None
-    holders = [other for other in rows if other is not row and not _opposite(row, other)
-               and (not (other.members or other.in_text_only)
-                    or (row.in_text_only and other.members and other.members <= row.members))
-               and not any(_TAX_LINE.match(words_of(concept)) for concept in other.concepts)
-               and row.years.keys() <= other.years.keys() and _kinds_of(row.concepts) & _kinds_of(other.concepts) and _larger(other, row)]
+    holders = [other for other in _possible_holders(row, rows) if other.members or not other.in_text_only]
     elsewhere = [other for other in holders if not repeats(other)]
     return min(elsewhere or (holders if row.in_text_only else []), default=None, key=lambda other: (
         -len(_kinds_of(row.concepts) & _kinds_of(other.concepts)) if row.in_text_only else 0,
         max(found.amount for found in other.years.values())))
+
+
+def _possible_holders(row: _Row, rows: Sequence[_Row]) -> List[_Row]:
+    """The rows of the same kind, before tax and for the whole company, that are as large in every one of its years. For
+    a paragraph's amount also those of a wider group."""
+    if _is_tax_line(row):
+        return []
+    return [other for other in rows if other is not row and not _opposite(row, other) and not _is_tax_line(other)
+            and (not other.members or (row.in_text_only and other.members <= row.members))
+            and row.years.keys() <= other.years.keys() and _kinds_of(row.concepts) & _kinds_of(other.concepts) and _larger(other, row)]
+
+
+def _offset_in(row: _Row, rows: Sequence[_Row], cash_flow: Set[str]) -> List[_Row]:
+    """A cash flow row of gains less losses can be smaller than one event in it."""
+    words = " ".join(words_of(concept) for concept in row.concepts)
+    if not _only_in(cash_flow, row) or not re.search(r"\bgains?\b", words) or not re.search(r"\bloss(?:es)?\b", words):
+        return []
+    return [other for other in rows if other is not row and not _is_tax_line(other) and _kinds_of(row.concepts) & _kinds_of(other.concepts)
+            and any(year in row.years and found.amount > row.years[year].amount for year, found in other.years.items())]
+
+
+def _only_in(tables: Set[str], row: _Row) -> bool:
+    return bool(row.printed) and {chunk_id for chunk_id, _ in row.printed} <= tables
+
+
+def _is_tax_line(row: _Row) -> bool:
+    return any(_TAX_LINE.match(words_of(concept)) for concept in row.concepts)
 
 
 def _explained_by(row: _Row, rows: Sequence[_Row], marked: Mapping[int, Sequence[str]]) -> Optional[_Row]:

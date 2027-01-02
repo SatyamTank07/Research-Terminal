@@ -104,6 +104,23 @@ class TestNeverTwice(unittest.TestCase):
         self.assertEqual(found["gain loss on termination of lease"], ({YEAR: 40.0}, "c2"))
         self.assertEqual(found["Settlements (1)"][1], None)
 
+    def test_every_row_that_may_hold_the_amount_is_named(self):
+        tree = filing(("RestructuringCostsAndAssetImpairmentCharges", 60, "Total charges"),
+                      ("AssetImpairmentCharges", 90, "Impairments", {"chunk_id": "cash_flow"}),
+                      told("ImpairmentOfIntangibleAssetsExcludingGoodwill", 40), cash_flow=True)
+        found = {one.label: one for one in listed(with_text(tree, "An impairment of $40 million hit a brand."))}
+        brand = found["impairment of intangible assets excluding goodwill"]
+        self.assertEqual({brand.part_of, *brand.may_be_in}, {found["Total charges"].id, found["Impairments"].id})
+
+    def test_a_net_cash_flow_row_names_the_larger_event_it_offsets(self):
+        tree = filing(("GainLossOnSaleOfOtherAssets", 30, "Gains, net", {"chunk_id": "cash_flow"}), told("GainLossOnSaleOfBusiness", 80),
+                      cash_flow=True)
+        found = {one.label: one for one in listed(with_text(tree, "We sold a business at a gain of $80 million."))}
+        self.assertEqual(found["Gains, net"].nets, (found["gain loss on sale of business"].id,))
+        printed = filing(("GainLossOnSaleOfOtherAssets", 30, "Gains, net"), told("GainLossOnSaleOfBusiness", 80))
+        found = {one.label: one for one in listed(with_text(printed, "We sold a business at a gain of $80 million."))}
+        self.assertEqual(found["Gains, net"].nets, ())
+
     def test_a_gain_is_no_part_of_a_charge(self):
         tree = filing(("LossOnSaleOfBusiness", 90, "Loss on sale"), told("GainOnSaleOfPlant", 40))
         self.assertIsNone(rows(with_text(tree, "We sold a plant at a gain of $40 million."))["gain on sale of plant"][1])
