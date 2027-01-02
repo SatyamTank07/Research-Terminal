@@ -14,9 +14,9 @@ YEAR = AnnualFinancialInput(fiscal_year=2025, revenue=500.0, operating_income=10
                             income_tax_expense=22.0)
 
 
-def _screen(label, amount=5.0, fy=2025, rationale=None):
+def _screen(label, amount=5.0, fy=2025, rationale=None, **more):
     adj = NormalizationAdjustment(fiscal_year=fy, label=label, amount=amount, direction="depressed_reported_earnings",
-                                  rationale=rationale)
+                                  rationale=rationale, **more)
     return screen_normalization_adjustments([YEAR], [adj])
 
 
@@ -37,8 +37,18 @@ class TestScreenNormalizationAdjustments(unittest.TestCase):
         self.assertEqual(len(_screen("Income tax expense")["rejected"]), 1)
         self.assertEqual(len(_screen("Tax benefit", rationale="valuation allowance release")["accepted"]), 1)
 
+    def test_a_listed_amount_is_known_by_its_tag_and_not_by_its_words(self):
+        for label in ("Non-U.S. tax ruling", "Other income from a sale"):
+            self.assertEqual(len(_screen(label)["rejected"]), 1, label)
+            self.assertEqual(len(_screen(label, listed=True)["accepted"]), 1, label)
+
     def test_an_amount_equal_to_the_whole_non_operating_subtotal_is_rejected(self):
         self.assertIn("non-operating income subtotal", _screen("Gain on sale", amount=10.0)["rejected"][0]["rejection"])
+
+    def test_a_listed_amount_may_happen_to_equal_the_tax_or_the_non_operating_subtotal(self):
+        for amount in (YEAR.income_tax_expense, YEAR.pretax_income - YEAR.operating_income):
+            self.assertEqual(len(_screen("Goodwill impairment", amount=amount)["rejected"]), 1, amount)
+            self.assertEqual(len(_screen("Goodwill impairment", amount=amount, listed=True)["accepted"]), 1, amount)
 
 
 class TestScreenCitedAdjustments(unittest.TestCase):

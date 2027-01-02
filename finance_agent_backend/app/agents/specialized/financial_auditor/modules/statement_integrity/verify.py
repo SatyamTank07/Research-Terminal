@@ -2,6 +2,7 @@
 shown, and only known fields on an existing record are applied."""
 
 import copy
+import re
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from app.agents.shared.figures import collect_known_figures
@@ -27,6 +28,9 @@ _TABLE_SCALES = (1.0, 1000.0)
 _ZERO_WHEN_OMITTED = ("marketable_securities", "short_term_debt", "long_term_debt")
 # Set when a line was not read whole: a correction may not stand in for it.
 _UNREAD_MARKS = {"marketable_securities": "uncounted_securities", "noncontrolling_interests": "unread_noncontrolling_interests"}
+# Lines that hold the owners' share only; the statements print a total with the minority share right beside them.
+_OWNERS_SHARE = ("stockholders_equity", "net_income")
+_MINORITY_ROW = re.compile(r"non-?\s?controlling|minority (?:interest|share|owner)", re.IGNORECASE)
 _NOT_A_LINE = ("fiscal_year", *_UNREAD_MARKS.values())
 
 
@@ -73,13 +77,25 @@ def screen_cited_corrections(
     return accepted, rejected
 
 
+def _adds_the_minority_share(value: float, previous: float, text: str) -> bool:
+    """Whether `value` is the owners' figure `previous` plus the minority share that the same table prints."""
+    if value <= previous:
+        return False
+    printed = [figure for line in text.splitlines() if _MINORITY_ROW.search(line)
+               for figure in collect_known_figures(line) if figure]
+    # three rounded figures: the total, the owners' share and the minority share
+    return any(abs(figure - (value - previous) * scale) <= 1 for figure in printed for scale in _TABLE_SCALES)
+
+
 def apply_input_corrections(
     base_inputs: Dict[str, Any],
     corrections: Optional[List[InputCorrection]],
+    pool: Optional[Mapping[str, str]] = None,
 ) -> Dict[str, Any]:
     """
     Applies cited corrections to extracted audit inputs (deep-copied). A correction replaces a value; it never fills a
-    line that is missing: the figure may be printed and still belong to another line.
+    line that is missing: the figure may be printed and still belong to another line. With the cited tables (`pool`)
+    a total that includes the minority share does not replace the owners' share either.
 
     Returns {"inputs": corrected kwargs, "applied": [...], "rejected": [...]}.
     """
@@ -106,6 +122,9 @@ def apply_input_corrections(
         none_reported = corr.field in _ZERO_WHEN_OMITTED and corr.field not in record
         if previous is None and not none_reported:
             rejected.append({**corr.model_dump(), "rejection": "the line is missing from the inputs; a correction cannot fill it"})
+            continue
+        if corr.field in _OWNERS_SHARE and _adds_the_minority_share(corr.value, previous, (pool or {}).get(corr.source_chunk_id, "")):
+            rejected.append({**corr.model_dump(), "rejection": "the total includes the minority share; the line holds the owners' share only"})
             continue
         record[corr.field] = corr.value
         applied.append({**corr.model_dump(), "previous_value": previous})

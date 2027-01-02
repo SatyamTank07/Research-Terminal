@@ -16,7 +16,7 @@ from sqlalchemy.orm import Query, Session
 
 from app.agents.pipeline.routes import CONVERSATIONAL, all_specs
 from app.models import AiCall, User
-from app.services.ai_usage import CHAT, UPLOAD
+from app.services.ai_usage import CHAT, TEST, UPLOAD
 
 FULL_REPORT = "full_10k_report"
 ROUTE_NAMES = {
@@ -28,6 +28,7 @@ ROUTE_NAMES = {
     CONVERSATIONAL: "Question",
 }
 UPLOAD_NAME = "Upload"
+TEST_NAME = "Test run"
 STOPPED_EARLY = "Stopped early"  # a chat that ended before its report type was known
 
 AGENT_NAMES = {**{spec.name: spec.label for spec in all_specs()},
@@ -84,6 +85,8 @@ def _runs(db: Session, period: Period, user_id: Optional[int]):
 def _type_name(purpose: str, route: Optional[str]) -> str:
     if purpose == UPLOAD:
         return UPLOAD_NAME
+    if purpose == TEST:
+        return TEST_NAME
     return ROUTE_NAMES.get(route, route) if route else STOPPED_EARLY
 
 

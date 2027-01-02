@@ -21,6 +21,8 @@ from tests.financial_auditor.test_agent_financial_auditor import (
     NO_TAGGED_FILING,
     SUPPORTING,
     TAGGED,
+    TREE,
+    credits_tree,
 )
 from tests.statement_fixtures import tsla_payloads
 
@@ -55,7 +57,7 @@ class TestPlay(unittest.TestCase):
             if isinstance(answer, Exception):
                 raise answer
             return answer(*args, **settings) if answer else reply
-        with patch(TAGGED, side_effect=extraction), patch(FETCH, return_value=tsla_payloads()), patch(FOOTNOTES, return_value=[]), \
+        with patch(TAGGED, side_effect=extraction), patch(TREE, side_effect=lambda *_: credits_tree()), patch(FETCH, return_value=tsla_payloads()), patch(FOOTNOTES, return_value=[]), \
                 patch(DEBT_NOTES, return_value=[]), patch(SUPPORTING, return_value=[]), patch(COMPLETE, side_effect=judge) as self.calls:
             return play("TSLA", 2025, [2025], gateway)
 
@@ -128,7 +130,8 @@ class TestCommand(unittest.TestCase):
     def _run(self, *args, kept):
         with patch.object(player, "load_labels", return_value=[FILING]), patch.object(player, "play_kept", side_effect=[kept]), \
                 patch.object(player, "load_filing_catalog", return_value=[2025]), patch.object(player, "play") as self.played, \
-                patch.object(player, "balance", side_effect=[5.0, 4.9]) as self.balance, patch.object(player.logging, "getLogger"), \
+                patch.object(player, "balance", side_effect=[5.0, 4.9]) as self.balance, \
+                patch.object(player, "shown_to_admin") as self.shown, patch.object(player.logging, "getLogger"), \
                 patch("sys.argv", ["play", *args]), patch("builtins.print") as shown:
             self.assertEqual(player.main(), 0)
         return "\n".join(str(call.args[0]) for call in shown.call_args_list)
@@ -138,6 +141,7 @@ class TestCommand(unittest.TestCase):
                                  (("--pay",), NotPlayed("no catalog"), 0), (("--pay",), None, 0)):
             self._run(*args, kept=kept)
             self.assertEqual(self.played.call_count, paid, (args, kept))
+            self.assertEqual(self.shown.call_count, paid, (args, kept))  # no paid call goes unseen
             self.assertEqual(self.balance.called, isinstance(kept, JudgeNotPaid))
 
     def test_what_was_spent_is_told(self):

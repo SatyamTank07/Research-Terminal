@@ -9,7 +9,7 @@ Deterministic-first audit of 10-K financial statements (Item 8):
    and the year before there is no audit, and the run says why; no model ever supplies a statement figure.
 3. One tool-free judge call reads the statements, the footnote tables and the baseline, and proposes cited input
    corrections, one-off adjustments and restatement notes. Each module's verify screens them, and the audit is
-   re-run on what survives.
+   re-run on what survives. Whether a one-off raised or lowered profit and where it sits is read from the filing.
 4. One write call explains the final audit in the five-paragraph auditor summary; a figure check removes sentences
    whose numbers the final audit does not contain, and a code-written summary fills an empty reply.
 
@@ -17,7 +17,7 @@ The final artifact's numbers always come from code.
 """
 
 import logging
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 from app.agents.pipeline.contract import RunContext, StatusLine, Upstream
 from app.agents.shared.llm_call import complete_json, parse_json_content
@@ -70,7 +70,12 @@ from app.agents.specialized.financial_auditor.modules.capital_allocation import 
 )
 from app.agents.specialized.financial_auditor.modules.cash_conversion import measure_cash_conversion, screen_cash_conversion
 from app.agents.specialized.financial_auditor.modules.earnings_normalization import (
+    PLACE_WORDS,
     NormalizationAdjustment,
+    OneOffCandidate,
+    decide_direction_and_place,
+    list_candidates,
+    measure_of_profit,
     normalize_earnings,
     screen_cited_adjustments,
     screen_earnings_normalization,
@@ -97,15 +102,19 @@ from app.agents.specialized.financial_auditor.state_financial_auditor import Fin
 from app.agents.specialized.financial_auditor.facts import audit_facts
 from app.agents.specialized.financial_auditor.unread import name_unread, unknown_lines
 from app.agents.specialized.financial_auditor.write import code_summary, render_write_prompt, write_auditor_summary
+from app.config import settings
 from app.services.ai_gateway import DEFAULT_CHAT_MODEL
+from app.services.statement_tree import FilingTree, load_tree
 
 logger = logging.getLogger("finance_agent.agents.financial_auditor")
 
 LLM_MAX_RETRIES = 5
-# Several times the longest reply seen in real reports (378, 940 for three years, 647 tokens).
-JUDGEMENT_MAX_TOKENS = 2_000
+# The corrections and notes take up to 940 tokens in real reports, an answer to a listed amount about 50; 40 can be listed.
+JUDGEMENT_MAX_TOKENS = 4_000
 WRITE_MAX_TOKENS = 1_500
 JUDGE_FAILED_NOTE = "The judge call failed; the audit is the baseline without corrections or one-off adjustments."
+# One-offs -> those with their direction and place read from the filing, and the rejected ones with the reason.
+DecideOneOffs = Callable[[List[NormalizationAdjustment]], Tuple[List[NormalizationAdjustment], List[Dict[str, Any]]]]
 # The tagged extractor with all six layers: tags, position, maths, backup, confidence and the decision on flagged picks.
 TAGGED_LAYERS = 6
 
@@ -214,8 +223,8 @@ def describe_refinement(audit: Dict[str, Any]) -> List[str]:
         for adj in year.get("adjustments", []):
             effect = "added back" if adj["direction"] == "depressed_reported_earnings" else "removed"
             log.append(
-                f"Normalized FY{adj['fiscal_year']} {adj['affects']}: {effect} '{adj['label']}' "
-                f"({adj['amount']:,.1f}M, {adj['direction']}) — {(adj.get('rationale') or 'no rationale given').rstrip('.')}."
+                f"Normalized FY{adj['fiscal_year']} {PLACE_WORDS[adj['affects']]}: {effect} '{adj['label']}' "
+                f"({adj['amount']:,.1f}M, {adj['direction']}) — {(adj.get('basis') or adj.get('rationale') or 'no rationale given').rstrip('.')}."
             )
     return log
 
@@ -225,16 +234,22 @@ def refine_audit(
     baseline: Dict[str, Any],
     proposal: AuditProposal,
     pool: Dict[str, str],
+    sources: Mapping[str, str],
     log: List[str],
+    decide_one_offs: DecideOneOffs,
 ) -> Dict[str, Any]:
     """Screens the judge's proposals (statement_integrity, earnings_normalization) and re-runs the audit on what
-    survives; with nothing proposed, or when the re-run rejects the inputs, the baseline stands."""
+    survives; with nothing proposed, or when the re-run rejects the inputs, the baseline stands. The direction and
+    place the judge gave a one-off are replaced by `decide_one_offs`. `pool` holds the tables the judge was shown,
+    `sources` also those behind the listed one-offs."""
     if not (proposal.corrections or proposal.adjustments):
         log.append("No refinement requested by the auditor; deterministic baseline retained.")
         return baseline
     corrections, rejected_corrections = screen_cited_corrections(proposal.corrections, pool)
-    adjustments, rejected_adjustments = screen_cited_adjustments(proposal.adjustments, pool)
-    corrected = apply_input_corrections(inputs, corrections)
+    cited, rejected_adjustments = screen_cited_adjustments(proposal.adjustments, sources)
+    adjustments, undecided = decide_one_offs(cited)
+    rejected_adjustments += undecided
+    corrected = apply_input_corrections(inputs, corrections, pool)
     try:
         audit = build_audit_from_inputs(corrected["inputs"], adjustments)
     except Exception as e:
@@ -250,11 +265,14 @@ def refine_audit(
 class FinancialAuditorAgent:
     """Deterministic-first auditor of multi-year 10-K financial statements."""
 
-    def __init__(self, model_name: str = DEFAULT_CHAT_MODEL):
+    def __init__(self, model_name: str = DEFAULT_CHAT_MODEL, judge_model: Optional[str] = None):
+        """`judge_model` answers the judge's question only; `model_name` writes the summary."""
         self.model_name = model_name
+        self.judge_model = judge_model or settings.AUDIT_JUDGE_MODEL
 
-    def get_system_prompt(self) -> str:
-        return render_prompt("financial_auditor", "prompt_financial_auditor.j2")
+    def get_system_prompt(self, listed: bool = False) -> str:
+        """`listed`: the task holds a list of possible one-offs to answer, instead of a search for them."""
+        return render_prompt("financial_auditor", "prompt_financial_auditor.j2", listed=listed)
 
     def audit(
         self,
@@ -287,6 +305,8 @@ class FinancialAuditorAgent:
         evidence = gather_judge_evidence(
             tables, fiscal_year, extraction, fetch_footnote_tables(ticker, fiscal_year, statement_ids)
         )
+        tree = self._load_tree(ticker, fiscal_year)
+        profit, candidates = self._list_one_offs(tree, fiscal_year, extraction)
         query = render_judge_prompt(
             ticker=ticker,
             fiscal_year=fiscal_year,
@@ -297,20 +317,30 @@ class FinancialAuditorAgent:
             extraction=extraction,
             integrity=integrity,
             evidence=evidence,
+            candidates=candidates,
+            profit=profit,
         )
         judge_failed = False
         try:
-            raw = parse_json_content(self._run_judgement_llm(query, callbacks))
+            raw = parse_json_content(self._run_judgement_llm(query, callbacks, listed=candidates is not None))
         except Exception as e:
             logger.warning(f"FinancialAuditor {ticker} FY{fiscal_year}: judge call failed ({e!r}); baseline kept.")
             log.append(JUDGE_FAILED_NOTE)
             raw, judge_failed = {}, True
-        proposal = read_audit_proposal(raw)
+        proposal = read_audit_proposal(raw, candidates)
         if proposal.malformed:
             log.append(f"{proposal.malformed} malformed correction / adjustment proposal(s) discarded.")
+        if proposal.unanswered and not judge_failed:
+            log.append(f"{proposal.unanswered} possible one-off(s) were not judged and stay in earnings.")
 
         pool = evidence.pool
-        audit = baseline if judge_failed else refine_audit(inputs, baseline, proposal, pool, log)
+        # the judge need not have been shown the table behind a listed amount: code took the amount from it
+        sources = {**{found.chunk_id: tree.texts.get(found.chunk_id, "") for one in candidates or () for found in one.years.values()},
+                   **pool}
+        audit = baseline if judge_failed else refine_audit(
+            inputs, baseline, proposal, pool, sources, log,
+            lambda proposed: self._decide_one_offs(proposed, tree, fiscal_year, sources, extraction),
+        )
         restatement_notes = proposal.restatement_notes or note_restatements(extraction, tables)
 
         # write: the summary is written over the final audit, after every screen.
@@ -430,13 +460,44 @@ class FinancialAuditorAgent:
             return None
         return result
 
+    @staticmethod
+    def _load_tree(ticker: str, fiscal_year: int) -> Optional[FilingTree]:
+        try:
+            return load_tree(ticker, fiscal_year)
+        except Exception as e:
+            logger.warning(f"The tags of {ticker} FY{fiscal_year} could not be read for its one-offs: {e!r}.")
+            return None
+
+    @staticmethod
+    def _list_one_offs(
+        tree: Optional[FilingTree], fiscal_year: int, extraction: ExtractionResult,
+    ) -> Tuple[Dict[int, Optional[float]], Optional[List[OneOffCandidate]]]:
+        """Each year's profit and the amounts that may be one-offs; no list (None) without tags or a profit to measure by."""
+        profit = {year: measure_of_profit(extraction.annual.get(year, {}).get("operating_income"),
+                                          extraction.annual.get(year, {}).get("pretax_income")) for year in extraction.years}
+        if tree is None or not any(profit.values()):
+            return profit, None
+        return profit, list_candidates(tree, fiscal_year, profit)
+
+    @staticmethod
+    def _decide_one_offs(
+        cited: List[NormalizationAdjustment],
+        tree: Optional[FilingTree],
+        fiscal_year: int,
+        pool: Mapping[str, str],
+        extraction: ExtractionResult,
+    ) -> Tuple[List[NormalizationAdjustment], List[Dict[str, Any]]]:
+        """Direction and place from the target filing; without readable tags only the printed rows are left to say."""
+        printed = extraction.annual.get(fiscal_year, {}).get("operating_income") is not None
+        return decide_direction_and_place(cited, tree, fiscal_year, pool, operating_income_printed=printed)
+
     # ------------------------------------------------------------------
     # LLM calls
     # ------------------------------------------------------------------
-    def _run_judgement_llm(self, prompt: str, callbacks: Optional[List[Any]]) -> str:
-        """The judge: one tool-free JSON completion proposing corrections, one-offs and restatement notes."""
+    def _run_judgement_llm(self, prompt: str, callbacks: Optional[List[Any]], listed: bool = False) -> str:
+        """The judge: one tool-free JSON completion on corrections, one-offs and restatement notes."""
         return complete_json(
-            self.model_name, prompt, system_prompt=self.get_system_prompt(), max_tokens=JUDGEMENT_MAX_TOKENS,
+            self.judge_model, prompt, system_prompt=self.get_system_prompt(listed), max_tokens=JUDGEMENT_MAX_TOKENS,
             max_retries=LLM_MAX_RETRIES, callbacks=callbacks,
         )
 

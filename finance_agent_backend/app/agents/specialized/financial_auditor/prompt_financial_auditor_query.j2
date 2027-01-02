@@ -3,7 +3,7 @@ Audit window: {{ audit_years | join(', ') }}
 {% if available_years_str %}Filings in the database catalog: {{ available_years_str }}
 {% endif %}
 
-Follow the protocol: verify the inputs, propose cited one-off adjustments and explain the cross-filing differences.
+Follow the protocol: verify the inputs, {% if candidates is not none %}answer every row of the one-off candidates{% else %}propose cited one-off adjustments{% endif %} and explain the cross-filing differences.
 
 [EXTRACTION DIAGNOSTICS]
 {{ extraction_json }}
@@ -26,5 +26,14 @@ Follow the protocol: verify the inputs, propose cited one-off adjustments and ex
 {% if not footnotes %}
 
 [FOOTNOTE TABLES]
-No footnote tables on one-off items were found; propose adjustments only from the statement tables.
+No footnote tables on one-off items were found; {% if candidates is not none %}judge from the candidates and the statement tables{% else %}propose adjustments only from the statement tables{% endif %}.
+{% endif %}
+{% if candidates is not none %}
+
+[ONE-OFF CANDIDATES ($ millions, amounts without a sign; "-" means the row gives no amount for that year)]
+{% for line in candidates %}
+{{ line }}
+{% else %}
+None: `one_off_answers` is an empty list.
+{% endfor %}
 {% endif %}

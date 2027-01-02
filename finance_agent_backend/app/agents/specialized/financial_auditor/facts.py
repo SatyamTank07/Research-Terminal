@@ -12,6 +12,7 @@ Synthesizer build the same ids.
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
 from app.agents.shared.facts import FactList, Unit, period_id
+from app.agents.specialized.financial_auditor.modules.earnings_normalization import PLACE_WORDS
 
 Line = Tuple[str, str, str, Unit]  # (audit field, fact line, label, unit)
 
@@ -176,7 +177,7 @@ def _add_adjustments(facts: FactList, year: int, adjustments: List[Mapping[str, 
     """Each applied one-off, numbered in audit order: its label, direction and the line it affects are the label."""
     for n, adjustment in enumerate(adjustments, start=1):
         direction = "inflated" if adjustment.get("direction") == "inflated_reported_earnings" else "depressed"
-        affects = str(adjustment.get("affects") or "operating_income").replace("_", " ")
+        affects = PLACE_WORDS[adjustment.get("affects") or "operating_income"]
         label = f"One-off: {adjustment.get('label')} ({direction} reported {affects})"
         chunk = adjustment.get("source_chunk_id")
         source = ("chunks", (chunk,), "Statement table the auditor cited for the one-off") if chunk else None

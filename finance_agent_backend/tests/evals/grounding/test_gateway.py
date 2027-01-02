@@ -4,14 +4,17 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import httpx2
 
 from app.agents.shared.llm_call import complete_once
 from app.services import ai_gateway
+from app.models import ADMIN_ROLE
 from app.services.ai_gateway import ChoiceQuestion, DecisionError, embeddings, evaluate_choices
-from evals.grounding.gateway import NOWHERE, REPORT, KeptPosts
+from app.services.ai_usage import TEST, current_account
+from evals.grounding.gateway import NOWHERE, REPORT, KeptPosts, shown_to_admin
 
 REPLY = {"id": "1", "object": "chat.completion", "created": 1, "model": "m",
          "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "kept words"}}],
@@ -83,6 +86,24 @@ class TestKeptPosts(unittest.TestCase):
                 with self.assertRaises(Exception):
                     complete_once("m", prompt)
                 self.assertEqual((posts.complete("KO"), posts.complete("LOW")), (False, bool(report)))
+
+
+class TestShownToAdmin(unittest.TestCase):
+    def _open(self, admin):
+        with patch("evals.grounding.gateway.SessionLocal") as session, patch.dict("os.environ", {ai_gateway.API_KEY_ENV: "test"}):
+            query = session.return_value.__enter__.return_value.query.return_value
+            query.filter.return_value.order_by.return_value.first.return_value = admin
+            with shown_to_admin("KO", "financial_auditor"):
+                return current_account()
+
+    def test_paid_calls_are_charged_to_the_admin_as_a_test(self):
+        account = self._open(SimpleNamespace(id=7, role=ADMIN_ROLE))
+        self.assertEqual((account.user_id, account.purpose, account.ticker, account.is_admin), (7, TEST, "KO", True))
+        self.assertIsNone(current_account())
+
+    def test_without_an_admin_nothing_starts(self):
+        with self.assertRaisesRegex(RuntimeError, "No admin"):
+            self._open(None)
 
 
 if __name__ == "__main__":

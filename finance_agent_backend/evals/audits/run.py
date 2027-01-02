@@ -147,7 +147,7 @@ def main() -> int:
     scored: List[FilingLabels] = []
     scores: List[OneOffScore] = []
     flags: List[FlagResult] = []
-    judged = Judged(FinancialAuditorAgent().model_name, key_version(LABELS))
+    judged = Judged(FinancialAuditorAgent().judge_model, key_version(LABELS))
     for filing in filings:
         chunks = stored_chunks(filing.ticker, filing.fiscal_year)
         for problem in misplaced_quotes(filing, chunks) if chunks else ():

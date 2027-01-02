@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from app.agents.pipeline.routes import ROUTES
 from app.models import AiCall
-from app.services.ai_usage import CHAT, UPLOAD
+from app.services.ai_usage import CHAT, TEST, UPLOAD
 from app.services.usage_report import FULL_REPORT, ROUTE_NAMES, STOPPED_EARLY, Period, latest_runs, usage_of
 from tests.auth.test_gateway_keys import GatewayKeyCase
 
@@ -50,6 +50,11 @@ class UsageReportTests(UsageCase):
                 for part in ("days", "types", "agents"):
                     self.assertAlmostEqual(sum(row["cost_usd"] for row in usage[part]), spent, 10, part)
                 self.assertAlmostEqual(sum(row["cost_usd"] for row in usage["people"]), 0.0283, 10)
+
+    def test_a_paid_eval_shows_as_a_test_run(self):
+        self.call("eval", "0.004", purpose=TEST, route=None, agent="financial_auditor")
+        self.assertEqual([(row["name"], row["runs"]) for row in self.usage()["types"]], [("Test run", 1)])
+        self.assertEqual(self.runs()["runs"][0]["type"], "Test run")
 
     def test_failed_calls_change_no_number(self):
         self.fill()

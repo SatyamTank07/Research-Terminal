@@ -10,10 +10,12 @@ from unittest.mock import patch
 
 from app.agents.specialized.business_strategist import FilingChunk
 from app.agents.specialized.financial_auditor.judge import AuditProposal
+from app.agents.specialized.financial_auditor.modules.earnings_normalization import OneOffCandidate
+from app.agents.specialized.financial_auditor.modules.earnings_normalization.candidates import CandidateYear
 from evals.audits import run as runner
 from evals.audits.matches import Held, Row, fingerprint
 from evals.audits.play import JudgeNotPaid, NotPlayed, Played
-from evals.audits.trace import NOT_GIVEN, NOT_PROPOSED, PARTLY_PROPOSED, REJECTED, UNKNOWN, where_lost
+from evals.audits.trace import CALLED_NORMAL, NOT_GIVEN, NOT_PROPOSED, PARTLY_PROPOSED, REJECTED, UNKNOWN, where_lost
 from evals.filing_quotes import LabelQuote
 from tests.evals.audits.audit_fixtures import KEY, PROOF, audit, held_by, item, label, matches
 
@@ -21,9 +23,11 @@ from tests.evals.audits.audit_fixtures import KEY, PROOF, audit, held_by, item, 
 class TestWhereLost(unittest.TestCase):
     POOL = {"c1": "| Plant write-down | 300 |\n| Northern plant | 200 |", "c2": "| Gains, net | 200 |\n| Other charges | 400 |"}
 
-    def _lost(self, name, *proposed, kept=(), rejected=(), known=(), pool=None, rows=(), searched=True, year=2025, key=KEY, **more):
+    def _lost(self, name, *proposed, kept=(), rejected=(), known=(), pool=None, rows=(), searched=True, year=2025, key=KEY, malformed=0,
+              **more):
         pool = self.POOL if pool is None else pool
-        played = Played(audit(*kept), pool, AuditProposal([], [*kept, *proposed], [], [], 0), tuple(rejected), **more)
+        proposal = AuditProposal([], [*kept, *proposed], [], [], malformed, malformed_adjustments=malformed)
+        played = Played(audit(*kept), pool, proposal, tuple(rejected), **more)
         held = matches(*known, rows=rows, searched=fingerprint(pool) if searched else None)
         return where_lost(key.one_off(year, name), key, held, played)
 
@@ -79,13 +83,19 @@ class TestWhereLost(unittest.TestCase):
         self.assertEqual(self._lost("Warehouse fire", year=2024), f"{NOT_GIVEN}: it stands in Item 8, outside the tables shown")
         self.assertIn("nobody has searched", self._lost("Warehouse fire", year=2024, searched=False))
 
+    def test_an_amount_the_model_was_asked_about_was_called_normal(self):
+        asked = (OneOffCandidate("c1", "Write-down", "asset impairment charges", {2025: CandidateYear(300, "c9")}),)
+        self.assertEqual(self._lost("Plant write-down", candidates=asked), CALLED_NORMAL)
+        self.assertEqual(self._lost("Northern plant", candidates=asked), f"{CALLED_NORMAL} (in 'Plant write-down', 300)")
+        self.assertEqual(self._lost("Plant write-down", candidates=()), NOT_PROPOSED)
+
     def test_nothing_is_guessed(self):
         fire = KEY.one_off(2024, "Warehouse fire")
         self.assertTrue(where_lost(fire, KEY, matches(), None).startswith(UNKNOWN))
         open_item, other = item("Impairment", 77), item("Something", 88)
         for told, why in (
                 (self._lost("Northern plant", judge_unreadable=True), "could not be read"),
-                (self._lost("Northern plant", malformed_adjustments=1), "1 proposed one-off"),
+                (self._lost("Northern plant", malformed=1), "1 proposed one-off"),
                 (self._lost("Northern plant", open_item), "not matched yet"),
                 (self._lost("Northern plant", kept=[other], known=[held_by(other, unsure="maybe", could_hold=("Northern plant",))]), "unsure match"),
                 (self._lost("Stake sale gain", rows=[self._row("Stake sale gain", unsure="maybe")]), "unsure whether this row")):
