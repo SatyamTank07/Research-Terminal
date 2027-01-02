@@ -45,6 +45,11 @@ class TestScreenNormalizationAdjustments(unittest.TestCase):
     def test_an_amount_equal_to_the_whole_non_operating_subtotal_is_rejected(self):
         self.assertIn("non-operating income subtotal", _screen("Gain on sale", amount=10.0)["rejected"][0]["rejection"])
 
+    def test_a_listed_amount_may_happen_to_equal_the_tax_or_the_non_operating_subtotal(self):
+        for amount in (YEAR.income_tax_expense, YEAR.pretax_income - YEAR.operating_income):
+            self.assertEqual(len(_screen("Goodwill impairment", amount=amount)["rejected"]), 1, amount)
+            self.assertEqual(len(_screen("Goodwill impairment", amount=amount, listed=True)["accepted"]), 1, amount)
+
 
 class TestScreenCitedAdjustments(unittest.TestCase):
     POOL = {"credits": "| Automotive regulatory credits | 1,993 | 2,763 | 1,790 |"}

@@ -75,7 +75,7 @@ def screen_normalization_adjustments(
     for adj in adjustments or []:
         reason = None
         f = inputs.get(adj.fiscal_year)
-        label = "" if adj.listed else adj.label.lower()  # a listed amount is known by its tag, not by its words
+        label = "" if adj.listed else adj.label.lower()  # a listed amount is known by its tag, not by its words or its size
         tax_provision = abs(f.income_tax_expense) if f is not None and f.income_tax_expense else None
         if f is None:
             reason = f"FY{adj.fiscal_year} is outside the audited window {sorted(inputs)}"
@@ -88,9 +88,9 @@ def screen_normalization_adjustments(
                 "recurring income tax provision; only discrete tax events (valuation-allowance release, "
                 "remeasurement, settlement, tax-law change) qualify, and the effective tax rate is measured separately"
             )
-        elif tax_provision and abs(adj.amount - tax_provision) <= SUBTOTAL_MATCH_TOLERANCE_RATIO * tax_provision:
+        elif not adj.listed and tax_provision and abs(adj.amount - tax_provision) <= SUBTOTAL_MATCH_TOLERANCE_RATIO * tax_provision:
             reason = "amount equals the full income tax provision, a recurring expense"
-        elif f.pretax_income is not None and f.operating_income is not None:
+        elif not adj.listed and f.pretax_income is not None and f.operating_income is not None:
             non_op = f.pretax_income - f.operating_income
             if non_op and abs(adj.amount - abs(non_op)) <= SUBTOTAL_MATCH_TOLERANCE_RATIO * abs(non_op):
                 reason = "amount equals the aggregate non-operating income subtotal"
