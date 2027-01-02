@@ -59,6 +59,11 @@ def add_finding(
     ))
 
 
+def without_bought(amount: Optional[float]) -> str:
+    """What a growth finding adds after a balance when a part of it ($ millions) was left out."""
+    return f", leaving out ${amount:,.1f}M that came with companies bought in the year" if amount else ""
+
+
 def rank_findings(findings: Iterable[ForensicFinding]) -> List[ForensicFinding]:
     """Severity first, newest year next, then the screen order; equal findings keep their order."""
     def rank(f: ForensicFinding) -> Any:

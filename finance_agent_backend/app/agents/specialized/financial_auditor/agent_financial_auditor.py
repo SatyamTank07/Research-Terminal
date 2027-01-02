@@ -32,6 +32,7 @@ from app.agents.specialized.financial_auditor.context import (
     BalanceSheetInput,
     ExtractionResult,
     PriorBalanceSheetInput,
+    add_bought,
     build_note_grids,
     build_statement_grids,
     check_audit_window,
@@ -43,6 +44,7 @@ from app.agents.specialized.financial_auditor.context import (
     fetch_statement_tables,
     inputs_are_valid,
     keep_with_gaps,
+    read_bought,
     resolve_audit_window,
     validate_audit_inputs,
 )
@@ -297,6 +299,8 @@ class FinancialAuditorAgent:
 
         log: List[str] = []
         inputs = extraction.to_tool_kwargs()
+        tree = self._load_tree(ticker, fiscal_year)
+        add_bought(inputs, read_bought(tree, fiscal_year))
         baseline = build_audit_from_inputs(inputs)
         logger.info(f"FinancialAuditor {ticker} FY{fiscal_year}: extractor={extraction.extractor}, "
                     f"completeness={integrity.completeness_score}")
@@ -305,7 +309,6 @@ class FinancialAuditorAgent:
         evidence = gather_judge_evidence(
             tables, fiscal_year, extraction, fetch_footnote_tables(ticker, fiscal_year, statement_ids)
         )
-        tree = self._load_tree(ticker, fiscal_year)
         profit, candidates = self._list_one_offs(tree, fiscal_year, extraction)
         query = render_judge_prompt(
             ticker=ticker,
@@ -465,7 +468,7 @@ class FinancialAuditorAgent:
         try:
             return load_tree(ticker, fiscal_year)
         except Exception as e:
-            logger.warning(f"The tags of {ticker} FY{fiscal_year} could not be read for its one-offs: {e!r}.")
+            logger.warning(f"The tags of {ticker} FY{fiscal_year} could not be read for its one-offs and bought companies: {e!r}.")
             return None
 
     @staticmethod

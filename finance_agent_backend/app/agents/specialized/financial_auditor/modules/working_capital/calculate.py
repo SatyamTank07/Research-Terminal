@@ -3,7 +3,7 @@
 from typing import Dict, List, Optional
 
 from app.agents.specialized.financial_auditor.context.audit_inputs import AnnualFinancialInput
-from app.agents.specialized.financial_auditor.findings import ForensicFinding, add_finding
+from app.agents.specialized.financial_auditor.findings import ForensicFinding, add_finding, without_bought
 from app.agents.specialized.financial_auditor.modules.financial_history import (
     YearFinancialsResult,
     cost_of_revenue_of,
@@ -47,28 +47,35 @@ def screen_working_capital(
     history: List[YearFinancialsResult],
     working_capital: List[YearWorkingCapital],
 ) -> List[ForensicFinding]:
-    """INVENTORY_ACCUMULATION (inventory outgrowing revenue) and WORKING_CAPITAL_DETERIORATION (DSO / DIO lengthening)."""
+    """INVENTORY_ACCUMULATION (inventory outgrowing revenue) and WORKING_CAPITAL_DETERIORATION (DSO / DIO lengthening).
+    What came with companies bought in the year is left out of both; the measured days keep the whole balance."""
     findings: List[ForensicFinding] = []
     inputs: Dict[int, AnnualFinancialInput] = {f.fiscal_year: f for f in annual_inputs}
-    wc = {r.fiscal_year: r for r in working_capital}
     for prev, cur in zip(history, history[1:]):
         p_in, c_in = inputs[prev.fiscal_year], inputs[cur.fiscal_year]
         rev_g = cur.revenue_growth_pct or 0.0
         if p_in.inventories and c_in.inventories:
-            inv_g = growth_pct(c_in.inventories, p_in.inventories)
+            bought = c_in.bought_inventories or 0.0
+            inv_g = growth_pct(c_in.inventories - bought, p_in.inventories)
             if inv_g is not None and inv_g - rev_g > INVENTORY_GROWTH_GAP_THRESHOLD_PP and inv_g > INVENTORY_MIN_GROWTH_PCT:
                 add_finding(findings, "INVENTORY_ACCUMULATION", "medium", cur.fiscal_year, "inventory_growth_minus_revenue_growth_pp",
                     inv_g - rev_g, INVENTORY_GROWTH_GAP_THRESHOLD_PP,
                     f"INVENTORY ACCUMULATION WARNING (FY{cur.fiscal_year}): Inventory increased {inv_g:+.2f}% "
-                    f"(${p_in.inventories:,.1f}M -> ${c_in.inventories:,.1f}M), substantially exceeding revenue "
+                    f"(${p_in.inventories:,.1f}M -> ${c_in.inventories:,.1f}M{without_bought(bought)}), substantially exceeding revenue "
                     f"growth of {rev_g:+.2f}%; this may indicate obsolescence risk or slowing sell-through.")
 
-    for yr, w in wc.items():
-        for metric, change in (("dso", w.dso_change_pct), ("dio", w.dio_change_pct)):
+    for w_prev, w in zip(working_capital, working_capital[1:]):
+        yr, c_in = w.fiscal_year, inputs[w.fiscal_year]
+        for metric, before, days, balance, bought in (
+            ("dso", w_prev.dso_days, w.dso_days, c_in.accounts_receivable, c_in.bought_receivables),
+            ("dio", w_prev.dio_days, w.dio_days, c_in.inventories, c_in.bought_inventories),
+        ):
+            if days and balance and bought:
+                days = round(days * (1.0 - bought / balance), 1)
+            change = growth_pct(days, before)
             if change is not None and change > WORKING_CAPITAL_DAYS_THRESHOLD_PCT:
-                days = w.dso_days if metric == "dso" else w.dio_days
                 add_finding(findings, "WORKING_CAPITAL_DETERIORATION", "low", yr, f"{metric}_change_pct", change,
                     WORKING_CAPITAL_DAYS_THRESHOLD_PCT,
                     f"WORKING CAPITAL DETERIORATION (FY{yr}): {metric.upper()} lengthened {change:.1f}% to "
-                    f"{days:.1f} days.")
+                    f"{days:.1f} days{without_bought(bought)}.")
     return findings
