@@ -96,6 +96,12 @@ def init_db():
     except Exception as e:
         logger.warning(f"Could not auto-add grounding column to research_runs table: {e}")
 
+    # Idempotent migration: how long each AI call took, and why it failed. Not caught: without them no call is saved.
+    with engine.connect() as conn:
+        conn.execute(text("ALTER TABLE ai_calls ADD COLUMN IF NOT EXISTS duration_ms INTEGER, "
+                          "ADD COLUMN IF NOT EXISTS error TEXT;"))
+        conn.commit()
+
     # Idempotent migration: login and AI key fields of each user. Not caught: without them nobody can log in.
     with engine.connect() as conn:
         conn.execute(text(

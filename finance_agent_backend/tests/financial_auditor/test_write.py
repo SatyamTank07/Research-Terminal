@@ -57,7 +57,8 @@ class TestWriteAuditorSummary(unittest.TestCase):
                                       "operating margin moved -265 bps.")
 
     def test_a_typed_figure_drops_its_sentence_even_when_it_is_right(self):
-        result = self._write("**Earnings Quality** Net income was {net_income_FY2025}. Net income was $3,794M.")
+        with self.assertNoLogs("finance_agent.agents.financial_auditor", "WARNING"):
+            result = self._write("**Earnings Quality** Net income was {net_income_FY2025}. Net income was $3,794M.")
         self.assertEqual(result.text, "**Earnings Quality** Net income was $3.8B.")
         self.assertEqual(result.dropped, 1)
 

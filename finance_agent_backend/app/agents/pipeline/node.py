@@ -2,13 +2,16 @@
 
 import asyncio
 import logging
-from typing import Any, Awaitable, Callable, Dict, List
+from typing import Any, Awaitable, Callable, Dict, List, Optional
+
+from pydantic import BaseModel
 
 from app.agents.pipeline.contract import AgentSkipped, AgentSpec, Conversation, RunNote, Upstream
 from app.agents.pipeline.run_state import ResearchRunState
 from app.agents.specialized.report_answerer import ReportAnswererAgent
 from app.agents.specialized.supervisor import TurnResolution, resolve_turn
 from app.services.ai_usage import KeyRefused, calling_agent, label_turn, stop_if_refused
+from app.services.run_activity import label_run, received, record_skipped, recorded_step
 
 logger = logging.getLogger("finance_agent.agents.pipeline")
 
@@ -29,14 +32,45 @@ def _update(spec: AgentSpec, output: Any, notes: List[RunNote]) -> Dict[str, Any
     return update
 
 
-async def _in_thread(agent: str, function: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
-    """Runs an agent's blocking work off the event loop, with its AI calls recorded under its name. A refused key ends the
-    run here: most agents answer a failed call with a fallback, which would publish a hollow report."""
-    with calling_agent(agent):
+def _recorded(agent: str, given: Dict[str, Any], passed_on: Callable[[Any], Any], function: Callable[..., Any], *args: Any,
+              **kwargs: Any) -> Any:
+    with calling_agent(agent), recorded_step(agent, skips=AgentSkipped, given=given) as step:
         try:
-            return await asyncio.to_thread(function, *args, **kwargs)
+            output = function(*args, **kwargs)
         finally:
             stop_if_refused()
+        step.result = passed_on(output)
+        return output
+
+
+async def _in_thread(agent: str, given: Dict[str, Any], passed_on: Callable[[Any], Any], function: Callable[..., Any],
+                     *args: Any, **kwargs: Any) -> Any:
+    """Runs an agent's blocking work off the event loop, with the step and its AI calls recorded under its name. A refused
+    key ends the run here: most agents answer a failed call with a fallback, which would publish a hollow report."""
+    return await asyncio.to_thread(_recorded, agent, given, passed_on, function, *args, **kwargs)
+
+
+def _agent_result(output: Any) -> Optional[BaseModel]:
+    return output if isinstance(output, BaseModel) else None
+
+
+def _the_answer(_: Any) -> None:
+    """Nothing to keep: the chat holds the answer already."""
+
+
+def _resolved(turn: TurnResolution) -> Optional[Dict[str, Any]]:
+    """What the Supervisor settled for the agents; None when it wrote the answer itself."""
+    run, report = turn.run_context, turn.saved_report
+    if run is not None:
+        return {"report_type": turn.route, "ticker": run.ticker, "company_name": run.company_name,
+                "fiscal_year": run.fiscal_year, "available_fiscal_years": list(run.available_fiscal_years),
+                "year_substituted": run.year_substituted, "terminal_growth_rate": run.terminal_growth_rate,
+                "valuation_overrides": dict(run.valuation_overrides), "valuation_date": run.valuation_date.isoformat(),
+                "notes": list(turn.parameter_notes)}
+    if report is not None:
+        return {"saved_report": report.company_name, "ticker": report.ticker, "fiscal_year": report.fiscal_year,
+                "report_date": report.report_date.isoformat(), "notes": list(turn.parameter_notes)}
+    return None
 
 
 def make_agent_node(spec: AgentSpec) -> Callable[[ResearchRunState], Awaitable[Dict[str, Any]]]:
@@ -45,6 +79,7 @@ def make_agent_node(spec: AgentSpec) -> Callable[[ResearchRunState], Awaitable[D
         outputs = state.get("outputs") or {}
         notes = tuple(state.get("notes") or [])
         if any(outputs.get(key) is None for key in spec.needs):
+            await asyncio.to_thread(record_skipped, spec.name, spec.skip_message)
             return _update(spec, None, [RunNote(agent=spec.name, kind="skipped", message=spec.skip_message)])
         if spec.needs_any and all(outputs.get(key) is None for key in spec.needs_any):
             raise RunAborted(
@@ -52,7 +87,10 @@ def make_agent_node(spec: AgentSpec) -> Callable[[ResearchRunState], Awaitable[D
                 + " ".join(note.message for note in notes)
             )
         try:
-            output = await _in_thread(spec.name, spec.run, run_ctx, Upstream(outputs, spec.declared, notes))
+            given = received(f"{run_ctx.ticker}, FY{run_ctx.fiscal_year}",
+                             [key for key in outputs if key in spec.declared and outputs[key] is not None])
+            output = await _in_thread(spec.name, given, _the_answer if spec.writes_final else _agent_result,
+                                      spec.run, run_ctx, Upstream(outputs, spec.declared, notes))
         except KeyRefused:
             raise
         except AgentSkipped as exc:
@@ -62,7 +100,8 @@ def make_agent_node(spec: AgentSpec) -> Callable[[ResearchRunState], Awaitable[D
         except Exception as exc:
             if spec.writes_final:
                 raise
-            logger.exception(f"[{spec.name}] {run_ctx.ticker} FY{run_ctx.fiscal_year} failed")
+            with calling_agent(spec.name):
+                logger.exception(f"[{spec.name}] {run_ctx.ticker} FY{run_ctx.fiscal_year} failed")
             return _update(spec, None, [RunNote(agent=spec.name, kind="failed", message=failure_note(spec.label, exc))])
         return _update(spec, output, [])
 
@@ -73,13 +112,15 @@ def make_agent_node(spec: AgentSpec) -> Callable[[ResearchRunState], Awaitable[D
 def _resolve_and_label(conversation: Conversation) -> TurnResolution:
     turn = resolve_turn(conversation)
     about = turn.run_context or turn.saved_report
-    label_turn(turn.route, about.ticker if about else None)
+    ticker = about.ticker if about else None
+    label_turn(turn.route, ticker)
+    label_run(turn.route, ticker)
     return turn
 
 
 async def supervisor_node(state: ResearchRunState) -> Dict[str, Any]:
     """Resolves the chat turn; a turn whose reply is already written stores it as the run's final answer."""
-    turn = await _in_thread("supervisor", _resolve_and_label, state["conversation"])
+    turn = await _in_thread("supervisor", received("The question"), _resolved, _resolve_and_label, state["conversation"])
     update: Dict[str, Any] = {"run": turn}
     if turn.parameter_notes:
         update["notes"] = [RunNote(agent="supervisor", kind="parameter", message=m) for m in turn.parameter_notes]
@@ -90,9 +131,10 @@ async def supervisor_node(state: ResearchRunState) -> Dict[str, Any]:
 
 async def report_answerer_node(state: ResearchRunState) -> Dict[str, Any]:
     """Answers a question about a company from the saved report the Supervisor found."""
-    conversation = state["conversation"]
+    conversation, report = state["conversation"], state["run"].saved_report
     answer = await _in_thread(
-        "report_answerer", ReportAnswererAgent().answer, conversation.user_query, state["run"].saved_report,
+        "report_answerer", received(f"The question and the saved {report.ticker} FY{report.fiscal_year} report"), _the_answer,
+        ReportAnswererAgent().answer, conversation.user_query, report,
         messages=conversation.messages, callbacks=conversation.callbacks,
     )
     return {"final": answer}
