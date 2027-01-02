@@ -9,7 +9,9 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.agents.pipeline.orchestrator import MultiAgentOrchestrator
+from app.agents.pipeline.contract import FilingSource
 from app.agents.shared.citations import strip_markers
+from app.config import settings
 from app.models import ChatMessage, Conversation, User
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.services.ai_usage import AiAccount, charged_to
@@ -21,6 +23,15 @@ logger = logging.getLogger("finance_agent.services.chat")
 
 # Langfuse trace name, tag and metadata value for every chat turn (one research pipeline serves them all).
 AGENT_TYPE = "multi_agent"
+
+
+def _filing_source(user: User) -> Optional[FilingSource]:
+    """The local app gets a company's 10-Ks by itself, in its one user's name; a server only uses what was uploaded."""
+    if not settings.LOCAL_MODE:
+        return None
+    from app.local.filings import LocalFilings
+
+    return LocalFilings(settings.LOCAL_DATA_DIR, contact_email=user.email)
 
 
 def _resolve_conversation(request: ChatRequest, user: User, db: Session) -> Conversation:
@@ -167,6 +178,7 @@ def _answer_turn(
                 callbacks=callbacks,
                 user_id=user.id,
                 conversation_id=conversation.id,
+                filing_source=_filing_source(user),
             )
 
             assistant_msg = _finalize_assistant_turn(
@@ -249,6 +261,7 @@ async def _stream_turn(
                 callbacks=callbacks,
                 user_id=user.id,
                 conversation_id=conversation.id,
+                filing_source=_filing_source(user),
             ):
                 event_type = event.get("type")
                 if event_type == "result":

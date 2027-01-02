@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { IS_LOCAL_APP } from '@/shared/config/env'
 import { dollars } from '@/shared/lib/utils'
 import { CostBars, CostColumns } from './charts'
 import { AdminTable } from './AdminTable'
@@ -8,6 +9,9 @@ import { getUsage, type Usage, type UsageFilter } from './usageService'
 import type { ManagedUser } from './adminService'
 
 const PERIODS = [7, 30, 90]
+
+// The local app has one person, so the cost per person is left out and the card beside it takes the whole row
+const SIDE_BY_SIDE = IS_LOCAL_APP ? '' : 'grid lg:grid-cols-2 lg:gap-5'
 
 /** A report costs two or three cents, so an average needs a tenth of a cent. */
 const average = (amount: number) => (amount > 0 && amount < 0.001 ? 'under $0.001' : `$${amount.toFixed(3)}`)
@@ -91,10 +95,10 @@ function Totals({ totals }: { totals: Usage['totals'] }) {
     ['Spent', dollars(totals.spent_usd)],
     ['Reports and questions', totals.chats.toLocaleString()],
     ['Average full report', totals.average_full_report_usd === null ? 'None yet' : average(totals.average_full_report_usd)],
-    ['People active', String(totals.people)],
+    ...(IS_LOCAL_APP ? [] : [['People active', String(totals.people)]]),
   ]
   return (
-    <dl className="grid grid-cols-2 lg:grid-cols-4 gap-px mb-5 border border-line bg-line">
+    <dl className={`grid gap-px mb-5 border border-line bg-line ${IS_LOCAL_APP ? 'grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'}`}>
       {tiles.map(([label, value]) => (
         <div key={label} className="px-4 py-3.5 bg-canvas">
           <dt className="text-xs text-dim">{label}</dt>
@@ -131,20 +135,22 @@ function Charts({ usage, userId, onChoosePerson }: ChartsProps) {
           }))}
         />
       </Card>
-      <div className="grid lg:grid-cols-2 lg:gap-5">
-        <Card title="Cost per person" hint="Click a person to see only their usage" isEmpty={usage.people.length === 0}>
-          <CostBars
-            hasLongNames
-            bars={usage.people.map(({ user_id, name, cost_usd, runs: count }) => ({
-              key: String(user_id),
-              name,
-              cost: cost_usd,
-              details: [runs(count)],
-              isMuted: userId !== null && userId !== user_id,
-              onClick: user_id === null ? undefined : () => onChoosePerson(userId === user_id ? null : user_id),
-            }))}
-          />
-        </Card>
+      <div className={SIDE_BY_SIDE}>
+        {!IS_LOCAL_APP && (
+          <Card title="Cost per person" hint="Click a person to see only their usage" isEmpty={usage.people.length === 0}>
+            <CostBars
+              hasLongNames
+              bars={usage.people.map(({ user_id, name, cost_usd, runs: count }) => ({
+                key: String(user_id),
+                name,
+                cost: cost_usd,
+                details: [runs(count)],
+                isMuted: userId !== null && userId !== user_id,
+                onClick: user_id === null ? undefined : () => onChoosePerson(userId === user_id ? null : user_id),
+              }))}
+            />
+          </Card>
+        )}
         <Card title="Cost per report type" hint="Questions and uploads included" isEmpty={usage.types.length === 0}>
           <CostBars
             bars={usage.types.map(({ name, cost_usd, runs: count }) => ({
@@ -185,16 +191,18 @@ function Tables({ usage }: { usage: Usage }) {
           }))}
         />
       </Card>
-      <div className="grid lg:grid-cols-2 lg:gap-5">
-        <Card title="Cost per person" isEmpty={usage.people.length === 0}>
-          <AdminTable
-            head={['Person', 'Runs', 'Cost']}
-            rows={usage.people.map((row) => ({
-              key: String(row.user_id),
-              cells: [<span key="person" className="break-all">{row.name}</span>, row.runs, dollars(row.cost_usd)],
-            }))}
-          />
-        </Card>
+      <div className={SIDE_BY_SIDE}>
+        {!IS_LOCAL_APP && (
+          <Card title="Cost per person" isEmpty={usage.people.length === 0}>
+            <AdminTable
+              head={['Person', 'Runs', 'Cost']}
+              rows={usage.people.map((row) => ({
+                key: String(row.user_id),
+                cells: [<span key="person" className="break-all">{row.name}</span>, row.runs, dollars(row.cost_usd)],
+              }))}
+            />
+          </Card>
+        )}
         <Card title="Cost per report type" isEmpty={isEmpty}>
           <AdminTable
             head={['Type', 'Runs', 'Average', 'Cost']}

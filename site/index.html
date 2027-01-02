@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research Terminal</title>
+<meta name="description" content="Ask about a US-listed company and get a research report from its 10-K filings, with every figure linked to its source.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='2' fill='%23fb8b1e'/%3E%3Cpath d='M5 15l4-4 3 3 6-6m0 0h-4m4 0v4' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+  :root { color-scheme: dark; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a0a0a; color: #d6d6d6; font: 16px/1.6 system-ui, sans-serif; }
+  main { max-width: 800px; margin: 0 auto; padding: 72px 20px 64px; }
+  h1 { margin: 0; color: #fff; font: 600 30px/1.2 var(--mono); letter-spacing: .08em; }
+  h2 { margin: 48px 0 12px; color: #fff; font-size: 18px; }
+  .lead { margin: 16px 0 32px; font-size: 18px; max-width: 60ch; }
+  .install { display: flex; border: 1px solid #7a4310; background: #121212; }
+  .install code { flex: 1; min-width: 0; padding: 16px; overflow-x: auto; white-space: nowrap; color: #fff; font: 13.5px/1.5 var(--mono); }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: #9a9a9a; font: 15px system-ui, sans-serif; cursor: pointer; }
+  .tabs button:hover { color: #fff; }
+  .tabs button[aria-selected=true] { color: #fff; border-color: #fb8b1e; }
+  #panel { margin-top: 12px; }
+  #copy { min-width: 96px; border: 0; background: #fb8b1e; color: #000; font: 600 14px var(--mono); cursor: pointer; }
+  #copy:hover { background: #ffa040; }
+  a { color: #fb8b1e; }
+  a:focus-visible, button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .hint { margin: 10px 0 0; color: #9a9a9a; font-size: 14px; }
+  li { margin: 8px 0; }
+  ol, ul { padding-left: 22px; }
+  p code, li code { color: #fff; font: 14px var(--mono); }
+  footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid #262626; color: #9a9a9a; font-size: 14px; }
+  @media (max-width: 520px) { main { padding-top: 40px; } h1 { font-size: 24px; } .install { flex-direction: column; } #copy { height: 44px; } .tabs button { padding: 10px 8px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>RESEARCH TERMINAL</h1>
+  <p class="lead">Ask about a US-listed company and get a research report from its 10-K filings: audited figures, moat, risks, forecast and valuation, each linked to its source. It runs on your own computer.</p>
+
+  <div class="tabs" role="tablist" aria-label="Your computer">
+    <button type="button" role="tab" id="tab-unix" aria-controls="panel" data-line="curl -fsSL https://satyamtank07.github.io/Research-Terminal/install | sh" data-script="install" data-terminal="Terminal">Mac and Linux</button>
+    <button type="button" role="tab" id="tab-windows" aria-controls="panel" data-line="irm https://satyamtank07.github.io/Research-Terminal/install.ps1 | iex" data-script="install.ps1" data-terminal="PowerShell">Windows</button>
+    <button type="button" role="tab" id="tab-brew" aria-controls="panel" data-line="brew install satyamtank07/tap/research-terminal" data-terminal="Terminal">Homebrew</button>
+  </div>
+  <div id="panel" role="tabpanel" aria-labelledby="tab-unix">
+    <div class="install">
+      <code id="line">curl -fsSL https://satyamtank07.github.io/Research-Terminal/install | sh</code>
+      <button id="copy" type="button">Copy</button>
+    </div>
+    <p class="hint"><span id="hint" role="status">You need nothing else installed.</span> <a id="script" href="https://github.com/SatyamTank07/Research-Terminal/blob/main/site/install">Read the script first</a></p>
+  </div>
+
+  <h2>How to start</h2>
+  <ol>
+    <li>Open the <strong id="terminal">Terminal</strong> app. <span id="open">On a Mac, press Cmd+Space and type Terminal.</span></li>
+    <li>Paste the line above and press Enter.</li>
+    <li><span id="start"></span>Paste your Vercel AI Gateway key when it asks. The terminal shows the page where you create one.</li>
+    <li>Your browser opens. Choose an email and a password, then ask about a company.</li>
+  </ol>
+  <p>Next time, type <code>research-terminal</code> in any new terminal window.</p>
+
+  <h2>Good to know</h2>
+  <ul>
+    <li><strong>Cost.</strong> The app is free. The AI is paid from your own Vercel credit, and the Usage page shows what each report cost.</li>
+    <li><strong>Your data.</strong> Your account, chats and filings stay on your computer. Your questions and the filing text go to the AI through Vercel. The SEC receives your email with each download, as it requires.</li>
+    <li><strong>Not investment advice.</strong> Reports are written by AI and can be wrong. Check the sources before you rely on them.</li>
+  </ul>
+
+  <footer><a href="https://github.com/SatyamTank07/Research-Terminal">Source code, updating and removing</a></footer>
+</main>
+<script>
+  const at = (id) => document.getElementById(id)
+  const tabs = [...document.querySelectorAll('[role=tab]')]
+  const SOURCE = 'https://github.com/SatyamTank07/Research-Terminal/blob/main/site/'
+
+  function show(tab) {
+    for (const each of tabs) {
+      each.setAttribute('aria-selected', each === tab)
+      each.tabIndex = each === tab ? 0 : -1
+    }
+    const { line, script, terminal } = tab.dataset
+    at('panel').setAttribute('aria-labelledby', tab.id)
+    at('line').textContent = line
+    at('copy').textContent = 'Copy'
+    at('hint').textContent = script ? 'You need nothing else installed.' : 'For Macs that already have Homebrew.'
+    at('script').hidden = !script
+    if (script) at('script').href = SOURCE + script
+    at('terminal').textContent = terminal
+    at('open').textContent = terminal === 'PowerShell' ? 'Press the Windows key and type PowerShell.' : 'On a Mac, press Cmd+Space and type Terminal.'
+    at('start').textContent = script ? '' : 'Type research-terminal and press Enter. '
+  }
+  tabs.forEach((tab, place) => {
+    tab.addEventListener('click', () => show(tab))
+    tab.addEventListener('keydown', (event) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
+      if (!step) return
+      const next = tabs[(place + step + tabs.length) % tabs.length]
+      show(next)
+      next.focus()
+    })
+  })
+  show(at(/Windows/.test(navigator.userAgent) ? 'tab-windows' : 'tab-unix'))
+
+  at('copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(at('line').textContent)
+      at('copy').textContent = 'Copied'
+      at('hint').textContent = `Now paste it in ${at('terminal').textContent} and press Enter.`
+      setTimeout(() => { at('copy').textContent = 'Copy' }, 2000)
+    } catch {
+      getSelection().selectAllChildren(at('line'))
+      at('hint').textContent = 'The line is selected. Press Cmd+C or Ctrl+C to copy it.'
+    }
+  })
+</script>
+</body>
+</html>

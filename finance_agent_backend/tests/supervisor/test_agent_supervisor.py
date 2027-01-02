@@ -387,7 +387,8 @@ class TestDirectReplies(unittest.TestCase):
 from datetime import date as _date
 from unittest.mock import patch as _patch
 
-from app.agents.pipeline.contract import Conversation
+from app.agents.pipeline.contract import Conversation, FiledCompany, FilingsUnavailable
+from app.agents.specialized.supervisor.agent_supervisor import ANY_COMPANY
 from app.agents.specialized.supervisor import resolve_turn, supervisor_milestone
 
 
@@ -458,6 +459,47 @@ class TestResolveTurn(unittest.TestCase):
             turn = resolve_turn(_conversation("Run a DCF on Apple"))
         self.assertIsNone(turn.plan.year_requested)
         self.assertEqual(turn.run_context.fiscal_year, turn.plan.available_fiscal_years[0])
+
+
+class TestGettingFilings(unittest.TestCase):
+    """With a `filing_source` the company's 10-Ks are fetched before the filing is chosen."""
+
+    def turn(self, source, **extraction):
+        fields = {"kind": "new_analysis", "topic": "valuation", "extracted_ticker": "AAPL", **extraction}
+        conversation = Conversation(user_query="DCF on Apple", messages=None, session_state=None, ticker=None,
+                                    fiscal_year=None, run_date=_date(2026, 10, 28), filing_source=source)
+        with _patch.object(SupervisorAgent, "_extract_with_llm", return_value=SupervisorExtraction(**fields)):
+            return resolve_turn(conversation, tell=self.told.append)
+
+    def setUp(self):
+        self.told = []
+
+    def test_the_run_uses_the_ticker_the_filings_are_stored_under(self):
+        def source(ticker, tell):
+            tell(f"Getting {ticker}")
+            return FiledCompany("AAPL", "The 10-K for the year to 2023-09-30 could not be added.")
+
+        turn = self.turn(source, extracted_ticker="AAPL-B")
+        self.assertEqual(turn.run_context.ticker, "AAPL")
+        self.assertEqual(self.told, ["Getting AAPL-B"])
+        self.assertIn("The 10-K for the year to 2023-09-30 could not be added.", turn.parameter_notes)
+
+    def test_why_there_are_no_filings_is_the_whole_reply(self):
+        turn = self.turn(MagicMock(side_effect=FilingsUnavailable("The SEC lists no such company.")))
+        self.assertIsNone(turn.run_context)
+        self.assertEqual(turn.conversational_response, "The SEC lists no such company.")
+
+    def test_nothing_is_fetched_when_no_report_will_run(self):
+        source = MagicMock()
+        for extraction in ({"kind": "greeting_or_help"}, {"kind": "company_question", "topic": "other"},
+                           {"compares_companies": True}):
+            with self.subTest(extraction):
+                self.assertIsNone(self.turn(source, **extraction).run_context)
+        source.assert_not_called()
+
+    def test_help_offers_every_company(self):
+        reply = self.turn(MagicMock(), kind="greeting_or_help").conversational_response
+        self.assertEqual(reply, f"{HELP_REPLY} {ANY_COMPANY}")
 
 
 class TestSupervisorMilestone(unittest.TestCase):

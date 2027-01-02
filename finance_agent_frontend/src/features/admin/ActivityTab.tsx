@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { IS_LOCAL_APP } from '@/shared/config/env'
 import { AdminTable } from './AdminTable'
 import { getRuns, MOST_ROWS, type Shown } from './activityService'
 import type { ManagedUser } from './adminService'
@@ -97,14 +98,14 @@ function RunList({ users, show, userId, limit, onShow, onPerson, onLimit, onOpen
             <>
               <div className="px-4 border border-line bg-panel">
                 <AdminTable
-                  head={['Started', 'Person', 'What', 'Status', 'Time', 'Cost']}
-                  textColumns={4}
+                  head={['Started', ...(IS_LOCAL_APP ? [] : ['Person']), 'What', 'Status', 'Time', 'Cost']}
+                  textColumns={IS_LOCAL_APP ? 3 : 4}
                   rows={data.runs.map((run) => ({
                     key: run.id,
                     onOpen: () => onOpen(run.id),
                     cells: [
                       <span key="started" className="whitespace-nowrap text-dim font-tabular">{when(run.started_at)}</span>,
-                      run.person,
+                      ...(IS_LOCAL_APP ? [] : [run.person]),
                       <div key="what">
                         <button
                           type="button"

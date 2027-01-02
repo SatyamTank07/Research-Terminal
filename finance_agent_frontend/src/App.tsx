@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Header } from '@/shared/components/Header'
+import { IS_LOCAL_APP } from '@/shared/config/env'
 import { useBackendHealth } from '@/shared/hooks/useBackendHealth'
 import { Button } from '@/shared/ui/button'
 import type { UserProfile } from '@/shared/types/user'
@@ -25,7 +26,7 @@ export function App() {
     return <Workspace key={auth.user.id} user={auth.user} onLogOut={logOut} />
   }
   if (auth.status === 'logged-out') {
-    return <LoginPage expired={auth.expired} onLoggedIn={logInAs} />
+    return <LoginPage expired={auth.expired} isNew={auth.isNew} onLoggedIn={logInAs} />
   }
   return (
     <main className="min-h-screen bg-canvas text-dim font-mono text-sm flex flex-col items-center justify-center gap-4">
@@ -85,8 +86,10 @@ function Workspace({ user, onLogOut }: WorkspaceProps) {
   // On opening, and after every chat turn, also a failed one: the calls made until then are charged
   const { credit, refreshCredit } = useCredit()
   useEffect(() => {
-    if (!isLoading) refreshCredit()
-  }, [isLoading, refreshCredit])
+    if (isLoading) return
+    refreshCredit()
+    if (IS_LOCAL_APP) refreshDocuments() // a question may have downloaded filings
+  }, [isLoading, refreshCredit, refreshDocuments])
 
   // Navigation handlers
   const handleSelectConversation = (convId: string) => {

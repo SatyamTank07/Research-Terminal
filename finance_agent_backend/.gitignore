@@ -10,3 +10,8 @@ venv/
 evals/.cache/
 data/sec_filings/
 data/sealed/
+
+# The local app: its built frontend, and what building the package leaves
+app/local/web/
+build/
+*.egg-info/

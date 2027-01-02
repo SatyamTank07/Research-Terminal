@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useState, type FormEvent } from 'reac
 import { X } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
+import { IS_LOCAL_APP } from '@/shared/config/env'
 import { dollars } from '@/shared/lib/utils'
 import { ActivityTab } from './ActivityTab'
 import { LogsTab } from './LogsTab'
@@ -24,14 +25,15 @@ interface Notice {
 }
 
 type Tab = 'Users' | 'Usage' | 'Activity' | 'Logs'
-const TABS: Tab[] = ['Users', 'Usage', 'Activity', 'Logs']
+// The local app has one person, who pays with their own key: nobody to add, no credit to give
+const TABS: Tab[] = IS_LOCAL_APP ? ['Usage', 'Activity', 'Logs'] : ['Users', 'Usage', 'Activity', 'Logs']
 
 interface AdminPageProps {
   onClose: () => void
 }
 
 export function AdminPage({ onClose }: AdminPageProps) {
-  const [tab, setTab] = useState<Tab>('Users')
+  const [tab, setTab] = useState<Tab>(TABS[0])
   const [users, setUsers] = useState<ManagedUser[] | null>(null)
   const [email, setEmail] = useState('')
   const [fullName, setFullName] = useState('')

@@ -1,7 +1,8 @@
 """Builds the LangGraph state machine from the route table; the only module that knows LangGraph."""
 
-from typing import Callable, Dict, List
+from typing import Any, Callable, Dict, List
 
+from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
@@ -43,9 +44,14 @@ def _after_agent(agent_name: str, routes: Dict[str, List[Step]]) -> Callable[[Re
     return after_agent
 
 
+async def _supervisor(state: ResearchRunState) -> Dict[str, Any]:
+    """What the Supervisor tells the user while it works is streamed at once, as a plain line."""
+    return await supervisor_node(state, tell=get_stream_writer())
+
+
 def build_graph(routes: Dict[str, List[Step]] = ROUTES) -> CompiledStateGraph:
     builder = StateGraph(ResearchRunState)
-    builder.add_node("supervisor", supervisor_node)
+    builder.add_node("supervisor", _supervisor)
     builder.add_node(REPORT_ANSWERER, report_answerer_node)
     builder.add_edge(REPORT_ANSWERER, END)
     specs = all_specs(routes)

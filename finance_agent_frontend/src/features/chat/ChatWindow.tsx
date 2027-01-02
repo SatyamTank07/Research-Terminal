@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react'
 import type { AgentMilestone, Message } from './types'
+import { IS_LOCAL_APP } from '@/shared/config/env'
 import type { SourceRef } from '@/shared/types/citations'
 import { ReportBody } from '@/features/report/ReportBody'
 import { QuickPrompts } from './QuickPrompts'
@@ -77,8 +78,9 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               RESEARCH TERMINAL
             </h2>
             <p className="text-dim text-sm max-w-xl mt-2 leading-relaxed">
-              Run a multi-agent equity research pipeline on any ingested SEC filing: 3-statement audit, moat assessment,
-              risk matrix, forecast and DCF valuation, with every figure cited back to the 10-K.
+              Run a multi-agent equity research pipeline on any {IS_LOCAL_APP ? 'US-listed company' : 'ingested SEC filing'}:
+              3-statement audit, moat assessment, risk matrix, forecast and DCF valuation, with every figure cited back to
+              the 10-K.{IS_LOCAL_APP && ' Its latest three 10-Ks are downloaded the first time you ask about it.'}
             </p>
 
             {onSelectPrompt && (

@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
+from app.models import Document
 from app.services.ingestion.pipeline import FilingConflictError, SECIngestionPipeline
 
 HEADER = """
@@ -70,6 +71,13 @@ class ReplaceOwnFilingOnlyTests(unittest.TestCase):
         db.delete.assert_not_called()
         db.commit.assert_called_once()
         self.assertEqual(result["status"], "success")
+
+    def test_the_ticker_the_caller_knows_replaces_the_printed_one(self):
+        db = MagicMock()
+        db.query.return_value.filter.return_value.first.return_value = None
+        self.assertEqual(SECIngestionPipeline(db).run(self.path, ticker="NEWX")["ticker"], "NEWX")
+        [document] = [call.args[0] for call in db.add.call_args_list if isinstance(call.args[0], Document)]
+        self.assertEqual(document.ticker, "NEWX")
 
     def test_the_document_records_how_its_items_were_located(self):
         db, result = self.run_with_stored(None)

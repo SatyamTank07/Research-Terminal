@@ -1,0 +1,24 @@
+# Only for the local app: installing this package gives the `research-terminal` command. Docker does not use it.
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "research-terminal"
+version = "0.1.0"
+description = "Equity research on SEC filings, on your own computer"
+requires-python = ">=3.11.5,<3.12" # as the Dockerfile; see requirements-local.txt
+dynamic = ["dependencies"]
+
+[project.scripts]
+research-terminal = "app.local.command:main"
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements-local.lock"] } # exact versions, so that a new install gets what was tested
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.setuptools.package-data]
+"*" = ["*.j2"]
+"app.local" = ["web/**/*"] # the frontend, put there by `bun run build:local`

@@ -1,14 +1,24 @@
 import os
+from pathlib import Path
 from typing import List
 
 from dotenv import load_dotenv
 
-# Load environment variables from .env
-load_dotenv()
+# True only in the `research-terminal` command, which runs the app on one person's computer. Never set it on a server.
+# The local app takes no setting from a .env that happens to lie in a folder above it.
+LOCAL_MODE = os.getenv("RESEARCH_TERMINAL_LOCAL", "false").strip().lower() == "true"
+if not LOCAL_MODE:
+    load_dotenv()
 
 
 class Settings:
     PROJECT_NAME: str = "Finance Agent API"
+
+    LOCAL_MODE: bool = LOCAL_MODE
+    # The frontend the local app serves, built with `bun run build:local`
+    LOCAL_FRONTEND_DIR: Path = Path(os.getenv("LOCAL_FRONTEND_DIR") or Path(__file__).resolve().parent / "local" / "web")
+    LOCAL_DATA_DIR: Path = Path(os.getenv("LOCAL_DATA_DIR") or ".")  # the local app's own folder, set by the command
+    LOCAL_LOG_FILE: str = os.getenv("LOCAL_LOG_FILE", "") if LOCAL_MODE else ""
 
     # API Keys (the AI gateway key and base URL are read per client by app/services/ai_gateway.py)
     TAVILY_API_KEY: str = os.getenv("TAVILY_API_KEY", "")

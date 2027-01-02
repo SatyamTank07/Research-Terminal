@@ -10,7 +10,7 @@ from typing import Any, AsyncIterator, Dict, List, Optional
 
 from langgraph.graph.state import CompiledStateGraph
 
-from app.agents.pipeline.contract import Conversation, StatusLine
+from app.agents.pipeline.contract import Conversation, FilingSource, StatusLine
 from app.agents.pipeline.graph import REPORT_ANSWERER, build_graph
 from app.agents.pipeline.routes import ROUTES, all_specs
 from app.agents.pipeline.grounding import count_grounding
@@ -62,7 +62,8 @@ class MultiAgentOrchestrator:
     def _initial_state(user_query: str, ticker: Optional[str], fiscal_year: Optional[int],
                        messages: Optional[List[Dict[str, str]]], session_state: Optional[Dict[str, Any]],
                        callbacks: Optional[List[Any]], user_id: Optional[int] = None,
-                       conversation_id: Optional[str] = None) -> ResearchRunState:
+                       conversation_id: Optional[str] = None,
+                       filing_source: Optional[FilingSource] = None) -> ResearchRunState:
         conversation = Conversation(
             user_query=user_query,
             messages=messages,
@@ -73,6 +74,7 @@ class MultiAgentOrchestrator:
             callbacks=callbacks,
             user_id=user_id,
             conversation_id=conversation_id,
+            filing_source=filing_source,
         )
         return {"conversation": conversation}
 
@@ -85,28 +87,33 @@ class MultiAgentOrchestrator:
     async def arun(self, user_query: str, ticker: Optional[str] = None, fiscal_year: Optional[int] = None,
                    messages: Optional[List[Dict[str, str]]] = None, session_state: Optional[Dict[str, Any]] = None,
                    callbacks: Optional[List[Any]] = None, user_id: Optional[int] = None,
-                   conversation_id: Optional[str] = None) -> ResearchRunState:
+                   conversation_id: Optional[str] = None,
+                   filing_source: Optional[FilingSource] = None) -> ResearchRunState:
         """Runs the graph and returns the final run state."""
         initial = self._initial_state(user_query, ticker, fiscal_year, messages, session_state, callbacks, user_id,
-                                      conversation_id)
+                                      conversation_id, filing_source)
         return await self.get_graph().ainvoke(initial, config=self._config(callbacks))
 
     async def astream_run(self, user_query: str, ticker: Optional[str] = None, fiscal_year: Optional[int] = None,
                           messages: Optional[List[Dict[str, str]]] = None,
                           session_state: Optional[Dict[str, Any]] = None,
                           callbacks: Optional[List[Any]] = None, user_id: Optional[int] = None,
-                          conversation_id: Optional[str] = None) -> AsyncIterator[Dict[str, Any]]:
+                          conversation_id: Optional[str] = None,
+                          filing_source: Optional[FilingSource] = None) -> AsyncIterator[Dict[str, Any]]:
         """Runs the graph, streaming one status event per finished node, then the result or an error."""
         initial = self._initial_state(user_query, ticker, fiscal_year, messages, session_state, callbacks, user_id,
-                                      conversation_id)
+                                      conversation_id, filing_source)
         yield {"type": "status", "node": "supervisor", "message": START_MESSAGE}
         final_state: Dict[str, Any] = {}
         try:
             async for mode, chunk in self.get_graph().astream(
-                initial, config=self._config(callbacks), stream_mode=["updates", "values"]
+                initial, config=self._config(callbacks), stream_mode=["updates", "values", "custom"]
             ):
                 if mode == "values":
                     final_state = chunk
+                    continue
+                if mode == "custom":  # a line the Supervisor tells while it still works
+                    yield {"type": "status", "node": "supervisor", "message": chunk}
                     continue
                 for node_name, update in chunk.items():
                     message, details = self._milestone(node_name, update)
@@ -176,11 +183,11 @@ class MultiAgentOrchestrator:
 
     def run(self, messages: List[Dict[str, str]], session_state: Optional[Dict[str, Any]] = None,
             callbacks: Optional[List[Any]] = None, user_id: Optional[int] = None,
-            conversation_id: Optional[str] = None) -> TurnReply:
+            conversation_id: Optional[str] = None, filing_source: Optional[FilingSource] = None) -> TurnReply:
         """Synchronous chat entry: runs the turn and returns its reply; a run without a report raises."""
         query = messages[-1]["content"] if messages else ""
         coroutine = self.arun(user_query=query, messages=messages, session_state=session_state, callbacks=callbacks,
-                              user_id=user_id, conversation_id=conversation_id)
+                              user_id=user_id, conversation_id=conversation_id, filing_source=filing_source)
         try:
             loop = asyncio.get_running_loop()
         except RuntimeError:
