@@ -102,6 +102,7 @@ from app.agents.specialized.financial_auditor.state_financial_auditor import Fin
 from app.agents.specialized.financial_auditor.facts import audit_facts
 from app.agents.specialized.financial_auditor.unread import name_unread, unknown_lines
 from app.agents.specialized.financial_auditor.write import code_summary, render_write_prompt, write_auditor_summary
+from app.config import settings
 from app.services.ai_gateway import DEFAULT_CHAT_MODEL
 from app.services.statement_tree import FilingTree, load_tree
 
@@ -264,8 +265,10 @@ def refine_audit(
 class FinancialAuditorAgent:
     """Deterministic-first auditor of multi-year 10-K financial statements."""
 
-    def __init__(self, model_name: str = DEFAULT_CHAT_MODEL):
+    def __init__(self, model_name: str = DEFAULT_CHAT_MODEL, judge_model: Optional[str] = None):
+        """`judge_model` answers the judge's question only; `model_name` writes the summary."""
         self.model_name = model_name
+        self.judge_model = judge_model or settings.AUDIT_JUDGE_MODEL
 
     def get_system_prompt(self, listed: bool = False) -> str:
         """`listed`: the task holds a list of possible one-offs to answer, instead of a search for them."""
@@ -494,7 +497,7 @@ class FinancialAuditorAgent:
     def _run_judgement_llm(self, prompt: str, callbacks: Optional[List[Any]], listed: bool = False) -> str:
         """The judge: one tool-free JSON completion on corrections, one-offs and restatement notes."""
         return complete_json(
-            self.model_name, prompt, system_prompt=self.get_system_prompt(listed), max_tokens=JUDGEMENT_MAX_TOKENS,
+            self.judge_model, prompt, system_prompt=self.get_system_prompt(listed), max_tokens=JUDGEMENT_MAX_TOKENS,
             max_retries=LLM_MAX_RETRIES, callbacks=callbacks,
         )
 

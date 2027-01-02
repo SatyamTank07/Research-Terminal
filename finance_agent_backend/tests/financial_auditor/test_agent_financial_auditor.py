@@ -32,6 +32,8 @@ from app.agents.specialized.financial_auditor.context import (
 )
 from app.agents.specialized.financial_auditor.write import SUMMARY_LABELS
 from app.services.statement_tree import StatementChunk, TreeArc, TreeFact, build_tree
+from app.config import settings
+from app.services.ai_gateway import DEFAULT_CHAT_MODEL
 from tests.statement_fixtures import tsla_payloads
 
 AGENT_MODULE = "app.agents.specialized.financial_auditor.agent_financial_auditor"
@@ -157,6 +159,7 @@ class TestPromptAndCalls(unittest.TestCase):
         with patch(COMPLETE, return_value="{}") as complete:
             FinancialAuditorAgent()._run_write_llm("final audit", None)
         self.assertEqual(complete.call_args.kwargs["max_tokens"], 1_500)
+        self.assertEqual(complete.call_args.args[0], DEFAULT_CHAT_MODEL)
         self.assertNotIn("system_prompt", complete.call_args.kwargs)
 
     def test_the_judge_is_one_json_call_with_the_system_prompt(self):
@@ -165,6 +168,7 @@ class TestPromptAndCalls(unittest.TestCase):
             agent._run_judgement_llm("query", None)
         self.assertEqual(complete.call_args.kwargs["system_prompt"], agent.get_system_prompt())
         self.assertEqual(complete.call_args.kwargs["max_tokens"], 4_000)
+        self.assertEqual(complete.call_args.args[0], settings.AUDIT_JUDGE_MODEL)
         self.assertEqual(complete.call_args.kwargs["max_retries"], LLM_MAX_RETRIES)
 
 

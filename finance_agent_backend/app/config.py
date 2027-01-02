@@ -61,6 +61,10 @@ class Settings:
     EXTRACTION_CONFIDENCE_CUTOFF: float = float(os.getenv("EXTRACTION_CONFIDENCE_CUTOFF", "0.95"))
     EXTRACTION_DECISION_MODEL: str = os.getenv("EXTRACTION_DECISION_MODEL", "deepseek/deepseek-v4.1-flash-1214")
 
+    # The Auditor's judge (one-offs, corrections, restatements): chosen on the labelled one-offs (evals/audits), where it
+    # names the event behind a cost; the default chat model called most yearly costs one-offs.
+    AUDIT_JUDGE_MODEL: str = os.getenv("AUDIT_JUDGE_MODEL", "deepseek/deepseek-v4.1-flash-1214")
+
     @property
     def database_url(self) -> str:
         if self.DATABASE_URL:
