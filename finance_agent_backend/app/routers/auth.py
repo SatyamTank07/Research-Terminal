@@ -15,7 +15,9 @@ from app.models import User
 from app.schemas.auth import Credentials
 from app.services import auth_service
 
-SESSION_COOKIE = "research_terminal_session"
+# Browsers share cookies between all ports of localhost: without a name of its own, a login in the local app would end the
+# login in a Docker app on the same computer
+SESSION_COOKIE = "research_terminal_local_session" if settings.LOCAL_MODE else "research_terminal_session"
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 

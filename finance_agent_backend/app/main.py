@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.database import init_db
+from app.local.frontend import serve_frontend
 from app.routers import activity, admin, auth, chat, conversations, documents, health, usage, users
 from app.services.ai_usage import require_accounts
 from app.services.app_log import SavedLog, configure_logging
@@ -51,3 +52,6 @@ app.include_router(users.router)
 app.include_router(conversations.router)
 app.include_router(chat.router)
 app.include_router(documents.router)
+
+if settings.LOCAL_MODE:
+    serve_frontend(app, settings.LOCAL_FRONTEND_DIR)

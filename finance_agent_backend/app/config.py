@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from typing import List
 
 from dotenv import load_dotenv
@@ -9,6 +10,13 @@ load_dotenv()
 
 class Settings:
     PROJECT_NAME: str = "Finance Agent API"
+
+    # Set only by `python -m app.local`, which runs the app on one person's computer. Never set it on a server.
+    LOCAL_MODE: bool = os.getenv("RESEARCH_TERMINAL_LOCAL", "false").strip().lower() == "true"
+    # The frontend the local app serves, built with `bun run build:local`
+    LOCAL_FRONTEND_DIR: Path = Path(
+        os.getenv("LOCAL_FRONTEND_DIR") or Path(__file__).resolve().parents[2] / "finance_agent_frontend" / "dist-local"
+    )
 
     # API Keys (the AI gateway key and base URL are read per client by app/services/ai_gateway.py)
     TAVILY_API_KEY: str = os.getenv("TAVILY_API_KEY", "")

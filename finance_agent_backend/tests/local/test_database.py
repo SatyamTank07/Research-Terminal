@@ -1,0 +1,36 @@
+"""The local app's own PostgreSQL: made at the first start, kept afterwards, in UTC like the Docker one."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+import pytest
+from sqlalchemy import create_engine, text
+
+from app.local.database import start_database
+
+pytest.importorskip("pixeltable_pgserver", reason="installed with requirements-local.txt only")
+
+
+class LocalDatabaseTests(unittest.TestCase):
+    def _run(self, url: str, *statements: str) -> list:
+        """The first value of each statement that returns rows."""
+        engine = create_engine(url)
+        try:
+            with engine.begin() as conn:
+                results = [conn.execute(text(statement)) for statement in statements]
+                return [result.scalar() for result in results if result.returns_rows]
+        finally:
+            engine.dispose()
+
+    def test_it_is_made_once_and_keeps_its_data(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:
+            folder = Path(home) / "database"
+            url = start_database(folder)
+            self._run(url, "CREATE EXTENSION vector", "CREATE TABLE kept (number INTEGER)", "INSERT INTO kept VALUES (7)")
+            self.assertEqual(self._run(url, "SHOW timezone", "SELECT '[1,2]'::vector <=> '[1,2]'::vector"), ["UTC", 0])
+            self.assertEqual(self._run(start_database(folder), "SELECT number FROM kept"), [7])
+
+    def test_a_folder_with_a_space_is_refused_in_words(self):
+        with tempfile.TemporaryDirectory(prefix="two words") as home, self.assertRaisesRegex(RuntimeError, "space"):
+            start_database(Path(home) / "database")

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:local": "tsc -b && vite build --mode same-origin --outDir dist-local",
     "lint": "oxlint",
     "preview": "vite preview"
   },
