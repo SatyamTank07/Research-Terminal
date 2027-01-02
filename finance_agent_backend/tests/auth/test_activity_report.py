@@ -142,10 +142,16 @@ class LogListTests(ActivityReportCase):
         self.assertEqual(self.logs(text="_"), [])
         self.assertEqual(self.logs(limit=1), ["second"])
 
+    def test_a_line_names_its_run(self):
+        run_id = self.run_with(route="financial_audit_only", ticker="BAC")
+        self.log("no revenue", run_id)
+        line = self.page.get("/admin/logs", params={"user_id": self.person.id}).json()["logs"][0]
+        self.assertEqual(line["run"], {"id": run_id, "type": "Financial audit", "ticker": "BAC", "file_name": None})
+
     def test_a_line_outside_a_run_names_nobody(self):
         self.log("started", user_id=None)
         line = self.page.get("/admin/logs", params={"text": "started"}).json()["logs"][0]
-        self.assertEqual((line["person"], line["agent"]), (None, None))
+        self.assertEqual((line["person"], line["agent"], line["run"]), (None, None, None))
 
 
 class AccessTests(ActivityReportCase):

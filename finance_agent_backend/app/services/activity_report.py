@@ -27,6 +27,12 @@ def _agent_name(agent: Optional[str]) -> Optional[str]:
     return AGENT_NAMES.get(agent, agent) if agent else None
 
 
+def _about(run: ActivityRun) -> dict:
+    """What the run was for."""
+    return {"id": run.turn_id, "ticker": run.ticker, "file_name": run.file_name,
+            "type": UPLOAD_NAME if run.purpose == UPLOAD else ROUTE_NAMES.get(run.route, run.route) or CHAT_NAME}
+
+
 def _runs(db: Session, show: str = ALL, user_id: Optional[int] = None) -> Query:
     """Each run with its person, its cost, and what its steps add up to. `PROBLEMS` are the runs that failed or were cut
     off, and the finished ones with a warning or without an agent's part."""
@@ -55,11 +61,10 @@ def _runs(db: Session, show: str = ALL, user_id: Optional[int] = None) -> Query:
 def _run_row(row) -> dict:
     run: ActivityRun = row.ActivityRun
     return {
-        "id": run.turn_id, "started_at": run.started_at.isoformat(),
+        **_about(run), "started_at": run.started_at.isoformat(),
         "seconds": _seconds(run.started_at, run.finished_at, run.status),
         "person": person_name(run.user_id, row.email, row.username),
-        "type": UPLOAD_NAME if run.purpose == UPLOAD else ROUTE_NAMES.get(run.route, run.route) or CHAT_NAME,
-        "ticker": run.ticker, "file_name": run.file_name, "status": run.status, "message": run.message,
+        "status": run.status, "message": run.message,
         "warnings": row.warnings,
         "missing_agents": row.missing,  # failed or skipped: the report lacks their part
         "working": [_agent_name(agent) for agent in row.working or []] if run.status == RUNNING else [],
@@ -104,9 +109,11 @@ def _log_rows(db: Session, lines: List[AppLog]) -> List[dict]:
     ids = {line.user_id for line in lines if line.user_id is not None}
     people: Dict[int, str] = {id_: person_name(id_, email, username) for id_, email, username in
                               db.query(User.id, User.email, User.username).filter(User.id.in_(ids))}
+    turns = {line.turn_id for line in lines if line.turn_id is not None}
+    runs = {run.turn_id: _about(run) for run in db.query(ActivityRun).filter(ActivityRun.turn_id.in_(turns))}
     return [{"id": line.id, "at": line.at.isoformat(), "level": line.level, "logger": line.logger,
              "message": line.message, "trace": line.trace, "person": people.get(line.user_id),
-             "agent": _agent_name(line.agent), "run_id": line.turn_id} for line in lines]
+             "agent": _agent_name(line.agent), "run": runs.get(line.turn_id)} for line in lines]
 
 
 def list_logs(db: Session, level: Optional[str], agent: Optional[str], user_id: Optional[int], text: Optional[str],

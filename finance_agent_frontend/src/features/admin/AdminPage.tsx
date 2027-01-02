@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { dollars } from '@/shared/lib/utils'
+import { ActivityTab } from './ActivityTab'
 import { PersonPanel } from './PersonPanel'
 import { UsageTab } from './UsageTab'
 import {
@@ -21,8 +22,8 @@ interface Notice {
   isError: boolean
 }
 
-type Tab = 'Users' | 'Usage'
-const TABS: Tab[] = ['Users', 'Usage']
+type Tab = 'Users' | 'Usage' | 'Activity'
+const TABS: Tab[] = ['Users', 'Usage', 'Activity']
 
 interface AdminPageProps {
   onClose: () => void
@@ -36,6 +37,7 @@ export function AdminPage({ onClose }: AdminPageProps) {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [isBusy, setIsBusy] = useState(false)
   const [openId, setOpenId] = useState<number | null>(null)
+  const [runId, setRunId] = useState<string | null>(null)
 
   /** Runs one change, then shows its result and the list as the backend now has it. */
   const run = useCallback(async (change: () => Promise<string | null>): Promise<boolean> => {
@@ -121,7 +123,10 @@ export function AdminPage({ onClose }: AdminPageProps) {
                 type="button"
                 role="tab"
                 aria-selected={tab === name}
-                onClick={() => setTab(name)}
+                onClick={() => {
+                  setTab(name)
+                  setRunId(null)
+                }}
                 className={`-mb-px pb-2.5 text-base cursor-pointer ${
                   tab === name ? 'font-semibold text-fg-strong shadow-[inset_0_-2px_0_var(--color-acc)]' : 'text-dim hover:text-fg'
                 }`}
@@ -138,6 +143,8 @@ export function AdminPage({ onClose }: AdminPageProps) {
 
         {tab === 'Usage' ? (
           <UsageTab users={users ?? []} />
+        ) : tab === 'Activity' ? (
+          <ActivityTab users={users ?? []} runId={runId} onOpen={setRunId} />
         ) : (
           <>
             <p className="mb-5 text-sm text-dim">Only people listed here can log in.</p>

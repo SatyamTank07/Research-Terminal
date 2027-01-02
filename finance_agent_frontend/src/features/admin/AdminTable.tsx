@@ -1,17 +1,17 @@
 import type { ReactNode } from 'react'
 
-interface UsageTableProps {
-  /** The last column holds the cost. */
+interface AdminTableProps {
   head: string[]
-  rows: { key: string; cells: ReactNode[] }[]
+  /** `onOpen` makes the whole row clickable; a cell must hold a button that does the same, for the keyboard. */
+  rows: { key: string; cells: ReactNode[]; onOpen?: () => void }[]
   /** How many columns from the left hold text; the others hold numbers. */
   textColumns?: number
   /** Keeps a long table at the height of a chart. */
   isScrolling?: boolean
 }
 
-/** Usage as a plain table: the same numbers as a chart, or the list of runs. */
-export function UsageTable({ head, rows, textColumns = 1, isScrolling = false }: UsageTableProps) {
+/** A plain table of the admin page. */
+export function AdminTable({ head, rows, textColumns = 1, isScrolling = false }: AdminTableProps) {
   const align = (column: number) => (column < textColumns ? 'text-left' : 'text-right font-tabular whitespace-nowrap')
   return (
     // `tabIndex`: a scrolling area must be reachable with the keyboard
@@ -27,8 +27,8 @@ export function UsageTable({ head, rows, textColumns = 1, isScrolling = false }:
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ key, cells }) => (
-            <tr key={key} className="border-t border-line">
+          {rows.map(({ key, cells, onOpen }) => (
+            <tr key={key} onClick={onOpen} className={`border-t border-line align-top ${onOpen ? 'cursor-pointer hover:bg-raised' : ''}`}>
               {cells.map((cell, column) => (
                 <td key={head[column]} className={`py-2 pr-4 last:pr-1 ${align(column)}`}>
                   {cell}
