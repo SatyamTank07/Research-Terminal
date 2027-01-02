@@ -103,14 +103,15 @@ def render_judge_prompt(
 
 
 def _describe_candidate(candidate: OneOffCandidate, profit: Mapping[int, Optional[float]]) -> str:
-    """One line of the list: every measured year side by side, so that a yearly cost shows as one."""
+    """One row of the list: every measured year side by side, so that a yearly cost shows as one, then the filing's notes."""
     amounts = []
     for year, base in sorted(profit.items(), reverse=True):
         found = candidate.years.get(year)
         if base:
             amounts.append(f"FY{year} {found.amount:,.1f} ({found.amount / abs(base):.0%} of profit)" if found else f"FY{year} -")
     held = f" | part of {candidate.part_of}" if candidate.part_of else ""
-    return f"{candidate.id} | {candidate.label} | tag: {candidate.kind} | {' | '.join(amounts)}{held}"
+    notes = "".join(f"\n    note: {note}" for note in candidate.notes)
+    return f"{candidate.id} | {candidate.label} | tag: {candidate.kind} | {' | '.join(amounts)}{held}{notes}"
 
 
 @dataclass(frozen=True)

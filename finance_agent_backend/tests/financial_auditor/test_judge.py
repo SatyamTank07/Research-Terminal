@@ -1,8 +1,9 @@
 """Reading the judge's reply: corrections, one-off adjustments, restatement notes and citations."""
 
 import unittest
+from dataclasses import replace
 
-from app.agents.specialized.financial_auditor.judge import read_audit_proposal
+from app.agents.specialized.financial_auditor.judge import _describe_candidate, read_audit_proposal
 from app.agents.specialized.financial_auditor.modules.earnings_normalization import OneOffCandidate
 from app.agents.specialized.financial_auditor.modules.earnings_normalization.candidates import CandidateYear
 
@@ -83,6 +84,11 @@ class TestAnswersToTheList(unittest.TestCase):
     def test_a_proposal_cannot_overrule_the_answer_to_a_listed_amount(self):
         taken, _ = self.read(("c1", []), normalization_adjustments=[{**ADJUSTMENT, "amount": 100.0}, ADJUSTMENT])
         self.assertEqual(taken, [(ADJUSTMENT["label"], 2025, 1993.0)])
+
+    def test_the_filings_own_words_stand_under_the_row(self):
+        told = _describe_candidate(replace(self.ROWS[0], notes=("$90 million related to one brand.",)), {2025: 1000.0, 2024: 900.0})
+        self.assertEqual(told, "c1 | Row c1 | tag: tag | FY2025 100.0 (10% of profit) | FY2024 90.0 (10% of profit)\n"
+                               "    note: $90 million related to one brand.")
 
     def test_without_a_list_answers_are_not_read(self):
         self.assertEqual(read_audit_proposal({"one_off_answers": [{"id": "c1", "one_off_years": [2025]}]}).adjustments, [])

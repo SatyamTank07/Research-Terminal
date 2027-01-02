@@ -18,6 +18,7 @@ from app.agents.specialized.financial_auditor.modules.earnings_normalization.thr
     MAX_CANDIDATES,
     YEAR_END_DRIFT_DAYS,
 )
+from app.agents.specialized.financial_auditor.modules.earnings_normalization.explanations import notes_of_row, sentences_on
 from app.services.statement_tree import ANNUAL_DAYS, FilingTree, TreeFact
 
 _EVENT = re.compile(
@@ -41,6 +42,11 @@ _NO_EVENT = re.compile(
 )
 # A line of the tax reconciliation: what follows names the event.
 _TAX_LINE = re.compile(r"^(?:effective )?income tax (?:rate )?reconciliation (.+)")
+# What an event's name has in common wherever the filing prints it.
+_KINDS = tuple(re.compile(words) for words in (
+    r"\bimpair|\bwrite ?(?:down|off)", r"\brestructuring\b|\bseverance\b|\bexit costs?\b", r"\bsales?\b|\bdispos|\bdivest",
+    r"\bextinguish", r"\blitigation\b|\blegal\b", r"\bcontingent consideration\b", r"\bacquisition\b|\bintegration\b|\bmerger\b"))
+_RECONCILING = "MaterialReconcilingItemsMember"
 # Axes that cut one amount up again and name no event of their own.
 _CUTS = re.compile(r"Segment|ConsolidationItems|StatementGeographical|IncomeStatementLocation|EquityComponents|ScenarioAxis|"
                    r"ProductOrService|RangeAxis")
@@ -61,6 +67,7 @@ class OneOffCandidate:
     kind: str
     years: Mapping[int, CandidateYear]
     part_of: Optional[str] = None
+    notes: Tuple[str, ...] = ()  # what the filing says about the amounts
 
 
 @dataclass
@@ -70,6 +77,7 @@ class _Row:
     label: str
     years: Dict[int, CandidateYear] = field(default_factory=dict)
     concepts: Set[str] = field(default_factory=set)
+    printed: Set[Tuple[str, str]] = field(default_factory=set)  # (table, row label) of each place it is read from
 
 
 def words_of(name: str) -> str:
@@ -102,11 +110,15 @@ def list_candidates(tree: Optional[FilingTree], fiscal_year: int,
     rows = sorted(rows, key=lambda row: -_share(row, base))[:MAX_CANDIDATES]
     ids = {id(row): f"c{number}" for number, row in enumerate(rows, start=1)}
     parents = totals_above(tree)
+    cash_flow = {chunk.chunk_id for chunk in tree.statement_tables.get("cash_flow", ())}
     listed = []
     for row in rows:
-        whole = _whole(row, rows, parents)
+        whole = _whole(row, rows, parents) or _first_printed(row, rows, cash_flow)
+        notes = tuple(dict.fromkeys(note for chunk_id, label in sorted(row.printed) for note in notes_of_row(tree, chunk_id, label)))
+        notes = notes or sentences_on(tree, [found.amount for _, found in sorted(row.years.items(), reverse=True)],
+                                      [_KINDS[number] for number in sorted(_kinds_of([row.concept]))])
         listed.append(OneOffCandidate(ids[id(row)], row.label, words_of(row.concept), dict(sorted(row.years.items(), reverse=True)),
-                                      ids[id(whole)] if whole else None))
+                                      ids[id(whole)] if whole else None, notes))
     return listed
 
 
@@ -129,6 +141,7 @@ def _rows(tree: FilingTree, fiscal_year: int, years: Set[int]) -> List[_Row]:
                 continue
             members = frozenset(fact.dimensions.values())
             row = by_members.setdefault(members, _Row(concept, members, _label(concept, fact, members), concepts={concept}))
+            row.printed.add((fact.chunk_id, fact.row_label or ""))
             found = CandidateYear(round(abs(fact.value) / MILLION, 3), fact.chunk_id)
             if year not in row.years or found.amount > row.years[year].amount:  # a rounded copy of the same amount
                 row.years[year] = found
@@ -162,9 +175,10 @@ def _merged(rows: Sequence[_Row]) -> List[_Row]:
         twin = next((other for other in kept if all(_same(found.amount, other.years.get(year)) for year, found in row.years.items())),
                     None)
         if twin is None:
-            kept.append(replace(row, concepts=set(row.concepts)))
+            kept.append(replace(row, concepts=set(row.concepts), printed=set(row.printed)))
         else:
             twin.concepts |= row.concepts
+            twin.printed |= row.printed
     return kept
 
 
@@ -178,6 +192,27 @@ def _whole(row: _Row, rows: Sequence[_Row], parents: Mapping[str, Set[Tuple[str,
     holders = [other for other in rows if other is not row and _larger(other, row) and (
         (row.members and not other.members and row.concepts & other.concepts) or (not other.members and above & other.concepts))]
     return min(holders, key=lambda other: max(found.amount for found in other.years.values()), default=None)
+
+
+def _first_printed(row: _Row, rows: Sequence[_Row], cash_flow: Set[str]) -> Optional[_Row]:
+    """The cash flow statement and the segment reconciliation only repeat events of the year's profit, often without a
+    link. Such a row belongs to the smallest row of the same kind that is printed elsewhere, before tax, and is at least
+    as large in every one of its years."""
+    def repeats(one: _Row) -> bool:
+        return any(_RECONCILING in member for member in one.members) or {chunk_id for chunk_id, _ in one.printed} <= cash_flow
+
+    if not repeats(row):
+        return None
+    if any(_TAX_LINE.match(words_of(concept)) for concept in row.concepts):
+        return None
+    holders = [other for other in rows if other is not row and not other.members and not repeats(other)
+               and not any(_TAX_LINE.match(words_of(concept)) for concept in other.concepts)
+               and row.years.keys() <= other.years.keys() and _kinds_of(row.concepts) & _kinds_of(other.concepts) and _larger(other, row)]
+    return min(holders, key=lambda other: max(found.amount for found in other.years.values()), default=None)
+
+
+def _kinds_of(concepts: Iterable[str]) -> Set[int]:
+    return {number for number, kind in enumerate(_KINDS) for concept in concepts if kind.search(words_of(concept))}
 
 
 def _larger(whole: _Row, part: _Row) -> bool:

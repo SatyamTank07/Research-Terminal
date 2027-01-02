@@ -96,6 +96,16 @@ class TestPartsAndWholes(unittest.TestCase):
         whole, part = listed(tree)
         self.assertEqual(part.part_of, whole.id)
 
+    def test_a_cash_flow_line_that_repeats_an_event_is_a_part_of_the_row_printed_elsewhere(self):
+        def rows(cash, note):
+            cash_flow = ("AssetImpairmentCharges", cash, "Write-downs", {"chunk_id": "cash_flow"})
+            return listed(filing(("RestructuringSettlementAndImpairmentProvisions", note, "Write-downs and closures"), cash_flow,
+                                 cash_flow=True))
+        note, cash = rows({PERIOD_END: 40, PRIOR_END: 30}, {PERIOD_END: 50, PRIOR_END: 35})
+        self.assertEqual((cash.label, cash.part_of, note.part_of), ("Write-downs", note.id, None))
+        for cash, note in (({PERIOD_END: 40, PRIOR_END: 30}, {PERIOD_END: 50}), ({PERIOD_END: 40, PRIOR_END: 30}, {PERIOD_END: 50, PRIOR_END: 20})):
+            self.assertEqual({one.part_of for one in rows(cash, note)}, {None})  # not in every year, so nothing says it is the same
+
     def test_a_segment_split_is_not_listed_again(self):
         tree = filing(("RestructuringCharges", 30, "Total", split("us-gaap:StatementBusinessSegmentsAxis", "acme:NorthMember", 20)))
         self.assertEqual([one.label for one in listed(tree)], ["Total"])
