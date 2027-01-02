@@ -51,6 +51,14 @@ class UsageReportTests(UsageCase):
                     self.assertAlmostEqual(sum(row["cost_usd"] for row in usage[part]), spent, 10, part)
                 self.assertAlmostEqual(sum(row["cost_usd"] for row in usage["people"]), 0.0283, 10)
 
+    def test_failed_calls_change_no_number(self):
+        self.fill()
+        before, runs = self.usage(), self.runs()
+        for turn in ("report", "nothing but failures"):
+            self.db.add(AiCall(user_id=self.person.id, purpose=CHAT, turn_id=turn, model="m", error="HTTP 500", created_at=NOON))
+        self.db.commit()
+        self.assertEqual((self.usage(), self.runs()), (before, runs))
+
     def test_the_names_and_the_counts_of_runs(self):
         self.fill()
         usage = self.usage()

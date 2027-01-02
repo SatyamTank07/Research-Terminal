@@ -18,6 +18,7 @@ from app.services.ai_usage import UPLOAD, AiAccount, calling_agent, charged_to, 
 from app.services.filing_content import get_filing_content, locate_chunk
 from app.services.gateway_keys import GatewayKeyError, open_account
 from app.services.ingestion.pipeline import SECIngestionPipeline
+from app.services.run_activity import label_run, recorded_run, recorded_step
 
 logger = logging.getLogger("finance_agent.routers.documents")
 
@@ -37,9 +38,15 @@ def upload_account(user: User = Depends(current_user), db: Session = Depends(get
 
 def _ingest(account: AiAccount, db: Session, path: str, progress_callback=None) -> dict:
     """Runs the ingestion on the account's key. Opened here, because an upload's own thread does not inherit it."""
-    with charged_to(account), calling_agent("ingestion"):
-        result = SECIngestionPipeline(db=db).run(path, progress_callback=progress_callback)
+    name = os.path.basename(path)
+    with charged_to(account), recorded_run(account, file_name=name), calling_agent("ingestion"), recorded_step("ingestion"):
+        try:
+            result = SECIngestionPipeline(db=db).run(path, progress_callback=progress_callback)
+        except Exception:
+            logger.exception("Could not ingest %s", name)  # logged here, where the line gets its run
+            raise
         label_turn(ticker=result["ticker"])
+        label_run(ticker=result["ticker"])
         return result
 
 
@@ -103,7 +110,6 @@ def ingest_filing(request: IngestDocumentRequest, db: Session = Depends(get_db),
     try:
         return _ingest(account, db, resolved_path)
     except Exception as e:
-        logger.exception(f"Ingestion failed: {e}")
         raise HTTPException(
             status_code=status.HTTP_402_PAYMENT_REQUIRED if account.refusal else status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=account.refusal or f"Ingestion pipeline failed: {str(e)}",
@@ -126,14 +132,12 @@ def upload_and_ingest_filing(file: UploadFile = File(...), account: AiAccount = 
                     event_queue.put(event_dict)
 
                 _ingest(account, worker_db, temp_path, progress_callback=progress_reporter)
-                event_queue.put({"_worker_done": True})
             except Exception as ex:
-                logger.exception(f"Background upload ingestion failed: {ex}")
                 event_queue.put({"stage": "error", "progress": 0, "message": account.refusal or str(ex)})
-                event_queue.put({"_worker_done": True})
             finally:
-                worker_db.close()
                 shutil.rmtree(os.path.dirname(temp_path), ignore_errors=True)
+                event_queue.put({"_worker_done": True})
+                worker_db.close()
 
         # Emit initial upload received event
         yield f"data: {json.dumps({'stage': 'uploaded', 'progress': 10, 'message': f'Filing uploaded: {file.filename}'})}\n\n"

@@ -45,13 +45,12 @@ REPLIES = {"chat/completions": CHAT_REPLY, "decisions": DECISION_REPLY, "embeddi
 
 
 class FakeGateway:
-    """Answers the app's own HTTP client, response hook included; only the network behind it is replaced."""
+    """Answers the app's own recording HTTP client; only the network behind it is replaced."""
 
     def __init__(self, status: int = 200):
         self.status = status
         self.sent: list = []  # (Authorization header, last chat message or None) of every request
-        self.client = openai.DefaultHttpxClient(
-            transport=httpx2.MockTransport(self._answer), event_hooks=ai_gateway.http_client().event_hooks)
+        self.client = ai_gateway.RecordingClient(transport=httpx2.MockTransport(self._answer))
 
     def _answer(self, request: httpx2.Request) -> httpx2.Response:
         messages = json.loads(request.read()).get("messages") or [{}]
@@ -109,12 +108,30 @@ class RecordingTests(AiUsageCase):
             "typesafe-ai/jev-1.14.0": (15514, 3292, Decimal("0.000651588")),
         })
 
-    def test_a_call_made_for_nobody_and_a_refused_call_save_nothing(self):
+        self.assertTrue(all(c.error is None and c.duration_ms >= 0 for c in self.calls(self.users[0])))
+
+    def test_a_call_made_for_nobody_saves_nothing(self):
+        before = self.db.query(AiCall).filter(AiCall.user_id.is_(None)).count()
         ai_gateway.chat_model("openai/gpt-4o-mini").invoke("a script")
+        self.assertEqual(self.db.query(AiCall).filter(AiCall.user_id.is_(None)).count(), before)
+
+    def test_a_refused_call_is_saved_with_the_reason_and_no_cost(self):
         with answered_by(FakeGateway(status=402)), charged_to(AiAccount(self.users[0], CHAT, "vck_first")), \
                 self.assertRaises(openai.APIStatusError):
             ai_gateway.chat_model("openai/gpt-4o-mini").invoke("hi")
-        self.assertEqual(self.calls(self.users[0]), [])
+        call = self.calls(self.users[0])[0]
+        self.assertEqual((call.model, call.error, call.cost_usd), ("openai/gpt-4o-mini", "HTTP 402: refused", None))
+
+    def test_every_attempt_that_timed_out_is_saved(self):
+        def too_slow(request):
+            raise httpx2.ReadTimeout("no answer", request=request)
+
+        gateway = FakeGateway()
+        gateway.client = ai_gateway.RecordingClient(transport=httpx2.MockTransport(too_slow))
+        with answered_by(gateway), charged_to(AiAccount(self.users[0], CHAT, "vck_first")), \
+                self.assertRaises(openai.APITimeoutError):
+            ai_gateway.chat_model("openai/gpt-4o-mini", max_retries=1).invoke("hi")
+        self.assertEqual([c.error for c in self.calls(self.users[0])], ["ReadTimeout: no answer"] * 2)
 
     def test_the_running_app_refuses_a_call_that_nobody_is_charged_for(self):
         ai_usage.require_accounts()
@@ -197,7 +214,7 @@ class OneDoorTests(unittest.TestCase):
         self.assertEqual(len(built), 3)
         for call in built:
             self.assertIn("http_client=http_client()", call)
-        self.assertEqual(ai_gateway.http_client().event_hooks["response"], [ai_usage.record_reply])
+        self.assertIsInstance(ai_gateway.http_client(), ai_gateway.RecordingClient)
 
 
 if __name__ == "__main__":

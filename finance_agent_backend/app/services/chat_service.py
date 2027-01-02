@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+from contextlib import aclosing
 from typing import Any, AsyncIterator, Dict, List, Optional, Tuple
 from fastapi import HTTPException
 from sqlalchemy import func
@@ -14,6 +15,7 @@ from app.schemas.chat import ChatRequest, ChatResponse
 from app.services.ai_usage import AiAccount, charged_to
 from app.services.langfuse_service import flush_langfuse, langfuse_trace_scope
 from app.services.research_run_store import save_run
+from app.services.run_activity import fail_run, finish_run, recorded_run
 
 logger = logging.getLogger("finance_agent.services.chat")
 
@@ -132,9 +134,15 @@ def _error_reply(account: AiAccount, error: str) -> str:
 def process_chat(request: ChatRequest, user: User, db: Session, account: AiAccount) -> ChatResponse:
     """Orchestrates conversation lookup/creation, message history, agent execution, and persistence. Its AI calls run on
     the account's key and are charged to it."""
-    conversation, user_msg, history_payload = _prepare_chat_turn(request=request, user=user, db=db)
+    conversation, question, history_payload = _prepare_chat_turn(request=request, user=user, db=db)
     account.conversation_id = conversation.id
+    with charged_to(account), recorded_run(account, message_id=question.id):
+        return _answer_turn(conversation, history_payload, user, db, account)
 
+
+def _answer_turn(
+    conversation: Conversation, history_payload: List[Dict[str, str]], user: User, db: Session, account: AiAccount
+) -> ChatResponse:
     trace_name = f"finance-agent:{AGENT_TYPE}"
     tags = ["finance-agent", AGENT_TYPE]
     metadata = {
@@ -145,7 +153,7 @@ def process_chat(request: ChatRequest, user: User, db: Session, account: AiAccou
     }
 
     try:
-        with charged_to(account), langfuse_trace_scope(
+        with langfuse_trace_scope(
             trace_name=trace_name,
             session_id=str(conversation.id),
             user_id=str(user.id),
@@ -180,7 +188,8 @@ def process_chat(request: ChatRequest, user: User, db: Session, account: AiAccou
             )
     except Exception as e:
         err_str = str(e)
-        logger.error(f"Error during chat agent execution: {err_str}")
+        logger.exception("Error during chat agent execution")
+        fail_run(account.refusal or err_str)
         try:
             _finalize_assistant_turn(
                 conversation=conversation,
@@ -202,9 +211,19 @@ async def stream_chat_service(
     request: ChatRequest, user: User, db: Session, account: AiAccount
 ) -> AsyncIterator[str]:
     """Streams real-time intermediate node progress milestones, token deltas, and final response via SSE."""
-    conversation, user_msg, history_payload = _prepare_chat_turn(request=request, user=user, db=db)
+    conversation, question, history_payload = _prepare_chat_turn(request=request, user=user, db=db)
     account.conversation_id = conversation.id
+    with charged_to(account), recorded_run(account, message_id=question.id):
+        # Closed here, and not whenever Python gets to it, when the browser leaves midway
+        async with aclosing(_stream_turn(request, conversation, history_payload, user, db, account)) as events:
+            async for event in events:
+                yield event
 
+
+async def _stream_turn(
+    request: ChatRequest, conversation: Conversation, history_payload: List[Dict[str, str]], user: User, db: Session,
+    account: AiAccount,
+) -> AsyncIterator[str]:
     trace_name = f"finance-agent:stream:{AGENT_TYPE}"
     tags = ["finance-agent", "streaming", AGENT_TYPE]
     metadata = {
@@ -215,7 +234,7 @@ async def stream_chat_service(
     }
 
     try:
-        with charged_to(account), langfuse_trace_scope(
+        with langfuse_trace_scope(
             trace_name=trace_name,
             session_id=str(conversation.id),
             user_id=str(user.id),
@@ -264,6 +283,8 @@ async def stream_chat_service(
                             save_run, event["research_run"], user.id, conversation.id, assistant_msg.id
                         )
 
+                    finish_run()
+
                     payload = {
                         "type": "result",
                         "response": response_content,
@@ -277,6 +298,7 @@ async def stream_chat_service(
                 elif event_type == "error":
                     error_msg = event.get("message") or "The research pipeline failed."
                     logger.error(f"Agent stream reported an error: {error_msg}")
+                    fail_run(error_msg)
                     assistant_msg = _finalize_assistant_turn(
                         conversation=conversation,
                         user=user,
@@ -301,7 +323,8 @@ async def stream_chat_service(
 
     except Exception as e:
         err_str = str(e)
-        logger.error(f"Error during stream chat execution: {err_str}")
+        logger.exception("Error during stream chat execution")
+        fail_run(account.refusal or err_str)
         try:
             _finalize_assistant_turn(
                 conversation=conversation,

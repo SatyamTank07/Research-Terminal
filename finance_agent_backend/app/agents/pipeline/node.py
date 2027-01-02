@@ -9,6 +9,7 @@ from app.agents.pipeline.run_state import ResearchRunState
 from app.agents.specialized.report_answerer import ReportAnswererAgent
 from app.agents.specialized.supervisor import TurnResolution, resolve_turn
 from app.services.ai_usage import KeyRefused, calling_agent, label_turn, stop_if_refused
+from app.services.run_activity import label_run, record_skipped, recorded_step
 
 logger = logging.getLogger("finance_agent.agents.pipeline")
 
@@ -29,14 +30,18 @@ def _update(spec: AgentSpec, output: Any, notes: List[RunNote]) -> Dict[str, Any
     return update
 
 
-async def _in_thread(agent: str, function: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
-    """Runs an agent's blocking work off the event loop, with its AI calls recorded under its name. A refused key ends the
-    run here: most agents answer a failed call with a fallback, which would publish a hollow report."""
-    with calling_agent(agent):
+def _recorded(agent: str, function: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
+    with calling_agent(agent), recorded_step(agent, skips=AgentSkipped):
         try:
-            return await asyncio.to_thread(function, *args, **kwargs)
+            return function(*args, **kwargs)
         finally:
             stop_if_refused()
+
+
+async def _in_thread(agent: str, function: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
+    """Runs an agent's blocking work off the event loop, with the step and its AI calls recorded under its name. A refused
+    key ends the run here: most agents answer a failed call with a fallback, which would publish a hollow report."""
+    return await asyncio.to_thread(_recorded, agent, function, *args, **kwargs)
 
 
 def make_agent_node(spec: AgentSpec) -> Callable[[ResearchRunState], Awaitable[Dict[str, Any]]]:
@@ -45,6 +50,7 @@ def make_agent_node(spec: AgentSpec) -> Callable[[ResearchRunState], Awaitable[D
         outputs = state.get("outputs") or {}
         notes = tuple(state.get("notes") or [])
         if any(outputs.get(key) is None for key in spec.needs):
+            await asyncio.to_thread(record_skipped, spec.name, spec.skip_message)
             return _update(spec, None, [RunNote(agent=spec.name, kind="skipped", message=spec.skip_message)])
         if spec.needs_any and all(outputs.get(key) is None for key in spec.needs_any):
             raise RunAborted(
@@ -62,7 +68,8 @@ def make_agent_node(spec: AgentSpec) -> Callable[[ResearchRunState], Awaitable[D
         except Exception as exc:
             if spec.writes_final:
                 raise
-            logger.exception(f"[{spec.name}] {run_ctx.ticker} FY{run_ctx.fiscal_year} failed")
+            with calling_agent(spec.name):
+                logger.exception(f"[{spec.name}] {run_ctx.ticker} FY{run_ctx.fiscal_year} failed")
             return _update(spec, None, [RunNote(agent=spec.name, kind="failed", message=failure_note(spec.label, exc))])
         return _update(spec, output, [])
 
@@ -73,7 +80,9 @@ def make_agent_node(spec: AgentSpec) -> Callable[[ResearchRunState], Awaitable[D
 def _resolve_and_label(conversation: Conversation) -> TurnResolution:
     turn = resolve_turn(conversation)
     about = turn.run_context or turn.saved_report
-    label_turn(turn.route, about.ticker if about else None)
+    ticker = about.ticker if about else None
+    label_turn(turn.route, ticker)
+    label_run(turn.route, ticker)
     return turn
 
 

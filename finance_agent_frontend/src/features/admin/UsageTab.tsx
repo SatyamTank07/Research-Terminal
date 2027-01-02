@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { dollars } from '@/shared/lib/utils'
 import { CostBars, CostColumns } from './charts'
+import { AdminTable } from './AdminTable'
+import { PersonSelect, Segments } from './filters'
 import { LatestRuns } from './LatestRuns'
-import { UsageTable } from './UsageTable'
 import { getUsage, type Usage, type UsageFilter } from './usageService'
 import type { ManagedUser } from './adminService'
 
@@ -42,34 +43,13 @@ export function UsageTab({ users }: { users: ManagedUser[] }) {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3 mb-5">
-        <div role="group" aria-label="Period" className="flex border border-line-strong rounded-xs">
-          {PERIODS.map((days) => (
-            <button
-              key={days}
-              type="button"
-              aria-pressed={filter.days === days}
-              onClick={() => setFilter((prev) => ({ ...prev, days }))}
-              className={`h-8 px-3 text-sm cursor-pointer border-r border-line-strong last:border-r-0 ${
-                filter.days === days ? 'bg-raised text-fg-strong' : 'text-dim hover:text-fg'
-              }`}
-            >
-              {days} days
-            </button>
-          ))}
-        </div>
-        <select
-          aria-label="Person"
-          value={filter.userId ?? ''}
-          onChange={(e) => choosePerson(e.target.value ? Number(e.target.value) : null)}
-          className="h-8 px-2 w-60 text-sm text-fg bg-raised border border-line-strong rounded-xs"
-        >
-          <option value="">Everyone</option>
-          {users.map((user) => (
-            <option key={user.id} value={user.id}>
-              {user.email || user.username}
-            </option>
-          ))}
-        </select>
+        <Segments
+          label="Period"
+          options={PERIODS.map((days) => ({ value: days, name: `${days} days` }))}
+          value={filter.days}
+          onChoose={(days) => setFilter((prev) => ({ ...prev, days }))}
+        />
+        <PersonSelect users={users} userId={filter.userId} onChoose={choosePerson} />
         <label className="sm:ml-auto flex items-center gap-2 text-sm text-dim cursor-pointer">
           <input type="checkbox" checked={asTables} onChange={(e) => setAsTables(e.target.checked)} className="accent-acc" />
           Show as tables
@@ -196,7 +176,7 @@ function Tables({ usage }: { usage: Usage }) {
   return (
     <>
       <Card title="Cost per day" isEmpty={isEmpty}>
-        <UsageTable
+        <AdminTable
           isScrolling
           head={['Day', 'Runs', 'Cost']}
           rows={[...usage.days].reverse().map((row) => ({
@@ -207,7 +187,7 @@ function Tables({ usage }: { usage: Usage }) {
       </Card>
       <div className="grid lg:grid-cols-2 lg:gap-5">
         <Card title="Cost per person" isEmpty={usage.people.length === 0}>
-          <UsageTable
+          <AdminTable
             head={['Person', 'Runs', 'Cost']}
             rows={usage.people.map((row) => ({
               key: String(row.user_id),
@@ -216,7 +196,7 @@ function Tables({ usage }: { usage: Usage }) {
           />
         </Card>
         <Card title="Cost per report type" isEmpty={isEmpty}>
-          <UsageTable
+          <AdminTable
             head={['Type', 'Runs', 'Average', 'Cost']}
             rows={usage.types.map((row) => ({
               key: row.name,
@@ -226,7 +206,7 @@ function Tables({ usage }: { usage: Usage }) {
         </Card>
       </div>
       <Card title="Cost per agent" isEmpty={isEmpty}>
-        <UsageTable
+        <AdminTable
           head={['Agent', 'Share', 'Cost']}
           rows={usage.agents.map((row) => ({
             key: row.name,
