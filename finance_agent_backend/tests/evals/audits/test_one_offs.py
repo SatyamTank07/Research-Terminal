@@ -144,6 +144,16 @@ class TestOneOffs(unittest.TestCase):
         self.assertEqual(errors(item("A", 200, "inflated", "net_income"), "Stake sale gain", "Plant write-down"), ["wrong place"])
         self.assertEqual(errors(item("A", 250), "Yearly restructuring"), [])  # the item itself is the error
 
+    def test_a_place_the_auditor_calls_unknown_is_counted_apart_from_a_wrong_one(self):
+        score = self._grade((item("A", 300, affects="place_unknown"), ["Plant write-down"]),
+                            (item("B", 500, "inflated", "below_operating_income"), ["Stake sale gain"]))
+        first, second = score.results
+        self.assertEqual([error.split(":")[0] for error in first.errors], ["place unknown"])
+        self.assertEqual((second.errors, first.tax_error, second.tax_error), ((), None, None))
+        told = "\n".join(describe_scores([score]))
+        self.assertIn("wrong amount, direction or place: 0 of 2", told)
+        self.assertIn("left unknown: 1 of 2", told)
+
     def test_an_amount_before_tax_taken_from_net_income_is_told(self):
         stake, ruling = (item("A", 500, "inflated", "net_income"), ["Stake sale gain"]), (item("B", 400, "inflated", "net_income"), ["Tax ruling"])
         self.assertEqual([bool(r.tax_error) for r in self._grade(stake, ruling).results], [True, False])

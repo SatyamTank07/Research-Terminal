@@ -21,6 +21,8 @@ from tests.financial_auditor.test_agent_financial_auditor import (
     NO_TAGGED_FILING,
     SUPPORTING,
     TAGGED,
+    TREE,
+    credits_tree,
 )
 from tests.statement_fixtures import tsla_payloads
 
@@ -55,7 +57,7 @@ class TestPlay(unittest.TestCase):
             if isinstance(answer, Exception):
                 raise answer
             return answer(*args, **settings) if answer else reply
-        with patch(TAGGED, side_effect=extraction), patch(FETCH, return_value=tsla_payloads()), patch(FOOTNOTES, return_value=[]), \
+        with patch(TAGGED, side_effect=extraction), patch(TREE, side_effect=lambda *_: credits_tree()), patch(FETCH, return_value=tsla_payloads()), patch(FOOTNOTES, return_value=[]), \
                 patch(DEBT_NOTES, return_value=[]), patch(SUPPORTING, return_value=[]), patch(COMPLETE, side_effect=judge) as self.calls:
             return play("TSLA", 2025, [2025], gateway)
 
