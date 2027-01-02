@@ -11,6 +11,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.local.errors import LocalAppError
 from app.local.frontend import serve_frontend
 from app.main import app as deployed_app
 from app.routers.auth import SESSION_COOKIE
@@ -62,7 +63,7 @@ class LocalFrontendTests(unittest.TestCase):
         self.assertEqual(self.client.get("/health", headers={"Host": "evil.example:28417"}).status_code, 400)
 
     def test_a_missing_build_is_said_in_words(self):
-        with tempfile.TemporaryDirectory() as empty, self.assertRaisesRegex(RuntimeError, "build:local"):
+        with tempfile.TemporaryDirectory() as empty, self.assertRaisesRegex(LocalAppError, "build:local"):
             serve_frontend(FastAPI(), Path(empty))
 
 

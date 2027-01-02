@@ -22,6 +22,7 @@ from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from openai import OpenAI
 
+from app.config import settings
 from app.services import ai_usage
 from app.services.masking import mask_secrets
 
@@ -68,7 +69,8 @@ def http_client() -> RecordingClient:
 
 
 def _gateway_kwargs() -> dict:
-    load_dotenv(override=True)
+    if not settings.LOCAL_MODE:
+        load_dotenv(override=True)
     return {"base_url": os.getenv(BASE_URL_ENV, DEFAULT_BASE_URL), "api_key": gateway_api_key()}
 
 

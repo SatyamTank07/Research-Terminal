@@ -1,4 +1,5 @@
-# The app on one computer without Docker (python -m app.local): everything the backend needs, plus its own PostgreSQL.
+# What the app needs on one computer without Docker, on top of requirements.txt (research-terminal, or python -m app.local).
 # Use Python 3.11, as the Dockerfile does: from 3.12 on, sum() rounds differently and a report figure can change in its last decimal.
--r requirements.txt
 pixeltable-pgserver==0.7.2
+fasteners>=0.19
+httpx>=0.27

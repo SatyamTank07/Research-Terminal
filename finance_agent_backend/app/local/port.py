@@ -2,6 +2,8 @@
 
 import socket
 
+from app.local.errors import LocalAppError
+
 DEFAULT_PORT = 28417  # below the ports systems hand out by themselves, and not a usual one for other programs
 PORTS_TO_TRY = 20
 LOOPBACKS = ((socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1"))
@@ -33,4 +35,4 @@ def pick_port(first: int = DEFAULT_PORT) -> int:
     for port in range(first, first + PORTS_TO_TRY):
         if is_free(port):
             return port
-    raise RuntimeError(f"Ports {first} to {first + PORTS_TO_TRY - 1} are all in use. Close a program and try again.")
+    raise LocalAppError(f"Ports {first} to {first + PORTS_TO_TRY - 1} are all in use. Close a program and try again.")

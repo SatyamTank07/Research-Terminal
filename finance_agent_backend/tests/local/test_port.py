@@ -3,6 +3,7 @@
 import socket
 import unittest
 
+from app.local.errors import LocalAppError
 from app.local.port import PORTS_TO_TRY, is_free, pick_port
 
 
@@ -30,5 +31,5 @@ class PortTests(unittest.TestCase):
         first = next(p for p in range(22000, 30000, PORTS_TO_TRY) if all(is_free(q) for q in range(p, p + PORTS_TO_TRY)))
         for port in range(first, first + PORTS_TO_TRY):
             _listen(self, socket.AF_INET, "127.0.0.1", port)
-        with self.assertRaisesRegex(RuntimeError, "all in use"):
+        with self.assertRaisesRegex(LocalAppError, "all in use"):
             pick_port(first)

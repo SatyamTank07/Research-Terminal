@@ -9,6 +9,7 @@ import logging
 import queue
 import threading
 import time
+from logging.handlers import RotatingFileHandler
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
@@ -25,6 +26,7 @@ KEPT_DAYS = 30
 MESSAGE_LIMIT, TRACE_LIMIT = 4_000, 20_000  # characters
 WAITING_LIMIT = 1_000  # lines waiting to be saved; more are only printed
 BATCH = 100
+LOG_FILE_BYTES = 5_000_000
 
 logger = logging.getLogger("finance_agent.services.app_log")
 
@@ -51,8 +53,9 @@ class LineFormatter(logging.Formatter):
         return mask_secrets(super().format(record))
 
 
-def configure_logging() -> None:
-    handler = logging.StreamHandler()
+def configure_logging(file: str = "") -> None:
+    """To the program's output, or to `file` in the local app, whose output is a person's terminal."""
+    handler = RotatingFileHandler(file, maxBytes=LOG_FILE_BYTES, backupCount=2, encoding="utf-8") if file else logging.StreamHandler()
     handler.setFormatter(LineFormatter())
     handler.addFilter(WorkFilter())
     logging.basicConfig(level=logging.INFO, handlers=[handler])

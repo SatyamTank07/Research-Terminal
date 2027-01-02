@@ -11,7 +11,7 @@ from app.services.ai_usage import require_accounts
 from app.services.app_log import SavedLog, configure_logging
 from app.services.run_activity import mark_interrupted
 
-configure_logging()
+configure_logging(settings.LOCAL_LOG_FILE)
 logger = logging.getLogger("finance_agent")
 
 

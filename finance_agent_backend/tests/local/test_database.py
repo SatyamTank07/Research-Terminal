@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy import create_engine, text
 
 from app.local.database import start_database
+from app.local.errors import LocalAppError
 
 pytest.importorskip("pixeltable_pgserver", reason="installed with requirements-local.txt only")
 
@@ -32,5 +33,5 @@ class LocalDatabaseTests(unittest.TestCase):
             self.assertEqual(self._run(start_database(folder), "SELECT number FROM kept"), [7])
 
     def test_a_folder_with_a_space_is_refused_in_words(self):
-        with tempfile.TemporaryDirectory(prefix="two words") as home, self.assertRaisesRegex(RuntimeError, "space"):
+        with tempfile.TemporaryDirectory(prefix="two words") as home, self.assertRaisesRegex(LocalAppError, "space"):
             start_database(Path(home) / "database")

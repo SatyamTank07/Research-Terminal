@@ -1,9 +1,12 @@
 """The PostgreSQL that comes with the local app. It keeps its data in one folder and never touches another PostgreSQL."""
 
+import logging
 import os
 from pathlib import Path
 
 from sqlalchemy import create_engine, text
+
+from app.local.errors import LocalAppError
 
 DATABASE_NAME = "research_terminal"
 
@@ -14,9 +17,13 @@ def start_database(folder: Path) -> str:
 
     if os.name != "nt" and any(character.isspace() for character in str(folder)):
         # pixeltable-pgserver hands the folder to PostgreSQL unquoted
-        raise RuntimeError(f"The database folder may not have a space in its path: {folder}")
+        raise LocalAppError(f"The database folder may not have a space in its path: {folder}")
     folder.mkdir(parents=True, exist_ok=True)
-    server = pixeltable_pgserver.get_server(folder)
+    logging.getLogger("pixeltable_pgserver").addHandler(logging.NullHandler())  # else its errors fill the terminal
+    try:
+        server = pixeltable_pgserver.get_server(folder)
+    except Exception as error:
+        raise LocalAppError(f"The database could not start. The reason is at the end of {folder / 'log'}") from error
     admin = create_engine(server.get_uri(driver="psycopg2"), isolation_level="AUTOCOMMIT")
     try:
         with admin.connect() as conn:

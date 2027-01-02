@@ -8,6 +8,8 @@ from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from app.local.errors import LocalAppError
+
 LOCAL_HOSTS = ["localhost", "127.0.0.1"]
 
 
@@ -15,7 +17,7 @@ def serve_frontend(app: FastAPI, folder: Path) -> None:
     """Call it after every router is added: the API's routes keep their place, and the files answer what is left."""
     page = folder / "index.html"
     if not page.is_file():
-        raise RuntimeError(f"The frontend is not built: {page} is missing. Run `bun run build:local` in the frontend.")
+        raise LocalAppError(f"The frontend is not built: {page} is missing. Run `bun run build:local` in the frontend.")
 
     def home() -> FileResponse:
         return FileResponse(page, headers={"Cache-Control": "no-cache"})  # so an update shows at once
