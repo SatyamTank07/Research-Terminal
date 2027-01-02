@@ -6,7 +6,7 @@ from typing import Any, Awaitable, Callable, Dict, List, Optional
 
 from pydantic import BaseModel
 
-from app.agents.pipeline.contract import AgentSkipped, AgentSpec, Conversation, RunNote, Upstream
+from app.agents.pipeline.contract import AgentSkipped, AgentSpec, Conversation, RunNote, Tell, Upstream, tell_nobody
 from app.agents.pipeline.run_state import ResearchRunState
 from app.agents.specialized.report_answerer import ReportAnswererAgent
 from app.agents.specialized.supervisor import TurnResolution, resolve_turn
@@ -109,8 +109,8 @@ def make_agent_node(spec: AgentSpec) -> Callable[[ResearchRunState], Awaitable[D
     return agent_node
 
 
-def _resolve_and_label(conversation: Conversation) -> TurnResolution:
-    turn = resolve_turn(conversation)
+def _resolve_and_label(conversation: Conversation, tell: Tell) -> TurnResolution:
+    turn = resolve_turn(conversation, tell)
     about = turn.run_context or turn.saved_report
     ticker = about.ticker if about else None
     label_turn(turn.route, ticker)
@@ -118,9 +118,10 @@ def _resolve_and_label(conversation: Conversation) -> TurnResolution:
     return turn
 
 
-async def supervisor_node(state: ResearchRunState) -> Dict[str, Any]:
+async def supervisor_node(state: ResearchRunState, tell: Tell = tell_nobody) -> Dict[str, Any]:
     """Resolves the chat turn; a turn whose reply is already written stores it as the run's final answer."""
-    turn = await _in_thread("supervisor", received("The question"), _resolved, _resolve_and_label, state["conversation"])
+    turn = await _in_thread("supervisor", received("The question"), _resolved, _resolve_and_label,
+                            state["conversation"], tell)
     update: Dict[str, Any] = {"run": turn}
     if turn.parameter_notes:
         update["notes"] = [RunNote(agent="supervisor", kind="parameter", message=m) for m in turn.parameter_notes]

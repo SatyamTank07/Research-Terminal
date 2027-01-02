@@ -35,6 +35,7 @@ def local_settings(folder: Path, database_url: str, key: str) -> dict[str, str]:
     """What the app reads from the environment in local mode. No .env is read there."""
     return {
         "RESEARCH_TERMINAL_LOCAL": "true",
+        "LOCAL_DATA_DIR": str(folder),
         "LOCAL_LOG_FILE": str(folder / "app.log"),
         "DATABASE_URL": database_url,
         "VERCEL_AI_GATEWAY_API_KEY": key,

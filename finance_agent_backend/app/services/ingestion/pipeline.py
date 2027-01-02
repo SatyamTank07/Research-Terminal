@@ -27,8 +27,9 @@ class SECIngestionPipeline:
         self.chunker = SECChunker()
         self.embedder = SECBatchEmbedder()
 
-    def run(self, file_path: str, progress_callback=None) -> Dict[str, Any]:
-        """Executes the ingestion pipeline on the specified HTML filing file."""
+    def run(self, file_path: str, progress_callback=None, ticker: Optional[str] = None) -> Dict[str, Any]:
+        """Executes the ingestion pipeline on the specified HTML filing file. `ticker`: the company's symbol today, when the
+        caller knows it; the filing prints the one of its own time, and the first of several share classes."""
         start_time = time.time()
         if not os.path.exists(file_path):
             raise FileNotFoundError(f"Filing file not found: {file_path}")
@@ -45,6 +46,8 @@ class SECIngestionPipeline:
         # Step 1: Parse iXBRL
         t0 = time.time()
         metadata, sections = self.parser.parse(file_path)
+        if ticker:
+            metadata.ticker = ticker
         parse_duration = time.time() - t0
         logger.info(f"Parsed filing in {parse_duration:.2f}s: {metadata.company_name} ({metadata.ticker}) FY{metadata.fiscal_year}")
         # Re-ingesting a filing replaces its earlier ingestion; a different file claiming the same year is refused

@@ -17,6 +17,7 @@ class Settings:
     LOCAL_MODE: bool = LOCAL_MODE
     # The frontend the local app serves, built with `bun run build:local`
     LOCAL_FRONTEND_DIR: Path = Path(os.getenv("LOCAL_FRONTEND_DIR") or Path(__file__).resolve().parent / "local" / "web")
+    LOCAL_DATA_DIR: Path = Path(os.getenv("LOCAL_DATA_DIR") or ".")  # the local app's own folder, set by the command
     LOCAL_LOG_FILE: str = os.getenv("LOCAL_LOG_FILE", "") if LOCAL_MODE else ""
 
     # API Keys (the AI gateway key and base URL are read per client by app/services/ai_gateway.py)

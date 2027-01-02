@@ -7,11 +7,19 @@ message get one more call: one that sets a valuation input (`_read_changes`), on
 """
 
 import logging
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from dataclasses import replace
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
-from app.agents.pipeline.contract import Conversation, StatusLine
+from app.agents.pipeline.contract import (
+    Conversation,
+    FiledCompany,
+    FilingsUnavailable,
+    StatusLine,
+    Tell,
+    tell_nobody,
+)
 from app.agents.shared.llm_call import complete_once
 from app.agents.shared.prompts import render_prompt
 from app.agents.specialized.report_answerer import ReportRecord
@@ -86,6 +94,7 @@ logger = logging.getLogger("finance_agent.agents.supervisor")
 
 GENERAL_MAX_TOKENS = 500
 MAX_EARLIER_CHARS = 400
+ANY_COMPANY = "Name any company listed in the US and I get its latest 10-Ks from the SEC."
 
 
 class SupervisorAgent:
@@ -204,9 +213,11 @@ class SupervisorAgent:
         callbacks: Optional[List[Any]] = None,
         user_id: Optional[int] = None,
         conversation_id: Optional[str] = None,
+        get_filings: Optional[Callable[[str], FiledCompany]] = None,
     ) -> RoutingPlan:
         """The Supervisor's checklist: intent -> company -> filing -> saved report (a question only) -> valuation
-        parameters (an unreadable one is asked for) -> session -> plan."""
+        parameters (an unreadable one is asked for) -> session -> plan. `get_filings` makes sure the company's 10-Ks are
+        stored before the filing is chosen; without it only stored ones count."""
         session = active_session(session_state)
         extraction: Optional[SupervisorExtraction] = None
         try:
@@ -244,7 +255,8 @@ class SupervisorAgent:
             inputs = read_input_changes(changes or (), user_query, sets_input, session.get(SESSION_KEY))
 
         if intent.kind == "greeting_or_help":
-            return _reply_in_chat(session, inputs, f"{HELP_REPLY} {describe_catalog()}", intent.provenance)
+            companies = ANY_COMPANY if get_filings else describe_catalog()
+            return _reply_in_chat(session, inputs, f"{HELP_REPLY} {companies}", intent.provenance)
         if extraction.compares_companies:
             return _reply_in_chat(session, inputs, COMPARISON_REPLY, intent.provenance)
         if intent.kind == "general_question":
@@ -262,6 +274,13 @@ class SupervisorAgent:
             return _reply_in_chat(session, inputs, CLARIFY_ENTITY_MESSAGE, "deterministic_rule",
                                   pending_report=intent.report_type if intent.kind == "new_analysis" else None)
 
+        filings_note = None
+        if get_filings and intent.report_type is not None:
+            try:
+                filed = get_filings(company.ticker)
+            except FilingsUnavailable as err:
+                return _reply_in_chat(session, inputs, str(err), "deterministic_rule")
+            company, filings_note = replace(company, ticker=filed.ticker), filed.note
         try:
             available_years = load_filing_catalog(company.ticker)
         except FilingCatalogError as err:
@@ -306,7 +325,7 @@ class SupervisorAgent:
         )
         return assemble_research_plan(
             intent=intent, filing=filing, choice=choice, available_years=available_years,
-            filing_note=requested.note, parameters=parameters, session=remembered,
+            filing_note=" ".join(note for note in (filings_note, requested.note) if note) or None, parameters=parameters, session=remembered,
         )
 
 
@@ -356,8 +375,9 @@ def _answer_from(
     return assemble_answer_plan(record, intent.provenance, available_years, remembered)
 
 
-def resolve_turn(conversation: Conversation) -> TurnResolution:
+def resolve_turn(conversation: Conversation, tell: Tell = tell_nobody) -> TurnResolution:
     """Routes one chat turn and, for a research route, fixes the facts every agent will share."""
+    source = conversation.filing_source
     plan = SupervisorAgent().route(
         user_query=conversation.user_query,
         ticker=conversation.ticker,
@@ -367,6 +387,7 @@ def resolve_turn(conversation: Conversation) -> TurnResolution:
         callbacks=conversation.callbacks,
         user_id=conversation.user_id,
         conversation_id=conversation.conversation_id,
+        get_filings=(lambda ticker: source(ticker, tell)) if source else None,
     )
     return assemble_turn(conversation, plan)
 

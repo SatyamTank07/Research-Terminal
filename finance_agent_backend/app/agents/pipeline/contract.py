@@ -22,10 +22,30 @@ class AgentSkipped(Exception):
     income to forecast from): the node records a `skipped` note with this message instead of a failure."""
 
 
+class FilingsUnavailable(Exception):
+    """A company's 10-Ks cannot be had; the message tells the user why."""
+
+
+@dataclass(frozen=True)
+class FiledCompany:
+    """A company whose 10-Ks are stored under `ticker`, which may be another share class than the one asked for."""
+
+    ticker: str
+    note: Optional[str] = None  # what the reader must know, e.g. a year that could not be added
+
+
+Tell = Callable[[str], None]  # shows the user one line on what is being done
+FilingSource = Callable[[str, Tell], FiledCompany]  # makes sure a ticker's 10-Ks are stored, or raises FilingsUnavailable
+
+
+def tell_nobody(_: str) -> None:
+    """For a caller that shows no progress."""
+
+
 @dataclass(frozen=True)
 class Conversation:
     """The chat turn the Supervisor resolves. `ticker` and `fiscal_year` are None when the caller named none. Without
-    a `user_id` no saved report is looked up."""
+    a `user_id` no saved report is looked up. Without a `filing_source` only stored filings can be researched."""
 
     user_query: str
     messages: Optional[List[Dict[str, str]]]
@@ -36,6 +56,7 @@ class Conversation:
     callbacks: Optional[List[Any]] = None
     user_id: Optional[int] = None
     conversation_id: Optional[str] = None
+    filing_source: Optional[FilingSource] = None
 
 
 @dataclass(frozen=True)

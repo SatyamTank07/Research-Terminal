@@ -1,4 +1,5 @@
 import asyncio
+import threading
 import unittest
 from datetime import date
 from unittest.mock import patch
@@ -52,6 +53,30 @@ class TestOrchestratorStreaming(unittest.TestCase):
             "Research pipeline failed: No research output could be produced for AAPL FY2025. "
             "Financial Auditor failed (RuntimeError: boom); its section is omitted from this report.",
         )
+
+    def test_what_the_supervisor_tells_is_streamed_while_it_works(self):
+        seen_meanwhile = []
+
+        def resolve(conversation, tell):
+            tell("Getting the 10-K (1 of 1)...")
+            arrived.wait(5)  # the line must be out before the Supervisor is done
+            seen_meanwhile.append(arrived.is_set())
+            return TurnResolution(route="conversational", plan=None, run_context=None, conversational_response="Done.",
+                                  session_update={}, parameter_notes=())
+
+        async def collect():
+            events = []
+            async for event in MultiAgentOrchestrator().astream_run(user_query="audit AAPL"):
+                events.append(event)
+                if event.get("message", "").startswith("Getting"):
+                    arrived.set()
+            return events
+
+        arrived = threading.Event()
+        with patch("app.agents.pipeline.node.resolve_turn", side_effect=resolve):
+            events = asyncio.run(collect())
+        self.assertEqual(events[1], {"type": "status", "node": "supervisor", "message": "Getting the 10-K (1 of 1)..."})
+        self.assertEqual(seen_meanwhile, [True])
 
     def test_conversational_turn_returns_the_reply(self):
         turn = TurnResolution(route="conversational", plan=None, run_context=None,

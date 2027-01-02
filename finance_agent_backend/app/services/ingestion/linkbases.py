@@ -168,6 +168,11 @@ def load_document(db: Session, doc: Document, user_agent: Optional[str]) -> Dict
         if doc.accession is None:
             raise ValueError(f"{doc.ticker} {doc.fiscal_year}: no SEC filing has {doc.source_filename} as its document")
         files = download_linkbases(cik, doc.accession, html_path.parent, stem, user_agent)
+    return store_arcs(db, doc, files)
+
+
+def store_arcs(db: Session, doc: Document, files: Dict[str, Path]) -> Dict[str, int]:
+    """Parses the filing's linkbase files and stores their arcs in place of earlier ones; returns arcs per kind."""
     arcs = [arc for kind, path in files.items() for arc in parse_linkbase(path.read_bytes(), kind)]
     db.query(FilingLinkbaseArc).filter(FilingLinkbaseArc.document_id == doc.id).delete(synchronize_session=False)
     db.add_all(arc_rows(doc.id, arcs))

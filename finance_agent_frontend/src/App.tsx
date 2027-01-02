@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Header } from '@/shared/components/Header'
+import { IS_LOCAL_APP } from '@/shared/config/env'
 import { useBackendHealth } from '@/shared/hooks/useBackendHealth'
 import { Button } from '@/shared/ui/button'
 import type { UserProfile } from '@/shared/types/user'
@@ -85,8 +86,10 @@ function Workspace({ user, onLogOut }: WorkspaceProps) {
   // On opening, and after every chat turn, also a failed one: the calls made until then are charged
   const { credit, refreshCredit } = useCredit()
   useEffect(() => {
-    if (!isLoading) refreshCredit()
-  }, [isLoading, refreshCredit])
+    if (isLoading) return
+    refreshCredit()
+    if (IS_LOCAL_APP) refreshDocuments() // a question may have downloaded filings
+  }, [isLoading, refreshCredit, refreshDocuments])
 
   // Navigation handlers
   const handleSelectConversation = (convId: string) => {

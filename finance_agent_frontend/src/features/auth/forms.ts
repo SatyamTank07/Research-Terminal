@@ -21,7 +21,7 @@ export const FORMS = {
   },
   'create-account': {
     title: 'Create your account',
-    text: 'It stays on this computer. Choose the email and password you will log in with.',
+    text: 'It stays on this computer, with one exception: your email is sent to the SEC when filings are downloaded, as they require.',
     button: 'CREATE ACCOUNT',
     setsPassword: true,
     send: createAccount,
